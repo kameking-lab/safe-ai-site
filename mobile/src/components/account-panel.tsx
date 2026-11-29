@@ -127,11 +127,14 @@ export function AccountPanel(){
   // moves the buttons below it under a finger.
   const signedInMember=!!member&&!guest;
   const statusLine=memberState==='loading'||memberState==='unavailable'?'安全AI Pro':pro?'Pro 利用中':pending&&signedInMember?'安全AI Pro':signedInMember?'無料プラン':'無料プラン（登録不要）';
+  const backgroundStatus=!busy&&!pro&&!result
+    ? stageMessage??(priceFailed&&!config?.salesPaused?'App Storeの商品を読み込めませんでした。':'')
+    : '';
   return <section className="native-panel mx-auto max-w-2xl space-y-5 p-5 text-slate-900 dark:text-slate-100"><h1 className="text-2xl font-bold">安全AI Pro</h1>
     <div className="space-y-2">
       <p className="text-lg font-bold">{statusLine}</p>
       <p className="min-h-[1.75em] text-sm">{member?.expiresAt?`更新・有効期限：${new Date(member.expiresAt).toLocaleString('ja-JP')}`:''}</p>
-      <p role="status" className="min-h-[1.75em] text-sm">{message}</p>
+      <p role="status" className="min-h-[1.75em] text-sm">{message||backgroundStatus}</p>
     </div>
     {/* RA generation is paused, so the plans list only what Pro actually adds today. */}
     <div className="text-sm"><p className="my-1">無料：AIチャット1日3回・警報1地点</p><p className="my-1">Pro：AIチャット1日50回・警報10地点と通知</p></div>
@@ -141,7 +144,7 @@ export function AccountPanel(){
     <div className="flex flex-wrap gap-3">{!pro?<button disabled={purchaseDisabled} onClick={handlePurchase}>{purchaseLabel}</button>:null}
     <button disabled={busy || operations.restore || loginPending} onClick={()=>void action('restore',restoreProPurchases)}>購入を復元</button>
     </div>
-    {(result||!busy&&!pro&&(stageMessage||priceFailed))?<p role="status" className="text-sm">{result?.message??stageMessage??'App Storeの商品を読み込めませんでした。'}</p>:null}
+    {result?<p role="status" className="text-sm">{result.message}</p>:null}
     <a href="https://apps.apple.com/account/subscriptions" onClick={event=>{event.preventDefault();void openSource('https://apps.apple.com/account/subscriptions');}}>App Storeで購読を管理・解約</a>
     {/* Optional: only to use the same Pro on other devices or the website. Never a step before purchase. */}
     <div className="space-y-2 border-t pt-4 text-sm">
