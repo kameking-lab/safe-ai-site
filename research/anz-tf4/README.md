@@ -24,7 +24,7 @@ Web側は送信されたappUserIdと認証会員を照合する。元の購入�
 
 ## ローカル証跡
 
-生の画像・PDF・計測JSONは、このフォルダに保存し、容量管理のためGitには含めない。最終結果・実行コマンド・コミット一覧は `C:/Users/kanet/20260522/codex-run-20261110/reports/sp-4.md` に記録する。
+生の画像・PDF・計測JSONは、このフォルダに保存し、容量管理のためGitには含めない。最終結果・実行コマンド・コミット一覧は実行フォルダの `reports/sp-4.md` に記録する。
 
 - `chromium-phone-relogin.json` / `webkit-phone-relogin.json`: 再ログイン時間・SDK/API呼出順。
 - `*-pro-recovered.png` / `*-pro-50.png` / `*-other-account-free.png`: Pro復帰・50回・別会員の無料表示。
@@ -47,4 +47,4 @@ RevenueCatの同期・キャッシュ仕様の参照: [CustomerInfo](https://www
 
 Web/APIの`d0d7a1c8`はGitオブジェクト経由で点検し、PR #1109の既存CI状態だけを読み取った。今回の追加修正はアプリ専用コードのため、Web側の変更はない。共通ルールに従い、別worktreeの編集・push・PR更新・デプロイは行わない。
 
-追加点検のコマンド・結果・制限は `C:/Users/kanet/20260522/codex-run-20261110/reports/sp-4-rv.md`、PDFの再レンダリング用スクリプトと点検画像は `C:/Users/kanet/20260522/codex-run-20261110/tools/sp-4-rv/` に保存する。
+実行フォルダの `reports/sp-4-rv.md` に追加点検のコマンド・結果・制限を、`tools/sp-4-rv/` にPDFの再レンダリング用スクリプトと点検画像を保存する。
