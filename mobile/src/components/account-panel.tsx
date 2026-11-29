@@ -146,6 +146,8 @@ export function AccountPanel(){
     </div>
     {result?<p role="status" className="text-sm">{result.message}</p>:null}
     <a href="https://apps.apple.com/account/subscriptions" onClick={event=>{event.preventDefault();void openSource('https://apps.apple.com/account/subscriptions');}}>App Storeで購読を管理・解約</a>
+    {/* Account details can arrive during a press. Keep their layout below deletion. */}
+    <AccountDeletionPanel guest={guest} hasAccount={memberState!=='unauthenticated'}/>
     {/* Optional: only to use the same Pro on other devices or the website. Never a step before purchase. */}
     <div className="space-y-2 border-t pt-4 text-sm">
       {signedInMember?<><p>ログイン中。ウェブの購入も同じアカウントで使えます。</p>{!pro?<p className="muted">購入済みの方は、購入したときと同じ方法（Google / Apple）でログインしてください。</p>:null}<button disabled={operations.logout} onClick={()=>void signOutAccount()}>ログアウト</button></>
@@ -153,7 +155,6 @@ export function AccountPanel(){
     </div>
     {/* No web-checkout or web-billing entry inside the iOS app (App Store 3.1.1). */}
     {member?.source==='stripe'||member?.canManageStripe?<p className="text-xs">ウェブで契約した購読の管理・解約は、ウェブサイトの会員ページで行えます。</p>:null}
-    <AccountDeletionPanel guest={guest} hasAccount={memberState!=='unauthenticated'}/>
     {member?<NativeAccountDetails key={member.appUserId}/>:null}
     <p><a href="/terms">利用規約</a> · <a href="/privacy">プライバシーポリシー</a> · <a href="/contact">問い合わせ</a></p>
   </section>;
