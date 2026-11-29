@@ -365,14 +365,22 @@ export class BillingController {
   async purchase(config:BillingConfig,onPrice?:(price:string)=>void){
     if(this.busy||this.storePurchase)throw new Error('PURCHASE_PENDING');this.busy=true;
     const warm=this.warmMember?.ticket===memberGeneration()?this.warmMember:undefined;
-    const ticket=invalidateMemberReads();
+    let ticket=invalidateMemberReads();
     const started=performance.now();
     try{
       if(config.salesPaused)throw new Error('PRO_SALES_PAUSED');
       const binding=await sessionBinding();
       const cached=warm&&warm.until>Date.now()&&!this.recovery.has(binding)&&warm.value.plan==='free'&&warm.value.syncState==='verified'&&!warm.value.purchasePending?warm.value:null;
-      const member=cached&&!(await Preferences.get({key:outcomeKey(cached.appUserId)})).value?cached:await this.readEntitlement(ticket,true);
+      let member=cached&&!(await Preferences.get({key:outcomeKey(cached.appUserId)})).value?cached:await this.readEntitlement(ticket,true);
       assertCurrentMember(ticket);
+      // A cancelled or stale Apple attempt reads as pending until the server reconciles it.
+      // Reconcile once with the known member so the same attempt can be retried instead of stopping.
+      if(member.syncState==='pending'&&member.purchasePending&&member.purchaseSource==='app_store'&&(canResumeApplePurchase(member)||member.purchaseStage==='store_started')){
+        member=await this.reconcile(ticket,member.appUserId);
+        ticket=memberGeneration();
+        if(await sessionBinding()!==binding)throw new Error('UNAUTHORIZED');
+        assertCurrentMember(ticket);
+      }
       this.purchaseUser=member.appUserId;
       if(member.plan==='pro')throw new Error('ALREADY_SUBSCRIBED');
       if(member.purchasePending && member.purchaseSource!=='app_store')throw new Error('PURCHASE_PENDING');
@@ -422,7 +430,7 @@ export class BillingController {
         else void this.sendOutcome(member.appUserId,report).catch(()=>{});
         if(error instanceof Error&&error.message==='ALREADY_SUBSCRIBED')void this.entitlement().catch(()=>{});
         console.warn('[billing] purchase preparation failed',{stage:'purchase-intents',code:error instanceof SiteApiError?error.code:'REQUEST_FAILED',status:error instanceof SiteApiError?error.status:null});
-        if(error instanceof StaleMemberResponseError||error instanceof Error&&['PRO_SALES_PAUSED','ALREADY_SUBSCRIBED','PURCHASE_PENDING','UNAUTHORIZED','ENTITLEMENT_SYNC_PENDING','PURCHASE_OWNED_BY_OTHER_ACCOUNT'].includes(error.message))throw error;
+        if(error instanceof StaleMemberResponseError||error instanceof Error&&['PRO_SALES_PAUSED','ALREADY_SUBSCRIBED','PURCHASE_PENDING','UNAUTHORIZED','ENTITLEMENT_SYNC_PENDING','PURCHASE_OWNED_BY_OTHER_ACCOUNT','BILLING_RECONCILE_UNAVAILABLE'].includes(error.message))throw error;
         if(error instanceof OperationTimeoutError||error instanceof Error&&error.message==='PURCHASE_PREPARATION_EXPIRED')throw new StoreError('STORE_RESERVATION_TIMEOUT');
         throw new StoreError('STORE_NOT_OPENED');
       }
@@ -442,7 +450,7 @@ export class BillingController {
         throw new Error(outcome==='cancelled'?'STORE_CANCELLED':outcome==='deferred'?'STORE_DEFERRED':'STORE_UNKNOWN');
       }
       // SDK customerInfo is deliberately ignored for authorization.
-      try{return await this.reconcile(ticket);}catch(error){if(error instanceof StaleMemberResponseError)throw error;await this.reportOutcome(member.appUserId,{id:intent.id,attemptId,outcome:'unknown'});if(error instanceof Error&&error.message==='PURCHASE_OWNED_BY_OTHER_ACCOUNT')throw error;throw new Error('STORE_UNKNOWN');}
+      try{return await this.reconcile(ticket,member.appUserId);}catch(error){if(error instanceof StaleMemberResponseError)throw error;await this.reportOutcome(member.appUserId,{id:intent.id,attemptId,outcome:'unknown'});if(error instanceof Error&&error.message==='PURCHASE_OWNED_BY_OTHER_ACCOUNT')throw error;throw new Error('STORE_UNKNOWN');}
     }finally{this.purchaseUser=null;this.busy=false;}
   }
   async cancelPrepared(){const ticket=invalidateMemberReads();const member=await this.readEntitlement(ticket);if(!member.purchasePending||member.purchaseSource!=='app_store'||member.purchaseStage!=='prepared'||!member.purchaseIntentId)throw new Error('PURCHASE_REVIEW_REQUIRED');return snapshotSchema.parse(await currentMemberResponse(ticket,this.send('/api/billing/cancel-intent',{id:member.purchaseIntentId,source:'app_store'})));}
