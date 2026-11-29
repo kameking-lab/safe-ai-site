@@ -99,7 +99,8 @@ for(const plan of ['free','pro'] as const)test(`${plan}: first question, follow-
     expect(await offer.evaluate(el=>!!el.closest('[data-chatbot-history]'))).toBe(true);
     await expect(page.getByText(/二重購入|権利を確認できません|購入画面を開いています/)).toHaveCount(0);
     await offer.locator('[data-pro-start]').click();
-    await expect(offer.getByRole('status')).toHaveText('少し待ってからもう一度お試しください。');
+    await expect(offer.getByRole('status')).toHaveText('契約状況を確認できませんでした。時間をおいて再試行してください。');
+    await expect(offer.getByRole('button',{name:'再試行',exact:true})).toBeEnabled();
     await expect(page.locator('header + [role="alert"]')).toHaveCount(0);
     expect(purchasePosts).toBe(0);expect(rightsReads).toBeGreaterThanOrEqual(3);
     metrics.purchaseBlocked=await position(page);

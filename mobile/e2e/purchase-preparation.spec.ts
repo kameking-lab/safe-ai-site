@@ -99,6 +99,7 @@ test('shows timeout, lost response and server hold before allowing a successful 
   await page.goto('/account/');
   await page.getByRole('button',{name:'Proにする（月額$6.99）',exact:true}).click();
   await expect(page.getByRole('button',{name:'購入を準備中…',exact:true})).toBeVisible();
+  await expect.poll(()=>attempts.length).toBe(1);
   await expect.poll(()=>reports[0]).toBe(attempts[0]);
   const retry=page.getByRole('button',{name:'再試行',exact:true});
   await expect(retry).toBeEnabled();

@@ -1,7 +1,7 @@
 'use client';
 import { useCallback,useEffect,useRef,useState } from 'react';
 import { billing,isVerifiedPro,canResumeApplePurchase,type BillingConfig,type MemberEntitlement } from '../lib/billing';
-import { logout,startLogin,isLoginExchanging,ensureSession,isGuestSession,sessionToken } from '../lib/session';
+import { logout,startLogin,isLoginExchanging,ensureSession,isGuestSession } from '../lib/session';
 import { openSource } from '../lib/native';
 import { preparingPurchaseLabel,restoreProPurchases,startProPurchase,useProPurchase } from '../lib/pro-purchase';
 import { NativeAccountDetails } from './native-account-details';
@@ -45,7 +45,6 @@ export function AccountPanel(){
     // Membership must not wait for the sales gate or App Store product lookup.
     const configWork=billing.config().then(c=>{if(ticket===refreshGeneration.current)setConfig(c);return c;}).catch(()=>null);
     try{
-      if(!await sessionToken())throw new Error('UNAUTHORIZED');
       const m=await billing.entitlement(false,manual);if(ticket!==refreshGeneration.current)return;
       setMember(m);setMemberState('verified');setMessage(manual?'最新の状態です。':'');
       void configWork.then(c=>{
