@@ -1,18 +1,17 @@
 'use client';
 import { useCallback,useEffect,useRef,useState } from 'react';
 import { billing,isVerifiedPro,canResumeApplePurchase,type BillingConfig,type MemberEntitlement } from '../lib/billing';
-import { logout,startLogin,isLoginExchanging,ensureSession,isGuestSession } from '../lib/session';
+import { logout,startLogin,isLoginExchanging,ensureSession,isGuestSession,sessionToken } from '../lib/session';
 import { openSource } from '../lib/native';
-import { restoreProPurchases } from '../lib/pro-purchase';
+import { preparingPurchaseLabel,restoreProPurchases,startProPurchase,useProPurchase } from '../lib/pro-purchase';
 import { NativeAccountDetails } from './native-account-details';
 import { AccountDeletionPanel } from './account-deletion-panel';
 import { describeStoreError,StoreError,purchaseAccountConflictMessage as accountConflict } from '../lib/store-errors';
 import { StaleMemberResponseError } from '../lib/member-generation';
 import {billingDiagnostic} from '../lib/billing-diagnostics';
-const catalogErrors=new Set(['BILLING_NOT_CONFIGURED','SDK_NOT_CONFIGURED','NO_PACKAGES','PRODUCT_MISMATCH','STORE_PRODUCT_TIMEOUT','STORE_CATALOG_UNAVAILABLE']);
-type Action='purchase'|'restore'|'login'|'logout';
+type Action='restore'|'login'|'logout';
 const messages:Record<string,string>={UNAUTHORIZED:'もう一度お試しください。',BILLING_NOT_CONFIGURED:'少し待ってからもう一度お試しください。',ALREADY_SUBSCRIBED:'購入済みです。',PURCHASE_PENDING:'購入状況を確認中です。',ENTITLEMENT_SYNC_PENDING:'少し待ってからもう一度お試しください。',PURCHASE_OWNED_BY_OTHER_ACCOUNT:accountConflict};
-const purchaseMessages:Record<string,string>={PRO_SALES_PAUSED:'今月のPro新規受付は終了しました。来月1日に再開します。',STORE_CANCELLED:'',STORE_DEFERRED:'App Storeで承認待ちです。',STORE_UNKNOWN:'購入状況を確認中です。',STORE_NOT_OPENED:'もう一度お試しください。',PURCHASE_REVIEW_REQUIRED:'購入状況を確認中です。'};
+const purchaseMessages:Record<string,string>={PRO_SALES_PAUSED:'今月のPro新規受付は終了しました。来月1日に再開します。',STORE_CANCELLED:'購入をキャンセルしました。',STORE_DEFERRED:'App Storeで承認待ちです。',STORE_UNKNOWN:'購入状況を確認中です。',STORE_NOT_OPENED:'購入を開始できませんでした。',PURCHASE_REVIEW_REQUIRED:'購入状況を確認中です。'};
 const stageMessages:Record<string,string>={prepared:'購入を再開できます。',store_started:purchaseMessages.STORE_UNKNOWN,store_cancelled_reported:purchaseMessages.STORE_CANCELLED,store_deferred:purchaseMessages.STORE_DEFERRED,store_unknown:purchaseMessages.STORE_UNKNOWN,store_not_opened_reported:purchaseMessages.STORE_NOT_OPENED};
 export function AccountPanel(){
   const refreshGeneration=useRef(0);
@@ -22,10 +21,8 @@ export function AccountPanel(){
   const running=useRef(new Set<Action>());const [operations,setOperations]=useState<Partial<Record<Action,boolean>>>({});
   const begin=(name:Action)=>{if(running.current.has(name))return false;running.current.add(name);setOperations(value=>({...value,[name]:true}));return true;};
   const end=(name:Action)=>{running.current.delete(name);setOperations(value=>({...value,[name]:false}));};
-  const [config,setConfig]=useState<BillingConfig|null>(null);const [member,setMember]=useState<MemberEntitlement|null>(null);const [price,setPrice]=useState('');const [message,setMessage]=useState('');const busy=!!operations.purchase;const [refreshing,setRefreshing]=useState(false);const [memberState,setMemberState]=useState<'loading'|'verified'|'unauthenticated'|'unavailable'>('loading');
-  const [slow,setSlow]=useState(false);
-  const checking=refreshing||busy||!!operations.restore||!!member?.purchasePending||member?.syncState==='pending';
-  useEffect(()=>{if(!checking)return;const timer=setTimeout(()=>setSlow(true),2500);return()=>{clearTimeout(timer);setSlow(false);};},[checking]);
+  const [config,setConfig]=useState<BillingConfig|null>(null);const [member,setMember]=useState<MemberEntitlement|null>(null);const [price,setPrice]=useState('');const [message,setMessage]=useState('');const [memberState,setMemberState]=useState<'loading'|'verified'|'unauthenticated'|'unavailable'>('loading');
+  const {busy,result,retry}=useProPurchase();
   const [priceFailed,setPriceFailed]=useState(false);
   const [reloadingPrice,setReloadingPrice]=useState(false);
   const loadPrice=useCallback(async(c:BillingConfig|null,m:MemberEntitlement|null,ticket:number)=>{
@@ -43,16 +40,14 @@ export function AccountPanel(){
     }
   },[]);
   const refresh=useCallback(async(manual=false)=>{
-    const ticket=++refreshGeneration.current;setRefreshing(true);setMemberState(state=>!manual&&state==='verified'?'verified':'loading');
+    const ticket=++refreshGeneration.current;setMemberState(state=>!manual&&state==='verified'?'verified':'loading');
     if(manual)setMessage('');
     // Membership must not wait for the sales gate or App Store product lookup.
     const configWork=billing.config().then(c=>{if(ticket===refreshGeneration.current)setConfig(c);return c;}).catch(()=>null);
     try{
+      if(!await sessionToken())throw new Error('UNAUTHORIZED');
       const m=await billing.entitlement(false,manual);if(ticket!==refreshGeneration.current)return;
       setMember(m);setMemberState('verified');setMessage(manual?'最新の状態です。':'');
-      // A fresh verified Pro ledger already includes the result. Session changes and native
-      // app activation still reconcile with the store through their own lifecycle handlers.
-      if(!isVerifiedPro(m))void billing.recoverSession().catch(error=>{if(ticket===refreshGeneration.current&&!(error instanceof StaleMemberResponseError))setMessage(messages[(error as Error).message]??'購入状況を確認できません。通信を確認して、購入を復元してください。');});
       void configWork.then(c=>{
         if(ticket!==refreshGeneration.current||m.plan!=='free'||m.syncState!=='verified')return;
         void loadPrice(c,m,ticket);
@@ -62,14 +57,14 @@ export function AccountPanel(){
       setMemberState(code==='UNAUTHORIZED'?'unauthenticated':'unavailable');if(code==='UNAUTHORIZED')setMember(null);
       void configWork.then(c=>loadPrice(c,null,ticket));
       setMessage(manual&&code!=='UNAUTHORIZED'?'少し待ってからもう一度お試しください。':'');
-    }finally{if(ticket===refreshGeneration.current)setRefreshing(false);}
+    }
   },[loadPrice]);
   useEffect(()=>{
     let active=true;
-    const handler=()=>{if(!active)return;setLoginPending(isLoginExchanging());void isGuestSession().then(value=>{if(active)setGuest(value);}).catch(()=>{});void refresh();};handler();const sessionChanged=(event:Event)=>{const detail=(event as CustomEvent<{signedIn?:boolean;guest?:boolean}>).detail;setGuest(detail?.guest===true);setLoginPending(false);setMember(null);setPrice('');setPriceFailed(false);if(detail?.signedIn===false){const ticket=++refreshGeneration.current;setMemberState('unauthenticated');setRefreshing(false);void billing.config().catch(()=>null).then(c=>{if(ticket===refreshGeneration.current){setConfig(c);void loadPrice(c,null,ticket);}});return;}setMemberState('loading');void refresh();};const loginStarted=(event:Event)=>{refreshGeneration.current++;setLoginPending(event.type==='anzen-login-exchanging');setRefreshing(false);setMemberState('loading');setMessage('ログインを確認中です…');};
-    const loginEnded=(event:Event)=>{refreshGeneration.current++;setLoginPending(false);setRefreshing(false);setMemberState('unavailable');setMessage(event.type==='anzen-login-dismissed'?'ログインを中断しました。もう一度お試しください。':'ログインを完了できませんでした。もう一度お試しください。');void billing.config().then(setConfig).catch(()=>{});};
+    const handler=()=>{if(!active)return;setLoginPending(isLoginExchanging());void isGuestSession().then(value=>{if(active)setGuest(value);}).catch(()=>{});void refresh();};handler();const sessionChanged=(event:Event)=>{const detail=(event as CustomEvent<{signedIn?:boolean;guest?:boolean}>).detail;setGuest(detail?.guest===true);setLoginPending(false);setMember(null);setPrice('');setPriceFailed(false);if(detail?.signedIn===false){const ticket=++refreshGeneration.current;setMemberState('unauthenticated');void billing.config().catch(()=>null).then(c=>{if(ticket===refreshGeneration.current){setConfig(c);void loadPrice(c,null,ticket);}});return;}setMemberState('loading');void refresh();};const loginStarted=(event:Event)=>{refreshGeneration.current++;setLoginPending(event.type==='anzen-login-exchanging');setMemberState('loading');setMessage('ログインを確認中です…');};
+    const loginEnded=(event:Event)=>{refreshGeneration.current++;setLoginPending(false);setMemberState('unavailable');setMessage(event.type==='anzen-login-dismissed'?'ログインを中断しました。もう一度お試しください。':'ログインを完了できませんでした。もう一度お試しください。');void billing.config().then(setConfig).catch(()=>{});};
     window.addEventListener('anzen-session-changed',sessionChanged);window.addEventListener('anzen-login-started',loginStarted);window.addEventListener('anzen-login-exchanging',loginStarted);window.addEventListener('anzen-login-failed',loginEnded);window.addEventListener('anzen-login-dismissed',loginEnded);
-    const verified=(event:Event)=>{const m=(event as CustomEvent<MemberEntitlement>).detail;setLoginPending(false);setMember(m);setMemberState('verified');setRefreshing(false);setMessage('');};
+    const verified=(event:Event)=>{const m=(event as CustomEvent<MemberEntitlement>).detail;setLoginPending(false);setMember(m);setMemberState('verified');setMessage('');};
     window.addEventListener('anzen-entitlement-changed',verified);window.addEventListener('anzen-app-active',handler);window.addEventListener('online',handler);
     const conflict=()=>setMessage(accountConflict);window.addEventListener('anzen-purchase-account-conflict',conflict);
     const timer=setInterval(handler,60000);
@@ -77,7 +72,8 @@ export function AccountPanel(){
   },[refresh,loadPrice]);
   async function action(name:Action,fn:()=>Promise<unknown>){
     if(!begin(name))return;
-    const ticket=++refreshGeneration.current;setRefreshing(false);setMessage('');
+    try{await ensureSession();}catch{end(name);setMessage('購入を復元できませんでした。通信環境を確認してください。');return;}
+    const ticket=++refreshGeneration.current;setMessage('');
     try{
       const result=await fn();if(ticket!==refreshGeneration.current)return;
       if(result&&typeof result==='object'&&'appUserId' in result){const rights=result as MemberEntitlement;
@@ -87,20 +83,10 @@ export function AccountPanel(){
     }catch(e){
       if(ticket!==refreshGeneration.current||e instanceof StaleMemberResponseError)return;
       const err=e as Error;let recovered=false;
-      if(name==='purchase' && err instanceof StoreError && catalogErrors.has(err.message)){
-        setPrice('');setPriceFailed(true);
-      }
       try{const m=await billing.entitlement();if(ticket!==refreshGeneration.current)return;setMember(m);setMemberState('verified');recovered=isVerifiedPro(m);}
       catch(error){if(ticket!==refreshGeneration.current||error instanceof StaleMemberResponseError)return;setMemberState('unavailable');}
       setMessage(recovered?'':err instanceof StoreError?describeStoreError(err):purchaseMessages[err.message]??messages[err.message]??describeStoreError(err));
     }finally{end(name);}
-  }
-  // Purchase and restore never require registration (App Store 5.1.1(v)): without a session,
-  // a guest session with no personal data is created first, then the same flow continues.
-  async function withSession(name:Action,fn:()=>Promise<unknown>){
-    if(!begin(name))return;
-    try{await ensureSession();}catch{end(name);setMessage('購入を始められませんでした。通信を確認して、もう一度お試しください。');return;}
-    end(name);await action(name,fn);
   }
   async function reloadPrice(){
     if(reloadingPrice)return;
@@ -116,7 +102,7 @@ export function AccountPanel(){
   }
   async function signOutAccount(){
     if(!begin('logout'))return;
-    refreshGeneration.current++;setRefreshing(false);setMember(null);setMemberState('unauthenticated');setPrice('');setMessage('ログアウト中…');
+    refreshGeneration.current++;setMember(null);setMemberState('unauthenticated');setPrice('');setMessage('ログアウト中…');
     try{await logout();setMessage('');}
     catch{await refresh();setMessage('ログアウトできませんでした。もう一度お試しください。');}
     finally{end('logout');}
@@ -125,15 +111,17 @@ export function AccountPanel(){
   const stageMessage=member?.purchasePending?(member.purchaseSource==='app_store'?(stageMessages[member.purchaseStage??'']??purchaseMessages.PURCHASE_REVIEW_REQUIRED):'別の購入元で手続き中です。購入元の状態を確認してください。'):null;
   const pro=isVerifiedPro(member);const pending=memberState!=='verified' || member?.syncState!=='verified' || (!!member&&!canResumeApplePurchase(member));
   // The first tap starts the guest flow even if the price or membership lookup has not finished.
-  const purchaseDisabled=reloadingPrice || busy || !!operations.restore || loginPending || !!config?.salesPaused || (!priceFailed && !!member && pending);
+  const purchaseDisabled=reloadingPrice || !!operations.restore || loginPending;
   let purchaseLabel=price ? `Proにする（月額${price}）` : 'Proにする（月額プラン）';
   if(priceFailed)purchaseLabel='月額プランを再読み込み';
+  if(retry)purchaseLabel='再試行';
   if(reloadingPrice)purchaseLabel='商品を読み込み中…';
+  if(busy)purchaseLabel=preparingPurchaseLabel;
   function handlePurchase(){
-    if(priceFailed){void reloadPrice();return;}
-    void withSession('purchase',async()=>billing.purchase(await billing.config(),setPrice));
+    if(priceFailed&&!busy&&!retry){void reloadPrice();return;}
+    void startProPurchase();
   }
-  useEffect(()=>{billingDiagnostic({operation:'buttons',result:'state',reason:loginPending||operations.login?'login':operations.purchase?'purchase':operations.restore?'restore':config?.salesPaused?'store_unavailable':purchaseDisabled?'server_pending':'enabled'});},[loginPending,operations,config?.salesPaused,purchaseDisabled]);
+  useEffect(()=>{billingDiagnostic({operation:'buttons',result:'state',reason:loginPending||operations.login?'login':busy?'purchase':operations.restore?'restore':config?.salesPaused?'store_unavailable':'enabled'});},[loginPending,operations,config?.salesPaused,busy]);
   // App Store 5.1.1(v): Pro is bought and restored without registering. Purchase comes first;
   // sign-in is an optional link for other devices and the website, placed after the purchase.
   // The status block keeps one fixed shape in every state, so the membership response never
@@ -144,7 +132,7 @@ export function AccountPanel(){
     <div className="space-y-2">
       <p className="text-lg font-bold">{statusLine}</p>
       <p className="min-h-[1.75em] text-sm">{member?.expiresAt?`更新・有効期限：${new Date(member.expiresAt).toLocaleString('ja-JP')}`:''}</p>
-      <p role="status" className="min-h-[1.75em] text-sm">{message.includes('確認中')&&!slow?'':message || (priceFailed&&!pro&&!config?.salesPaused?'App Storeの商品を読み込めませんでした。':'')}</p>
+      <p role="status" className="min-h-[1.75em] text-sm">{message}</p>
     </div>
     {/* RA generation is paused, so the plans list only what Pro actually adds today. */}
     <div className="text-sm"><p className="my-1">無料：AIチャット1日3回・警報1地点</p><p className="my-1">Pro：AIチャット1日50回・警報10地点と通知</p></div>
@@ -152,9 +140,9 @@ export function AccountPanel(){
     <p className="text-xs">Pro {price?`${price}`:'価格はApp Storeで確認'}/月（税込）。1か月ごとの自動更新でApple Accountに請求されます。更新の24時間前までにApp Storeで解約できます。アカウント登録なしで購入・復元できます。</p>
     {config?.salesPaused&&!pro?<p role="status">{config.salesMessage??purchaseMessages.PRO_SALES_PAUSED}</p>:null}
     <div className="flex flex-wrap gap-3">{!pro?<button disabled={purchaseDisabled} onClick={handlePurchase}>{purchaseLabel}</button>:null}
-    <button disabled={busy || operations.restore || loginPending} onClick={()=>void withSession('restore',restoreProPurchases)}>購入を復元</button>
+    <button disabled={busy || operations.restore || loginPending} onClick={()=>void action('restore',restoreProPurchases)}>購入を復元</button>
     </div>
-    {slow&&!pro&&!message?<p role="status" className="text-xs">{stageMessage??'購入状況を確認中です。'}</p>:null}
+    {(result||!busy&&!pro&&(stageMessage||priceFailed))?<p role="status" className="text-sm">{result?.message??stageMessage??'App Storeの商品を読み込めませんでした。'}</p>:null}
     <a href="https://apps.apple.com/account/subscriptions" onClick={event=>{event.preventDefault();void openSource('https://apps.apple.com/account/subscriptions');}}>App Storeで購読を管理・解約</a>
     {/* Optional: only to use the same Pro on other devices or the website. Never a step before purchase. */}
     <div className="space-y-2 border-t pt-4 text-sm">

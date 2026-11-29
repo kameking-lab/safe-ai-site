@@ -22,6 +22,7 @@ export async function installGuestStore(context:BrowserContext) {
   let owner:string | undefined;
   let completed = false;
   let paid = false;
+  let cancelNextPurchase = false;
   await context.exposeBinding('reviewStoreCall', async (_source, method:string, options) => {
     if (method === 'open' || method === 'logIn') throw new Error('Guest unexpectedly entered login');
     if (method === 'isConfigured') return {isConfigured:true};
@@ -38,6 +39,10 @@ export async function installGuestStore(context:BrowserContext) {
       expect(owner).toBe(alias);
       if(method==='purchasePackage')expect(options.aPackage.presentedOfferingContext.offeringIdentifier).toBe('review');
       actions.push(method);
+      if(method==='purchasePackage'&&cancelNextPurchase){
+        cancelNextPurchase=false;
+        return {reviewStoreError:'1'};
+      }
       completed = true;
     }
     return {};
@@ -65,6 +70,7 @@ export async function installGuestStore(context:BrowserContext) {
     if (req.headers()['authorization'] !== 'Bearer '+token) return reply({error:{code:'UNAUTHORIZED'}},401);
     if (path.endsWith('/entitlements')) return reply(entitlement());
     if (path.endsWith('/purchase-intents')) return reply({id:'88888888-2222-4222-8222-222222222222',...req.postDataJSON()});
+    if (path.endsWith('/store-outcome')) return reply(entitlement());
     if (path.endsWith('/reconcile')) { paid = completed; return reply(entitlement()); }
     if (path.endsWith('/v1/account')) return reply({displayName:null,email:null,sdsHistory:[]});
     if (path.endsWith('/weather-locations')) {
@@ -73,5 +79,5 @@ export async function installGuestStore(context:BrowserContext) {
     }
     throw new Error('Unmodelled guest request: '+path);
   });
-  return {actions,locations,setCatalog:(available:boolean)=>{catalogAvailable=available;},catalogReads:()=>catalogReads,paid:()=>paid,guests:()=>guests};
+  return {actions,locations,setCatalog:(available:boolean)=>{catalogAvailable=available;},cancelNextPurchase:()=>{cancelNextPurchase=true;},catalogReads:()=>catalogReads,paid:()=>paid,guests:()=>guests};
 }

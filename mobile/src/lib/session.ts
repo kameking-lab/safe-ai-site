@@ -120,7 +120,8 @@ export class SiteApiError extends Error {
 }
 const reads=new Map<string,Promise<unknown>>();
 let readGeneration=0;
-export async function siteApi(path:string,body?:unknown,method?:string) {
+export async function siteApi(path:string,body?:unknown,method?:string,signal?:AbortSignal) {
+  signal?.throwIfAborted();
   if(!/^\/api\/(?:mobile\/v1\/|me\/|billing\/|stripe\/portal$)/.test(path) || path.includes('..') || path.includes('://'))throw new Error('INVALID_ENDPOINT');
   const reading=!body&&(!method||method==='GET');
   if(!reading)readGeneration++;
@@ -129,23 +130,27 @@ export async function siteApi(path:string,body?:unknown,method?:string) {
   // existing credential when secure storage is temporarily unavailable.
   const bootstrap=/^\/api\/mobile\/v1\/(?:auth\/(?:start|exchange|guest)|billing\/config)$/.test(path);
   const token=bootstrap?null:await bounded('session',()=>sessionToken());
+  signal?.throwIfAborted();
   const key=JSON.stringify([path,token,generation]);
-  if(reading){
+  if(reading&&!signal){
     const pending=reads.get(key);if(pending)return pending;
     const work=bounded('store_request',()=>sendSiteApi(path,body,method,token));reads.set(key,work);
     try{return await work;}finally{if(reads.get(key)===work)reads.delete(key);}
   }
-  try{return await bounded('store_request',()=>sendSiteApi(path,body,method,token));}finally{readGeneration++;}
+  try{return await bounded('store_request',()=>sendSiteApi(path,body,method,token,signal));}finally{readGeneration++;}
 }
-async function sendSiteApi(path:string,body:unknown,method:string|undefined,token:string|null){
+async function sendSiteApi(path:string,body:unknown,method:string|undefined,token:string|null,signal?:AbortSignal){
   const headers={Accept:'application/json','Content-Type':'application/json',Origin:SITE,...(token?{Authorization:`Bearer ${token}`}:{})};
   let status:number,data:unknown;
   if(Capacitor.isNativePlatform()){
-    const r=await CapacitorHttp.request({url:SITE+path,method:method??(body?'POST':'GET'),headers,...(body?{data:body}:{}),responseType:'json',disableRedirects:true,connectTimeout:15000,readTimeout:25000});
+    const r=await CapacitorHttp.request({url:SITE+path,method:method??(body?'POST':'GET'),headers,...(body?{data:body}:{}),responseType:'json',disableRedirects:true,connectTimeout:signal?3000:15000,readTimeout:signal?3000:25000});
+    // CapacitorHttp cannot abort an in-flight request. A late response has no client side effects.
+    signal?.throwIfAborted();
     if(new URL(r.url).origin!==SITE)throw new Error('INVALID_ENDPOINT');status=r.status;data=r.data;
   }else{
-    const r=await fetch(SITE+path,{method:method??(body?'POST':'GET'),headers,...(body?{body:JSON.stringify(body)}:{}),credentials:'include',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(25000)});status=r.status;data=await r.json().catch(()=>null);
+    const r=await fetch(SITE+path,{method:method??(body?'POST':'GET'),headers,...(body?{body:JSON.stringify(body)}:{}),credentials:'include',redirect:'error',cache:'no-store',signal:signal??AbortSignal.timeout(25000)});status=r.status;data=await r.json().catch(()=>null);
   }
+  signal?.throwIfAborted();
   if(status===401 && (data as {error?:{code?:string}}|null)?.error?.code==='UNAUTHORIZED' && !path.startsWith('/api/mobile/v1/auth/')){
     await clearRejectedGuest(token);
   }

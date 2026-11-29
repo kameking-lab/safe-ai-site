@@ -17,7 +17,9 @@ export async function installNativeTestBridge(context:BrowserContext,signedIn=fa
       nativeCallback:(plugin:string,method:string,options:{eventName:string},callback:(value:unknown)=>void)=>{listeners.set(plugin+':'+options.eventName,callback);return Promise.resolve('fixture-listener');},
       nativePromise:async(plugin:string,method:string,options:Record<string,string>)=>{
         if (store && (plugin === 'Purchases' || (plugin === 'Browser' && method === 'open'))) {
-          return (window as unknown as {reviewStoreCall:(method:string, options:unknown)=>Promise<unknown>}).reviewStoreCall(method, options);
+          const result=await (window as unknown as {reviewStoreCall:(method:string, options:unknown)=>Promise<{reviewStoreError?:string}>}).reviewStoreCall(method, options);
+          if(result.reviewStoreError)throw {code:result.reviewStoreError};
+          return result;
         }
         if(plugin==='Preferences'||plugin==='NativeVault'){
           const store=plugin==='Preferences'?prefs:vault;const key=options?.key??options?.purpose??'session';

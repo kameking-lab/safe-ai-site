@@ -13,7 +13,7 @@ const pro=()=>({...free(),plan:'pro',source:'stripe',expiresAt:new Date(Date.now
 const config:BillingConfig={ready:true,publicKey:'appl_mock_public_sdk',productId:'jp.anzenaiportal.pro.monthly',offeringId:'mock_offering',policy:product,login:{apple:true,google:true},terms:'https://example.test/terms',privacy:'https://example.test/privacy',manage:'https://apps.apple.com/account/subscriptions'};
 function setup(options:{atomic?:boolean;paid?:boolean;syncPending?:boolean;cancelled?:boolean;storePending?:boolean;unknown?:boolean;cancelFlagOnly?:boolean;startOffline?:boolean;startPaused?:boolean;wrongPrice?:boolean;usd?:boolean;switchAccount?:boolean;pendingStage?:string}={}){
   let reserved=!!options.pendingStage;let reads=0;let stage=options.pendingStage??'prepared';
-  const send=vi.fn<(path:string,_body?:unknown)=>Promise<unknown>>(async(path:string,_body?:unknown)=>{
+  const send=vi.fn<typeof session.siteApi>(async(path,_body)=>{
     if(path==='/api/billing/store-started')stage='store_started';
     if(path==='/api/billing/store-outcome'){
       stage=(_body as {outcome:string}).outcome==='deferred'?'store_deferred':'store_cancelled_reported';
@@ -391,7 +391,13 @@ describe('iOS IAP uses server rights before StoreKit',()=>{
   it('keeps deferred approval and an in-flight purchase blocked',async()=>{
     for(const pendingStage of ['store_deferred','store_started']){
       const s=setup({pendingStage});expect(canResumeApplePurchase(await s.controller.entitlement())).toBe(false);
+      const original=s.send.getMockImplementation()!;
+      s.send.mockImplementation(async(path,body)=>{
+        if(path==='/api/billing/purchase-intents')throw new Error('PURCHASE_PENDING');
+        return original(path,body);
+      });
       await expect(s.controller.purchase(config)).rejects.toThrow('PURCHASE_PENDING');expect(s.sdk.purchasePackage).not.toHaveBeenCalled();
+      expect(s.send.mock.calls.some(([path])=>path==='/api/billing/purchase-intents')).toBe(pendingStage==='store_started');
     }
   });
   it('blocks only new sales during a budget pause and continues restoring existing purchases',async()=>{
@@ -415,7 +421,7 @@ describe('iOS IAP uses server rights before StoreKit',()=>{
   it('opens StoreKit after one atomic preparation without another rights read or start request',async()=>{
     const s=setup({atomic:true});await s.controller.purchase(config);
     expect(s.send.mock.calls.map(c=>c[0])).toEqual(['/api/me/entitlements','/api/billing/purchase-intents','/api/billing/reconcile']);
-    expect(s.send).toHaveBeenCalledWith('/api/billing/purchase-intents',{appUserId,attemptId:expect.any(String)});
+    expect(s.send).toHaveBeenCalledWith('/api/billing/purchase-intents',{appUserId,attemptId:expect.any(String)},undefined,expect.any(AbortSignal));
     expect(s.sdk.purchasePackage).toHaveBeenCalledTimes(1);
   });
   it('refuses a different configured product before reserving or buying',async()=>{
@@ -479,6 +485,44 @@ describe('iOS IAP uses server rights before StoreKit',()=>{
     await Promise.all([s.controller.offering(config,member),s.controller.offering(config,member)]);
     await s.controller.purchase(config);
     expect(s.sdk.configure).toHaveBeenCalledTimes(1);expect(s.sdk.getOfferings).toHaveBeenCalledTimes(1);
+    expect(s.send.mock.calls.filter(([path])=>path==='/api/me/entitlements')).toHaveLength(1);
+  });
+  it('joins an in-flight config lookup and reuses the successful config',async()=>{
+    const s=setup();
+    s.send.mockResolvedValueOnce(config);
+    const first=s.controller.config();
+    expect(s.controller.config()).toBe(first);
+    expect(await s.controller.config()).toBe(await first);
+    expect(s.send).toHaveBeenCalledOnce();
+  });
+  it('times out at three seconds, ignores a late reservation response and buys on a fresh attempt',async()=>{
+    vi.useFakeTimers();
+    try{
+      const s=setup({atomic:true});
+      const original=s.send.getMockImplementation()!;
+      let release!:()=>void;
+      const delayed=new Promise<void>(resolve=>{release=resolve;});
+      s.send.mockImplementationOnce(original).mockImplementationOnce(async(path,body)=>{
+        await delayed;
+        return original(path,body);
+      });
+      const failed=expect(s.controller.purchase(config)).rejects.toThrow('STORE_RESERVATION_TIMEOUT');
+      await vi.advanceTimersByTimeAsync(0);
+      const [,, ,signal]=s.send.mock.calls.find(([path])=>path==='/api/billing/purchase-intents')!;
+      expect(signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(2999);
+      expect(signal?.aborted).toBe(false);
+      expect(s.sdk.purchasePackage).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      await failed;
+      expect(signal?.aborted).toBe(true);
+      expect(s.send).toHaveBeenCalledWith('/api/billing/store-outcome',{attemptId:expect.any(String),outcome:'not_opened'});
+      release();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(s.sdk.purchasePackage).not.toHaveBeenCalled();
+      await s.controller.purchase(config);
+      expect(s.sdk.purchasePackage).toHaveBeenCalledOnce();
+    }finally{vi.useRealTimers();}
   });
   it('does not replay a queued preparation outcome while another refresh overlaps the purchase',async()=>{
     const s=setup({atomic:true});const send=s.send.getMockImplementation()!;

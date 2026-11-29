@@ -10,10 +10,22 @@ import {bounded,billingDiagnostic,OperationTimeoutError,type DiagnosticOperation
 const outcomeSchema=z.object({id:z.string().uuid().optional(),attemptId:z.string().uuid(),outcome:z.enum(['cancelled','deferred','unknown','not_opened'])}).refine(r=>!!r.id||r.outcome==='not_opened');
 type StoreOutcome=z.infer<typeof outcomeSchema>;
 const outcomeKey=(appUserId:string)=>`anzen.apple-outcome.${encodeURIComponent(appUserId)}`;
+const RESERVATION_TIMEOUT_MS=3000;
+let outcomeWrites:Promise<unknown>=Promise.resolve();
+function writeOutcome(run:()=>Promise<unknown>){
+  const next=outcomeWrites.then(run);
+  outcomeWrites=next.catch(()=>{});
+  return next;
+}
+function saveOutcome(appUserId:string,report:StoreOutcome){
+  return writeOutcome(()=>Preferences.set({key:outcomeKey(appUserId),value:JSON.stringify(report)}));
+}
 async function clearReportedOutcome(appUserId:string,report:StoreOutcome){
-  const key=outcomeKey(appUserId);const {value}=await Preferences.get({key});
-  // An older refresh may finish after a newer attempt has queued its result.
-  if(value===JSON.stringify(report))await Preferences.remove({key});
+  await writeOutcome(async()=>{
+    const key=outcomeKey(appUserId);const {value}=await Preferences.get({key});
+    // An older refresh may finish after a newer attempt has queued its result.
+    if(value===JSON.stringify(report))await Preferences.remove({key});
+  });
 }
 const anonymousId=z.string().regex(/^\$RCAnonymousID:[a-f0-9]{32}$/);
 const storeReceipt=registerPlugin<{currentPurchase(options:{productId:string}):Promise<{signedTransaction?:string}>}>('NativeStoreReceipt');
@@ -48,6 +60,7 @@ export class BillingController {
   private configuredKey:string|null=null;
   private anonymous=false;
   private busy=false;
+  private storePurchase?:Promise<unknown>;
   private purchaseUser:string|null=null;
   private identityWork:Promise<void>=Promise.resolve();
   // Native identity mutations cannot be cancelled. Fence a late completion before
@@ -56,11 +69,25 @@ export class BillingController {
   private packages=new Map<string,{until:number;value:Promise<PurchasesPackage>}>();
   private outcomeReports=new Map<string,Promise<MemberEntitlement>>();
   private recovery=new Map<string,Promise<MemberEntitlement>>();
+  private configEntry?:{until:number; value:Promise<BillingConfig>};
+  private warmMember?:{ticket:number; until:number; value:MemberEntitlement};
   private send:typeof siteApi;
   constructor(send=siteApi,private sdk:Sdk=Purchases,private native=()=>Capacitor.getPlatform()==='ios',private receipt=storeReceipt){
     this.send=(...args)=>bounded(args[0].endsWith('/billing/config')?'config':args[0].startsWith('/api/me/entitlements')?'entitlement':args[0]==='/api/billing/reconcile'?'reconcile':'store_request',()=>send(...args));
   }
-  async config(){
+  config(){
+    if(this.configEntry&&this.configEntry.until>Date.now())return this.configEntry.value;
+    const value=this.loadConfig();
+    const entry={until:Infinity,value};
+    this.configEntry=entry;
+    void value.then(config=>{
+      // A transient disabled config must be looked up again on the next press.
+      if(config.ready&&config.publicKey&&config.productId&&!config.salesPaused)entry.until=Date.now()+30_000;
+      else if(this.configEntry===entry)this.configEntry=undefined;
+    },()=>{if(this.configEntry===entry)this.configEntry=undefined;});
+    return value;
+  }
+  private async loadConfig(){
     const response = await this.send('/api/mobile/v1/billing/config').catch(error=>{
       console.warn('[billing] config request failed', {status:error instanceof SiteApiError?error.status:null, timeout:error instanceof OperationTimeoutError});
       throw new StoreError('BILLING_NOT_CONFIGURED');
@@ -202,12 +229,15 @@ export class BillingController {
     return work;
   }
   private async reportOutcome(appUserId:string,report:StoreOutcome){
-    const key=outcomeKey(appUserId);
-    await Preferences.set({key,value:JSON.stringify(report)}).catch(()=>{});
-    try { await this.sendOutcome(appUserId,report); }
-    catch { /* Retried automatically by entitlement() after app relaunch or reconnect. */ }
+    await saveOutcome(appUserId,report).catch(()=>{});
+    // The result is visible immediately, even if its report needs a retry.
+    void this.sendOutcome(appUserId,report).catch(()=>{});
   }
-  private publish(member:MemberEntitlement){billingDiagnostic({operation:'entitlement',result:'state',plan:member.plan});if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('anzen-entitlement-changed',{detail:member}));}
+  private publish(member:MemberEntitlement){
+    this.warmMember={ticket:memberGeneration(),until:Date.now()+15_000,value:member};
+    billingDiagnostic({operation:'entitlement',result:'state',plan:member.plan});
+    if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('anzen-entitlement-changed',{detail:member}));
+  }
   async sync(){return this.reconcile(memberGeneration());}
   private async reconcile(ticket:number,appUserId?:string){
     assertCurrentMember(ticket);
@@ -333,17 +363,21 @@ export class BillingController {
     }
   }
   async purchase(config:BillingConfig,onPrice?:(price:string)=>void){
-    if(this.busy)throw new Error('PURCHASE_PENDING');this.busy=true;
+    if(this.busy||this.storePurchase)throw new Error('PURCHASE_PENDING');this.busy=true;
+    const warm=this.warmMember?.ticket===memberGeneration()?this.warmMember:undefined;
     const ticket=invalidateMemberReads();
     const started=performance.now();
     try{
       if(config.salesPaused)throw new Error('PRO_SALES_PAUSED');
       const binding=await sessionBinding();
-      const member=await this.readEntitlement(ticket,true);
+      const cached=warm&&warm.until>Date.now()&&!this.recovery.has(binding)&&warm.value.plan==='free'&&warm.value.syncState==='verified'&&!warm.value.purchasePending?warm.value:null;
+      const member=cached&&!(await Preferences.get({key:outcomeKey(cached.appUserId)})).value?cached:await this.readEntitlement(ticket,true);
+      assertCurrentMember(ticket);
       this.purchaseUser=member.appUserId;
       if(member.plan==='pro')throw new Error('ALREADY_SUBSCRIBED');
       if(member.purchasePending && member.purchaseSource!=='app_store')throw new Error('PURCHASE_PENDING');
-      if(!canResumeApplePurchase(member))throw new Error('PURCHASE_PENDING');
+      // The server can recover a stale start after authoritative reconciliation.
+      if(!canResumeApplePurchase(member)&&member.purchaseStage!=='store_started')throw new Error('PURCHASE_PENDING');
       if(member.syncState!=='verified')throw new Error('ENTITLEMENT_SYNC_PENDING');
       const p=await this.offering(config,member);
       assertCurrentMember(ticket);
@@ -353,36 +387,53 @@ export class BillingController {
       // If preparation commits but its response is lost, the next refresh can
       // report this exact attempt as not dispatched. Remove BEFORE the SDK call.
       const preparedOutcome:StoreOutcome={attemptId,outcome:'not_opened'};
-      await Preferences.set({key:outcomeKey(member.appUserId),value:JSON.stringify(preparedOutcome)});
-      let intent:{id:string;appUserId?:string;attemptId?:string};
+      await saveOutcome(member.appUserId,preparedOutcome);
+      let intent:{id:string;appUserId?:string;attemptId?:string}|undefined;
+      const abort=new AbortController();
+      const deadline=performance.now()+RESERVATION_TIMEOUT_MS;
+      const checkDeadline=()=>{
+        abort.signal.throwIfAborted();
+        if(performance.now()>=deadline)throw new OperationTimeoutError();
+      };
       try{
-        intent=await this.send('/api/billing/purchase-intents',{appUserId:member.appUserId,attemptId}) as typeof intent;
+        intent=await bounded('store_request',async()=>{
+          const response=await this.send('/api/billing/purchase-intents',{appUserId:member.appUserId,attemptId},undefined,abort.signal) as NonNullable<typeof intent>;
+          checkDeadline();
+          if(typeof response?.id!=='string')throw new Error('ENTITLEMENT_SYNC_PENDING');
+          intent=response;
+          // Older servers return a prepared intent. Both requests share one deadline.
+          if(!response.attemptId){
+            const latest=await this.readEntitlement(ticket);
+            checkDeadline();
+            if(latest.appUserId!==member.appUserId || latest.plan==='pro' || latest.syncState!=='verified' || latest.purchaseIntentId!==response.id)throw new Error('ENTITLEMENT_SYNC_PENDING');
+            await this.send('/api/billing/store-started',{id:response.id,attemptId},undefined,abort.signal);
+          }else if(response.attemptId!==attemptId || response.appUserId!==member.appUserId)throw new Error('ENTITLEMENT_SYNC_PENDING');
+          checkDeadline();
+          return response;
+        },RESERVATION_TIMEOUT_MS);
+        if(await sessionBinding()!==binding)throw new Error('UNAUTHORIZED');
+        assertCurrentMember(ticket);
+        await clearReportedOutcome(member.appUserId,preparedOutcome);
+        assertCurrentMember(ticket);
       }catch(error){
-        void this.reportOutcome(member.appUserId,preparedOutcome);
+        abort.abort();
+        const report=intent?.id?{...preparedOutcome,id:intent.id}:preparedOutcome;
+        if(intent?.id)void this.reportOutcome(member.appUserId,report);
+        else void this.sendOutcome(member.appUserId,report).catch(()=>{});
+        if(error instanceof Error&&error.message==='ALREADY_SUBSCRIBED')void this.entitlement().catch(()=>{});
         console.warn('[billing] purchase preparation failed',{stage:'purchase-intents',code:error instanceof SiteApiError?error.code:'REQUEST_FAILED',status:error instanceof SiteApiError?error.status:null});
-        if(error instanceof Error&&['PRO_SALES_PAUSED','ALREADY_SUBSCRIBED','PURCHASE_PENDING','UNAUTHORIZED','ENTITLEMENT_SYNC_PENDING'].includes(error.message))throw error;
-        throw new StoreError('STORE_NOT_OPENED',error instanceof SiteApiError?`購入予約API: ${error.code} / HTTP ${error.status}`:'購入予約APIの応答を確認できません');
+        if(error instanceof StaleMemberResponseError||error instanceof Error&&['PRO_SALES_PAUSED','ALREADY_SUBSCRIBED','PURCHASE_PENDING','UNAUTHORIZED','ENTITLEMENT_SYNC_PENDING','PURCHASE_OWNED_BY_OTHER_ACCOUNT'].includes(error.message))throw error;
+        if(error instanceof OperationTimeoutError||error instanceof Error&&error.message==='PURCHASE_PREPARATION_EXPIRED')throw new StoreError('STORE_RESERVATION_TIMEOUT');
+        throw new StoreError('STORE_NOT_OPENED');
       }
-      // Compatibility with a server released before atomic preparation. Never replay the POST.
-      if(!intent.attemptId){
-        const latest=await this.readEntitlement(ticket);
-        if(latest.appUserId!==member.appUserId || latest.plan==='pro' || latest.syncState!=='verified' || latest.purchaseIntentId!==intent.id)throw new Error('ENTITLEMENT_SYNC_PENDING');
-        try{await this.send('/api/billing/store-started',{id:intent.id,attemptId});}
-        catch(error){
-          void this.reportOutcome(member.appUserId,{id:intent.id,attemptId,outcome:'not_opened'});
-          console.warn('[billing] purchase preparation failed',{stage:'store-started',code:error instanceof SiteApiError?error.code:'REQUEST_FAILED',status:error instanceof SiteApiError?error.status:null});
-          if(error instanceof Error&&error.message==='PRO_SALES_PAUSED')throw error;
-          throw new StoreError('STORE_NOT_OPENED',error instanceof SiteApiError?`購入開始API: ${error.code} / HTTP ${error.status}`:'購入開始APIの応答を確認できません');
-        }
-      }else if(intent.attemptId!==attemptId || intent.appUserId!==member.appUserId)throw new Error('ENTITLEMENT_SYNC_PENDING');
-      if(await sessionBinding()!==binding){
-        void this.reportOutcome(member.appUserId,{id:intent.id,attemptId,outcome:'not_opened'});
-        throw new Error('UNAUTHORIZED');
-      }
-      await clearReportedOutcome(member.appUserId,preparedOutcome);
-      assertCurrentMember(ticket);
       performance.measure?.('anzen.purchase.before-storekit',{start:started,end:performance.now()});
-      try{await bounded('purchasePackage',()=>this.sdk.purchasePackage({aPackage:p}),120000);}catch(e){
+      try{
+        const storePurchase=this.sdk.purchasePackage({aPackage:p});
+        this.storePurchase=storePurchase;
+        const clear=()=>{if(this.storePurchase===storePurchase)this.storePurchase=undefined;};
+        void storePurchase.then(clear,clear);
+        await bounded('purchasePackage',()=>storePurchase,120000);
+      }catch(e){
         const code=String((e as {code?:string|number}).code??'');
         const outcome=code==='1'?'cancelled':code==='20'?'deferred':'unknown';
         // A userCancelled flag alone is not an SDK-confirmed cancellation.
@@ -396,7 +447,7 @@ export class BillingController {
   }
   async cancelPrepared(){const ticket=invalidateMemberReads();const member=await this.readEntitlement(ticket);if(!member.purchasePending||member.purchaseSource!=='app_store'||member.purchaseStage!=='prepared'||!member.purchaseIntentId)throw new Error('PURCHASE_REVIEW_REQUIRED');return snapshotSchema.parse(await currentMemberResponse(ticket,this.send('/api/billing/cancel-intent',{id:member.purchaseIntentId,source:'app_store'})));}
   async restore(config:BillingConfig){
-    if(this.busy)throw new Error('PURCHASE_PENDING');this.busy=true;
+    if(this.busy||this.storePurchase)throw new Error('PURCHASE_PENDING');this.busy=true;
     const ticket=invalidateMemberReads();
     try{
       const member=await this.readEntitlement(ticket);

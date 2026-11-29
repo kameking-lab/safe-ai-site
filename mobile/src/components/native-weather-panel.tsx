@@ -5,7 +5,7 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { ProPurchasePresentationContext } from '@/components/pro-upsell-card';
 import { signageLocations } from '@/data/signage-locations';
 import { ensureSession,sessionBinding,siteApi } from '../lib/session';
-import { startProPurchase } from '../lib/pro-purchase';
+import { preparingPurchaseLabel,startProPurchase } from '../lib/pro-purchase';
 import { loadWeather } from '../lib/api';
 import { registerWeatherPush } from '../lib/push-registration';
 import { WeatherPanel } from './weather-panel';
@@ -41,8 +41,6 @@ export function NativeWeatherPanel(){
     }catch{setMessage('地点を保存できません。登録上限・通信状態を確認してください。');}
     finally{setBusy(false);}
   }
-  // Pro (10 locations and notifications) is bought right here, without registering.
-  async function buyPro(){if(busy)return;setBusy(true);try{const result=await startProPurchase();if(result.message)setMessage(result.message);}finally{setBusy(false);}void refresh();}
   async function enablePush(){if(busy || !data.notifications)return;setBusy(true);try{
     if(Capacitor.getPlatform()!=='ios')throw new Error('iOS端末で設定してください。');
     const permission=await PushNotifications.requestPermissions();if(permission.receive!=='granted')throw new Error('通知はオフです。iOSの設定で許可できます。');
@@ -52,7 +50,8 @@ export function NativeWeatherPanel(){
     <label>閲覧する地点<select value={selected} onChange={e=>setSelected(e.target.value)}>{signageLocations.map(l=><option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
     <button disabled={busy || (signedIn && data.locations.length>=data.limit)} onClick={()=>void change('POST')}>この地点を登録</button>
     {!data.notifications && <div>
-      <button disabled={busy} onClick={()=>void buyPro()}>Proにする（{offer?.price ? `月額${offer.price}` : '月額プラン'}）</button>
+      <button type="button" onClick={()=>void startProPurchase()}>{offer?.busy?preparingPurchaseLabel:offer?.retry?'再試行':`Proにする（${offer?.price?`月額${offer.price}`:'月額プラン'}）`}</button>
+      {offer?.message?<p role="status">{offer.message}</p>:null}
       <p>警報10地点と通知。1か月ごとに自動更新され、App Storeで解約できます。</p>
       <p><a href="/terms">利用規約</a> · <a href="/privacy">プライバシーポリシー</a></p>
     </div>}

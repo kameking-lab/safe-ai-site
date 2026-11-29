@@ -12,7 +12,8 @@ const MESSAGES: Record<string, string> = {
   '13': purchaseAccountConflictMessage,
   PURCHASE_OWNED_BY_OTHER_ACCOUNT: purchaseAccountConflictMessage,
   STORE_PRODUCT_TIMEOUT: '少し待ってからもう一度お試しください。',
-  STORE_NOT_OPENED: 'もう一度お試しください。',
+  STORE_NOT_OPENED: '通信エラーで購入を開始できませんでした。通信環境を確認してください。',
+  STORE_RESERVATION_TIMEOUT: '購入の準備が時間内に完了しませんでした。通信環境を確認してください。',
 };
 export function describeStoreError(error: unknown): string {
   const e = error as { code?: unknown; message?: unknown } | null;

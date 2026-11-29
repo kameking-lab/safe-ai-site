@@ -35,13 +35,23 @@ describe('「月額980円で続ける」をアプリで押したとき（登録�
     expect(await restoreProPurchases()).toEqual({plan:'pro'});
     expect(mock.guestRequests).toBe(1);expect(mock.restore).toHaveBeenCalledWith({ready:true});expect(mock.startLogin).not.toHaveBeenCalled();
   });
-  it('失敗は短い操作案内だけにし、取消には警告しない',async()=>{
+  it('失敗と取消の理由を返し、再試行できる',async()=>{
     mock.token='session';
     mock.purchase.mockRejectedValueOnce({code:'23',message:'There is an issue with your configuration.',underlyingErrorMessage:'None of the products registered in the RevenueCat dashboard could be fetched from App Store Connect'});
     const failed=await startProPurchase();
     expect(failed.state).toBe('error');expect(failed.message).toBe('少し待ってからもう一度お試しください。');
     mock.purchase.mockRejectedValueOnce(new Error('STORE_CANCELLED'));
-    expect((await startProPurchase()).message).toBe('');
+    expect((await startProPurchase()).message).toBe('購入をキャンセルしました。');
+    expect((await startProPurchase()).state).toBe('pro');
+  });
+  it('連打しても1回だけ開始し、処理中の文言を返す',async()=>{
+    let release!:(member:unknown)=>void;
+    mock.purchase.mockReturnValueOnce(new Promise(resolve=>{release=resolve;}));
+    const pending=startProPurchase();
+    expect(await startProPurchase()).toEqual({state:'pending',message:'購入を準備中…'});
+    await vi.waitFor(()=>expect(mock.purchase).toHaveBeenCalledOnce());
+    release({plan:'pro'});
+    expect((await pending).state).toBe('pro');
   });
 });
 describe('App Store の失敗の言い換え',()=>{
