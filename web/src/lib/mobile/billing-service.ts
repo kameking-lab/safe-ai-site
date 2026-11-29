@@ -5,8 +5,21 @@ import { fetchSubscriber, verifiedAppleGrant,fetchAppleOwnership } from './reven
 import { reconcileStripe } from './stripe-reconcile';
 import { assertResume,canReleasePrepared,appleOutcomeStage,type ApplePurchaseOutcome,type PurchaseSource } from './purchase-state';
 import { expireStripeIntent } from './stripe-purchase';
-import { assertProSalesOpen } from './pro-sales-gate';
+import { assertProSalesOpen,lockProSalesOpen } from './pro-sales-gate';
 import { recordOperationsAlert,resolveOperationsAlert } from './operations-alerts';
+const APPLE_NOT_OPENED_EVENT='apple_store_not_opened';
+const appleOutcomeId=(appUserId:string,attemptId:string)=>`${APPLE_NOT_OPENED_EVENT}:${appUserId}:${attemptId}`;
+const APPLE_START_RECOVERY_MS=5*60_000;
+type ReservationWindow={deadline:number;signal?:AbortSignal};
+function reservationTimeLeft(window:ReservationWindow){
+  const ms=window.deadline-Date.now();
+  if(ms<=0||window.signal?.aborted)throw new Error('PURCHASE_PREPARATION_EXPIRED');
+  return ms;
+}
+function reservationTransaction(window:ReservationWindow){
+  const ms=reservationTimeLeft(window);
+  return {timeout:ms,maxWait:ms};
+}
 export function billingDb() { if(!prisma || process.env.MOBILE_LEDGER_ENABLED!=='true') throw new Error('ENTITLEMENT_SYNC_PENDING');return prisma; }
 export async function lockMember(tx:Prisma.TransactionClient,userId:string) { await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`anzen:${userId}`},0))`; }
 export async function lockPushDevice(tx:Prisma.TransactionClient,token:string) { await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`anzen-push:${token}`},0))`; }
@@ -65,7 +78,7 @@ async function readEntitlement(userId:string,refresh:boolean) {
   if(refreshFailed&&rights.plan==='free')rights.syncState='pending';
   return rights;
 }
-export async function reconcile(userId:string,options:{stripe?:boolean}={}) {
+export async function reconcile(userId:string,options:{stripe?:boolean;reservation?:ReservationWindow}={}) {
   return billingDb().$transaction(async tx=>{
     await lockMember(tx,userId);let member=await identity(tx,userId);
     let environment:'SANDBOX'|'PRODUCTION'=member.billingEnvironment==='SANDBOX'?'SANDBOX':'PRODUCTION';
@@ -100,9 +113,18 @@ export async function reconcile(userId:string,options:{stripe?:boolean}={}) {
       const intent=await tx.mobilePurchaseIntent.findUnique({where:{userId}});
       if(intent?.status==='pending'&&intent.source==='stripe')await expireStripeIntent(tx,intent);
       await tx.mobilePurchaseIntent.updateMany({where:{userId,source:'app_store',status:'pending'},data:{status:'completed',stage:'completed'}});
+    }else{
+      const intent=await tx.mobilePurchaseIntent.findUnique({where:{userId}});
+      const startedAt=intent?.updatedAt??intent?.createdAt;
+      // Fresh negative Apple evidence permits retry on the same reservation only.
+      // Keep Stripe blocked and leave explicit StoreKit approval pending.
+      if(intent?.source==='app_store'&&intent.status==='pending'&&intent.stage==='store_started'&&
+        startedAt&&Date.now()-startedAt.getTime()>=APPLE_START_RECOVERY_MS){
+        await tx.mobilePurchaseIntent.updateMany({where:{userId,id:intent.id,status:'pending',stage:'store_started'},data:{stage:'store_unknown'}});
+      }
     }
     return entitlementInTransaction(tx,userId);
-  },{timeout:20000});
+  },options.reservation?reservationTransaction(options.reservation):{timeout:20000});
 }
 export async function reservePurchase(userId:string,source:PurchaseSource='app_store') {
   // Refresh Apple before reserving. Website rights are always read from the database.
@@ -128,23 +150,30 @@ async function reserveInTransaction(tx:Prisma.TransactionClient,userId:string,so
     return tx.mobilePurchaseIntent.upsert({where:{userId},create:{userId,source},update:{id:crypto.randomUUID(),source,stage:'prepared',providerSessionId:null,checkoutUrl:null,providerRequest:Prisma.DbNull,status:'pending',createdAt:new Date()}});
 }
 /** One authoritative refresh and one locked transaction before opening StoreKit. */
-export async function prepareApplePurchase(userId:string,appUserId:string,attemptId:string){
-  try{await reconcile(userId);}catch(error){
+export async function prepareApplePurchase(userId:string,appUserId:string,attemptId:string,window:ReservationWindow={deadline:Date.now()+2500}){
+  try{await reconcile(userId,{reservation:window});}catch(error){
+    reservationTimeLeft(window);
     if(error instanceof Error&&['ENTITLEMENT_SYNC_PENDING','PURCHASE_OWNED_BY_OTHER_ACCOUNT'].includes(error.message))throw error;
     throw new Error('BILLING_RECONCILE_UNAVAILABLE');
   }
-  await assertProSalesOpen();
   return billingDb().$transaction(async tx=>{
+    await lockProSalesOpen(tx);
     await lockMember(tx,userId);
+    reservationTimeLeft(window);
     const current=await entitlementInTransaction(tx,userId);
     if(current.appUserId!==appUserId)throw new Error('ENTITLEMENT_SYNC_PENDING');
     assertPurchasable(current);
+    if(await tx.mobileBillingEvent.findUnique({where:{id:appleOutcomeId(appUserId,attemptId)},select:{id:true}})){
+      throw new Error('PURCHASE_PREPARATION_EXPIRED');
+    }
     const intent=await reserveInTransaction(tx,userId,'app_store',current);
     const previous=intent.providerRequest&&typeof intent.providerRequest==='object'&&!Array.isArray(intent.providerRequest)?intent.providerRequest:{};
+    if(previous.attemptId===attemptId)throw new Error('PURCHASE_PREPARATION_EXPIRED');
     const changed=await tx.mobilePurchaseIntent.updateMany({where:{userId,id:intent.id,source:'app_store',status:'pending',stage:intent.stage},data:{stage:'store_started',providerRequest:{...previous,attemptId}}});
     if(changed.count!==1)throw new Error('INVALID_REQUEST');
+    reservationTimeLeft(window);
     return {id:intent.id,appUserId:current.appUserId,attemptId};
-  });
+  },reservationTransaction(window));
 }
 export async function cancelPurchase(userId:string,id:string,source:PurchaseSource){
   return billingDb().$transaction(async tx=>{await lockMember(tx,userId);
@@ -158,19 +187,28 @@ export async function cancelPurchase(userId:string,id:string,source:PurchaseSour
 export async function markStoreStarted(userId:string,id:string,attemptId?:string){
   await reconcile(userId);
   await assertProSalesOpen();
-  return billingDb().$transaction(async tx=>{await lockMember(tx,userId);const rights=await entitlementInTransaction(tx,userId);assertPurchasable(rights);
+  return billingDb().$transaction(async tx=>{await lockProSalesOpen(tx);await lockMember(tx,userId);const rights=await entitlementInTransaction(tx,userId);assertPurchasable(rights);
     const intent=await tx.mobilePurchaseIntent.findUnique({where:{userId}});
     if(!intent||intent.id!==id)throw new Error('INVALID_REQUEST');
+    if(attemptId&&await tx.mobileBillingEvent.findUnique({where:{id:appleOutcomeId(rights.appUserId,attemptId)},select:{id:true}})){
+      throw new Error('PURCHASE_PREPARATION_EXPIRED');
+    }
     assertResume(intent,'app_store');
     const previous=intent.providerRequest&&typeof intent.providerRequest==='object'&&!Array.isArray(intent.providerRequest)?intent.providerRequest:{};
     const changed=await tx.mobilePurchaseIntent.updateMany({where:{userId,id,source:'app_store',status:'pending',stage:intent.stage},data:{stage:'store_started',providerRequest:{...previous,attemptId:attemptId??null}}});
     if(changed.count!==1)throw new Error('INVALID_REQUEST');return {id};});
 }
-/** Client outcomes describe the UI only. They never release a dispatched reservation. */
+/** Record a pre-dispatch abort even if the matching reservation has not arrived. */
 export async function reportAppleOutcome(userId:string,id:string|undefined,outcome:ApplePurchaseOutcome,attemptId?:string){
   return billingDb().$transaction(async tx=>{await lockMember(tx,userId);
-    const intent=await tx.mobilePurchaseIntent.findUnique({where:{userId}});
     if(!id && (outcome!=='not_opened'||!attemptId))throw new Error('INVALID_REQUEST');
+    const intent=await tx.mobilePurchaseIntent.findUnique({where:{userId}});
+    if(outcome==='not_opened'&&attemptId){
+      const {appUserId}=await identity(tx,userId);
+      const eventId=appleOutcomeId(appUserId,attemptId);
+      await tx.mobileBillingEvent.upsert({where:{id:eventId},update:{},
+        create:{id:eventId,appUserId,type:APPLE_NOT_OPENED_EVENT,occurredAt:new Date(),status:'ignored',nextAttempt:new Date(Date.now()+86400000)}});
+    }
     if(!intent || intent.source!=='app_store'){
       if(!id)return entitlementInTransaction(tx,userId);
       throw new Error('INVALID_REQUEST');
@@ -190,7 +228,9 @@ export async function reportAppleOutcome(userId:string,id:string|undefined,outco
   });
 }
 export async function processBillingEvents(limit=20,deadline=Date.now()+45000) {
-  const db=billingDb();const events=await db.mobileBillingEvent.findMany({where:{status:'pending',nextAttempt:{lte:new Date()}},take:limit,orderBy:{receivedAt:'asc'}});
+  const db=billingDb();
+  await db.mobileBillingEvent.deleteMany({where:{type:APPLE_NOT_OPENED_EVENT,status:'ignored',nextAttempt:{lte:new Date()}}});
+  const events=await db.mobileBillingEvent.findMany({where:{status:'pending',nextAttempt:{lte:new Date()}},take:limit,orderBy:{receivedAt:'asc'}});
   for(const event of events) {
     if(Date.now()>deadline)break;
     try {
