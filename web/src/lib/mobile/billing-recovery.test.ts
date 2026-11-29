@@ -1,9 +1,9 @@
 // @vitest-environment node
 /* eslint-disable @typescript-eslint/no-explicit-any -- loose test doubles for the Prisma delegate surface */
 import { beforeEach,afterEach,it,expect,vi } from 'vitest';
-vi.mock('./pro-sales-gate',()=>({assertProSalesOpen:vi.fn(async()=>{})}));
-import { assertProSalesOpen } from './pro-sales-gate';
-const state=vi.hoisted(()=>({intent:null as any,tail:Promise.resolve() as Promise<unknown>,created:0,grantAvailable:false,sandboxGrant:false,env:'PRODUCTION' as string,fetchFails:false,fetches:0,stripeFetches:0,stripeFails:false,legacy:null as any,grants:[] as any[],alias:null as string|null}));
+vi.mock('./pro-sales-gate',()=>({assertProSalesOpen:vi.fn(async()=>{}),lockProSalesOpen:vi.fn(async()=>{})}));
+import { assertProSalesOpen,lockProSalesOpen } from './pro-sales-gate';
+const state=vi.hoisted(()=>({intent:null as any,tail:Promise.resolve() as Promise<unknown>,events:new Map<string,any>(),created:0,grantAvailable:false,sandboxGrant:false,env:'PRODUCTION' as string,fetchFails:false,fetches:0,stripeFetches:0,stripeFails:false,legacy:null as any,grants:[] as any[],alias:null as string|null}));
 vi.mock('./revenuecat',()=>{
  const grantFor=(appUserId:unknown,environment:string)=>(!state.alias||state.alias===appUserId)&&(environment==='SANDBOX'?state.sandboxGrant:state.grantAvailable)?{productId:'fixture-product',expiresAt:new Date(Date.now()+86400000)}:null;
  return {
@@ -29,15 +29,31 @@ vi.mock('@/lib/prisma',()=>{
   upsert:async({create,update}:any)=>{const row=state.grants.find(g=>g.environment===create.environment&&g.originalTransactionId===create.originalTransactionId&&g.provider===create.provider);if(row)Object.assign(row,update);else state.grants.push({...create,revoked:false});return row??state.grants.at(-1);}
  },mobilePurchaseIntent:{
   findUnique:async()=>state.intent,
-  upsert:async({create,update}:any)=>{state.created++;state.intent=state.intent?{...state.intent,...update}:{id:crypto.randomUUID(),status:'pending',stage:'prepared',providerSessionId:null,createdAt:new Date(),...create};return {...state.intent};},
-  updateMany:async({where,data}:any)=>{if(!state.intent)return{count:0};for(const key of ['userId','id','status','source','stage'])if(where[key]!==undefined&&state.intent[key]!==where[key])return{count:0};Object.assign(state.intent,data);return{count:1};}
+  upsert:async({create,update}:any)=>{state.created++;state.intent=state.intent?{...state.intent,...update,updatedAt:new Date()}:{id:crypto.randomUUID(),status:'pending',stage:'prepared',providerSessionId:null,createdAt:new Date(),updatedAt:new Date(),...create};return {...state.intent};},
+  updateMany:async({where,data}:any)=>{
+   if(!state.intent)return{count:0};
+   for(const key of ['userId','id','status','source','stage'])if(where[key]!==undefined&&state.intent[key]!==where[key])return{count:0};
+   if(where.updatedAt&&!(state.intent.updatedAt<=where.updatedAt.lte))return{count:0};
+   Object.assign(state.intent,data,{updatedAt:new Date()});return{count:1};
+  }
+ },mobileBillingEvent:{
+  findUnique:async({where}:any)=>state.events.get(where.id)??null,
+  upsert:async({where,create}:any)=>{
+   if(!state.events.has(where.id))state.events.set(where.id,create);
+   return state.events.get(where.id);
+  },
+  findMany:async({where}:any)=>[...state.events.values()].filter(event=>event.status===where.status&&event.nextAttempt<=where.nextAttempt.lte),
+  deleteMany:async({where}:any)=>{
+   for(const [id,event] of state.events)if(event.type===where.type&&event.status===where.status&&event.nextAttempt<=where.nextAttempt.lte)state.events.delete(id);
+  },
  }};
  return {prisma:{...tx,$transaction:<T>(run:(db:typeof tx)=>Promise<T>)=>{const next=state.tail.then(()=>run(tx));state.tail=next.catch(()=>{});return next;}}};
 });
-import { reservePurchase,prepareApplePurchase,cancelPurchase,markStoreStarted,reportAppleOutcome,reconcile,getEntitlement } from './billing-service';
+import { reservePurchase,prepareApplePurchase,cancelPurchase,markStoreStarted,reportAppleOutcome,reconcile,getEntitlement,processBillingEvents } from './billing-service';
+import * as revenuecat from './revenuecat';
 import { prisma } from '@/lib/prisma';
 import { releaseReviewedApplePurchase,type AppleReview } from './apple-purchase-review';
-beforeEach(()=>{state.intent=null;state.created=0;state.tail=Promise.resolve();state.grantAvailable=false;state.sandboxGrant=false;state.env='PRODUCTION';state.grants=[];state.fetches=0;state.fetchFails=false;state.stripeFetches=0;state.stripeFails=false;state.legacy=null;state.alias=null;vi.stubEnv('MOBILE_LEDGER_ENABLED','true');vi.stubEnv('REVENUECAT_IOS_PRODUCT_ID','fixture-product');});afterEach(()=>vi.unstubAllEnvs());
+beforeEach(()=>{state.intent=null;state.created=0;state.tail=Promise.resolve();state.events.clear();state.grantAvailable=false;state.sandboxGrant=false;state.env='PRODUCTION';state.grants=[];state.fetches=0;state.fetchFails=false;state.stripeFetches=0;state.stripeFails=false;state.legacy=null;state.alias=null;vi.stubEnv('MOBILE_LEDGER_ENABLED','true');vi.stubEnv('REVENUECAT_IOS_PRODUCT_ID','fixture-product');});afterEach(()=>{vi.restoreAllMocks();vi.unstubAllEnvs();});
 it('grants Pro after a signed-out StoreKit purchase on the server-issued anonymous ID',async()=>{
  state.alias='$RCAnonymousID:'+'a'.repeat(32);
  const appUserId='immutable-member-id';
@@ -90,6 +106,81 @@ it('recovers a lost atomic response by attempt ID and does not overwrite a newer
  await reportAppleOutcome('member',undefined,'not_opened',first.attemptId);expect(state.intent.stage).toBe('store_not_opened_reported');
  const next=await prepareApplePurchase('member','immutable-member-id',crypto.randomUUID());
  await reportAppleOutcome('member',undefined,'not_opened',first.attemptId);expect(state.intent.stage).toBe('store_started');expect(state.intent.providerRequest.attemptId).toBe(next.attemptId);
+});
+it('rejects a preparation when its not-opened report queues during Apple reconciliation',async()=>{
+ const attemptId=crypto.randomUUID();
+ const providerStarted=Promise.withResolvers<void>();
+ const providerResponse=Promise.withResolvers<string>();
+ vi.spyOn(revenuecat,'fetchSubscriber').mockImplementationOnce(()=>{
+  providerStarted.resolve();return providerResponse.promise;
+ });
+ const expired=expect(prepareApplePurchase('member','immutable-member-id',attemptId)).rejects.toThrow('PURCHASE_PREPARATION_EXPIRED');
+ await providerStarted.promise;
+ const report=reportAppleOutcome('member',undefined,'not_opened',attemptId,'app');
+ providerResponse.resolve('immutable-member-id');
+ expect(await report).toMatchObject({plan:'free',purchasePending:false});
+ await expired;
+ expect(state.intent).toBeNull();
+ const retry=await prepareApplePurchase('member','immutable-member-id',crypto.randomUUID());
+ expect(state.intent.providerRequest.attemptId).toBe(retry.attemptId);
+});
+it('fences an early not-opened report on the legacy store-started endpoint',async()=>{
+ const intent=await reservePurchase('member');
+ const attemptId=crypto.randomUUID();
+ await reportAppleOutcome('member',undefined,'not_opened',attemptId);
+ await expect(markStoreStarted('member',intent.id,attemptId)).rejects.toThrow('PURCHASE_PREPARATION_EXPIRED');
+ expect(state.intent.stage).toBe('prepared');
+});
+it('expires stale not-opened markers without changing fresh markers or other events',async()=>{
+ await reportAppleOutcome('member',undefined,'not_opened',crypto.randomUUID());
+ const retained=[...state.events.values()][0];
+ expect(retained.nextAttempt.getTime()-retained.occurredAt.getTime()).toBe(86_400_000);
+ state.events.set('expired',{...retained,id:'expired',nextAttempt:new Date(0)});
+ state.events.set('other',{...retained,id:'other',type:'webhook',nextAttempt:new Date(0)});
+ expect(await processBillingEvents()).toEqual({processed:0});
+ expect([...state.events.keys()]).toEqual([retained.id,'other']);
+});
+it('stops expired or aborted preparation before starting StoreKit',async()=>{
+ const attemptId=crypto.randomUUID();
+ await expect(prepareApplePurchase('member','immutable-member-id',attemptId,{deadline:Date.now()-1})).rejects.toThrow('PURCHASE_PREPARATION_EXPIRED');
+ expect(state.fetches).toBe(0);
+ const controller=new AbortController();
+ vi.mocked(lockProSalesOpen).mockImplementationOnce(async()=>{controller.abort();});
+ await expect(prepareApplePurchase('member','immutable-member-id',attemptId,{deadline:Date.now()+2500,signal:controller.signal})).rejects.toThrow('PURCHASE_PREPARATION_EXPIRED');
+ expect(state.intent).toBeNull();
+});
+it('blocks new StoreKit starts if sales pause before committing the reservation',async()=>{
+ vi.mocked(lockProSalesOpen).mockRejectedValueOnce(new Error('PRO_SALES_PAUSED'));
+ await expect(prepareApplePurchase('member','immutable-member-id',crypto.randomUUID())).rejects.toThrow('PRO_SALES_PAUSED');
+ expect(state.intent).toBeNull();
+});
+it('retries an aged Apple start after negative reconciliation while keeping Stripe and deferred approval blocked',async()=>{
+ const first=await prepareApplePurchase('member','immutable-member-id',crypto.randomUUID());
+ state.intent.updatedAt=new Date(Date.now()-4*60_000);
+ await expect(prepareApplePurchase('member','immutable-member-id',crypto.randomUUID())).rejects.toThrow('PURCHASE_PENDING');
+ state.intent.updatedAt=new Date(Date.now()-301_000);
+ state.fetchFails=true;
+ await expect(prepareApplePurchase('member','immutable-member-id',crypto.randomUUID())).rejects.toThrow('BILLING_RECONCILE_UNAVAILABLE');
+ expect(state.intent.stage).toBe('store_started');
+ state.fetchFails=false;
+ await expect(reservePurchase('member','stripe')).rejects.toThrow('PURCHASE_PENDING');
+ expect(state.intent.stage).toBe('store_unknown');
+ const next=await prepareApplePurchase('member','immutable-member-id',crypto.randomUUID());
+ expect(next.id).toBe(first.id);
+ await reportAppleOutcome('member',next.id,'deferred',next.attemptId);
+ state.intent.updatedAt=new Date(0);
+ await expect(prepareApplePurchase('member','immutable-member-id',crypto.randomUUID())).rejects.toThrow('PURCHASE_PENDING');
+ expect(state.intent.stage).toBe('store_deferred');
+});
+it('completes an aged start when a guest alias has an active Sandbox purchase',async()=>{
+ state.alias='$RCAnonymousID:'+'a'.repeat(32);
+ const intent=await reservePurchase('member');
+ await markStoreStarted('member',intent.id);
+ state.intent.updatedAt=new Date(0);
+ state.sandboxGrant=true;
+ await expect(prepareApplePurchase('member','immutable-member-id',crypto.randomUUID())).rejects.toThrow('ALREADY_SUBSCRIBED');
+ expect(state.intent).toMatchObject({stage:'completed',status:'completed'});
+ expect(await getEntitlement('member',{snapshot:true,surface:'app'})).toMatchObject({plan:'pro',sandbox:true});
 });
 it('serializes competing website and iOS starts without a second reservation',async()=>{const results=await Promise.allSettled([reservePurchase('member','stripe'),reservePurchase('member','app_store')]);expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(1);expect(state.created).toBe(1);});
 it('allows release before dispatch but rejects a foreign purchase source',async()=>{const first=await reservePurchase('member','app_store');await expect(cancelPurchase('member',first.id,'stripe')).rejects.toThrow('INVALID_REQUEST');await cancelPurchase('member',first.id,'app_store');expect(state.intent.status).toBe('cancelled');const next=await reservePurchase('member','stripe');expect(next.id).not.toBe(first.id);});
