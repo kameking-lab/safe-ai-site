@@ -1,22 +1,15 @@
 import { test,expect } from './fixtures';
 import product from '../../web/src/lib/mobile/product-policy.json' with {type:'json'};
 test.beforeEach(async({context})=>{await context.route('https://**/*',route=>route.abort());});
-test('bundles the complete exam catalog, scored practice, and saved progress offline',async({page},info)=>{
-  await page.goto('/e-learning/exams/');await expect(page.getByRole('heading',{level:1})).toContainText('公表試験問題');
-  await page.goto('/e-learning/exams/lckohyo-LC20260402-1/');
-  await expect(page.getByRole('heading',{level:1})).toContainText('ボイラー');
-  await page.getByLabel('この端末に保存する',{exact:true}).check();await page.getByText('（3）',{exact:true}).click();await page.getByRole('button',{name:'回答する',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'正解',exact:true})).toBeVisible();
-  await page.reload();await expect(page.getByRole('heading',{name:'この端末に保存した進捗があります'})).toBeVisible();await expect(page.getByText(/1問回答済み/)).toBeVisible();await page.getByRole('button',{name:'続きから再開'}).click();await expect(page.getByText('保存した進捗を読み込みました。以降の回答もこの端末に保存します。')).toBeVisible();
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
-  expect(await page.getByRole('button',{name:'問10（未回答）',exact:true}).evaluate(button=>{const text=Array.from(button.childNodes).find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent?.trim()==='10');if(!text)return false;const range=document.createRange();range.selectNodeContents(text);return range.getClientRects().length===1;})).toBe(true);
-  await page.screenshot({path:`test-results/previews/exam-${info.project.name}.png`,fullPage:true});
+test('keeps the owner-excluded exam catalog and quiz outside the native export',async({request})=>{
+  for(const route of ['/e-learning/exams/','/e-learning/exams/lckohyo-LC20260402-1/','/exam-quiz/']){
+    expect((await request.get(route)).status()).toBe(404);
+  }
 });
-test('uses the same evidence-backed safety quiz and unscored materials',async({page})=>{
+test('uses the same evidence-backed safety quiz offline',async({page})=>{
   await page.goto('/e-learning/safety/first-class-health-officer/');await expect(page.getByRole('heading',{level:1})).toContainText('第一種衛生管理者');
   await page.getByRole('radio').first().check();await page.getByRole('button',{name:'回答する',exact:true}).click();
   await expect(page.getByText(/公式根拠|一次根拠|根拠/).first()).toBeVisible();
-  await page.goto('/e-learning/exams/lckohyo-LC20260401-2/');await expect(page.getByRole('heading',{level:1})).toContainText('特級ボイラー');await expect(page.getByText(/自動採点.*しません|採点なし/).first()).toBeVisible();
 });
 test('restores article search and foreign-worker industry selection from a shared-page URL',async({page})=>{
   await page.goto('/law-search/?law='+encodeURIComponent('労働安全衛生法')+'&art=12');await expect(page.getByRole('searchbox',{name:'条番号で検索'})).toHaveValue('第12条');

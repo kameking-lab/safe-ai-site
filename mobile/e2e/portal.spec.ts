@@ -24,6 +24,8 @@ async function fixtures(context: BrowserContext, options: { ai?: boolean; oldWea
     else if (url.pathname === '/api/mobile/v1/ai' && options.ai) {
       executions++; const input = route.request().postDataJSON(); data = aiResult(input.requestId, input.feature);
       if (input.feature === 'chemical_ra' && options.unavailableRa) { status = 503; data = { error: { code: 'FEATURE_UNAVAILABLE' } }; }
+    } else if (url.pathname === '/api/mobile/v1/ai') {
+      status = 503; data = { error: { code: 'SAFETY_UNVERIFIED' } };
     } else { status = 404; data = { error: { code: 'UNAVAILABLE' } }; }
     await route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': 'http://127.0.0.1:3213', 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Headers': 'content-type,x-anzen-csrf,x-anzen-native,x-operation-id,authorization' }, body: JSON.stringify(data) });
   });
@@ -69,14 +71,18 @@ test('free revisions search and statistical filters work inside bundled screens'
   await expect(page.locator('.bar-row')).toHaveCount(1);
   await expect(page.locator('.metric strong')).toContainText(seed.statistics.data.years.find(y => y.year === 2021)!.count.toLocaleString('ja-JP'));
 });
-test('missing server safety contract blocks execution after consent', async ({ page, context }) => {
+test('the server safety rejection prevents an answer after the send action', async ({ page, context }) => {
   const count = await fixtures(context); await page.goto('/portal/');
   await expect(page.getByRole('heading', { name: 'ローカル試験：事故速報の見出し' })).toBeVisible();
   await page.getByRole('button', { name: 'AI確認', exact: true }).click();
   await page.getByLabel('法令についての質問').fill('確認したい作業条件');
-  await page.getByRole('checkbox').check();
-  await expect(page.getByRole('button', { name: '確認して送信する' })).toBeDisabled();
+  const processingNote = page.locator('[data-ai-processing-note]');
+  await expect(processingNote).toContainText('Google Geminiで処理します');
+  await expect(processingNote.getByRole('link',{name:'プライバシー'})).toHaveAttribute('href','/privacy#external-services');
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await page.getByRole('button', { name: '送信する',exact:true }).click();
   await expect(page.getByText(/サイト側の回数制限・安全装置を確認できない/)).toBeVisible();
+  await expect(page.getByLabel('AI回答')).toHaveCount(0);
   expect(count()).toBe(0);
 });
 test('server-verified AI exposes original evidence and unavailable RA consumes no result', async ({ page, context }) => {
@@ -84,14 +90,12 @@ test('server-verified AI exposes original evidence and unavailable RA consumes n
   await expect(page.getByRole('heading', { name: 'ローカル試験：事故速報の見出し' })).toBeVisible();
   await page.getByRole('button', { name: 'AI確認', exact: true }).click();
   await page.getByLabel('法令についての質問').fill('局所排気装置の確認条件');
-  await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: '確認して送信する' }).click();
+  await page.getByRole('button', { name: '送信する',exact:true }).click();
   await expect(page.getByText('これはローカル試験用の原文です。')).toBeVisible();
   await expect(page.getByRole('heading', { name: '根拠原文' })).toBeVisible();
   await page.getByRole('button', { name: '化学物質RA', exact: true }).click();
   await page.getByLabel('評価対象と作業条件').fill('エタノール、SDS版と作業条件を確認する試験');
-  await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: '確認して送信する' }).click();
+  await page.getByRole('button', { name: '送信する',exact:true }).click();
   await expect(page.getByText('この評価機能は現在利用できません。回数は消費しません。')).toBeVisible();
   expect(count()).toBe(2);
 });
