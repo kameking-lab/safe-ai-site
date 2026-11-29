@@ -1,9 +1,11 @@
 import type { EntitlementSurface } from './entitlement';
 
 export const SITE_ORIGIN='https://www.anzen-ai-portal.jp';
-export function mobileRateRejection(response:Response,stage:'auth_start'|'auth_exchange'){
-  console.warn('[mobile-api]',JSON.stringify({stage,status:response.status,code:response.status===429?'RATE_LIMITED':'SHARED_STATE_UNAVAILABLE'}));
-  return response;
+export async function mobileRateRejection(response:Response,stage:'auth_guest'|'auth_start'|'auth_exchange'){
+  const code=response.status===429?'RATE_LIMITED':'SHARED_STATE_UNAVAILABLE';
+  const body=await response.json() as {ok?:boolean;error:{message?:string}};
+  console.warn('[mobile-api]',JSON.stringify({stage,status:response.status,code}));
+  return Response.json({...body,error:{...body.error,code}},{status:response.status,headers:response.headers});
 }
 export function json(data:unknown,status=200) {
   if(status>=400){
@@ -32,6 +34,7 @@ export async function webMemberId():Promise<string|null>{const {auth}=await impo
 export function failure(error:unknown) {
   const code=error instanceof Error ? error.message:'';
   if(code==='PRO_SALES_PAUSED')return json({error:{code,message:'今月のPro新規受付は終了しました。来月1日に再開します。'}},503);
+  if(code==='PURCHASE_PREPARATION_EXPIRED')return json({error:{code}},408);
   const statuses:Record<string,number>={UNAUTHORIZED:401,FORBIDDEN:403,INVALID_REQUEST:400,AUTH_FLOW_EXPIRED:400,REAUTH_REQUIRED:401,DELETION_PENDING:409,PURCHASE_REVIEW_REQUIRED:409,ALREADY_SUBSCRIBED:409,PURCHASE_PENDING:409,PURCHASE_OWNED_BY_OTHER_ACCOUNT:409,LOCATION_LIMIT_REACHED:409,ENTITLEMENT_SYNC_PENDING:503,BILLING_RECONCILE_UNAVAILABLE:503,FEATURE_UNAVAILABLE:503};
   return json({error:{code:code in statuses?code:'UNAVAILABLE'}},statuses[code]??503);
 }
