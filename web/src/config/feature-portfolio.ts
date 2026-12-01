@@ -196,7 +196,7 @@ export const FEATURE_PORTFOLIO = [
     reason: "法令の入口として独自価値が高く、質問から条文・出典へ移動できるから。",
     userValue: "現場の言葉で質問し、確認すべき法令候補と一次資料への導線を得られる。",
     dataSource: "e-Gov取得スナップショットと確認済みの法令・通達データ。",
-    aiApiIntegration: "生成AI自由回答は停止中。サイト内法令検索で根拠候補を返す。",
+    aiApiIntegration: "Google Geminiが根拠条文つきで文章回答。条文番号は収録データと照合し、未確認の引用は警告欄へ分ける。",
     operationalStatus: "limited",
     operationalReadiness: "根拠候補検索として公開。回答は一次資料で人が最終確認する。",
     seoValue: "安衛法の質問・条文確認という明確な検索意図を持つ。",
