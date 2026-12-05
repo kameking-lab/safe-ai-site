@@ -1,8 +1,9 @@
 {
-  "status": "not-run",
-  "revision": null,
+  "status": "gemini-key-rejected",
+  "revision": "0eb8ed12688a5536b27af96526ab7afbdbff4dbe",
   "model": "gemini-3.8-flash",
-  "generated_at": null,
+  "generated_at": "2026-12-05T02:30:54.647Z",
+  "actionsRun": "https://github.com/kameking-lab/safe-ai-site/actions/runs/47467483581",
   "measurement": null,
   "results": [],
   "spotlight": []

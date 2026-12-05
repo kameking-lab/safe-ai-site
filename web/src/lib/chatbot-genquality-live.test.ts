@@ -36,6 +36,13 @@ const BASE_URL = process.env.CHATBOT_EVAL_BASE_URL || "http://127.0.0.1:3000";
 const INPUT = process.env.CHATBOT_GENQUALITY_INPUT;
 const TRACE = process.env.CHATBOT_EVAL_TRACE;
 const ORIGINAL = process.env.CHATBOT_EVAL_ORIGINAL;
+const EVAL_MODEL = process.env.CHATBOT_EVAL_MODEL;
+const COMPARE = process.env.EVAL_PHASE === "compare";
+const PRICING_SOURCE = "https://ai.google.dev/gemini-api/docs/pricing";
+// Standard Gemini Developer API rates (USD per million text tokens) on 2026-12-05.
+const standardPrice = (model: string) => model === "gemini-4-hydrogen"
+  ? { input: 1.50, cachedInput: 0.075, output: 7.50 }
+  : { input: 0.75, cachedInput: 0.075, output: 3.75 };
 const OUT = resolve(
   process.env.CHATBOT_GENQUALITY_OUT || ".genquality/chatbot-genquality-latest.json"
 );
@@ -70,9 +77,20 @@ const spotlight: GenQualityCase[] = [
 
 type ProviderTrace = {
   model?: string;
+  applicationModel?: string;
+  thinkingLevel?: string | null;
+  maxOutputTokens?: number | null;
   evidence: string | null;
   status: number;
   keyRejected: boolean;
+  finishReason?: string | null;
+  usage?: {
+    promptTokenCount?: number;
+    cachedContentTokenCount?: number;
+    candidatesTokenCount?: number;
+    thoughtsTokenCount?: number;
+    totalTokenCount?: number;
+  } | null;
 };
 
 export type GenQualityRunResult = {
@@ -99,9 +117,20 @@ export type GenQualityRunResult = {
 };
 
 type MeasurementSummary = GenQualitySummary & {
+  questionCount: number;
   withoutHttpAnswer: number;
   medianSeconds: number | null;
   maxSeconds: number | null;
+  providerAttemptedQuestions: number;
+  providerSucceededQuestions: number;
+  providerFailedCalls: number;
+  truncatedQuestions: number;
+  otherNonStopQuestions: number;
+  missingFinishReasonQuestions: number;
+  usageMeasuredQuestions: number;
+  meanInputTokens: number | null;
+  meanOutputTokens: number | null;
+  meanStandardCostUsd: number | null;
 };
 
 export type GenQualityReport = {
@@ -111,7 +140,9 @@ export type GenQualityReport = {
   model?: string;
   revision?: string;
   timingEnvironment?: "github-actions-loopback";
-  status?: "completed" | "gemini-key-rejected" | "generation-unobserved";
+  status?: "completed" | "gemini-key-rejected" | "generation-unobserved" | "provider-errors";
+  stoppedProviderStatus?: number;
+  pricing?: ReturnType<typeof standardPrice> & { asOf: string; source: string };
   summary: GenQualitySummary;
   measurement?: { golden: MeasurementSummary; original: MeasurementSummary };
   results: GenQualityRunResult[];
@@ -185,15 +216,54 @@ function spotlightLeadPass(tc: GenQualityCase, resp: GenQualityResponse & { dire
   );
 }
 
-function summarizeMeasurement(cases: GenQualityCase[], results: GenQualityRunResult[], scores: GenQualityScore[]): MeasurementSummary {
+function summarizeMeasurement(cases: GenQualityCase[], results: GenQualityRunResult[], scores: GenQualityScore[], model: string): MeasurementSummary {
   const answered = new Set(results.filter((result) => result.httpStatus === 200).map((result) => result.id));
   const times = results.flatMap((result) => answered.has(result.id) && result.elapsedMs !== undefined ? [result.elapsedMs / 1000] : []).sort((a, b) => a - b);
   const middle = Math.floor(times.length / 2);
+  const price = standardPrice(model);
+  const byQuestion = results.map((result) => result.provider ?? []);
+  const ok = (call: ProviderTrace) => call.status >= 200 && call.status < 300;
+  // Average only complete per-question usage records. No provider call is not zero usage.
+  const usageTotals = byQuestion.flatMap((calls) => {
+    if (calls.length === 0) return [];
+    let input = 0;
+    let output = 0;
+    let costUsd = 0;
+    for (const call of calls) {
+      if (!ok(call) || !call.usage) return [];
+      const counts = call.usage;
+      const prompt = counts.promptTokenCount;
+      const cached = counts.cachedContentTokenCount ?? 0;
+      const candidates = counts.candidatesTokenCount ?? 0;
+      const outputFromTotal = counts.totalTokenCount !== undefined && prompt !== undefined ? counts.totalTokenCount - prompt : undefined;
+      if (prompt === undefined || cached > prompt ||
+        (counts.thoughtsTokenCount === undefined && outputFromTotal === undefined)) return [];
+      const billedOutput = Math.max(candidates + (counts.thoughtsTokenCount ?? 0), outputFromTotal ?? 0);
+      if (![prompt, cached, billedOutput].every((value) => Number.isSafeInteger(value) && value >= 0)) return [];
+      input += prompt;
+      output += billedOutput;
+      costUsd += ((prompt - cached) * price.input + cached * price.cachedInput + billedOutput * price.output) / 1_000_000;
+    }
+    return [{ input, output, costUsd }];
+  });
+  const mean = (field: keyof (typeof usageTotals)[number]) => usageTotals.length
+    ? usageTotals.reduce((sum, item) => sum + item[field], 0) / usageTotals.length : null;
   return {
-    ...summarizeScores(cases.filter((tc) => answered.has(tc.id)), scores),
+    ...summarizeScores(cases.filter((tc) => answered.has(tc.id)), scores.filter((score) => answered.has(score.id))),
+    questionCount: cases.length,
     withoutHttpAnswer: cases.length - answered.size,
     medianSeconds: times.length ? (times[middle]! + times[Math.floor((times.length - 1) / 2)]!) / 2 : null,
     maxSeconds: times.at(-1) ?? null,
+    providerAttemptedQuestions: byQuestion.filter((calls) => calls.length > 0).length,
+    providerSucceededQuestions: byQuestion.filter((calls) => calls.some(ok)).length,
+    providerFailedCalls: byQuestion.flat().filter((call) => !ok(call)).length,
+    truncatedQuestions: byQuestion.filter((calls) => calls.some((call) => call.finishReason === "MAX_TOKENS")).length,
+    otherNonStopQuestions: byQuestion.filter((calls) => calls.some((call) => call.finishReason && !["STOP", "MAX_TOKENS"].includes(call.finishReason))).length,
+    missingFinishReasonQuestions: byQuestion.filter((calls) => calls.some((call) => ok(call) && !call.finishReason)).length,
+    usageMeasuredQuestions: usageTotals.length,
+    meanInputTokens: mean("input"),
+    meanOutputTokens: mean("output"),
+    meanStandardCostUsd: mean("costUsd"),
   };
 }
 
@@ -203,8 +273,9 @@ describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
     { timeout: 45 * 60 * 1000 },
     async () => {
       const results: GenQualityRunResult[] = [];
-      let keyRejected = false;
-      const cases = TRACE && !INPUT ? [...spotlight, ...GEN_QUALITY_CASES] : GEN_QUALITY_CASES;
+      let abort: ProviderTrace | undefined;
+      const model = EVAL_MODEL ?? GEMINI_FLASH_MODEL;
+      const cases = TRACE && !INPUT && !COMPARE ? [...spotlight, ...GEN_QUALITY_CASES] : GEN_QUALITY_CASES;
 
       if (TRACE && !INPUT) {
         const base = new URL(BASE_URL);
@@ -237,11 +308,9 @@ describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
               `[genquality] ${tc.id} fetch失敗: ${err instanceof Error ? err.message : String(err)}`
             );
           }
-          if (provider.some((call) => call.keyRejected)) {
-            keyRejected = true;
-            results.length = 0;
-            break;
-          }
+          abort = provider.find((call) => call.keyRejected ||
+            (COMPARE && [400, 404].includes(call.status)));
+          if (abort) break;
           const score = scoreResponse(tc, resp);
           results.push({
             id: tc.id,
@@ -276,21 +345,24 @@ describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
         return result ? [scoreResponse(tc, result.response)] : [];
       });
       const generationObserved = results.some((result) => result.provider?.some((call) => call.status === 200));
+      const providerFailed = results.some(({ provider }) => provider?.length && !provider.some((call) => call.status === 200));
       const originalIds = ORIGINAL ? new Set(
         (JSON.parse(readFileSync(ORIGINAL, "utf8")) as GenQualityReport).results.map((result) => result.id),
       ) : undefined;
       const originalCases = GEN_QUALITY_CASES.filter((tc) => originalIds?.has(tc.id));
       if (originalIds) expect(originalCases).toHaveLength(23);
-      const goldenSummary = summarizeMeasurement(GEN_QUALITY_CASES, golden, rescored);
+      const goldenSummary = summarizeMeasurement(GEN_QUALITY_CASES, golden, rescored, model);
 
       const report: GenQualityReport = {
         generated_at: new Date().toISOString(),
         base_url: INPUT ? `rescore:${INPUT}` : BASE_URL,
         mode: INPUT ? "rescore" : "live",
-        model: INPUT ? undefined : GEMINI_FLASH_MODEL,
+        model: INPUT ? undefined : model,
         revision: process.env.EVAL_TARGET,
         timingEnvironment: TRACE && process.env.GITHUB_ACTIONS === "true" ? "github-actions-loopback" : undefined,
-        status: TRACE ? keyRejected ? "gemini-key-rejected" : generationObserved ? "completed" : "generation-unobserved" : undefined,
+        status: TRACE ? abort?.keyRejected ? "gemini-key-rejected" : abort || providerFailed ? "provider-errors" : generationObserved ? "completed" : "generation-unobserved" : undefined,
+        stoppedProviderStatus: abort?.status,
+        pricing: TRACE ? { ...standardPrice(model), asOf: "2026-12-05", source: PRICING_SOURCE } : undefined,
         summary: TRACE ? goldenSummary : summarizeScores(GEN_QUALITY_CASES, rescored),
         measurement: originalIds ? {
           golden: goldenSummary,
@@ -298,6 +370,7 @@ describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
             originalCases,
             golden.filter((result) => originalIds.has(result.id)),
             rescored,
+            model,
           ),
         } : undefined,
         results: golden,
@@ -306,10 +379,12 @@ describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
 
       mkdirSync(dirname(OUT), { recursive: true });
       writeFileSync(OUT, JSON.stringify(report, null, 2) + "\n", "utf8");
-      if (keyRejected) {
+      if (abort?.keyRejected) {
+        if (COMPARE) throw new Error("Gemini rejected the evaluation credential");
         console.log("Gemini evaluation skipped: the provider rejected the credential.");
         return;
       }
+      if (abort) throw new Error(`Gemini evaluation halted: provider HTTP ${abort.status}`);
 
       const s = report.summary;
       console.log(
@@ -326,6 +401,14 @@ describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
           "HTTP異常（0=fetch失敗）があった質問"
         ).toEqual([]);
         if (TRACE) expect(generationObserved, "Gemini の成功応答をトレースで観測").toBe(true);
+        if (COMPARE) {
+          const calls = results.flatMap((result) => result.provider ?? []);
+          const expectedLimit = model === "gemini-4-hydrogen" ? 4096 : 2048;
+          expect(providerFailed, "すべての生成対象設問で Gemini の成功応答を観測").toBe(false);
+          expect(goldenSummary.usageMeasuredQuestions, "Gemini の使用トークンを観測").toBeGreaterThan(0);
+          expect(calls.every((call) => call.applicationModel === GEMINI_FLASH_MODEL && call.model === model &&
+            call.maxOutputTokens === expectedLimit && call.thinkingLevel === "LOW"), "アプリの既定モデルと検査時の送信設定").toBe(true);
+        }
       }
       expect(results).toHaveLength(cases.length);
     }
