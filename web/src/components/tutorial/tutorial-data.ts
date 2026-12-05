@@ -24,7 +24,7 @@ export const TUTORIAL: readonly TutorialChapter[] = [
     href: "/chatbot",
     mascot: "/mascot/mascot-law-reading.webp",
     steps: [
-      { title: "ふだんの言葉で書いて送る", image: "ask-1", width: 860, height: 138, alt: "質問欄に「屋内で有機溶剤を使って塗装します。換気設備は必要ですか？」と書いた画面", boxes: [[86, 12, 12.5, 76]] },
+      { title: "ふだんの言葉で書いて送る", image: "ask-1", width: 860, height: 200, alt: "質問欄に「屋内で有機溶剤を使って塗装します。換気設備は必要ですか？」と書き、送信ボタンを押す画面", boxes: [[83.5, 37, 13, 50]] },
       { title: "答えを読む", image: "ask-2", width: 860, height: 688, alt: "密閉設備、局所排気装置などが必要という答えと、根拠の有機溶剤中毒予防規則第5条が出た画面", boxes: [[0.6, 58, 79, 7.6]] },
       { title: "根拠の条文を確かめる", image: "ask-3", width: 860, height: 651, alt: "有機溶剤中毒予防規則第5条第1項の本文と、公式原文へのリンク", boxes: [[1, 22.2, 16, 8]] },
       { title: "条件を選んで絞る", image: "ask-4", width: 860, height: 244, alt: "第1種・第2種・第3種から選ぶボタン", boxes: [[1, 54, 49, 41]] },

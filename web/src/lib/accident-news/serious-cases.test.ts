@@ -67,6 +67,16 @@ describe("P0-1 重大災害事例ブラウザ（匿名・データセット出�
     }
   });
 
+  it("本文のある事例を、本文の無い事例より先に並べる", () => {
+    const empty = "この収録データに発生状況の本文はありません。";
+    const { cases, total } = filterSeriousCasesPage({ limit: 5000 });
+    expect(cases.length).toBe(total);
+    expect(cases[0].description).not.toBe(empty);
+    const firstEmpty = cases.findIndex((c) => c.description === empty);
+    expect(firstEmpty).toBeGreaterThan(0);
+    expect(cases.slice(firstEmpty).every((c) => c.description === empty)).toBe(true);
+  });
+
   it("SSRページングでも総件数を保持し、隣接ページを重複させない", () => {
     const first = filterSeriousCasesPage({ limit: 30, offset: 0 });
     const second = filterSeriousCasesPage({ limit: 30, offset: 30 });
