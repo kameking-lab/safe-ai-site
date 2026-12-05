@@ -24,8 +24,11 @@ export const AI_CAUSE_SYSTEM_PROMPT = [
   "決まり：",
   `- 原因は${AI_CAUSE_LIMITS.cause}字以内、対策は1つ${AI_CAUSE_LIMITS.measure}字以内。体言止めか「〜する」で短く。`,
   "- 事例の文に書かれていない人数・高さ・時間・会社名・地名などの数字や固有名詞を作らない。",
+  "- 事例の文に書かれていない行動や不備（保護具を使わなかった、荷が重すぎた等）を事実として書かない。推測は「〜とみられる」と書く。",
   "- 法令の条文番号や法令名は書かない。",
-  "- 対策は、設備で防ぐもの、作業の手順や管理で防ぐもの、保護具の順に考え、別々の内容にする。",
+  "- 対策は、1つ目は設備で防ぐもの、2つ目は作業の手順や管理で防ぐもの、3つ目は保護具・教育・健康管理のうちこの事故に効くものにし、別々の内容にする。",
+  "- 重い物の落下・機械の転倒・はさまれに保護帽を挙げるような、効かない対策は書かない。",
+  "- 「安全帯」ではなく「墜落制止用器具」と書く。",
   "- 前置き・まとめ・断り書きは書かない。",
 ].join("\n");
 
@@ -55,10 +58,14 @@ const LAW_NAME = /(労働安全衛生|安衛|労基|労働基準|クレーン等
 const DIGITS = /[0-9]+(?:\.[0-9]+)?/gu;
 const KANJI_DIGIT: Record<string, number> = { 〇: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
 const toHalf = (s: string) => s.replace(/[０-９．]/gu, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
-/** 「三人」「十メートル」のような漢数字（量を表すもの）を数字に直す。「一人で」「一部」など1は言い回しにも使われるので対象外。 */
+/**
+ * 「三人」「十メートル」のような漢数字（量を表すもの）を数字に直す。「一人で」「一部」など1は言い回しにも使われるので対象外。
+ * 「十分な」「不十分」も「十分（じゅっぷん）」ではないので対象外（「十分間」だけ10分として数える）。
+ */
 const kanjiNumbers = (s: string) =>
-  s.replace(/([一二三四五六七八九]?)(十)?([一二三四五六七八九〇]?)(?=(人|名|台|本|m|メートル|センチ|cm|kg|トン|t|階|段|回|分|時間|日|か月|ヶ月|年))/gu, (all, a: string, ten: string, b: string) => {
+  s.replace(/([一二三四五六七八九]?)(十)?([一二三四五六七八九〇]?)(?=(人|名|台|本|m|メートル|センチ|cm|kg|トン|t|階|段|回|分|時間|日|か月|ヶ月|年))/gu, (all: string, a: string, ten: string, b: string, unit: string, offset: number, whole: string) => {
     if (!all) return all;
+    if (all === "十" && unit === "分" && whole[offset + 2] !== "間") return all;
     const value = (ten ? (a ? KANJI_DIGIT[a]! : 1) * 10 : 0) + (b ? KANJI_DIGIT[b]! : ten ? 0 : a ? KANJI_DIGIT[a]! : 0);
     return value <= 1 && !ten ? all : String(value);
   });

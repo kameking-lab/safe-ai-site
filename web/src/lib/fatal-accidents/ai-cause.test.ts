@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAiCausePrompt, validateAiCause } from "./ai-cause";
+import { AI_CAUSE_SYSTEM_PROMPT, buildAiCausePrompt, validateAiCause } from "./ai-cause";
 
 const record = {
   id: "2023-D-000024",
@@ -36,6 +36,20 @@ describe("事故事例のAI「原因と対策3つ」の検査", () => {
     const withSeventeen = { ...record, description: record.description + "作業員は17名だった。" };
     expect(validateAiCause({ ...good, cause: "高さ7mの足場の外側で一人で作業した" }, withSeventeen)).toBeNull();
     expect(validateAiCause({ ...good, cause: "三人で足場の外側の作業をしていた" }, record)).toBeNull();
+  });
+
+  it("「十分な」「不十分」は数字（10分）と取り違えない。「十分間」「二十分」は数字として比べる", () => {
+    // 本物のAIの答えで、28件中4件がこの取り違えで捨てられていた。
+    expect(validateAiCause({ ...good, cause: "強度が不十分な手すりに器具を掛けて作業した" }, record)).not.toBeNull();
+    expect(validateAiCause({ ...good, measures: ["十分な強度の親綱を先に張る", good.measures[1], good.measures[2]] }, record)).not.toBeNull();
+    expect(validateAiCause({ ...good, cause: "十分間ほど一人で足場の外側の作業をした" }, record)).toBeNull();
+    expect(validateAiCause({ ...good, cause: "二十分ほど一人で足場の外側の作業をした" }, record)).toBeNull();
+  });
+
+  it("指示は、書かれていない不備を断定させず、効かない保護具を挙げさせない", () => {
+    expect(AI_CAUSE_SYSTEM_PROMPT).toContain("事実として書かない");
+    expect(AI_CAUSE_SYSTEM_PROMPT).toContain("効かない対策は書かない");
+    expect(AI_CAUSE_SYSTEM_PROMPT).toContain("「安全帯」ではなく「墜落制止用器具」");
   });
 
   it("長すぎる・3つでない・同じ対策の重複は通さない", () => {
