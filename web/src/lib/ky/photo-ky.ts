@@ -403,11 +403,24 @@ export function ownAccidentType(hazard: string) {
   return hits.size === 1 ? [...hits][0] : null;
 }
 const plainWords = new Set(["作業", "現場", "工事", "準備", "確認", "場所"]);
-/** 作業名から、似た死亡例を探す手がかりの語を最大3つ。 */
-export function workWords(work: string) {
+/** 死亡例の文にもよく出る、作業・設備・場所の語。似た死亡例はこの語の一致で選ぶ。 */
+const WORK_TERMS = [
+  "足場", "屋根", "脚立", "はしご", "開口部", "吹抜け", "階段", "外壁", "天井",
+  "移動式クレーン", "クレーン", "玉掛け", "吊り荷", "高所作業車", "バックホウ", "ショベル",
+  "掘削", "法面", "土砂", "鉄骨", "型枠", "鉄筋", "コンクリート", "解体", "塗装",
+  "溶接", "電線", "配線", "トラック", "荷台", "フォークリフト", "ローラー", "道路", "交通",
+  "伐採", "立木", "スレート",
+];
+/** 作業の説明と危険の文から、似た死亡例を探す手がかりの語を最大3つ（出てくる順）。 */
+export function workWords(text: string) {
+  const found = WORK_TERMS.filter((t) => text.includes(t))
+    // 「移動式クレーン」があれば「クレーン」は重ねない。
+    .filter((t, _, all) => !all.some((o) => o !== t && o.includes(t)))
+    .sort((a, b) => text.indexOf(a) - text.indexOf(b));
+  if (found.length) return found.slice(0, 3);
   return [
     ...new Set(
-      (work.match(/[一-龥々]{2,6}|[ァ-ヴー]{2,8}/gu) ?? []).filter(
+      (text.match(/[一-龥々]{2,6}|[ァ-ヴー]{2,8}/gu) ?? []).filter(
         (w) => !plainWords.has(w),
       ),
     ),

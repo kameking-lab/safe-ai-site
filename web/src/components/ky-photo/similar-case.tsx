@@ -24,7 +24,7 @@ export function SimilarCase({
     if (!type) return;
     let live = true;
     const params = new URLSearchParams({ type });
-    const words = workWords(work);
+    const words = workWords(`${work} ${hazard}`);
     if (words.length) params.set("kw", words.join(","));
     fetch("/api/ky/similar-case?" + params.toString(), {
       signal: AbortSignal.timeout(8000),
@@ -44,7 +44,7 @@ export function SimilarCase({
     return () => {
       live = false;
     };
-  }, [type, work]);
+  }, [type, work, hazard]);
   if (own && !type)
     return <small className="pk-similar-none">合う型が見つかりません</small>;
   if (!found) return null;

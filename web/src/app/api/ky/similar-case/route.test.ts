@@ -47,9 +47,13 @@ it("prefers a published case that shares a word with the work", async () => {
   });
 });
 
-it("falls back to the newest published case of the type and rejects unknown types", async () => {
+it("returns nothing when no work word matches, and rejects unknown types", async () => {
   const res = await get("type=" + encodeURIComponent("墜落、転落"));
-  expect((await res.json()).case.id).toBe("2023-D-1");
+  expect((await res.json()).case).toBeNull();
+  const crane = await get(
+    "type=" + encodeURIComponent("墜落、転落") + "&kw=" + encodeURIComponent("クレーン"),
+  );
+  expect((await crane.json()).case).toBeNull();
   expect((await get("type=" + encodeURIComponent("感電"))).status).toBe(200);
   expect(
     await (await get("type=" + encodeURIComponent("感電"))).json(),

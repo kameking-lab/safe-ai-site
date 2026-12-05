@@ -81,6 +81,8 @@ describe("記録の見出しと印", () => {
     expect(accidentType("シンナーを吸い込む")).toBe("有害物等との接触");
     expect(accidentType("腰を痛める")).toBeNull();
     expect(workWords("足場の上での外壁の作業")).toEqual(["足場", "外壁"]);
+    expect(workWords("足場上の外壁塗装 手すりのない端から墜落")).toEqual(["足場", "外壁", "塗装"]);
+    expect(workWords("移動式クレーンで吊り荷を下ろす")).toEqual(["移動式クレーン", "吊り荷"]);
   });
   it("keeps who wrote a pair, but never takes it from the model", () => {
     expect(parseHazard({ ...h[0], origin: "added" })?.origin).toBe("added");

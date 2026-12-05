@@ -11,7 +11,7 @@ const reply = (body: unknown, status = 200) =>
     },
   });
 
-/** 事故の型と作業の語から、公開している死亡例を1件だけ返す（AIは使わない）。 */
+/** 事故の型と作業の語から、場面の合う公開済みの死亡例を1件だけ返す（AIは使わない）。合わなければ返さない。 */
 export function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const type = params.get("type") ?? "";
@@ -35,7 +35,8 @@ export function GET(request: Request) {
       bestScore = s;
     }
   }
-  if (!best) return reply({ case: null });
+  // 作業の語が1つも合わない例は出さない（型だけ同じで場面の違う例は、かえって紛らわしい）。
+  if (!best || bestScore < 1) return reply({ case: null });
   const text = best.description.replace(/\s+/gu, " ").trim();
   return reply({
     case: {
