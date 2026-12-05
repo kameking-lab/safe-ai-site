@@ -134,11 +134,13 @@ export default function SiteRecordsPage() {
       <PageJsonLd name="現場の安全記録キット" description={_desc} path="/site-records" />
       <PageHeader
         title="現場の安全記録キット"
-        description="公開中の安全記録作成ツールを一覧表示。法令・社内ルールに沿った記録づくりを補助します。正式記録として採用する前に管理者が確認してください。"
+        description="正式な記録にする前に管理者が確認してください。"
         icon={ClipboardList}
         iconColor="emerald"
         mascotVariant="stamp-doc"
       />
+
+      <RecordsOverview />
 
       {PUBLIC_GROUPS.map((g) => (
         <section key={g.heading} className="mt-8">
@@ -150,8 +152,6 @@ export default function SiteRecordsPage() {
           </div>
         </section>
       ))}
-
-      <RecordsOverview />
 
       {/* ダッシュボード間の役割分担の明示: 作る・管理する=この画面 / TVに掲示する=サイネージ。
           記録の要対応がサイネージへ自動掲示されることは、ここで案内しないとユーザーが知る術がない。 */}

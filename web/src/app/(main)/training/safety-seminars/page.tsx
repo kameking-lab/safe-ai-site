@@ -85,7 +85,7 @@ export default function SafetySeminarLibraryPage() {
                   id="published-seminars-title"
                   className="mt-1 text-3xl font-black tracking-tight"
                 >
-                  公開中 {PUBLISHED_SAFETY_SEMINARS.length}件
+                  公開教材
                 </h2>
               </div>
             </div>
