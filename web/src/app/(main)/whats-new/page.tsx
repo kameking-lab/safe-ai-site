@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Rss } from "lucide-react";
+import { ChevronDown, Rss } from "lucide-react";
 import { PageContainer } from "@/components/layout";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { ogImageUrl } from "@/lib/og-url";
@@ -41,9 +41,12 @@ export default function WhatsNewPage() {
       />
       <h1 className="mb-3 text-2xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl">新着を確認</h1>
       <WhatsNewClient items={items} />
-      <details className="mt-4 rounded-lg border border-slate-200 px-3 text-xs text-portal-muted">
-        <summary className="min-h-11 cursor-pointer content-center text-sm font-bold transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">数え方と出典</summary>
-        <div className="space-y-2 border-t border-slate-200 py-3">
+      <details className="group mt-4 rounded-lg border border-slate-200 px-3 text-xs text-portal-muted">
+        <summary className="ui-press flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold">
+          数え方と出典
+          <ChevronDown aria-hidden="true" className="h-4 w-4 group-open:rotate-180 motion-safe:transition-transform" />
+        </summary>
+        <div className="ui-reveal space-y-2 border-t border-slate-200 py-3 group-not-open:[animation-name:none]">
           <p>新着は前回閲覧以降、初回は直近30日。将来の施行日は対象外です。</p>
           <p>出典：e-Gov法令検索（現行法令）、厚生労働省・国土交通省等の公開情報、報道各社</p>
           <dl>
@@ -61,7 +64,7 @@ export default function WhatsNewPage() {
           <p>法改正の適用・個別対応は公式情報で確認してください。</p>
           <div className="flex flex-wrap gap-x-4">
             {feeds.map(([href, label]) => (
-              <a key={href} href={href} className="inline-flex min-h-11 items-center gap-1 font-semibold text-orange-700 transition-transform hover:underline active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">
+              <a key={href} href={href} className="inline-flex min-h-11 items-center gap-1 font-semibold text-orange-700 ui-press hover:underline">
                 <Rss className="h-3.5 w-3.5" aria-hidden="true" />{label}（RSS）
               </a>
             ))}

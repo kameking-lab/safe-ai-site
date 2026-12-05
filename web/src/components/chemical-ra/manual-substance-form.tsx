@@ -141,7 +141,7 @@ export function ManualSubstanceForm({
         </label>
       </div>
       <details>
-        <summary className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 cursor-pointer py-2 text-sm font-semibold text-slate-800 dark:text-slate-100">GHS分類（SDSの2項）</summary>
+        <summary className="ui-press min-h-11 cursor-pointer py-2 text-sm font-semibold text-slate-800 dark:text-slate-100">GHS分類（SDSの2項）</summary>
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {(Object.keys(GHS_OPTIONS) as CsGhsKey[]).map((key) => (
             <label key={key} className="text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -156,7 +156,7 @@ export function ManualSubstanceForm({
                     return next;
                   })
                 }
-                className={`mt-1 ${inputClass}`}
+                className={`ui-press mt-1 ${inputClass}`}
               >
                 <option value="">区分なし</option>
                 {GHS_OPTIONS[key]!.map((v) => (
@@ -170,7 +170,7 @@ export function ManualSubstanceForm({
         </div>
       </details>
       <details>
-        <summary className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 cursor-pointer py-2 text-sm font-semibold text-slate-800 dark:text-slate-100">物性（SDSの9項）</summary>
+        <summary className="ui-press min-h-11 cursor-pointer py-2 text-sm font-semibold text-slate-800 dark:text-slate-100">物性（SDSの9項）</summary>
         <div className="mt-2 grid grid-cols-2 gap-3">
           <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
             引火点（℃）
@@ -199,11 +199,11 @@ export function ManualSubstanceForm({
           type="button"
           onClick={submit}
           disabled={!ready}
-          className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-12 flex-1 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white disabled:opacity-50"
+          className="ui-press min-h-12 flex-1 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white disabled:opacity-50"
         >
           この物質を追加
         </button>
-        <button type="button" onClick={onCancel} className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-12 rounded-xl border border-slate-300 px-4 text-sm font-bold text-slate-800 dark:border-slate-600 dark:text-slate-100">
+        <button type="button" onClick={onCancel} className="ui-press min-h-12 rounded-xl border border-slate-300 px-4 text-sm font-bold text-slate-800 dark:border-slate-600 dark:text-slate-100">
           やめる
         </button>
       </div>

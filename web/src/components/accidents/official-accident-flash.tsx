@@ -76,11 +76,11 @@ export function OfficialAccidentFlash() {
       </div>
 
       <div className="space-y-3 border-t border-slate-200 bg-white px-4 py-4 sm:px-5">
-        <Link href="/ky/paper" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-black text-white transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">
+        <Link href="/ky/paper" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-black text-white ui-press">
           KY用紙 <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
         <details className="rounded-lg border border-slate-200 px-3">
-          <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-slate-800 transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">数え方と出典</summary>
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-slate-800 ui-press">数え方と出典</summary>
           <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700">
             <li>発生期間：{snapshot.occurredThrough.slice(0, 4)}年1月1日〜{snapshot.occurredThrough} ／ 報告締切：{snapshot.reportAsOf}</li>
             <li>全国速報は収録事例の年別推移に含めていません。</li>
@@ -88,10 +88,10 @@ export function OfficialAccidentFlash() {
             {snapshot.notes.map((note) => <li key={note}>{note}</li>)}
           </ul>
           <div className="flex flex-wrap gap-x-4 text-xs">
-            <a href={snapshot.sourcePdfUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-sky-800 underline transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">
+            <a href={snapshot.sourcePdfUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-sky-800 underline ui-press">
               {snapshot.publishedMonth}速報PDF <ExternalLink className="h-4 w-4" aria-hidden="true" />
             </a>
-            <a href={snapshot.sourcePageUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-sky-800 underline transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">
+            <a href={snapshot.sourcePageUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-sky-800 underline ui-press">
               厚労省の全国速報 <ExternalLink className="h-4 w-4" aria-hidden="true" />
             </a>
           </div>

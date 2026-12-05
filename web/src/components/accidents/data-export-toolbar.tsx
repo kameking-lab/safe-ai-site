@@ -108,7 +108,7 @@ export function DataExportToolbar({
   };
 
   const btn =
-    "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-transform hover:border-emerald-400 hover:bg-emerald-50 active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100";
+    "ui-press inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:border-emerald-400 hover:bg-emerald-50";
 
   return (
     <div

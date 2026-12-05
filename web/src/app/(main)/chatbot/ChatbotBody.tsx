@@ -57,7 +57,7 @@ export function ChatbotBody() {
             </StatusBadge>
             <Link
               href="/about/usage-notes"
-              className="ml-auto inline-flex min-h-11 shrink-0 items-center text-xs font-medium text-slate-700 underline underline-offset-4 transition-transform hover:text-slate-950 active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 dark:text-slate-300 dark:hover:text-white"
+              className="ui-press ml-auto inline-flex min-h-11 shrink-0 items-center text-xs font-medium text-slate-700 underline underline-offset-4 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
             >
               注意事項
             </Link>
@@ -91,7 +91,7 @@ export function ChatbotBody() {
               </p>
               <button
                 type="submit"
-                className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 rounded-full bg-blue-700 px-5 py-2 text-sm font-semibold text-white"
+                className="ui-press min-h-11 rounded-full bg-blue-700 px-5 py-2 text-sm font-semibold text-white"
               >
                 送信
               </button>
@@ -106,11 +106,11 @@ export function ChatbotBody() {
       </ChatbotViewportSection>
       {!LEGAL_GENERATION_ENABLED && (
         <details className="mx-auto mt-2 w-full max-w-3xl text-xs text-slate-600 dark:text-slate-300">
-          <summary className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 cursor-pointer content-center font-medium">
+          <summary className="ui-press min-h-11 cursor-pointer content-center font-medium">
             回答の仕組み・評価方法
           </summary>
           <p className="pb-2 leading-5">{LEGAL_GENERATION_OFF_NOTICE.ja}</p>
-          <Link href="/about/chatbot-eval" className="inline-flex min-h-11 items-center underline">
+          <Link href="/about/chatbot-eval" className="ui-press inline-flex min-h-11 items-center underline">
             評価方法と確認範囲
           </Link>
         </details>

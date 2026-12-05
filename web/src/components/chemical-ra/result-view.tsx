@@ -21,13 +21,14 @@ export function levelTone(level: CsRiskLevel): string {
   }
 }
 
-export function LevelBadge({ level, size = "md" }: { level: CsRiskLevel; size?: "md" | "lg" }) {
+export function LevelBadge({ level, size = "md", pop = false }: { level: CsRiskLevel; size?: "md" | "lg"; pop?: boolean }) {
   return (
     <span
+      key={level}
       data-risk-level={level}
       className={`inline-flex max-w-full flex-col items-center justify-center rounded-lg text-center font-black ${levelTone(level)} ${
         size === "lg" ? "px-3 py-2 text-lg" : "px-2 py-1 text-xs"
-      }`}
+      } ${pop ? "ui-pop" : ""}`}
     >
       <span>{RISK_LEVEL_LABEL[level]}</span>
       <span aria-hidden="true" className="tracking-widest">{RISK_LEVEL_STARS[level]}</span>
@@ -37,7 +38,7 @@ export function LevelBadge({ level, size = "md" }: { level: CsRiskLevel; size?: 
 
 const ROUTES: CsRoute[] = ["inhalation8h", "inhalationShort", "dermal", "total", "physical"];
 
-function ComponentDetail({ r }: { r: CsComponentResult }) {
+function componentRows(r: CsComponentResult) {
   const unit = r.unit ?? "";
   const rows: Array<{ label: string; level: CsRiskLevel | null; detail: string }> = [];
   if (r.inhalation.status === "ok") {
@@ -69,6 +70,12 @@ function ComponentDetail({ r }: { r: CsComponentResult }) {
   } else if (r.physical.reason !== "not-target") {
     rows.push({ label: "危険性", level: null, detail: SKIP_REASON_LABEL[r.physical.reason] });
   }
+  return rows;
+}
+
+function ComponentDetail({ r, before }: { r: CsComponentResult; before?: CsComponentResult }) {
+  const rows = componentRows(r);
+  const previousRows = before && componentRows(before);
   return (
     <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
       <p className="font-black text-slate-950 dark:text-white">{r.name}</p>
@@ -86,7 +93,9 @@ function ComponentDetail({ r }: { r: CsComponentResult }) {
           <div key={row.label} className="flex items-start gap-2">
             <dt className="w-28 shrink-0 text-xs font-bold text-slate-700 dark:text-slate-200">{row.label}</dt>
             <dd className="flex min-w-0 flex-1 flex-wrap items-start gap-2">
-              {row.level ? <LevelBadge level={row.level} /> : <span className="text-xs text-slate-600">—</span>}
+              {row.level ? (
+                <LevelBadge level={row.level} pop={previousRows !== undefined && previousRows.find((previous) => previous.label === row.label)?.level !== row.level} />
+              ) : <span className="text-xs text-slate-600">—</span>}
               {row.detail && <span className="text-xs text-slate-600 dark:text-slate-300">{row.detail}</span>}
             </dd>
           </div>
@@ -113,17 +122,20 @@ function ChangeList({ item }: { item: Pick<CsImprovement, "changes"> }) {
 
 export function ResultView({
   result,
+  beforeReassessment,
   improvements,
   plan,
   onApply,
 }: {
   result: CsAssessmentResult;
+  beforeReassessment?: CsAssessmentResult;
   improvements: CsImprovement[];
   plan: CsPlan | null;
   onApply: (conditions: CsConditions) => void;
 }) {
   const summary = summarize(result);
   const worst = worstLevel(summary);
+  const previous = beforeReassessment && summarize(beforeReassessment);
   const engineering = improvements.filter((i) => i.category !== "respirator");
   const respirators = improvements.filter((i) => i.category === "respirator");
   const planChanges = plan
@@ -135,10 +147,10 @@ export function ResultView({
     : [];
 
   return (
-    <div className="mt-3 space-y-4">
+    <div className="ui-reveal mt-3 space-y-4">
       {worst && (
         <div className="flex flex-wrap items-center gap-3">
-          <LevelBadge level={worst} size="lg" />
+          <LevelBadge level={worst} size="lg" pop={previous !== undefined && worstLevel(previous) !== worst} />
           <div>
             <p className="text-base font-black text-slate-950 dark:text-white">{RISK_LEVEL_MEANING[worst]}</p>
             <p className="text-xs text-slate-600 dark:text-slate-300">いちばん高いリスクレベル</p>
@@ -151,7 +163,7 @@ export function ResultView({
           return (
             <li key={route} className="rounded-xl border border-slate-200 p-2 text-center dark:border-slate-700">
               <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300">{CS_ROUTE_LABEL[route]}</p>
-              <p className="mt-1">{level ? <LevelBadge level={level} /> : <span className="text-sm text-slate-400">—</span>}</p>
+              <p className="mt-1">{level ? <LevelBadge level={level} pop={previous !== undefined && previous[route] !== level} /> : <span className="text-sm text-slate-400">—</span>}</p>
             </li>
           );
         })}
@@ -174,7 +186,7 @@ export function ResultView({
               <button
                 type="button"
                 onClick={() => onApply(plan.conditions)}
-                className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 mt-2 min-h-11 rounded-lg bg-emerald-700 px-3 text-sm font-bold text-white hover:bg-emerald-800"
+                className="ui-press mt-2 min-h-11 rounded-lg bg-emerald-700 px-3 text-sm font-bold text-white hover:bg-emerald-800"
               >
                 この条件で判定し直す
               </button>
@@ -190,7 +202,7 @@ export function ResultView({
                 <button
                   type="button"
                   onClick={() => onApply(item.conditions)}
-                  className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 mt-2 min-h-11 rounded-lg border border-emerald-700 px-3 text-sm font-bold text-emerald-800 hover:bg-emerald-50 dark:text-emerald-300"
+                  className="ui-press mt-2 min-h-11 rounded-lg border border-emerald-700 px-3 text-sm font-bold text-emerald-800 hover:bg-emerald-50 dark:text-emerald-300"
                 >
                   この条件で再判定
                 </button>
@@ -227,7 +239,7 @@ export function ResultView({
       <div className="space-y-2">
         <h3 className="text-base font-black text-slate-950 dark:text-white">物質ごとの内訳</h3>
         {result.components.map((r, i) => (
-          <ComponentDetail key={`${r.cas ?? r.name}-${i}`} r={r} />
+          <ComponentDetail key={`${r.cas ?? r.name}-${i}`} r={r} before={beforeReassessment?.components[i]} />
         ))}
       </div>
     </div>

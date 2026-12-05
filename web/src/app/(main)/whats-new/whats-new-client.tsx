@@ -98,7 +98,7 @@ function NewsRow({ item }: { item: NewsHubItem }) {
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           aria-controls={detailId}
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl p-3 text-left transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl p-3 text-left ui-press"
         >
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -112,7 +112,7 @@ function NewsRow({ item }: { item: NewsHubItem }) {
             </span>
             <span className="mt-1 block text-sm font-bold text-slate-900">{title}</span>
           </span>
-          <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 text-slate-500 ${open ? "rotate-180" : ""}`} />
+          <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 text-slate-500 motion-safe:transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
         {!open && (
           <a
@@ -120,13 +120,13 @@ function NewsRow({ item }: { item: NewsHubItem }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`${title}の${sourceLabel}`}
-            className="mr-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-blue-700 transition-transform hover:bg-blue-50 active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100"
+            className="mr-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-blue-700 ui-press hover:bg-blue-50"
           >
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </a>
         )}
       </div>
-      <div id={detailId} hidden={!open} className="border-t border-slate-200 px-3 pt-2 text-xs text-slate-700">
+      <div id={detailId} hidden={!open} className={`border-t border-slate-200 px-3 pt-2 text-xs text-slate-700 ${open ? "ui-reveal" : ""}`}>
         {item.revision ? (
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
             <dt>公布日</dt><dd>{item.revision.publicationDate}</dd>
@@ -135,11 +135,11 @@ function NewsRow({ item }: { item: NewsHubItem }) {
           </dl>
         ) : item.summary && <p className="leading-relaxed">{item.summary}</p>}
         <div className="flex flex-wrap gap-x-5">
-          <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-blue-700 transition-transform hover:underline active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">
+          <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-blue-700 ui-press hover:underline">
             {sourceLabel}
           </a>
           {item.internalHref && (
-            <Link href={item.internalHref} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-emerald-700 transition-transform hover:underline active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">
+            <Link href={item.internalHref} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-emerald-700 ui-press hover:underline">
               サイト内で詳しく
             </Link>
           )}
@@ -225,7 +225,7 @@ export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
             setShowAll(false);
           }}
           aria-pressed={newOnly}
-          className={`inline-flex min-h-[44px] items-center gap-1 rounded-full px-4 text-xs font-bold transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 ${
+          className={`inline-flex min-h-[44px] items-center gap-1 rounded-full px-4 text-xs font-bold ui-press ${
             newOnly
               ? "bg-semantic-success-solid text-white shadow-sm"
               : "border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50"
@@ -241,7 +241,7 @@ export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
               setSelected("all");
               selectIndustry("all");
             }}
-            className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-600 transition-transform hover:bg-slate-100 active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-600 ui-press hover:bg-slate-100"
           >
             絞り込み解除
           </button>
@@ -266,7 +266,7 @@ export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
                 setShowAll(false);
               }}
               aria-pressed={active}
-              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 ${
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold ui-press ${
                 active ? `${f.selected} shadow-sm` : `${f.idle} hover:bg-slate-50`
               }`}
             >
@@ -289,7 +289,7 @@ export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
             type="button"
             onClick={() => selectIndustry("all")}
             aria-pressed={industry === "all"}
-            className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-3.5 text-xs font-bold transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 ${
+            className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-3.5 text-xs font-bold ui-press ${
               industry === "all"
                 ? "bg-indigo-600 text-white shadow-sm"
                 : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
@@ -307,7 +307,7 @@ export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
                 type="button"
                 onClick={() => selectIndustry(tag)}
                 aria-pressed={active}
-                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 ${
+                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold ui-press ${
                   active
                     ? "bg-indigo-600 text-white shadow-sm"
                     : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
@@ -329,7 +329,7 @@ export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
         <button
           type="button"
           onClick={() => setShowAll(true)}
-          className="flex min-h-[48px] w-full items-center justify-center rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-700 shadow-sm transition-transform hover:border-emerald-400 hover:bg-emerald-50 active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100"
+          className="ui-press flex min-h-[48px] w-full items-center justify-center rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-700 shadow-sm hover:border-emerald-400 hover:bg-emerald-50"
         >
           もっと見る（残り {hiddenCount} 件）
         </button>

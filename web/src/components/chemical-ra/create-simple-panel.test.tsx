@@ -16,6 +16,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  document.querySelector(".ui-toaster")?.remove();
   vi.unstubAllGlobals();
 });
 
@@ -59,14 +60,22 @@ describe("化学物質リスクアセスメント画面", () => {
     fireEvent.click(await screen.findByRole("button", { name: /トルエン.*CAS 108-88-3/ }));
     expect(screen.getByRole("list", { name: "判定する物質" }).textContent).toContain("トルエン");
     expect(screen.getByRole("button", { name: "あと4つ" })).toBeDefined();
+    const progress = screen.getByRole("progressbar", { name: "入力" });
+    expect(progress.getAttribute("aria-valuenow")).toBe("2");
+    expect(progress.getAttribute("aria-valuemax")).toBe("6");
     expect(screen.queryByRole("button", { name: "結果の要約を共有" })).toBeNull();
 
     choose("1回（1日）に扱う量", "中量");
     choose("換気", "窓・換気扇");
+    expect(screen.getByRole("button", { name: "あと2つ" })).toBeDefined();
+    expect(progress.getAttribute("aria-valuenow")).toBe("4");
     fireEvent.change(screen.getByLabelText(/1日の作業時間/), { target: { value: "8" } });
     fireEvent.change(screen.getByLabelText("日数"), { target: { value: "5" } });
 
     expect(await screen.findByText("いちばん高いリスクレベル")).toBeDefined();
+    expect(progress.getAttribute("aria-valuenow")).toBe("6");
+    const routeBadges = () => Array.from(screen.getByRole("list", { name: "経路別のリスクレベル" }).querySelectorAll("[data-risk-level]"));
+    const before = routeBadges().map((badge) => badge.getAttribute("data-risk-level"));
     fireEvent.change(screen.getByLabelText("記録の名前（作業名）"), { target: { value: "東京工場・山田さん" } });
     fireEvent.click(screen.getByRole("button", { name: "結果の要約を共有" }));
     const line = screen.getByRole<HTMLAnchorElement>("link", { name: "LINEで送る" });
@@ -77,6 +86,9 @@ describe("化学物質リスクアセスメント画面", () => {
     const applyButtons = screen.getAllByRole("button", { name: "この条件で再判定" });
     expect(applyButtons.length).toBeGreaterThan(0);
     fireEvent.click(applyButtons[0]);
+    expect(routeBadges().map((badge) => badge.classList.contains("ui-pop"))).toEqual(
+      routeBadges().map((badge, index) => badge.getAttribute("data-risk-level") !== before[index]),
+    );
     expect(await screen.findByText(/対策後の条件にしました/)).toBeDefined();
     expect(screen.getByText("厚生労働省 CREATE-SIMPLE の手法に基づく計算")).toBeDefined();
     expect(document.body.textContent).not.toContain("CREATE-SIMPLEを開く");
@@ -95,8 +107,23 @@ describe("化学物質リスクアセスメント画面", () => {
     fireEvent.change(await screen.findByLabelText("記録の名前（作業名）"), { target: { value: "器具の洗浄" } });
     fireEvent.click(screen.getByRole("button", { name: "端末に保存" }));
     expect(await screen.findByRole("heading", { name: "保存した記録（1）" })).toBeDefined();
+    expect(document.querySelector('.ui-toast[data-tone="done"]')?.textContent).toBe("「器具の洗浄」をこの端末に保存しました。");
     fireEvent.click(screen.getByRole("button", { name: "全件CSV" }));
     expect(createObjectURL).toHaveBeenCalled();
+    expect(document.querySelector('.ui-toast[data-tone="done"]')?.textContent).toBe("CSVをダウンロードしました");
+
+    createObjectURL.mockImplementationOnce(() => { throw new Error("unavailable"); });
+    fireEvent.click(screen.getByRole("button", { name: "CSV" }));
+    expect(document.querySelector('.ui-toast[data-tone="error"]')?.textContent).toBe("ダウンロードに失敗しました。");
+
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => { throw new Error("quota"); });
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "端末に保存" }));
+      expect(document.querySelector('.ui-toast[data-tone="error"]')?.textContent).toBe("保存に失敗しました。");
+      expect(screen.getByRole("heading", { name: "保存した記録（1）" })).toBeDefined();
+    } finally {
+      setItem.mockRestore();
+    }
   });
 
   it("保存済み結果の手入力名を公開物質名として送らない", async () => {

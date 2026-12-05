@@ -101,7 +101,7 @@ function FilterSelect({
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 px-2 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+        className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white ui-press px-2 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
       >
         <option value="">{allLabel}</option>
         {options.map((option) => (
@@ -170,7 +170,7 @@ function ChartCard({
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
       <h3 className="text-sm font-bold text-slate-900 sm:text-base">{title}</h3>
-      <LazyChart className="mt-3" style={{ width: "100%", height }}>
+      <LazyChart className="mt-3" style={{ width: "100%", height }} placeholderClassName="ui-skel">
         <ResponsiveContainer
           width="100%"
           height="100%"
@@ -184,10 +184,12 @@ function ChartCard({
 }
 
 function RiskVisualSummary({
+  filterKey,
   typeComposition,
   seasonality,
   yearTrend,
 }: {
+  filterKey: string;
   typeComposition: TypeComposition | null;
   seasonality: NameCount[];
   yearTrend: Array<{ year: string; count: number }>;
@@ -221,7 +223,7 @@ function RiskVisualSummary({
               <p className="text-xs font-semibold text-slate-600">
                 {typeComposition.label}の構成比
               </p>
-              <div className="mt-1 flex items-baseline justify-between gap-2">
+              <div key={filterKey} className="ui-reveal mt-1 flex items-baseline justify-between gap-2">
                 <p className="text-3xl font-black tabular-nums text-rose-700">
                   {typeComposition.percent}%
                 </p>
@@ -272,7 +274,7 @@ function RiskVisualSummary({
                   }}
                 >
                   <div className="text-[10px] font-bold">{item.name}</div>
-                  <div className="mt-0.5 text-sm font-black tabular-nums">
+                  <div key={filterKey} className="ui-reveal mt-0.5 text-sm font-black tabular-nums">
                     {formatNumber(item.count)}
                   </div>
                 </div>
@@ -284,7 +286,7 @@ function RiskVisualSummary({
         <div className="rounded-lg border border-sky-200 bg-white p-3" data-testid="analytics-year-trend">
           <h3 className="text-sm font-bold text-slate-900">年別推移</h3>
           {yearTrend.length > 0 ? (
-            <LazyChart className="mt-1" style={{ width: "100%", height: 142 }}>
+            <LazyChart className="mt-1" style={{ width: "100%", height: 142 }} placeholderClassName="ui-skel">
               <LineChart
                 width={320}
                 height={142}
@@ -308,7 +310,7 @@ function RiskVisualSummary({
       </div>
 
       <details className="mt-2 rounded-lg border border-slate-200 bg-white p-3">
-        <summary className="min-h-11 cursor-pointer content-center text-xs font-bold text-slate-800 transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">
+        <summary className="min-h-11 cursor-pointer content-center text-xs font-bold text-slate-800 ui-press">
           数値表
         </summary>
         <div className="mt-3 overflow-x-auto" role="region" aria-label="視覚サマリーの代替データ表">
@@ -372,6 +374,7 @@ export function AnalyticsDashboardImpl({
     source: aggregates.meta.filters.source,
   };
   const industryFilter = filterState.industry;
+  const filterKey = JSON.stringify(filterState);
   const typeFilter = filterState.type;
   const yearFilter = filterState.year;
   const caseSearch = buildCaseSearchLink(aggregates.meta.filters);
@@ -518,7 +521,9 @@ export function AnalyticsDashboardImpl({
         >
           <div className="mb-2 flex items-baseline justify-between gap-2">
             <h2 className="shrink-0 text-sm font-black text-slate-950">絞り込み</h2>
-            <p data-testid="analytics-filter-summary" aria-live="polite" className="text-right text-xs font-bold tabular-nums text-rose-800">{filterLabel}</p>
+            <p data-testid="analytics-filter-summary" aria-live="polite" className="text-right text-xs font-bold tabular-nums text-rose-800">
+              <span key={filterKey} className="ui-reveal inline-block">{filterLabel}</span>
+            </p>
           </div>
           <div className="grid grid-cols-3 items-end gap-2">
             <div className="flex min-w-0 flex-col">
@@ -538,7 +543,7 @@ export function AnalyticsDashboardImpl({
                     year: yearFilter,
                   })
                 }
-                className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 px-1.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white ui-press px-1.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
               >
                 <option value="">全業種</option>
                 {industryOptions.map((opt) => (
@@ -565,7 +570,7 @@ export function AnalyticsDashboardImpl({
                     year: yearFilter,
                   })
                 }
-                className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 px-1.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white ui-press px-1.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
               >
                 <option value="">全種類</option>
                 {typeOptions.map((opt) => (
@@ -592,7 +597,7 @@ export function AnalyticsDashboardImpl({
                     year: e.target.value,
                   })
                 }
-                className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 px-1.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white ui-press px-1.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
               >
                 <option value="">全期間</option>
                 {yearOptions.map((year) => (
@@ -604,7 +609,7 @@ export function AnalyticsDashboardImpl({
             </div>
           </div>
           <details className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5">
-            <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-slate-800 transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">
+            <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-slate-800 ui-press">
               詳細条件
             </summary>
             <div className="grid gap-3 pb-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -622,22 +627,23 @@ export function AnalyticsDashboardImpl({
           {activeFilters.length > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="適用中の条件">
               {activeFilters.map(([key, label, value]) => (
-                <button key={key} type="button" onClick={() => replaceFilter(key, key === "source" ? "official" : "")} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100" aria-label={label + " " + value + " を解除"}>
+                <button key={key} type="button" onClick={() => replaceFilter(key, key === "source" ? "official" : "")} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 ui-press" aria-label={label + " " + value + " を解除"}>
                   {value}<X className="h-3 w-3" aria-hidden="true" />
                 </button>
               ))}
-              <button type="button" onClick={resetFilters} className="min-h-11 px-2 text-xs font-bold text-slate-600 underline transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">すべて解除</button>
+              <button type="button" onClick={resetFilters} className="min-h-11 px-2 text-xs font-bold text-slate-600 underline ui-press">すべて解除</button>
             </div>
           )}
         </section>
         <RiskVisualSummary
+          filterKey={filterKey}
           typeComposition={typeComposition}
           seasonality={seasonalityData}
           yearTrend={yearTrendData}
         />
         <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
           <div data-testid="analytics-case-handoff">
-            <Link href={caseSearch.href} className="inline-flex min-h-11 items-center text-sm font-bold text-sky-800 underline underline-offset-2 transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">
+            <Link href={caseSearch.href} className="inline-flex min-h-11 items-center text-sm font-bold text-sky-800 underline underline-offset-2 ui-press">
               この条件で事例検索
             </Link>
           </div>
@@ -650,7 +656,7 @@ export function AnalyticsDashboardImpl({
           />
         </div>
         <details className="rounded-lg border border-slate-200 bg-white p-3">
-          <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-slate-800 transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">詳細グラフ</summary>
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-slate-800 ui-press">詳細グラフ</summary>
           <div className="mt-4 space-y-6">
         {/* ===== KPI summary ===== */}
         <Section
@@ -1078,7 +1084,7 @@ export function AnalyticsDashboardImpl({
           </div>
         </details>
         <details className="rounded-lg border border-slate-200 bg-white p-3">
-          <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-slate-800 transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">数え方と出典</summary>
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-slate-800 ui-press">数え方と出典</summary>
           <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700">
             <li>母集団：{SOURCE_LABELS[aggregates.meta.filters.source]} {formatNumber(aggregates.meta.datasetCases)}件（{yearRangeLabel(yearOptions)}）。編集済み事例はデータ源で選んだ場合だけ含めます。</li>
             <li>構成比の分母は、同じ業種・年・データ源などで事故型条件だけを除いた件数。死亡事例割合の分母は、業種ごとの収録件数です。</li>
@@ -1091,8 +1097,8 @@ export function AnalyticsDashboardImpl({
             {caseSearch.omitted.length > 0 && <li>引き継げない条件：{caseSearch.omitted.join(" / ")}</li>}
           </ul>
           <div className="flex flex-wrap gap-x-4 text-xs">
-            <a className="inline-flex min-h-11 items-center text-sky-800 underline transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100" href="https://anzeninfo.mhlw.go.jp/anzen_pg/SIB_FND.html" target="_blank" rel="noopener noreferrer">厚生労働省・死亡災害データベース</a>
-            <Link className="inline-flex min-h-11 items-center text-sky-800 underline transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100" href="/about/quality">出典・確認状態</Link>
+            <a className="inline-flex min-h-11 items-center text-sky-800 underline ui-press" href="https://anzeninfo.mhlw.go.jp/anzen_pg/SIB_FND.html" target="_blank" rel="noopener noreferrer">厚生労働省・死亡災害データベース</a>
+            <Link className="inline-flex min-h-11 items-center text-sky-800 underline ui-press" href="/about/quality">出典・確認状態</Link>
           </div>
           <table className="my-3 w-full text-xs">
             <caption className="text-left font-bold">現在の対象事例のデータ充足</caption>
@@ -1132,7 +1138,7 @@ function DetailsSection({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="min-h-[44px] rounded-md border border-slate-300 bg-white transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        className="min-h-[44px] rounded-md border border-slate-300 bg-white ui-press px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
         aria-expanded={open}
       >
         {open ? "詳細項目を折りたたむ ▲" : "詳細項目を展開 ▼"}

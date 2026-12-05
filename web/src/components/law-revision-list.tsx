@@ -507,7 +507,7 @@ export function LawRevisionList({
             type="button"
             onClick={() => setOnlyRelevant((v) => !v)}
             aria-pressed={onlyRelevant}
-            className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-bold ${
+            className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-bold ${
               onlyRelevant
                 ? "border border-brand-primary bg-brand-primary-solid text-white"
                 : "border border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-50"
@@ -564,7 +564,7 @@ export function LawRevisionList({
                 setArticleHighlights([]);
                 setSearch("");
               }}
-              className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-violet-700 hover:bg-violet-100"
+              className="ui-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-violet-700 hover:bg-violet-100"
               aria-label="絞り込みを解除"
             >
               ×
@@ -614,11 +614,12 @@ export function LawRevisionList({
           </label>
         </div>
       </div>
-      <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 print:hidden">
-        <summary className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 flex min-h-[44px] cursor-pointer items-center px-3 py-2 text-sm font-semibold text-slate-800">
+      <details className="group mt-3 rounded-xl border border-slate-200 bg-slate-50 print:hidden">
+        <summary className="ui-press flex min-h-[44px] cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-slate-800">
           詳しく絞り込む
+          <ChevronDown className="h-4 w-4 group-open:rotate-180 motion-safe:transition-transform" aria-hidden="true" />
         </summary>
-        <div className="border-t border-slate-200 p-3">
+        <div className="ui-reveal border-t border-slate-200 p-3 group-not-open:[animation-name:none]">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-semibold text-slate-700">
@@ -633,7 +634,7 @@ export function LawRevisionList({
             <button
               type="button"
               onClick={resetIndustries}
-              className="min-h-11 transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 text-[11px] font-semibold text-slate-400 hover:text-red-500 "
+              className="min-h-11 ui-press text-[11px] font-semibold text-slate-400 hover:text-red-500 "
             >
               フィルタをリセット
             </button>
@@ -645,7 +646,7 @@ export function LawRevisionList({
               key={key}
               type="button"
               onClick={() => toggleIndustry(key)}
-              className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
+              className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                 selectedIndustries.has(key)
                   ? "bg-blue-600 text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -666,7 +667,7 @@ export function LawRevisionList({
                 key={attr}
                 type="button"
                 onClick={() => setSelectedWorkerAttribute(attr)}
-                className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
+                className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                   selectedWorkerAttribute === attr
                     ? "bg-violet-600 text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -685,7 +686,7 @@ export function LawRevisionList({
                 key={size}
                 type="button"
                 onClick={() => setSelectedCompanySize(size)}
-                className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
+                className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                   selectedCompanySize === size
                     ? "bg-semantic-success-solid text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -705,7 +706,7 @@ export function LawRevisionList({
               key={k}
               type="button"
               onClick={() => setSelectedKind(k)}
-              className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
+              className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                 selectedKind === k
                   ? "bg-semantic-success-solid text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -727,7 +728,7 @@ export function LawRevisionList({
                 key={imp}
                 type="button"
                 onClick={() => setSelectedImpact(imp)}
-                className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
+                className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                   selectedImpact === imp
                     ? "bg-indigo-600 text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -746,7 +747,7 @@ export function LawRevisionList({
                 key={s.label}
                 type="button"
                 onClick={() => setSelectedStatus(s.value)}
-                className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
+                className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                   selectedStatus === s.value
                     ? "bg-semantic-caution-solid text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -763,7 +764,7 @@ export function LawRevisionList({
             <button
               type="button"
               onClick={() => setSortOrder("desc")}
-              className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
+              className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                 sortOrder === "desc"
                   ? "bg-slate-700 text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -774,7 +775,7 @@ export function LawRevisionList({
             <button
               type="button"
               onClick={() => setSortOrder("asc")}
-              className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
+              className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                 sortOrder === "asc"
                   ? "bg-slate-700 text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -814,7 +815,7 @@ export function LawRevisionList({
                 setSelectedCompanySize("全規模");
                 setOnlyRelevant(false);
               }}
-              className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-semantic-caution-solid px-3 py-1.5 text-xs font-bold text-white hover:bg-semantic-caution-solid-hover"
+              className="ui-press inline-flex min-h-[44px] items-center justify-center rounded-lg bg-semantic-caution-solid px-3 py-1.5 text-xs font-bold text-white hover:bg-semantic-caution-solid-hover"
             >
               <RotateCcw className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />条件を全て解除して再検索
             </button>
@@ -822,14 +823,14 @@ export function LawRevisionList({
               <button
                 type="button"
                 onClick={() => setArticleHighlights([])}
-                className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-50"
+                className="ui-press inline-flex min-h-[44px] items-center justify-center rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-50"
               >
                 条文絞り込みのみ解除
               </button>
             )}
             <a
               href="/chatbot"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-50"
+              className="ui-press inline-flex min-h-[44px] items-center justify-center rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-50"
             >
               <MessageSquare className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />AIに類似条文を質問
             </a>
@@ -907,11 +908,11 @@ export function LawRevisionList({
                   data-law-revision-actions
                   className="group rounded-lg border border-slate-200 bg-slate-50 px-3 print:hidden"
                 >
-                  <summary className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-slate-800">
+                  <summary className="ui-press flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-slate-800">
                     詳細・原文
-                    <ChevronDown className="h-4 w-4 group-open:rotate-180" aria-hidden="true" />
+                    <ChevronDown className="h-4 w-4 group-open:rotate-180 motion-safe:transition-transform" aria-hidden="true" />
                   </summary>
-                  <div className="space-y-3 border-t border-slate-200 py-3">
+                  <div className="ui-reveal space-y-3 border-t border-slate-200 py-3 group-not-open:[animation-name:none]">
                 {amendmentTitle && <p className="text-sm font-semibold text-slate-900">{amendmentTitle}</p>}
                 {(revision.kind || revision.revisionNumber || revision.impact) && (
                   <p className="flex flex-wrap items-center gap-2 text-xs text-portal-muted">
@@ -955,7 +956,7 @@ export function LawRevisionList({
                         type="button"
                         disabled={rewriteBusyId === revision.id}
                         onClick={() => void handleRewrite(revision)}
-                        className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded border border-violet-300 bg-violet-50 px-2 py-1 text-[11px] font-bold text-violet-800 hover:bg-violet-100 disabled:opacity-50"
+                        className="ui-press inline-flex min-h-[44px] items-center justify-center rounded border border-violet-300 bg-violet-50 px-2 py-1 text-[11px] font-bold text-violet-800 hover:bg-violet-100 disabled:opacity-50"
                       >
                         {rewriteBusyId === revision.id ? (
                           "生成中…"
@@ -972,7 +973,7 @@ export function LawRevisionList({
                         <button
                           type="button"
                           onClick={() => void handleRewrite(revision)}
-                          className="min-h-11 transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 mt-1 text-[10px] font-bold text-violet-700 hover:underline"
+                          className="min-h-11 ui-press mt-1 text-[10px] font-bold text-violet-700 hover:underline"
                         >
                           再生成
                         </button>
@@ -987,7 +988,7 @@ export function LawRevisionList({
                     href={eGovUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-1 text-xs font-semibold text-blue-600 underline decoration-blue-200 underline-offset-2 hover:text-blue-800"
+                    className="ui-press inline-flex min-h-[44px] items-center gap-1 text-xs font-semibold text-blue-600 underline decoration-blue-200 underline-offset-2 hover:text-blue-800"
                   >
                     e-Govで現行法令を確認 →
                   </a>
@@ -995,19 +996,17 @@ export function LawRevisionList({
                 {revision.id === CABINET_ORDER_196_SOURCE.revisionId && (
                   <p className="text-xs leading-5 text-amber-900">
                     改正政令の原文: {" "}
-                    <a href={CABINET_ORDER_196_SOURCE.url} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                    <a href={CABINET_ORDER_196_SOURCE.url} target="_blank" rel="noopener noreferrer" className="ui-press inline-block font-semibold underline">
                       {CABINET_ORDER_196_SOURCE.label}
                     </a>
                   </p>
                 )}
-              </div>
-
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                 <button
                   type="button"
                   onClick={() => onSelectSummary(revision.id)}
                   disabled={isLoadingSummary}
-                  className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-white ${
+                  className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-white ${
                     isLoadingSummary
                       ? "cursor-not-allowed bg-emerald-300"
                       : "bg-semantic-success-solid hover:bg-semantic-success-solid-hover"
@@ -1018,11 +1017,12 @@ export function LawRevisionList({
                 <button
                   type="button"
                   onClick={() => onSelectForQuestion(revision.id)}
-                  className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 "
+                  className="ui-press inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 "
                 >
                   質問する
                 </button>
               </div>
+                  </div>
                 </details>
               </div>
             </li>
@@ -1033,7 +1033,7 @@ export function LawRevisionList({
         <button
           type="button"
           onClick={() => setShowAllRevisions(true)}
-          className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-blue-300 bg-blue-50 px-4 text-sm font-bold text-blue-800 hover:bg-blue-100 print:hidden"
+          className="ui-press mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-blue-300 bg-blue-50 px-4 text-sm font-bold text-blue-800 hover:bg-blue-100 print:hidden"
         >
           もっと見る（残り {hiddenRevisionCount} 件）
         </button>

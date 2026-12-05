@@ -58,7 +58,7 @@ export function ChoiceChips<T extends string | number>({
               aria-checked={selected}
               disabled={option.disabled}
               onClick={() => onChange(option.value)}
-              className={`flex min-h-12 flex-col items-start justify-center rounded-xl border px-3 py-2 text-left text-sm font-semibold transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
+              className={`flex min-h-12 flex-col items-start justify-center rounded-xl border px-3 py-2 text-left text-sm font-semibold ui-press disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
                 selected
                   ? "border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-600"
                   : "border-slate-300 bg-white text-slate-800 hover:border-emerald-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LawsPageClient } from "@/components/laws-page-client";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { ogImageUrl } from "@/lib/og-url";
 import { withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
 import { JsonLd, articleListSchema } from "@/components/json-ld";
@@ -33,6 +34,7 @@ export const metadata: Metadata = {
 export const revalidate = 86400;
 
 export default function LawsPage() {
+  const [officialTitle, lawNumber] = HOME_FEATURED_LAW_REFORM.officialTitle.split(/[（）]/);
   const lawSchema = articleListSchema(
     lawRevisionCores.map((r) => ({
       headline: lawRevisionHeadline(r),
@@ -77,14 +79,20 @@ export default function LawsPage() {
               {HOME_FEATURED_LAW_REFORM.status}
             </span>
           </div>
-          <details className="mt-2 border-t border-violet-200">
-            <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">改正の詳細</summary>
-            <p className="text-sm font-semibold">{HOME_FEATURED_LAW_REFORM.officialTitle}</p>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 py-2 text-sm">
-              <dt className="font-bold">対象者</dt><dd>{HOME_FEATURED_LAW_REFORM.target}</dd>
-              <dt className="font-bold">今やること</dt><dd>{HOME_FEATURED_LAW_REFORM.action}</dd>
-            </dl>
-            <p className="text-xs text-slate-600">一次資料確認日 {HOME_FEATURED_LAW_REFORM.checkedAt} JST</p>
+          <dl data-compact-text className="mt-2 grid grid-cols-[auto_1fr] gap-x-1.5 gap-y-1 text-[11px] sm:text-sm">
+            <dt className="font-bold">対象</dt><dd>{HOME_FEATURED_LAW_REFORM.target}</dd>
+            <dt className="font-bold">対応</dt><dd>{HOME_FEATURED_LAW_REFORM.action}</dd>
+          </dl>
+          <details className="group mt-2 border-t border-violet-200">
+            <summary className="ui-press flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold">
+              改正の詳細
+              <ChevronDown aria-hidden="true" className="h-4 w-4 group-open:rotate-180 motion-safe:transition-transform" />
+            </summary>
+            <div className="ui-reveal space-y-1 group-not-open:[animation-name:none]">
+              <p className="text-sm font-semibold">{officialTitle}</p>
+              <p className="text-sm">{lawNumber}</p>
+              <p className="text-xs text-slate-600">一次資料確認日 {HOME_FEATURED_LAW_REFORM.checkedAt} JST</p>
+            </div>
           </details>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
             <a
@@ -92,7 +100,7 @@ export default function LawsPage() {
               target="_blank"
               rel="noopener noreferrer"
               data-primary-action="true"
-              className="inline-flex min-h-11 items-center rounded-xl bg-violet-900 px-4 font-black text-white transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100"
+              className="inline-flex min-h-11 items-center rounded-xl bg-violet-900 px-4 font-black text-white ui-press"
             >
               公式原文
             </a>
@@ -103,11 +111,11 @@ export default function LawsPage() {
         <LawsPageClient initialRevisions={lawRevisionCores} showHeader={false} />
       </div>
       <nav aria-label="法改正の関連操作" className="mx-auto flex max-w-7xl flex-wrap gap-x-5 gap-y-1 px-4 pb-8 sm:px-6 lg:px-8">
-        <Link href="/law-search" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">条文を検索</Link>
-        <Link href="/chatbot" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">法令について質問</Link>
-        <Link href="/laws/glossary" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">法令用語集</Link>
-        <a href="https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/anzen/index.html" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100">厚労省 安衛法 新旧対照表（公式）</a>
-        <UsageNotesLink className="text-brand-primary" />
+        <Link href="/law-search" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 ui-press">条文を検索</Link>
+        <Link href="/chatbot" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 ui-press">法令について質問</Link>
+        <Link href="/laws/glossary" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 ui-press">法令用語集</Link>
+        <a href="https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/anzen/index.html" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 ui-press">厚労省 安衛法 新旧対照表（公式）</a>
+        <UsageNotesLink className="ui-press text-brand-primary" />
       </nav>
     </>
   );

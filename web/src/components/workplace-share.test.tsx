@@ -25,6 +25,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  document.querySelector(".ui-toaster")?.remove();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(navigator, "clipboard");
   Reflect.deleteProperty(navigator, "share");
@@ -96,7 +97,7 @@ describe("職場への共有", () => {
     fireEvent.click(screen.getByRole("button", { name: "結果の要約を共有" }));
     const copy = screen.getByRole("button", { name: "要点とリンクをコピー" });
     fireEvent.click(copy);
-    await screen.findByText("コピーしました");
+    expect((await screen.findByText("コピーしました")).closest(".ui-toast")?.getAttribute("data-tone")).toBe("done");
     expect(fetchEvent).not.toHaveBeenCalled();
 
     localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, "granted");
@@ -110,5 +111,11 @@ describe("職場への共有", () => {
       keepalive: true,
     });
     expect(trackEvent).not.toHaveBeenCalled();
+
+    writeText.mockRejectedValueOnce(new DOMException("", "NotAllowedError"));
+    fireEvent.click(copy);
+    expect((await screen.findByText("コピーできませんでした")).closest(".ui-toast")?.getAttribute("data-tone")).toBe("error");
+    expect(screen.getByRole("textbox", { name: "共有文を選択してコピー" })).toBeDefined();
+    expect(fetchEvent).toHaveBeenCalledTimes(1);
   });
 });

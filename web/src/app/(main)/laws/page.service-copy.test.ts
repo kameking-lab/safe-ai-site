@@ -23,7 +23,13 @@ describe("/laws service-first copy", () => {
 
   it("shows the practical action before the official-source operation", () => {
     expect(pageSource).toContain('data-primary-result="true"');
-    expect(pageSource.indexOf(">今やること</dt>")).toBeLessThan(
+    expect(pageSource.indexOf("HOME_FEATURED_LAW_REFORM.action")).toBeLessThan(
+      pageSource.indexOf("<details"),
+    );
+    expect(pageSource.indexOf("HOME_FEATURED_LAW_REFORM.target")).toBeLessThan(
+      pageSource.indexOf("<details"),
+    );
+    expect(pageSource.indexOf("<details")).toBeLessThan(
       pageSource.indexOf('data-primary-action="true"'),
     );
   });

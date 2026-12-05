@@ -174,7 +174,7 @@ export default async function AccidentsAnalyticsPage({
           <Link
             href={casesHref}
             aria-current={view === "cases" ? "page" : undefined}
-            className={`flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm font-black transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 ${
+            className={`flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm font-black ui-press ${
               view === "cases"
                 ? "border-rose-700 bg-rose-700 text-white"
                 : "border-slate-300 bg-white text-slate-700"
@@ -185,7 +185,7 @@ export default async function AccidentsAnalyticsPage({
           <Link
             href={flashHref}
             aria-current={view === "flash" ? "page" : undefined}
-            className={`flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm font-black transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 ${
+            className={`flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm font-black ui-press ${
               view === "flash"
                 ? "border-rose-700 bg-rose-700 text-white"
                 : "border-slate-300 bg-white text-slate-700"
@@ -203,7 +203,7 @@ export default async function AccidentsAnalyticsPage({
         <Suspense
           fallback={
             <div className="mx-auto max-w-7xl space-y-3 px-4 py-4">
-              <div className="h-52 animate-pulse rounded-lg bg-slate-100" />
+              <div className="ui-skel h-52 rounded-lg" />
             </div>
           }
         >
