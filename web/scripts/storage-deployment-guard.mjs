@@ -27,9 +27,6 @@ const PUBLIC_RUNTIME_MEDIA_SUFFIXES = new Set([
   ".avif", ".mp4", ".webm", ".woff", ".woff2", ".ttf",
 ]);
 const PUBLIC_RUNTIME_EXACT_PATHS = new Set([
-  "web/public/mediapipe/blaze_face_short_range.tflite",
-  "web/public/mediapipe/photo-face-worker.mjs",
-  "web/public/mediapipe/LICENSE",
   "web/public/ads.txt",
   "web/public/offline.html",
   "web/public/print.css",
@@ -38,8 +35,11 @@ const PUBLIC_RUNTIME_EXACT_PATHS = new Set([
   "web/public/screenshots/manifest.json",
   "web/public/geo/japan-prefectures-ne10m.json",
 ]);
-// prebuild creates these npm files after the source upload has been filtered.
+// prebuild stages these runtime assets after source checkout.
 const generatedVisionFiles = new Set([
+  "web/public/mediapipe/blaze_face_short_range.tflite",
+  "web/public/mediapipe/photo-face-worker.mjs",
+  "web/public/mediapipe/LICENSE",
   "web/public/mediapipe/vision_bundle.mjs",
   "web/public/mediapipe/vision_wasm_module_internal.js",
   "web/public/mediapipe/vision_wasm_module_internal.wasm",

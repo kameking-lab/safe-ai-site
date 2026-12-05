@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import {
   FatalAccidentsBrowser,
-  buildFatalAccidentsPageHref,
 } from "./fatal-accidents-browser";
+import { buildFatalAccidentsPageHref } from "./fatal-accidents-url";
 import type { SeriousCase } from "@/lib/accident-news/serious-cases";
 
 const push = vi.fn();

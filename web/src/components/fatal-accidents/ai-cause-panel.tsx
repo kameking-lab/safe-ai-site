@@ -79,6 +79,11 @@ export function AiCausePanel({ caseId, accidentType }: { caseId: string; acciden
           原因と対策3つを出す
         </button>
       )}
+      {(state.kind === "idle" || state.kind === "error") && (
+        <p className="mt-1 text-xs">
+          Google Geminiで処理します。 <a href="/privacy" className="underline">プライバシーポリシー</a>
+        </p>
+      )}
 
       {state.kind === "working" && (
         <p className="mt-3 text-sm font-bold" role="status">
@@ -109,6 +114,8 @@ export function AiCausePanel({ caseId, accidentType }: { caseId: string; acciden
             className={`${button} mt-4 w-full`}
             handoff={{
               source: "accident",
+              accidentId: caseId,
+              accidentType: "unknown",
               workDraft: `${accidentType}の事例から`,
               hazardDrafts: [{ id: "ai-cause", title: `${accidentType}：${state.analysis.cause}` }],
               measureDrafts: state.analysis.measures.map((text, index) => ({

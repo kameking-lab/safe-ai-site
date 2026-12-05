@@ -81,6 +81,7 @@ type KyZeroFrictionBuilderProps = {
 
 type SaveStatus = "idle" | "saving" | "saved" | "memory" | "quota";
 type WeatherStatus =
+  | "unchecked"
   | "idle"
   | "loading"
   | "loaded"
@@ -303,9 +304,9 @@ function CandidateOption({
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-1.5">
             <span className="font-black text-slate-950">{candidate.title}</span>
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700">
+            {candidate.accidentType !== "引継ぎ候補" && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700">
               {candidate.accidentType}
-            </span>
+            </span>}
             {handoff ? (
               <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[11px] font-bold text-sky-900">
                 引継ぎ候補
@@ -350,7 +351,9 @@ function WeatherSummary({
   }
   if (!weather) {
     const message =
-      status === "forecast-out-of-range"
+      status === "unchecked"
+        ? "気象・WBGTは未確認"
+        : status === "forecast-out-of-range"
         ? "予報範囲外のため取得できません。現在値では代用しません。"
         : status === "unavailable"
           ? "気象・WBGTを取得できません。"
@@ -621,6 +624,14 @@ export function KyZeroFrictionBuilder({
           handoffMeasureIds: parsed.measureIds,
           handoffMeasureDrafts: parsed.measureDrafts,
           ...(parsed.workDraft ? { workDescription: parsed.workDraft } : {}),
+          ...(parsed.workDate ? { workDate: parsed.workDate } : {}),
+          ...(parsed.participantNames?.length ? {
+            selectedMembers: parsed.participantNames.map((displayName, index) => ({
+              id: `photo-participant-${index + 1}`,
+              displayName,
+              role: "参加者",
+            })),
+          } : {}),
           ...(area
             ? {
                 areaId: area.id,
@@ -630,9 +641,11 @@ export function KyZeroFrictionBuilder({
               }
             : {}),
         }));
-        if (area && !parsed.weather) {
+        if (parsed.weatherUnchecked) {
+          setWeatherStatus("unchecked");
+        } else if (area && !parsed.weather) {
           window.setTimeout(() => {
-            void loadWeather(area.id, draftRef.current.workDate);
+            void loadWeather(area.id, parsed.workDate ?? draftRef.current.workDate);
           }, 0);
         } else if (parsed.weather) {
           setWeatherStatus(
@@ -741,7 +754,6 @@ export function KyZeroFrictionBuilder({
               {
                 ...candidate,
                 relevance: 140,
-                reason: `引継ぎ候補：${candidate.reason}`,
               },
             ]
           : [];
@@ -750,12 +762,13 @@ export function KyZeroFrictionBuilder({
         id: hazardDraft.id,
         title: hazardDraft.title,
         accidentType: "引継ぎ候補",
-        reason:
-          draft.handoff?.source === "visual-kyt"
-            ? "Visual KYTで利用者が選択した危険"
+        reason: draft.handoff?.source === "chemical-ra"
+          ? "化学物質RAの判定から"
+          : draft.handoff?.source === "visual-kyt" || draft.handoff?.source === "photo-ky"
+            ? "選択した危険"
             : draft.handoff?.source === "meeting"
-              ? "工程打合せ書で入力された予想災害"
-              : "引継ぎ元で利用者が選択した危険",
+              ? "工程打合せ書に記入した予想災害"
+              : "引継ぎ元の危険候補",
         origin: "handoff" as const,
         sourceLabel: draft.handoff?.label ?? "同一端末の引継ぎ元",
         sourceRef: `session:${hazardDraft.id}`,
@@ -1287,7 +1300,11 @@ export function KyZeroFrictionBuilder({
                 : {})}
               className="mt-2 rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-950"
             >
-              {draft.handoff.label} 候補を確認してください。
+              {draft.handoff.label}
+              {draft.handoff.source === "accident" && draft.handoff.sourceId
+                ? ` 事例ID ${draft.handoff.sourceId}。`
+                : null}
+              {" "}候補を確認してください。
             </p>
           ) : null}
           {!online ? (
@@ -1452,6 +1469,20 @@ export function KyZeroFrictionBuilder({
               <span className="text-[11px] text-slate-500">この端末だけ・最終利用から31日</span>
             </div>
             <div className="mt-1 flex flex-wrap gap-1.5">
+              {draft.selectedMembers.filter((member) => member.id.startsWith("photo-participant-")).map((member) => (
+                <button
+                  key={member.id}
+                  type="button"
+                  aria-label={`${member.displayName}の選択を解除`}
+                  onClick={() => updateDraft((current) => ({
+                    ...current,
+                    selectedMembers: current.selectedMembers.filter((item) => item.id !== member.id),
+                  }))}
+                  className="min-h-11 rounded-full border border-emerald-700 bg-emerald-100 px-3 py-2 text-xs font-bold text-emerald-950"
+                >
+                  ✓ {member.displayName}
+                </button>
+              ))}
               {(showAllMembers ? members : members.slice(0, 10)).map((member) => {
                 const selected = draft.selectedMembers.some(
                   (item) => item.id === member.id,

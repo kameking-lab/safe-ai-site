@@ -73,7 +73,7 @@ export default async function RiskPage({
           <section aria-labelledby="risk-nojs-title" className="mt-4 rounded-xl border border-slate-300 bg-white p-4">
             <h2 id="risk-nojs-title" className="text-lg font-black text-slate-950">現在の警報・現場情報</h2>
             <nav aria-label="JavaScriptなしで確認できる情報" className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold">
-              <a href="/signage" className="inline-flex min-h-11 items-center text-brand-primary underline underline-offset-4">朝礼サイネージで確認</a>
+              <a href="/signage" className="inline-flex min-h-11 items-center text-brand-primary underline underline-offset-4">現場の掲示画面を開く</a>
               <a href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-brand-primary underline underline-offset-4">気象庁の警報を確認</a>
             </nav>
           </section>

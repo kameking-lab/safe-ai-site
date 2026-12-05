@@ -1,5 +1,6 @@
 import { GHS_PARTIAL_COVERAGE_NOTICE } from "@/lib/chemical/ghs-coverage";
 import { isCanonicalAreaId } from "@/lib/area/official-area-resolver";
+import { jstDateTimeParts, KY_MAX_MEMBERS } from "@/lib/ky/zero-friction-types";
 import type {
   KyControlLevel,
   KyHandoffSource,
@@ -60,7 +61,7 @@ export type KyHandoffPayload = {
   createdAt: string;
   expiresAt: string;
   areaId?: string;
-  weather?: KyWeatherSnapshot;
+  weather?: KyWeatherSnapshot | null;
   accidentId?: string;
   accidentType?: KySafeAccidentType;
   workCategory?: KySafeWorkCategory;
@@ -79,8 +80,10 @@ export type KyHandoffPayload = {
     level: KyControlLevel;
     hazardId?: string;
   }>;
-  /** 同一originのsessionStorageだけに置く一時下書き。URLへは出さない。 */
+  /** 同じタブで引き継ぐ下書き。URLへは出さない。 */
   workDraft?: string;
+  workDate?: string;
+  participantNames?: string[];
 };
 
 type KyHandoffRuntimeWindow = Window &
@@ -106,6 +109,9 @@ export type ParsedKyHandoff = {
   label: string;
   areaId: string | null;
   weather: KyWeatherSnapshot | null;
+  weatherUnchecked?: boolean;
+  workDate?: string;
+  participantNames?: string[];
   hazardIds: string[];
   hazardDrafts: NonNullable<KyHandoffPayload["hazardDrafts"]>;
   measureIds: string[];
@@ -223,6 +229,20 @@ function isWeatherForArea(
   );
 }
 
+function safeWorkDate(value: unknown): string | undefined {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return;
+  const time = Date.parse(value);
+  if (Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value) return value;
+}
+
+function safeParticipantNames(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((name): name is string => typeof name === "string")
+    .map((name) => name.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 40))
+    .filter(Boolean)
+    .slice(0, KY_MAX_MEMBERS);
+}
+
 export function validateKyHandoffPayload(
   value: unknown,
   nowMs = Date.now(),
@@ -260,15 +280,25 @@ export function validateKyHandoffPayload(
   )
     ? (value.workCategory as KySafeWorkCategory)
     : undefined;
+  const workDate = safeWorkDate(value.workDate);
+  const participantNames = safeParticipantNames(value.participantNames);
+  const weather = isWeatherForArea(value.weather, areaId) ? value.weather : undefined;
+  const today = jstDateTimeParts(new Date(nowMs)).date;
+  const weatherDate = weather?.targetDate
+    ?? (weather?.targetAt && Number.isFinite(Date.parse(weather.targetAt))
+      ? jstDateTimeParts(new Date(weather.targetAt)).date
+      : null);
+  const weatherUnchecked = value.weather === null
+    || (value.source === "photo-ky" && workDate !== undefined && (workDate !== today || weatherDate !== workDate));
   return {
     version: 1,
     source: value.source as KyHandoffSource,
     createdAt: value.createdAt,
     expiresAt: value.expiresAt,
     ...(areaId ? { areaId } : {}),
-    ...(isWeatherForArea(value.weather, areaId)
-      ? { weather: value.weather }
-      : {}),
+    ...(weatherUnchecked ? { weather: null } : weather ? { weather } : {}),
+    ...(workDate ? { workDate } : {}),
+    ...(participantNames.length ? { participantNames } : {}),
     ...(validPublicId(value.accidentId)
       ? { accidentId: value.accidentId }
       : {}),
@@ -506,6 +536,9 @@ export function parseKyHandoffFromLocation(
     label: labelForSource(source),
     areaId,
     weather: session?.weather ?? null,
+    ...(session?.weather === null ? { weatherUnchecked: true } : {}),
+    ...(session?.workDate ? { workDate: session.workDate } : {}),
+    ...(session?.participantNames?.length ? { participantNames: session.participantNames } : {}),
     hazardIds,
     hazardDrafts: session?.hazardDrafts ?? [],
     measureIds: session?.measureIds ?? [],

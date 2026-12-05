@@ -12,7 +12,7 @@ function fixture(message: string, count: number, content: string): string {
   return `<main><h1>国内の死亡事故速報</h1>
     <section aria-labelledby="latest-report-heading">
       <div><h2 id="latest-report-heading">直近の報道</h2>${count ? "" : `<p>${message}</p>`}<span>掲載 ${count}記事</span></div>
-      ${count ? `<div><p>報道・内容未確認。公表日時は記事の掲載日時であり、事故発生日ではありません。発生経緯・原因・法的評価は一次資料で未確認です。</p><p>掲載件数は報道記事の数です。同じ事故の続報を含む場合があり、全国の事故発生件数ではありません。</p></div>` : ""}
+      ${count ? `<details><summary>報道の内容は未確認です。 詳しく</summary><p>報道・内容未確認。公表日時は記事の掲載日時であり、事故発生日ではありません。発生経緯・原因・法的評価は一次資料で未確認です。</p><p>掲載件数は報道記事の数です。同じ事故の続報を含む場合があり、全国の事故発生件数ではありません。</p></details>` : ""}
       ${content}
     </section></main>`;
 }

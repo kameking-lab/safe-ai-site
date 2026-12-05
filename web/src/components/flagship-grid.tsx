@@ -9,7 +9,7 @@ const FEATURE_CTA_JA: Record<string, string> = {
   "safety-diary": "日誌を記録する",
   ky: "KY用紙を作る",
   "chemical-ra": "化学物質RAを開始",
-  signage: "サイネージを開く",
+  signage: "現場の掲示画面を開く",
   laws: "法改正を確認",
   chatbot: "AIに質問する",
   accidents: "事故事例を検索",
@@ -100,7 +100,7 @@ export function FlagshipGrid() {
             <p className="mt-1 text-xs leading-snug text-slate-500 sm:text-sm">
               {isEn
                 ? "Safety diary, KY, chemical RA, signage, law updates, AI chat, and accident news — one-stop support for field operations."
-                : "安全工程打合せ書・KY・化学物質RA・サイネージ・法改正・AIチャット・事故ニュースで、現場運用をワンストップで支援。"}
+                : "安全工程打合せ書・KY・化学物質RA・現場の掲示画面・法改正・AIチャット・事故ニュースで、現場運用をワンストップで支援。"}
             </p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1 text-xs font-semibold">

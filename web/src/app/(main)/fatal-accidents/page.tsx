@@ -16,6 +16,7 @@ import {
 } from "@/lib/accident-news/serious-cases";
 import { FatalAccidentsBrowser } from "./fatal-accidents-browser";
 import { FatalAccidentsResultsFallback } from "./fatal-accidents-results-fallback";
+import { buildFatalAccidentsPageHref } from "./fatal-accidents-url";
 import { VERIFIED_FATAL_RECORD_YEARS } from "@/lib/seo/fatal-records";
 
 export const metadata: Metadata = {
@@ -134,10 +135,10 @@ async function FatalAccidentResults({
         initialPageCount={pageCount}
       >
         {focusCase && (
-          <section className="mt-3 rounded-xl border-2 border-orange-300 bg-orange-50/60 p-3">
+          <section id="fatal-similar-cases" aria-label="選択した事例と似た事例" className="mt-3 scroll-mt-24 rounded-xl border-2 border-orange-300 bg-orange-50/60 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-bold text-orange-900">選択した事例と似た事例</p>
-              <Link href="/fatal-accidents" className="text-xs font-semibold text-slate-600 hover:underline">
+              <Link href={`${buildFatalAccidentsPageHref(selected, currentPage)}#fatal-case-${focusCase.id}`} className="inline-flex min-h-11 items-center text-xs font-semibold text-slate-600 hover:underline">
                 × 解除
               </Link>
             </div>

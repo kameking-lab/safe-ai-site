@@ -11,8 +11,8 @@ import { homeLpCriticalCss } from "./home-lp-critical-css";
 const strengths = [
   { id: "law-chat", href: "/chatbot", words: ["法律を", "AIに聞く"], mascot: "/mascot/mascot-law-reading.webp" },
   { id: "chemical-ra", href: "/chemical-ra", words: ["化学物質の", "危険を調べる"], mascot: "/mascot/mascot-chemical-lab.webp" },
-  { id: "accidents", href: "/accidents", words: ["事故の例を", "さがす"], mascot: "/mascot/mascot-detective.webp" },
-  { id: "law-updates", href: "/whats-new", words: ["法改正を", "見る"], mascot: "/mascot/mascot-news-read.webp" },
+  { id: "accidents", href: "/fatal-accidents", words: ["事故の例を", "さがす"], mascot: "/mascot/mascot-detective.webp" },
+  { id: "law-updates", href: "/laws", words: ["法改正を", "見る"], mascot: "/mascot/mascot-news-read.webp" },
 ] as const;
 
 const shiftTools = [

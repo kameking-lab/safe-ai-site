@@ -26,7 +26,7 @@ export function SignageHeader({
       <div className="min-w-0">
         <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-emerald-300 sm:text-sm lg:text-base xl:text-lg">
           <Mascot size="xs" alt="" className="shrink-0 rounded" />
-          安全AIポータル サイネージ
+          安全AIポータル 現場の掲示画面
         </p>
         <h1 className="mt-0.5 text-3xl font-bold leading-tight text-white lg:text-4xl">
           今日の現場リスクと安全要点
@@ -41,7 +41,7 @@ export function SignageHeader({
             <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-slate-500/60 px-3 py-1 font-semibold text-slate-100">
               メニュー
             </summary>
-            <nav aria-label="サイネージの関連操作" className="mt-1 flex flex-wrap gap-1.5">
+            <nav aria-label="現場の掲示画面の関連操作" className="mt-1 flex flex-wrap gap-1.5">
               <Link className="inline-flex min-h-[44px] items-center rounded-full border border-slate-500/60 px-3 py-1 text-slate-100 hover:bg-slate-800" href="/">
                 ポータルへ戻る
               </Link>

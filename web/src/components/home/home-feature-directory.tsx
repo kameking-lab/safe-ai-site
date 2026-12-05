@@ -36,7 +36,7 @@ const CATEGORIES: FeatureCategory[] = [
     visible: [
       { href: "/risk", label: "朝礼3分セット" },
       { href: "/risk", label: "今日の安全" },
-      { href: "/signage", label: "サイネージ" },
+      { href: "/signage", label: "現場の掲示画面" },
     ],
     more: [
       { href: "/notifications", label: "通知設定" },

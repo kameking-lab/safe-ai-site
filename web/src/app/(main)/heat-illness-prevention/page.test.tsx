@@ -60,7 +60,7 @@ describe("HeatIllnessPreventionPage", () => {
         .getAttribute("href"),
     ).toBe("/heat-illness-prevention/elearning");
     expect(
-      screen.getByRole("link", { name: "サイネージで表示" }).getAttribute("href"),
+      screen.getByRole("link", { name: "現場の掲示画面を開く" }).getAttribute("href"),
     ).toBe("/signage");
 
     for (const type of [

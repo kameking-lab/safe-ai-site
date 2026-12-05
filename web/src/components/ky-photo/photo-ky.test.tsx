@@ -9,6 +9,8 @@ import {
 import { useEffect } from "react";
 import { afterEach, it, expect, vi } from "vitest";
 import { sampleHazards } from "@/lib/ky/photo-sample";
+import { parseKyHandoffFromLocation } from "@/lib/ky/handoff";
+import { jstDateTimeParts } from "@/lib/ky/zero-friction-types";
 import {
   deleteLocalPhoto,
   getPhotoDraft,
@@ -251,6 +253,12 @@ it.each(["sample", "text", "pro"])(
         expect.objectContaining(expected),
       );
     }
+    click("KY用紙へ");
+    expect(parseKyHandoffFromLocation("?source=photo-ky")).toMatchObject({
+      workDate: jstDateTimeParts().date,
+      participantNames: ["見本 太郎"],
+      weather: null,
+    });
     click("次のKY");
     expect(screen.getByRole("heading", { name: "写真と説明" })).toBeTruthy();
     expect(
@@ -259,7 +267,7 @@ it.each(["sample", "text", "pro"])(
     ).toBe("");
   },
 );
-it("sends the approved photo only after consent and keeps the registered address on the device", async () => {
+it("sends the photo on the labeled action and keeps the registered address on the device", async () => {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
     String(input).includes("photo-analyze")
       ? Response.json({ work: "荷運び", hazards: sampleHazards })
@@ -281,11 +289,12 @@ it("sends the approved photo only after consent and keeps the registered address
     fireEvent.change(screen.getByLabelText(/防ぎたい危険/), {
       target: { value: "荷運び" },
     });
-    fireEvent.click(submit);
+    expect(screen.getByText("Google Geminiで処理します。")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "プライバシーポリシー" }).getAttribute("href")).toBe("/privacy");
     expect(
       fetchMock.mock.calls.some(([u]) => String(u).includes("photo-analyze")),
     ).toBe(false);
-    click("同意して送る");
+    fireEvent.click(submit);
     await screen.findByRole("heading", { name: "3組" });
     const calls = (
       fetchMock.mock.calls as unknown as [string, RequestInit][]
@@ -297,9 +306,7 @@ it("sends the approved photo only after consent and keeps the registered address
       weather: "未確認",
       image: "fixture",
     });
-    expect(localStorage.getItem("ky-photo:ai-consent:v1:test-member")).toBe(
-      "yes",
-    );
+    expect(localStorage.getItem("ky-photo:ai-consent:v1:test-member")).toBeNull();
   } finally {
     vi.unstubAllGlobals();
     localStorage.clear();

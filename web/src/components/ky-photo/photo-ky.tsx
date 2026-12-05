@@ -156,8 +156,7 @@ export function PhotoKy({
     } | null>(null);
   const [photo, setPhoto] = useState(""),
     [faces, setFaces] = useState<number | null | undefined>(undefined),
-    [work, setWork] = useState(""),
-    [askingConsent, setAskingConsent] = useState(false);
+    [work, setWork] = useState("");
   const [hazards, setHazards] = useState<PhotoHazard[]>([]),
     [selected, setSelected] = useState<number[]>([]),
     [lastKey, setLastKey] = useState("");
@@ -167,8 +166,7 @@ export function PhotoKy({
   const [people, setPeople] = useState<PhotoParticipant[]>([]),
     [record, setRecord] = useState<PhotoRecord | null>(null),
     [cloudRetry, setCloudRetry] = useState(false);
-  const [consentedBefore, setConsentedBefore] = useState(false),
-    [cloudConsent, setCloudConsent] = useState(false);
+  const [cloudConsent, setCloudConsent] = useState(false);
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [failed, setFailed] = useState(0);
@@ -185,7 +183,6 @@ export function PhotoKy({
   } | null>(null);
   const key = "ky-photo:areas:" + (scope ?? "sample"),
     area = officialAreaCandidateById(areaId);
-  const consentKey = "ky-photo:ai-consent:v1:" + (scope ?? "sample");
   const cloudConsentKey = "ky-photo:cloud-consent:" + (scope ?? "sample");
   const persist = !!scope && !sample;
   const analysisKey = photo + "\n" + description.trim();
@@ -223,7 +220,6 @@ export function PhotoKy({
     } catch {}
     setPlaces(local);
     setLoadingPlaces(!first && pro && cloud);
-    setConsentedBefore(stored(consentKey) === "yes");
     setCloudConsent(hasCloudConsent(stored(cloudConsentKey)));
     if (pro && cloud)
       fetch(api + "?areas=1", { signal: AbortSignal.timeout(8000) })
@@ -242,7 +238,7 @@ export function PhotoKy({
     return () => {
       live = false;
     };
-  }, [key, consentKey, cloudConsentKey, pro, cloud, scope]);
+  }, [key, cloudConsentKey, pro, cloud, scope]);
   useEffect(() => {
     if (!areaId || !date) return;
     const controller = new AbortController();
@@ -310,7 +306,6 @@ export function PhotoKy({
     setPeople([]);
     setParticipantPending(false);
     setInkPending(false);
-    setAskingConsent(false);
     pendingAnalysis.current = null;
     if (persist) void clearPhotoDraft(scope!).catch(() => {});
     go(1, nav);
@@ -490,15 +485,11 @@ export function PhotoKy({
     setAreaId(resolveOfficialAreaQuery("横浜市").candidates[0]?.id ?? "");
     nextKy();
   }
-  async function analyze(approved = false) {
+  async function analyze() {
     if (lock.current) return;
     // Unchanged photo and text: reuse the candidates instead of paying again.
     if (reuse) {
       go(2);
-      return;
-    }
-    if (photo && !sample && !consentedBefore && !approved) {
-      setAskingConsent(true);
       return;
     }
     lock.current = true;
@@ -518,7 +509,7 @@ export function PhotoKy({
               ...(photo
                 ? {
                     image: photo.slice(23),
-                    consent: consentedBefore || approved,
+                    consent: true,
                   }
                 : {}),
               work: description.trim(),
@@ -544,13 +535,11 @@ export function PhotoKy({
           );
         }
         result = data;
-        if (photo) setConsentedBefore(remember(consentKey, "yes"));
       }
       const analysis = parsePhotoAnalysis(result);
       if (!analysis) throw new Error("候補がそろいませんでした。");
       setHazards(analysis.hazards);
       setWork(analysis.work);
-      setAskingConsent(false);
       setEditing(null);
       setSelected([0, 1, 2]);
       setLastKey(analysisKey);
@@ -652,7 +641,6 @@ export function PhotoKy({
   }
   function handoff(r: PhotoRecord) {
     const id = (i: number) => "photo-hazard-" + (i + 1);
-    // The paper form opens on today's date, so only today's weather fits it.
     const weatherFits =
       snapshot?.value.areaId === r.areaId &&
       snapshot.date === r.workDate &&
@@ -662,7 +650,9 @@ export function PhotoKy({
         source: "photo-ky",
         areaId: r.areaId,
         workDraft: r.work,
-        weather: weatherFits && snapshot ? snapshot.value : undefined,
+        workDate: r.workDate,
+        participantNames: r.participants.map((participant) => participant.name),
+        weather: weatherFits && snapshot ? snapshot.value : null,
         hazardDrafts: r.items.map((h, i) => ({ id: id(i), title: h.hazard })),
         measureDrafts: r.items.map((h, i) => ({
           id: "photo-measure-" + (i + 1),
@@ -910,19 +900,13 @@ export function PhotoKy({
                                 : "顔は見つかりませんでした"}
                           </small>
                         )}
-                        {askingConsent &&
-                        photo &&
-                        !sample &&
-                        !consentedBefore &&
-                        !reuse ? (
-                          <>
-                            <small>
-                              ぼかした現場写真をGoogleのAI（Gemini）に送信
-                            </small>
-                            {next("同意して送る", () => void analyze(true))}
-                          </>
-                        ) : (
-                          next(
+                        {!sample && !reuse && (
+                          <small>
+                            Google Geminiで処理します。{" "}
+                            <Link href="/privacy" className="underline">プライバシーポリシー</Link>
+                          </small>
+                        )}
+                        {next(
                             busy
                               ? "準備中…"
                               : reuse
@@ -932,7 +916,6 @@ export function PhotoKy({
                                   : "危険を探す",
                             () => void analyze(),
                             !photo && !description.trim(),
-                          )
                         )}
                       </>
                     )}

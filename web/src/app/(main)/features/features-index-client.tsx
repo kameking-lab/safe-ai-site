@@ -9,7 +9,6 @@ import {
 import {
   FEATURE_PORTFOLIO,
   FEATURE_SEARCH_GROUP_LABELS,
-  FEATURE_STATUS_LABELS,
 } from "@/config/feature-portfolio";
 
 type VisibleTier = 1 | 2 | 3;
@@ -94,10 +93,9 @@ export function FeaturesIndexClient() {
               <p className="mt-1 flex-1 text-sm leading-6 text-portal-muted">
                 {feature.userValue}
               </p>
-              <div className="mt-3 flex items-center justify-between gap-3 text-xs text-portal-muted">
-                <span>{FEATURE_STATUS_LABELS[feature.operationalStatus]}</span>
-                <span>{feature.indexability === "index" ? "公開ページ" : "制限あり"}</span>
-              </div>
+              {feature.id === "law-ai-chat" && (
+                <p className="mt-1 text-xs text-portal-muted">回答の根拠は法令の原文で確認してください。</p>
+              )}
               <Link
                 href={feature.route}
                 className="ui-press mt-4 inline-flex min-h-11 items-center gap-2 font-black text-brand-primary underline decoration-2 underline-offset-4"

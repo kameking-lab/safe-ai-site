@@ -89,7 +89,7 @@ test("ホームは6幅で現場の道具と控えめなチワワから主要タ�
     const mainEntrances = mascotTools.getByRole("navigation", { name: "主な機能" });
     expect(await mainEntrances.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.getAttribute("href")),
-    )).toEqual(["/chatbot", "/chemical-ra", "/accidents", "/whats-new"]);
+    )).toEqual(["/ky/photo", "/chatbot", "/chemical-ra", "/fatal-accidents", "/laws"]);
     await expect(mainEntrances.getByRole("link", { name: "化学物質の危険を調べる" })).toHaveAttribute("href", "/chemical-ra");
     await expect(mascotTools.getByRole("navigation", { name: "朝礼・作業前" })
       .getByRole("link", { name: "危険予知（KY）用紙", exact: true })).toHaveAttribute("href", "/ky/paper");
@@ -283,7 +283,8 @@ test("今日の暑熱は直接地域を引き継ぎ、JMA取得、stale・取得
   await expect(riskCard).toContainText(
     "予報を取得できません。最新状態は気象庁で確認してください。",
   );
-  await expect(page.getByRole("link", { name: "この条件でKYを作る" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "この条件でKYを作る" })).toBeVisible();
+  await expect(page.getByText("気象・WBGTは未確認", { exact: true })).toBeVisible();
   await expect(page.getByText("警報なし", { exact: true })).toHaveCount(0);
   await expect(page.getByText("安全", { exact: true })).toHaveCount(0);
   expect(requestCount).toBe(3);

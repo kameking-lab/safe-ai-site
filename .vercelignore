@@ -132,7 +132,6 @@ Desktop.ini
 # Vercel CLI's recursive walker checks directory paths without a trailing slash.
 # Keep reviewed public directories traversable while the file extension allowlist stays fail-closed.
 !/web/public/ky-photo
-!/web/public/mediapipe
 !/web/public/geo
 !/web/public/icons
 !/web/public/images
@@ -171,14 +170,6 @@ Desktop.ini
 !/web/public/**/*.woff
 !/web/public/**/*.woff2
 !/web/public/**/*.ttf
-# The CLI can also apply this root ignore file relative to rootDirectory=web.
-/public/mediapipe/*
-!/public/mediapipe/blaze_face_short_range.tflite
-!/public/mediapipe/photo-face-worker.mjs
-!/public/mediapipe/LICENSE
-!/web/public/mediapipe/blaze_face_short_range.tflite
-!/web/public/mediapipe/photo-face-worker.mjs
-!/web/public/mediapipe/LICENSE
 !/web/public/ads.txt
 !/web/public/offline.html
 !/web/public/print.css

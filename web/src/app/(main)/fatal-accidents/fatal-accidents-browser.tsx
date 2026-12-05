@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Printer } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { TransientChatLink } from "@/components/home-safety-cockpit/transient-chat-link";
+import { FatalCaseActions } from "@/components/fatal-accidents/fatal-case-actions";
 import type {
   SeriousCase,
   SeriousCaseFilters,
@@ -14,6 +14,7 @@ import {
   FatalAccidentsFilter,
   type SelectedFilters,
 } from "./fatal-accidents-filter";
+import { buildFatalAccidentsPageHref } from "./fatal-accidents-url";
 
 const PAGE_SIZE = 30;
 
@@ -21,19 +22,6 @@ type BrowserResult = SeriousCasePage & {
   page: number;
   pageCount: number;
 };
-
-export function buildFatalAccidentsPageHref(
-  selected: Pick<SelectedFilters, "industry" | "type" | "year">,
-  page: number,
-): string {
-  const params = new URLSearchParams();
-  if (selected.industry) params.set("industry", selected.industry);
-  if (selected.type) params.set("type", selected.type);
-  if (selected.year) params.set("year", selected.year);
-  if (page > 1) params.set("page", String(page));
-  const query = params.toString();
-  return query ? `/fatal-accidents?${query}` : "/fatal-accidents";
-}
 
 export function FatalAccidentsBrowser({
   children,
@@ -65,10 +53,15 @@ export function FatalAccidentsBrowser({
   const abortRef = useRef<AbortController | null>(null);
   const fixedFilterKey = `${selected.industry}\u0000${selected.type}\u0000${selected.year}`;
   const previousFixedFilterKey = useRef(fixedFilterKey);
+  const resultRoute = buildFatalAccidentsPageHref(selected, initialPage);
+  const previousResultRoute = useRef(resultRoute);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
+    // A focus-only navigation preserves results fetched through POST and their page.
+    if (previousResultRoute.current === resultRoute) return;
+    previousResultRoute.current = resultRoute;
     abortRef.current?.abort();
     setAppliedKeyword(selected.q);
     setFailed(false);
@@ -77,7 +70,7 @@ export function FatalAccidentsBrowser({
       page: initialPage,
       pageCount: initialPageCount,
     });
-  }, [initialPage, initialPageCount, initialResult, selected.q]);
+  }, [initialPage, initialPageCount, initialResult, resultRoute, selected.q]);
 
   const search = useCallback(
     async (page = 1, query = keyword) => {
@@ -176,7 +169,11 @@ export function FatalAccidentsBrowser({
         data-result-total={result.total}
       >
         {result.cases.map((item) => (
-          <FatalAccidentCard key={item.id} item={item} />
+          <FatalAccidentCard
+            key={item.id}
+            item={item}
+            similarHref={`${buildFatalAccidentsPageHref(selected, initialPage, item.id)}#fatal-similar-cases`}
+          />
         ))}
       </ul>
 
@@ -261,9 +258,9 @@ export function FatalAccidentsBrowser({
   );
 }
 
-function FatalAccidentCard({ item }: { item: SeriousCase }) {
+function FatalAccidentCard({ item, similarHref }: { item: SeriousCase; similarHref: string }) {
   return (
-    <li className="rounded-xl border border-slate-200 bg-white p-3">
+    <li id={`fatal-case-${item.id}`} className="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-3">
       <div className="flex flex-wrap items-center gap-2 text-[11px]">
         {item.type && (
           <span className="rounded-full bg-rose-100 px-2 py-0.5 font-bold text-rose-800">{item.type}</span>
@@ -287,20 +284,11 @@ function FatalAccidentCard({ item }: { item: SeriousCase }) {
           <span className="font-semibold text-rose-700">同種事故 収録{item.sameTypeTotal}件</span>
         )}
       </div>
-      <div className="mt-1.5 flex flex-wrap gap-x-3 text-[11px]">
-        <TransientChatLink
-          question={`${item.industry ?? ""}の${item.type ?? "災害"}を防ぐための労働安全衛生法上の措置と関連条文は？`}
-          className="ui-press inline-flex min-h-11 items-center font-semibold text-blue-700 hover:underline"
-        >
-          AIに対策を質問 →
-        </TransientChatLink>
-        <Link href={`/fatal-accidents?focus=${encodeURIComponent(item.id)}`} className="ui-press inline-flex min-h-11 items-center font-semibold text-orange-700 hover:underline">
+      <FatalCaseActions item={item}>
+        <Link href={similarHref} prefetch={false} className="ui-press inline-flex min-h-11 items-center font-semibold text-orange-700 hover:underline">
           似た事例 →
         </Link>
-        <Link href="/ky/paper" className="ui-press inline-flex min-h-11 items-center font-semibold text-emerald-700 hover:underline">
-          KYを新規作成 →
-        </Link>
-      </div>
+      </FatalCaseActions>
     </li>
   );
 }

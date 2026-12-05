@@ -48,7 +48,7 @@ const HEAT_AUTOMATION_CONSULTATIONS = [
   ["熱中症講習の資料作成", "heat-illness-training"],
   ["安全教育資料", "safety-education-materials"],
   ["WBGT・気象通知", "wbgt-weather-notifications"],
-  ["熱中症サイネージ", "heat-signage"],
+  ["掲示画面の熱中症対策", "heat-signage"],
   ["KY・帳票", "ky-document-automation"],
 ] as const;
 
@@ -126,7 +126,7 @@ export default function HeatIllnessPreventionPage() {
           </Link>
         </nav>
         <Link href="/signage" className={`${textLink} mt-2`}>
-          サイネージで表示
+          現場の掲示画面を開く
         </Link>
       </section>
 

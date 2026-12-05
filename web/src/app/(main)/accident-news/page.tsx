@@ -80,13 +80,16 @@ export default async function AccidentNewsPage({
           </div>
 
           {latestNews.items.length > 0 ? (
-            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-950">
-              <p className="flex items-start gap-2 font-bold">
-                <ShieldAlert className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>報道・内容未確認。公表日時は記事の掲載日時であり、事故発生日ではありません。発生経緯・原因・法的評価は一次資料で未確認です。</span>
-              </p>
-              <p className="mt-1 pl-6">掲載件数は報道記事の数です。同じ事故の続報を含む場合があり、全国の事故発生件数ではありません。</p>
-            </div>
+            <details className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 text-xs leading-6 text-amber-950">
+              <summary className="min-h-11 cursor-pointer py-2.5 font-bold">
+                <ShieldAlert className="mx-1 inline h-4 w-4 align-text-bottom" aria-hidden="true" />
+                報道の内容は未確認です。 <span className="underline">詳しく</span>
+              </summary>
+              <div className="space-y-1 border-t border-amber-200 py-2">
+                <p>報道・内容未確認。公表日時は記事の掲載日時であり、事故発生日ではありません。発生経緯・原因・法的評価は一次資料で未確認です。</p>
+                <p>掲載件数は報道記事の数です。同じ事故の続報を含む場合があり、全国の事故発生件数ではありません。</p>
+              </div>
+            </details>
           ) : null}
 
           {latestNews.items.length > 0 ? (

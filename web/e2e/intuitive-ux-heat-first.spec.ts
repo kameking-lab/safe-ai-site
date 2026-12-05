@@ -175,7 +175,7 @@ test("JavaScript無効でも現場の道具・事故の確認状態・通常リ�
     const mainEntrances = tools.getByRole("navigation", { name: "主な機能" });
     expect(await mainEntrances.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.getAttribute("href")),
-    )).toEqual(["/chatbot", "/chemical-ra", "/accidents", "/whats-new"]);
+    )).toEqual(["/ky/photo", "/chatbot", "/chemical-ra", "/fatal-accidents", "/laws"]);
     await expect(mainEntrances.getByRole("link", { name: "化学物質の危険を調べる" })).toHaveAttribute("href", "/chemical-ra");
     await expect(tools.getByRole("navigation", { name: "朝礼・作業前" })
       .getByRole("link", { name: "危険予知（KY）用紙", exact: true })).toHaveAttribute("href", "/ky/paper");

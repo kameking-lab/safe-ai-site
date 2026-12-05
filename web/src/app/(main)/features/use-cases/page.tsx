@@ -61,7 +61,7 @@ const INDUSTRIES: Industry[] = [
         solution: "サイト内の事故候補を検索し、公式データベースへ引き継げます。架空の学習例と一次資料照合済み事例は区別して表示します。",
         relatedFeatures: [
           { label: "事故データベース", href: "/accidents" },
-          { label: "サイネージ", href: "/signage" },
+          { label: "現場の掲示画面", href: "/signage" },
         ],
       },
     ],
@@ -195,9 +195,9 @@ const INDUSTRIES: Industry[] = [
       {
         title: "災害時BCP",
         problem: "拠点分散時の安全管理体制。",
-        solution: "サイネージで選択地域の気象状態を確認できます。多拠点統合や教育進捗の一元管理は現在提供していません。",
+        solution: "現場の掲示画面で選択地域の気象状態を確認できます。多拠点統合や教育進捗の一元管理は現在提供していません。",
         relatedFeatures: [
-          { label: "サイネージ", href: "/signage" },
+          { label: "現場の掲示画面", href: "/signage" },
         ],
       },
     ],
@@ -279,10 +279,10 @@ const INDUSTRIES: Industry[] = [
       {
         title: "夏場の熱中症対策",
         problem: "ピーク時の暑熱対策・WBGT管理。",
-        solution: "気象リスクで日次のWBGT・暑熱警戒を表示、サイネージで現場掲示。",
+        solution: "気象リスクで日次のWBGT・暑熱警戒を表示、現場の掲示画面に表示。",
         relatedFeatures: [
           { label: "気象リスク", href: "/risk" },
-          { label: "サイネージ", href: "/signage" },
+          { label: "現場の掲示画面", href: "/signage" },
         ],
       },
       {

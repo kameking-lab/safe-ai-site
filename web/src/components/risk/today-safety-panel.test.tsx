@@ -6,7 +6,7 @@ import {
   isRiskKyWeatherHandoffReady,
   isWeatherRiskStale,
   riskUrlWithArea,
-  shouldShowRiskKyHandoff,
+  canHandoffRiskWeather,
   shouldShowRiskResultActions,
   WbgtMeasurementStatus,
 } from "./today-safety-panel";
@@ -139,10 +139,10 @@ describe("today safety result-first disclosure", () => {
       shouldShowRiskResultActions("tokyo-shinjuku", "success", data),
     ).toBe(true);
     expect(
-      shouldShowRiskKyHandoff("tokyo-shinjuku", "success", data, false),
+      canHandoffRiskWeather("tokyo-shinjuku", "success", data, false),
     ).toBe(true);
     expect(
-      shouldShowRiskKyHandoff("tokyo-shinjuku", "success", data, true),
+      canHandoffRiskWeather("tokyo-shinjuku", "success", data, true),
     ).toBe(false);
   });
 });

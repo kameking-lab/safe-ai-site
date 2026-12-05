@@ -15,7 +15,7 @@ describe("the approved homepage LP", () => {
     expect(within(screen.getByRole("navigation", { name: "主な機能" })).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["写真から危険予知を作る無料は1日1回・ログインが必要", "/ky/photo"],
       ["法律をAIに聞く", "/chatbot"], ["化学物質の危険を調べる", "/chemical-ra"],
-      ["事故の例をさがす", "/accidents"], ["法改正を見る", "/whats-new"],
+      ["事故の例をさがす", "/fatal-accidents"], ["法改正を見る", "/laws"],
     ]);
     const shift = screen.getByRole("navigation", { name: "朝礼・作業前" });
     expect(within(shift).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([

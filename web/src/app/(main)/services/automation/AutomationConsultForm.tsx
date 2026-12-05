@@ -20,11 +20,11 @@ const CONSULTATION_TYPES = [
   { value: "training", label: "講習・研修" },
   { value: "training-materials", label: "講習会資料作成" },
   { value: "manuals", label: "マニュアル・手順書作成" },
-  { value: "signage", label: "サイネージ" },
+  { value: "signage", label: "現場の掲示画面" },
   { value: "heat-illness-training", label: "熱中症講習" },
   { value: "safety-education-materials", label: "安全教育資料" },
   { value: "wbgt-weather-notifications", label: "WBGT・気象通知" },
-  { value: "heat-signage", label: "熱中症サイネージ表示" },
+  { value: "heat-signage", label: "熱中症対策の掲示" },
   { value: "ky-document-automation", label: "KY・帳票自動化" },
   { value: "other", label: "その他" },
 ] as const;

@@ -162,14 +162,14 @@ export default function SiteRecordsPage() {
             事務所のTV・モニターに掲示する
           </h2>
           <p className="mt-1 text-xs leading-5 text-sky-800/80">
-            この端末で付けた記録の要対応（未是正の指摘・重大ヒヤリ・使用不可の機械など）は、朝礼サイネージの「現場の安全状態」に自動で掲示されます（同じ端末・同じブラウザで開いた場合）。
+            この端末で付けた記録の要対応（未是正の指摘・重大ヒヤリ・使用不可の機械など）は、掲示画面の「現場の安全状態」に自動で掲示されます（同じ端末・同じブラウザで開いた場合）。
           </p>
         </div>
         <Link
           href="/signage"
           className="shrink-0 rounded-xl border border-sky-300 bg-white px-4 py-2.5 text-center text-sm font-bold text-sky-700 transition hover:border-sky-500 hover:bg-sky-50"
         >
-          サイネージを開く →
+          現場の掲示画面を開く →
         </Link>
       </section>
 

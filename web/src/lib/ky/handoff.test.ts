@@ -64,6 +64,24 @@ describe("privacy-preserving KY handoff", () => {
     expect(parseKyHandoffFromLocation("")).toBeNull();
   });
 
+  it("passes the photo work date and participant names once without reusing weather on another date", () => {
+    const payload = createKyHandoffPayload({
+      source: "photo-ky",
+      areaId: "tokyo-shinjuku",
+      workDate: "2025-10-09",
+      participantNames: ["  見本 太郎  ", "見本 花子"],
+    });
+    expect(writeKyHandoff(payload)).toBe(true);
+    expect(window.sessionStorage.getItem(KY_HANDOFF_STORAGE_KEY)).toBeNull();
+    expect(parseKyHandoffFromLocation("?source=photo-ky")).toMatchObject({
+      workDate: "2025-10-09",
+      participantNames: ["見本 太郎", "見本 花子"],
+      weather: null,
+      weatherUnchecked: true,
+    });
+    expect(parseKyHandoffFromLocation("?source=photo-ky")).toBeNull();
+  });
+
   it("keeps engineering-meeting work, hazards and measures out of the URL", () => {
     const payload = createKyHandoffPayload({
       source: "meeting",
