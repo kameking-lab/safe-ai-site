@@ -309,18 +309,13 @@ export function AccidentDatabasePanel({
     [router]
   );
 
-  const toggleIndustry = useCallback(
-    (key: IndustryKey) => {
-      setSelectedIndustriesState((prev) => {
-        const next = new Set(prev);
-        if (next.has(key)) next.delete(key); else next.add(key);
-        updateIndustriesUrl(next);
-        setPage(0);
-        return next;
-      });
-    },
-    [updateIndustriesUrl, setPage]
-  );
+  const toggleIndustry = (key: IndustryKey) => {
+    const next = new Set(selectedIndustries);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    setSelectedIndustriesState(next);
+    updateIndustriesUrl(next);
+    setPage(0);
+  };
 
   const resetIndustries = useCallback(() => {
     const empty = new Set<IndustryKey>();

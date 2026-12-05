@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AccidentDatabasePanel } from "./accident-database-panel";
 import type { AccidentCase } from "@/lib/types/domain";
 import { EasyJapaneseProvider } from "@/contexts/easy-japanese-context";
@@ -47,6 +47,48 @@ function renderPanel(cases: AccidentCase[] = [mockCase]) {
     </EasyJapaneseProvider>
   );
 }
+
+it("初期表示・検索・条件・業種の絞り込みで公表事例を想定例より先に表示する", () => {
+  const synthetic: AccidentCase = {
+    ...mockCase,
+    id: "synthetic-test-001",
+    title: "墜落",
+    provenance: "synthetic",
+  };
+  const preliminary: AccidentCase = {
+    ...mockCase,
+    id: "preliminary-test-001",
+    title: "速報統計の墜落想定例",
+    provenance: "preliminary",
+  };
+  const curated: AccidentCase = {
+    ...mockCase,
+    title: "製造業の墜落事例",
+    occurredOn: "2025-01-15",
+    workCategory: "製造業",
+    provenance: "curated",
+  };
+  const { container } = renderPanel([synthetic, preliminary, curated, verifiedMhlwCase]);
+  const resultTitles = () => screen.getAllByRole("article", { name: /^事故データ / })
+    .map((card) => within(card).getByRole("heading").textContent);
+  const allTitles = [verifiedMhlwCase.title, curated.title, preliminary.title, synthetic.title];
+  const constructionTitles = [verifiedMhlwCase.title, preliminary.title, synthetic.title];
+
+  expect(resultTitles()).toEqual(allTitles);
+  expect(within(screen.getByRole("article", { name: "事故データ 墜落" })).getByText("教材用の想定例")).toBeTruthy();
+
+  container.querySelector("details")!.open = true;
+  fireEvent.change(screen.getByLabelText("キーワード検索"), { target: { value: "墜落" } });
+  expect(resultTitles()).toEqual(allTitles);
+
+  fireEvent.change(screen.getByLabelText("発生年"), { target: { value: "2026" } });
+  expect(resultTitles()).toEqual(constructionTitles);
+  fireEvent.change(screen.getByLabelText("発生年"), { target: { value: "" } });
+  expect(resultTitles()).toEqual(allTitles);
+
+  fireEvent.click(screen.getByRole("button", { name: "建設" }));
+  expect(resultTitles()).toEqual(constructionTitles);
+});
 
 // 柱0: /accidents 事故データベースの主要フィルタ・ページネーション・
 // カード操作は初訪の現場ペルソナが最頻繁に触る導線。
