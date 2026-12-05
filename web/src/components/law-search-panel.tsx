@@ -53,6 +53,7 @@ export function LawSearchPanel({
       <Stack gap="lg">
       <form
         id="law-search-form"
+        data-primary-task
         onSubmit={keepSearchInMemory}
         className="scroll-mt-28"
       >

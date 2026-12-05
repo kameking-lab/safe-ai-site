@@ -1247,7 +1247,7 @@ export function KyZeroFrictionBuilder({
   return (
     <div
       id="ky-paper-start"
-      className="ky-zero-friction mx-auto w-full max-w-6xl px-[min(0.75rem,12px)] pb-28 pt-[min(0.75rem,12px)] sm:px-6 sm:pt-5 lg:px-8"
+      className="ky-zero-friction mx-auto w-full max-w-6xl [overflow-wrap:anywhere] px-[min(0.75rem,12px)] pb-28 pt-[min(0.75rem,12px)] sm:px-6 sm:pt-5 lg:px-8"
     >
       <a
         href="#ky-work-description"
@@ -2162,7 +2162,7 @@ export function KyZeroFrictionBuilder({
                     confirmDraft(`${member.displayName}／${member.role}`)
                   }
                   disabled={!canConfirmContent}
-                  className="min-h-12 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  className="ui-press min-h-12 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {member.displayName}として確認
                 </button>
@@ -2172,7 +2172,7 @@ export function KyZeroFrictionBuilder({
             type="button"
             onClick={() => confirmDraft()}
             disabled={!canConfirm}
-            className="min-h-12 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="ui-press min-h-12 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             内容を確認して確定
           </button>
@@ -2180,14 +2180,14 @@ export function KyZeroFrictionBuilder({
             type="button"
             onClick={() => void exportPdf()}
             disabled={pdfStatus === "building"}
-            className="min-h-12 rounded-xl border-2 border-emerald-800 bg-white px-5 py-3 text-sm font-black text-emerald-900 disabled:opacity-50"
+            className="ui-press min-h-12 rounded-xl border-2 border-emerald-800 bg-white px-5 py-3 text-sm font-black text-emerald-900 disabled:opacity-50"
           >
             {pdfStatus === "building" ? "PDF作成中…" : "PDFで保存"}
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="min-h-12 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800"
+            className="ui-press min-h-12 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800"
           >
             印刷画面を開く
           </button>

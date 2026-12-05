@@ -29,7 +29,7 @@
 |---|---|---|---|---|---|
 | `/risk` · 地域名を入力 | 88 → 40字 / 358 → 303px | 88 → 40字 / 299 → 247px | 1 → 1 | [前](risk-390.jpg) / [後](risk-after-390.jpg) | [前](risk-1280.jpg) / [後](risk-after-1280.jpg) |
 | `/heat-illness-prevention` · 地域を選ぶ | 73 → 24字 / 431 → 260px | 73 → 24字 / 317 → 217px | 1 → 1 | [前](heat-illness-prevention-390.jpg) / [後](heat-illness-prevention-after-390.jpg) | [前](heat-illness-prevention-1280.jpg) / [後](heat-illness-prevention-after-1280.jpg) |
-| `/ky/paper` · 作業内容を入力 | 71 → 50字 / 301 → 237px | 71 → 50字 / 208 → 186px | 1 → 1 | [前](ky--paper-390.jpg) / [後](ky--paper-after-390.jpg) | [前](ky--paper-1280.jpg) / [後](ky--paper-after-1280.jpg) |
+| `/ky/paper` · 作業内容を入力 | 71 → 29字 / 301 → 169px | 71 → 29字 / 208 → 118px | 1 → 1 | [前](ky--paper-390.jpg) / [後](ky--paper-after-390.jpg) | [前](ky--paper-1280.jpg) / [後](ky--paper-after-1280.jpg) |
 | `/signage` · 現在の状態を読む | 82 → 82字 / 252 → 252px | 85 → 85字 / 159 → 159px | 0 → 0 | [前](signage-390.jpg) / [後](signage-after-390.jpg) | [前](signage-1280.jpg) / [後](signage-after-1280.jpg) |
 | `/materials/safety-images` · 看板名を入力 | 63 → 36字 / 270 → 238px | 63 → 36字 / 222 → 190px | 1 → 1 | [前](materials--safety-images-390.jpg) / [後](materials--safety-images-after-390.jpg) | [前](materials--safety-images-1280.jpg) / [後](materials--safety-images-after-1280.jpg) |
 | `/tools/construction-calculators` · 求めたい量を入力 | 156 → 116字 / 601 → 497px | 156 → 116字 / 428 → 384px | 1 → 1 | [前](tools--construction-calculators-390.jpg) / [後](tools--construction-calculators-after-390.jpg) | [前](tools--construction-calculators-1280.jpg) / [後](tools--construction-calculators-after-1280.jpg) |
@@ -41,7 +41,7 @@
 | `/education-certification` · 作業から資格を探す | 63 → 32字 / 236 → 204px | 63 → 32字 / 180 → 148px | 1 → 1 | [前](education-certification-390.jpg) / [後](education-certification-after-390.jpg) | [前](education-certification-1280.jpg) / [後](education-certification-after-1280.jpg) |
 | `/services/automation` · 料金を見つける | 137 → 71字 / 512 → 324px | 137 → 71字 / 423 → 266px | 0 → 0 | [前](services--automation-390.jpg) / [後](services--automation-after-390.jpg) | [前](services--automation-1280.jpg) / [後](services--automation-after-1280.jpg) |
 | `/training/safety-seminars` · 最初の教材を開く | 357 → 117字 / 1704 → 494px | 357 → 117字 / 1088 → 413px | 1 → 1 | [前](training--safety-seminars-390.jpg) / [後](training--safety-seminars-after-390.jpg) | [前](training--safety-seminars-1280.jpg) / [後](training--safety-seminars-after-1280.jpg) |
-| `/goods` · 備えたい危険を選ぶ | 172 → 32字 / 533 → 184px | 172 → 32字 / 425 → 133px | 1 → 1 | [前](goods-390.jpg) / [後](goods-after-390.jpg) | [前](goods-1280.jpg) / [後](goods-after-1280.jpg) |
+| `/goods` · 備えたい危険を選ぶ | 172 → 82字 / 533 → 264px | 172 → 82字 / 425 → 165px | 1 → 1 | [前](goods-390.jpg) / [後](goods-after-390.jpg) | [前](goods-1280.jpg) / [後](goods-after-1280.jpg) |
 | `/safety-ai` · WBGTを開く | 232 → 71字 / 1134 → 238px | 232 → 71字 / 805 → 273px | 1 → 1 | [前](safety-ai-390.jpg) / [後](safety-ai-after-390.jpg) | [前](safety-ai-1280.jpg) / [後](safety-ai-after-1280.jpg) |
 | `/search` · 検索語を入力 | 92 → 47字 / 295 → 215px | 92 → 47字 / 205 → 155px | 1 → 1 | [前](search-390.jpg) / [後](search-after-390.jpg) | [前](search-1280.jpg) / [後](search-after-1280.jpg) |
 | `/features` · 主な機能で絞る | 184 → 29字 / 797 → 200px | 184 → 29字 / 450 → 156px | 1 → 1 | [前](features-390.jpg) / [後](features-after-390.jpg) | [前](features-1280.jpg) / [後](features-after-1280.jpg) |

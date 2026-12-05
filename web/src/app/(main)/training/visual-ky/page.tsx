@@ -140,6 +140,7 @@ export default function VisualKyHubPage() {
 
             <article
               aria-labelledby="daily-visual-ky-title"
+              data-primary-task
               className="overflow-hidden rounded-3xl border border-white/20 bg-white/10 shadow-2xl"
             >
               <div className="relative aspect-video overflow-hidden">

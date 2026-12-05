@@ -58,7 +58,7 @@ export default async function LawSearchPage({
           articleNumber={initialArticleNumQuery}
         />
       </noscript>
-      <div id="law-search-js" data-primary-task>
+      <div id="law-search-js">
         <LawSearchPanel
           initialQuery={initialQuery}
           initialArticleNumQuery={initialArticleNumQuery}
