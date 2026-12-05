@@ -838,6 +838,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
     },
     {
+      url: "/tutorial",
+      lastModified: "2026-12-05",
+      priority: 0.7,
+      changeFrequency: "monthly",
+    },
+    {
       url: "/quick",
       lastModified: "2026-04-19",
       priority: 0.6,

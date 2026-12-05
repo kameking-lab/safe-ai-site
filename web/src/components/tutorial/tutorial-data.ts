@@ -1,0 +1,72 @@
+/** 使い方の手順。NETIS回答資料・紹介資料と同じ画面と順番。box は画像に対する%（左, 上, 幅, 高さ）。 */
+export type TutorialStep = {
+  title: string;
+  image: string;
+  width: number;
+  height: number;
+  alt: string;
+  boxes?: readonly (readonly [number, number, number, number])[];
+};
+export type TutorialChapter = {
+  id: string;
+  title: string;
+  name: string;
+  href: string;
+  mascot: string;
+  steps: readonly TutorialStep[];
+};
+
+export const TUTORIAL: readonly TutorialChapter[] = [
+  {
+    id: "ask",
+    title: "法律をAIに聞く",
+    name: "安衛法AI",
+    href: "/chatbot",
+    mascot: "/mascot/mascot-law-reading.webp",
+    steps: [
+      { title: "ふだんの言葉で書いて送る", image: "ask-1", width: 860, height: 138, alt: "質問欄に「屋内で有機溶剤を使って塗装します。換気設備は必要ですか？」と書いた画面", boxes: [[86, 12, 12.5, 76]] },
+      { title: "答えを読む", image: "ask-2", width: 860, height: 688, alt: "密閉設備、局所排気装置などが必要という答えと、根拠の有機溶剤中毒予防規則第5条が出た画面", boxes: [[0.6, 58, 79, 7.6]] },
+      { title: "根拠の条文を確かめる", image: "ask-3", width: 860, height: 651, alt: "有機溶剤中毒予防規則第5条第1項の本文と、公式原文へのリンク", boxes: [[1, 22.2, 16, 8]] },
+      { title: "条件を選んで絞る", image: "ask-4", width: 860, height: 244, alt: "第1種・第2種・第3種から選ぶボタン", boxes: [[1, 54, 49, 41]] },
+    ],
+  },
+  {
+    id: "estimate",
+    title: "化学物質の危険を調べる",
+    name: "化学物質RA",
+    href: "/chemical-ra",
+    mascot: "/mascot/mascot-chemical-lab.webp",
+    steps: [
+      { title: "物質を選ぶ", image: "ra-1", width: 860, height: 652, alt: "トルエンを選び、含有率に20%と入れた画面" },
+      { title: "作業のようすを選ぶ", image: "ra-2", width: 860, height: 759, alt: "液体、少量、全体換気を選んだ画面" },
+      { title: "リスクを見る", image: "ra-3", width: 860, height: 685, alt: "レベル4（大きい）と、吸入・経皮・危険性ごとの判定" },
+      { title: "対策の前と後を比べる", image: "ra-4", width: 860, height: 389, alt: "局所排気装置にすると、吸入（短時間）がレベル3からレベル2に下がる表示", boxes: [[18.3, 33.4, 47.8, 21.6]] },
+      { title: "保存・印刷する", image: "ra-5", width: 860, height: 1067, alt: "保存・印刷・CSVのボタンと「端末に保存しました」の表示", boxes: [[2, 79.5, 96, 11]] },
+    ],
+  },
+  {
+    id: "search",
+    title: "事故の例をさがす",
+    name: "事故分析",
+    href: "/accidents-analytics",
+    mascot: "/mascot/mascot-detective.webp",
+    steps: [
+      { title: "業種を選ぶ", image: "acc-1", width: 860, height: 409, alt: "業種で建設業を選び、1,546件に絞った画面", boxes: [[3, 73, 32, 25]] },
+      { title: "多い事故を見る", image: "acc-2", width: 860, height: 355, alt: "墜落・転落が38.4%、1,546件のうち593件という表示", boxes: [[2, 27, 96, 49]] },
+      { title: "多い月を見る", image: "acc-3", width: 860, height: 544, alt: "月別の死亡災害の件数" },
+      { title: "作業の言葉で事例を探す", image: "acc-4", width: 860, height: 716, alt: "死亡事故データベースで「塗装」と入れ、41件が見つかった画面", boxes: [[1.2, 9, 37, 14]] },
+    ],
+  },
+  {
+    id: "follow",
+    title: "法改正を見る",
+    name: "法改正・通達",
+    href: "/whats-new",
+    mascot: "/mascot/mascot-news-read.webp",
+    steps: [
+      { title: "「法改正」を選ぶ", image: "law-1", width: 860, height: 933, alt: "新着一覧で法改正を選んだ画面", boxes: [[26.6, 22.4, 23, 10]] },
+      { title: "開いて、施行日を見る", image: "law-2", width: 860, height: 512, alt: "有機溶剤中毒予防規則の公布日、施行日、改正法令", boxes: [[2, 44, 40, 11]] },
+      { title: "対象と対応を見る", image: "law-3", width: 860, height: 560, alt: "産業医の退任報告の施行日、対象、対応と公式原文のボタン", boxes: [[7, 38, 70, 17]] },
+    ],
+  },
+];

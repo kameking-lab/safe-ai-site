@@ -108,6 +108,13 @@ export const NAV_CATEGORIES: AppShellNavCategory[] = [
         description: "初めての方向けの短い案内",
       },
       {
+        id: "tutorial",
+        label: "使い方",
+        href: "/tutorial",
+        icon: HelpCircle,
+        description: "4つの機能を実際の画面で見る",
+      },
+      {
         id: "whats-new",
         label: "新着情報",
         href: "/whats-new",
@@ -623,6 +630,12 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
   {
     label: "学ぶ・相談する",
     items: [
+      {
+        id: "tutorial",
+        label: "使い方",
+        href: "/tutorial",
+        icon: HelpCircle,
+      },
       {
         id: "articles",
         label: "安全の解説記事",

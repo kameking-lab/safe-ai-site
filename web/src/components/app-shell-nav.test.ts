@@ -75,7 +75,7 @@ describe("サイドバーナビ(NAV_CATEGORIES)のIA不変条件", () => {
         category.items.map((item) => item.href),
       );
     const desktop = hrefs("desktop");
-    expect(desktop).toHaveLength(22);
+    expect(desktop).toHaveLength(23);
     expect(new Set(desktop).size).toBe(desktop.length);
     expect(desktop).toEqual(expect.arrayContaining(requiredDesktop));
     expect(
@@ -83,7 +83,7 @@ describe("サイドバーナビ(NAV_CATEGORIES)のIA不変条件", () => {
         .flatMap((category) => category.items.map((item) => item.href))
         .filter((href) => mobilePrimary.has(href)),
     ).toEqual([]);
-    expect(hrefs("mobile").length).toBeLessThanOrEqual(17);
+    expect(hrefs("mobile").length).toBeLessThanOrEqual(18);
   });
 
   it.each([
