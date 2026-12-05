@@ -74,7 +74,8 @@ export async function POST(request: Request) {
   if (saved) return json({ state: "ready", analysis: saved });
 
   // 新しく考えさせるときだけ、法令AIの1日の回数（Pro 50回）に数える。保存済みの答えは数えない。
-  const headers = Array.from(request.headers.entries()).filter(([name]) => name.toLowerCase() !== "content-length");
+  // アプリ用の認証ヘッダーは外し、Pro と判定したこのブラウザの会員として数える（匿名の枠への回り道を作らない）。
+  const headers = Array.from(request.headers.entries()).filter(([name]) => !["content-length", "authorization", "x-anzen-native"].includes(name.toLowerCase()));
   const counted = new Request(request.url, { method: "POST", headers, body: JSON.stringify({ id: record.id }) });
   return withUsage(counted, "law_chat", async () => generate(record));
 }
@@ -125,9 +126,17 @@ async function generate(record: NonNullable<ReturnType<typeof caseFrom>>): Promi
             () => usage,
             { required: true },
           ),
-        { failureThreshold: 4, cooldownMs: 60_000 },
+        undefined,
+        // 予算の停止などは Gemini の故障として数えない（共有の遮断で法令AIまで止めない）。
+        (error) => !(error instanceof Error && (error.message.startsWith("AI_BUDGET_") || error.message === "OPERATION_RELEASED")),
       );
-      analysis = validateAiCause(JSON.parse(text || "null"), fields);
+      let parsed: unknown = null;
+      try {
+        parsed = JSON.parse(text || "null");
+      } catch {
+        parsed = null; // 形の崩れた答えも「1回目の失敗」として作り直す
+      }
+      analysis = validateAiCause(parsed, fields);
     }
   } catch (error) {
     const code = error instanceof Error && error.message.startsWith("AI_BUDGET") ? error.message : "AI_UNAVAILABLE";
@@ -137,6 +146,8 @@ async function generate(record: NonNullable<ReturnType<typeof caseFrom>>): Promi
 
   // 先に保存した人がいればそちらを残す（同じ事例で答えを変えない）。
   await db.from(TABLE).upsert({ case_id: record.id, cause: analysis.cause, measures: analysis.measures, model: GEMINI_FLASH_MODEL }, { onConflict: "case_id", ignoreDuplicates: true });
+  // 同時に作った人がいても、保存されたほうの答えを返す（同じ事例で答えを変えない）。
+  analysis = (await readSaved(record.id)) ?? analysis;
   // answer は回数の台帳が「答えが返った」と数えるための欄。
   return json({ state: "ready", analysis, answer: analysis.cause });
 }

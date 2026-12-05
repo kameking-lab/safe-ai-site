@@ -16,6 +16,9 @@ export function acceptCorrection(original: string, corrected: unknown): string |
   const base = original.replace(/\s+/gu, "").length;
   const out = text.replace(/\s+/gu, "").length;
   if (!text || base === 0) return null;
-  if (out > base * 1.3 + 6 || out < base * 0.4) return null;
+  if (out > base * 1.3 + 6 || out < base * 0.6) return null;
+  // 数字は変えさせない（2m→12m のような書き換えを防ぐ）。
+  const digits = (s: string) => (s.replace(/[０-９]/gu, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).match(/\d+/gu) ?? []).join(",");
+  if (digits(original) !== digits(text)) return null;
   return text;
 }

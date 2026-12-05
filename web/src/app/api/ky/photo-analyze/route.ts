@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { GoogleGenAI, Type, type Schema } from "@google/genai";
 import { inspectAiOutbound } from "@/lib/ai-outbound-safety";
 import { withCircuitBreaker } from "@/lib/external/circuit-breaker";
-import { GEMINI_FLASH_MODEL } from "@/lib/gemini-model";
+import { GEMINI_FAST_THINKING_CONFIG, GEMINI_FLASH_MODEL } from "@/lib/gemini-model";
 import { parsePhotoAnalysis, PHOTO_BYTES } from "@/lib/ky/photo-ky";
 import { failure, json, member } from "@/lib/mobile/http";
 import {
@@ -145,6 +145,8 @@ export async function POST(request: Request) {
                 config: {
                   responseSchema: schema,
                   responseMimeType: "application/json",
+                  // 思考は少なく（JSONが途中で切れたり、見積もりより費用が増えたりしないように）。
+                  thinkingConfig: GEMINI_FAST_THINKING_CONFIG,
                   maxOutputTokens: 2048,
                   abortSignal: request.signal,
                 },

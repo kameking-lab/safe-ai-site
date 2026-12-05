@@ -50,15 +50,26 @@ export const AI_CAUSE_RESPONSE_SCHEMA = {
 } as const;
 
 const ARTICLE = /第[0-9０-９一二三四五六七八九十百千]+条/u;
-const LAW_NAME = /(法|規則|令|告示|通達)(第|の|に基づ)/u;
-const DIGITS = /[0-9０-９]+(?:[.．][0-9０-９]+)?/gu;
+// 法令名そのもの（「作業方法の」「工法の」のような普通の言葉は落とさない）。
+const LAW_NAME = /(労働安全衛生|安衛|労基|労働基準|クレーン等安全|有機溶剤中毒予防|特定化学物質障害予防|酸素欠乏症等防止|粉じん障害防止|石綿障害予防|ゴンドラ安全|ボイラー及び圧力容器安全|電離放射線障害防止|鉛中毒予防|四アルキル鉛中毒予防|事務所衛生基準|建設業|道路交通)(法|規則|則|令)|(告示|通達)(第|に基づ)/u;
+const DIGITS = /[0-9]+(?:\.[0-9]+)?/gu;
+const KANJI_DIGIT: Record<string, number> = { 〇: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
 const toHalf = (s: string) => s.replace(/[０-９．]/gu, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+/** 「三人」「十メートル」のような漢数字（量を表すもの）を数字に直す。「一人で」「一部」など1は言い回しにも使われるので対象外。 */
+const kanjiNumbers = (s: string) =>
+  s.replace(/([一二三四五六七八九]?)(十)?([一二三四五六七八九〇]?)(?=(人|名|台|本|m|メートル|センチ|cm|kg|トン|t|階|段|回|分|時間|日|か月|ヶ月|年))/gu, (all, a: string, ten: string, b: string) => {
+    if (!all) return all;
+    const value = (ten ? (a ? KANJI_DIGIT[a]! : 1) * 10 : 0) + (b ? KANJI_DIGIT[b]! : ten ? 0 : a ? KANJI_DIGIT[a]! : 0);
+    return value <= 1 && !ten ? all : String(value);
+  });
+const numbersIn = (s: string) => new Set(kanjiNumbers(toHalf(s)).match(DIGITS) ?? []);
 const clean = (s: unknown) => (typeof s === "string" ? s.replace(/\s+/gu, " ").trim() : "");
 
 /** 事例の文に無い数字を答えが使っていないか。 */
 function numbersAreFromRecord(text: string, record: FatalCaseFields): boolean {
-  const source = toHalf(`${record.description} ${record.industry ?? ""} ${record.type ?? ""} ${record.cause ?? ""}`);
-  return (toHalf(text).match(DIGITS) ?? []).every((n) => source.includes(n));
+  // 数字は「丸ごと」比べる（本文の「12」があっても「2m」は通さない）。
+  const source = numbersIn(`${record.description} ${record.industry ?? ""} ${record.type ?? ""} ${record.cause ?? ""}`);
+  return [...numbersIn(text)].every((n) => source.has(n));
 }
 
 function acceptable(text: string, limit: number, record: FatalCaseFields): boolean {

@@ -166,8 +166,11 @@ async function reserve(request:Request,userId:string,feature:AiFeature,surface:E
       if(previous.status==='completed' && previous.response)return {id,plan:rights.plan,replay:previous.response};throw new Error(previous.status==='released'?'OPERATION_RELEASED':'OPERATION_PENDING');}
     const rows=await tx.mobileUsageOperation.findMany({where:{userId,feature:storedFeature,day,status:{in:['completed','reserved','uncertain']}},select:{createdAt:true,status:true}});
     if(rows.length>=rights.limits[feature]){if(rows.some(r=>r.status!=='completed'))throw new Error('OPERATION_PENDING');throw new DailyLimitError(rights.plan);}
+    // 失敗（released）させて何度も呼ぶ使い方で費用だけが積もらないよう、失敗も含めた1日の試行にも上限を置く。
+    const attempts=await tx.mobileUsageOperation.count({where:{userId,feature:storedFeature,day}});
+    if(attempts>=rights.limits[feature]*3+2)throw new DailyLimitError(rights.plan);
     const recent=await tx.mobileUsageOperation.count({where:{userId,feature:storedFeature,createdAt:{gt:new Date(Date.now()-60000)}}});
-    if(rights.plan==='pro' && recent>=product.proBurstPerMinute)throw new Error('BURST_LIMITED');
+    if(recent>=product.proBurstPerMinute)throw new Error('BURST_LIMITED');
     await tx.mobileUsageOperation.create({data:{id,userId,feature:storedFeature,day,requestHash,expiresAt:new Date(Date.now()+300000)}});
     return {id,plan:rights.plan,replay:null,sandbox:rights.sandbox};
   });
@@ -204,7 +207,7 @@ export function rebuildRequest(request:Request,body:string):Request{
 export async function withUsage(request:Request,feature:AiFeature,run:(request:Request)=>Promise<Response>){
   if(process.env.MOBILE_LEDGER_ENABLED!=='true'){
     // Native clients cannot bypass the missing shared quota contract.
-    if(isNativeRequest(request) || feature==='ky_photo' || feature==='voice_fix')return json({error:{code:'ENTITLEMENT_SYNC_PENDING',message:'サーバーの共通利用枠を確認できません。'}},503);
+    if(isNativeRequest(request) || feature==='ky_photo' || feature==='voice_fix' || new URL(request.url).pathname==='/api/fatal-accidents/ai-cause')return json({error:{code:'ENTITLEMENT_SYNC_PENDING',message:'サーバーの共通利用枠を確認できません。'}},503);
     return run(request);
   }
   // Anonymous web and native visitors share the route's anonymous

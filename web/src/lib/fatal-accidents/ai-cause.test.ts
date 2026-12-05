@@ -31,6 +31,13 @@ describe("事故事例のAI「原因と対策3つ」の検査", () => {
     expect(validateAiCause({ ...good, cause: "2階建ての足場の外側で、墜落を防ぐ設備なしに一人で作業した" }, record)).not.toBeNull();
   });
 
+  it("ふつうの言葉（作業方法の・工法の）は法令名と取り違えず、数字は丸ごと比べる", () => {
+    expect(validateAiCause({ ...good, measures: ["作業方法の手順書を作り、外側の作業前に確認する", good.measures[1], good.measures[2]] }, record)).not.toBeNull();
+    const withSeventeen = { ...record, description: record.description + "作業員は17名だった。" };
+    expect(validateAiCause({ ...good, cause: "高さ7mの足場の外側で一人で作業した" }, withSeventeen)).toBeNull();
+    expect(validateAiCause({ ...good, cause: "三人で足場の外側の作業をしていた" }, record)).toBeNull();
+  });
+
   it("長すぎる・3つでない・同じ対策の重複は通さない", () => {
     expect(validateAiCause({ ...good, cause: "あ".repeat(61) }, record)).toBeNull();
     expect(validateAiCause({ ...good, measures: good.measures.slice(0, 2) }, record)).toBeNull();

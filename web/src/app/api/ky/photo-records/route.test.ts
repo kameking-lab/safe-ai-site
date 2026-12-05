@@ -70,13 +70,16 @@ beforeEach(() => {
   m.owner.mockResolvedValue("user_owner");
   m.rights.mockResolvedValue({ plan: "pro", syncState: "verified" });
 });
-it("requires a verified owner and Pro for saving or deleting", async () => {
+it("requires Pro for saving, but lets the verified owner delete at any plan", async () => {
   m.rights.mockResolvedValue({ plan: "free", syncState: "verified" });
   expect((await POST(request("POST", {}))).status).toBe(403);
-  expect((await DELETE(request("DELETE"))).status).toBe(403);
+  expect(m.client).not.toHaveBeenCalled();
+  // 解約した人も、自分の記録（顔写真・サイン入り）はいつでも消せる
+  m.client.mockReturnValue(null);
+  expect((await DELETE(request("DELETE"))).status).toBe(503);
   m.member.mockRejectedValue(new Error("UNAUTHORIZED"));
   expect((await GET(request("GET"))).status).toBe(401);
-  expect(m.client).not.toHaveBeenCalled();
+  expect((await DELETE(request("DELETE"))).status).toBe(401);
 });
 it("reports unconfigured storage for a Pro device fallback", async () => {
   m.client.mockReturnValue(null);

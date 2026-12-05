@@ -22,7 +22,8 @@ async function access(request: Request) {
   if (!owner) throw new Error("UNAUTHORIZED");
   const rights = await getEntitlement(userId, { snapshot: true });
   const pro = rights.plan === "pro" && rights.syncState === "verified";
-  if (!pro) {
+  // 消すのは、料金プランに関係なく本人ならいつでもできる（解約した人・写っている人の求めに応える）。
+  if (!pro && request.method !== "DELETE") {
     if (request.method !== "GET") throw new Error("FORBIDDEN");
     const ended = await billingDb().mobileGrant.findFirst({
       where: {
@@ -182,6 +183,7 @@ export async function POST(request: Request) {
       !items.every(parseHazard) ||
       !Array.isArray(participants) ||
       !participants.length ||
+      participants.length > 50 ||
       !Array.isArray(r.pages) ||
       r.pages.length !== 1
     )

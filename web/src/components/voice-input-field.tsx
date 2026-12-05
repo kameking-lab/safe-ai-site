@@ -152,11 +152,14 @@ export function VoiceMicButton({
   const [fixing, setFixing] = useState(false);
   const [fixError, setFixError] = useState("");
   const fixedFor = useRef("");
+  // 録音が終わった直後の1回だけ補正する。候補欄を手で直しても補正は呼ばない（打つたびに回数を使わない）。
+  const pendingFix = useRef(false);
 
   // Pro：話し終わったら、認識した文をそのままAIで整えて出す。元の文は1回押せば戻せる。
   useEffect(() => {
     const original = transcript.trim();
-    if (!pro || listening || !original || beforeFix !== null || fixedFor.current === original) return;
+    if (!pro || listening || !original || !pendingFix.current || beforeFix !== null || fixedFor.current === original) return;
+    pendingFix.current = false;
     fixedFor.current = original;
     let alive = true;
     void (async () => {
@@ -192,6 +195,7 @@ export function VoiceMicButton({
     setBeforeFix(null);
     setFixError("");
     fixedFor.current = "";
+    pendingFix.current = true;
     setShowPrivacy(true);
     start((text) => {
       if (text) setTranscript(text);

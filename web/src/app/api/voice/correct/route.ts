@@ -7,7 +7,7 @@ import { externalGenerativeAiAllowed } from "@/lib/server/deployment-safety";
 import { VOICE_FIX_MAX_CHARS, VOICE_FIX_SYSTEM_PROMPT, acceptCorrection } from "@/lib/voice/correct";
 
 export const dynamic = "force-dynamic";
-const MAX_OUTPUT_TOKENS = 384;
+const MAX_OUTPUT_TOKENS = 1024;
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 async function handle(request: Request): Promise<Response> {
@@ -32,13 +32,16 @@ async function handle(request: Request): Promise<Response> {
               config: { systemInstruction: VOICE_FIX_SYSTEM_PROMPT, thinkingConfig: GEMINI_FAST_THINKING_CONFIG, maxOutputTokens: MAX_OUTPUT_TOKENS },
             });
             usage = result.usageMetadata;
-            return result.text ?? "";
+            // 途中で切れた答えは使わない（話した内容の後ろが消えるため）。
+            const finish = result.candidates?.[0]?.finishReason;
+            return finish && finish !== "STOP" ? "" : (result.text ?? "");
           },
           { model: GEMINI_FLASH_MODEL, inputBytes: Buffer.byteLength(VOICE_FIX_SYSTEM_PROMPT + text, "utf8"), maxOutputTokens: MAX_OUTPUT_TOKENS },
           () => usage,
           { required: true },
         ),
-      { failureThreshold: 4, cooldownMs: 60_000 },
+      undefined,
+      (error) => !(error instanceof Error && (error.message.startsWith("AI_BUDGET_") || error.message === "OPERATION_RELEASED")),
     );
     const corrected = acceptCorrection(text, raw);
     // 外れた答えは元の文のまま返す（数えない）。

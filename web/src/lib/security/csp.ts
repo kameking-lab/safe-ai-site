@@ -35,6 +35,8 @@ export function buildContentSecurityPolicy({
           "'unsafe-eval'",
         ]
       : [`'nonce-${nonce}'`, "'strict-dynamic'"]),
+    // 写真からKYの顔検出（MediaPipe）は WebAssembly を使う。eval は許さず、wasm のコンパイルだけを許す。
+    "'wasm-unsafe-eval'",
     ...GOOGLE_SCRIPT_ORIGINS,
   ];
 

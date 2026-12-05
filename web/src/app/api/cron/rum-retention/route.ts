@@ -70,7 +70,8 @@ export async function GET(request: NextRequest) {
             : null,
           mode: "updated" as const,
         };
-    const photoRecordsDeleted = dryRun ? null : await purgePhotoRecords();
+    // 写真KYの期限切れの削除は、ほかの削除が成功しても失敗しても、別に試す。
+    const photoRecordsDeleted = dryRun ? null : await purgePhotoRecords().catch(() => null);
     const complete = result.funnelStore === "available";
     return NextResponse.json(
       {
