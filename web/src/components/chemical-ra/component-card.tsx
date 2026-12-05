@@ -22,6 +22,7 @@ const OEL_LABEL: Record<keyof CsOelSet, string> = {
 };
 
 export function ComponentCard({
+  contentId,
   substance,
   productType,
   contentText,
@@ -32,6 +33,7 @@ export function ComponentCard({
   onPropertyTypeChange,
   onRemove,
 }: {
+  contentId: string;
   substance: CsSubstance | null;
   productType: CsPropertyType;
   contentText: string;
@@ -53,7 +55,6 @@ export function ComponentCard({
     : ([1, 2, 3, 4] as CsVolatility[]).map((v) => ({ value: v, label: VOLATILITY_LABEL[1][v] }));
   const ghsEntries = CS_GHS_KEYS.filter((k) => substance.ghs[k] !== undefined);
   const oelEntries = (Object.keys(OEL_LABEL) as Array<keyof CsOelSet>).filter((k) => substance.oel[k]);
-  const contentId = `cs-content-${substance.cas ?? substance.name}`;
   const contentInvalid = contentText.trim() !== "" && !(Number(contentText.normalize("NFKC")) > 0 && Number(contentText.normalize("NFKC")) <= 100);
 
   return (
@@ -72,7 +73,7 @@ export function ComponentCard({
           type="button"
           onClick={onRemove}
           aria-label={`${substance.name}を外す`}
-          className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-rose-50 hover:text-rose-700"
+          className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-rose-50 hover:text-rose-700"
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -130,7 +131,7 @@ export function ComponentCard({
           <button
             type="button"
             onClick={() => setEditingVolatility(true)}
-            className="min-h-11 rounded-lg px-3 text-sm font-bold text-emerald-800 underline underline-offset-4 dark:text-emerald-300"
+            className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 rounded-lg px-3 text-sm font-bold text-emerald-800 underline underline-offset-4 dark:text-emerald-300"
           >
             変更
           </button>
@@ -155,7 +156,7 @@ export function ComponentCard({
 
       {(ghsEntries.length > 0 || oelEntries.length > 0) && (
         <details className="mt-3 text-sm">
-          <summary className="min-h-11 cursor-pointer py-2 font-semibold text-slate-800 dark:text-slate-100">
+          <summary className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 cursor-pointer py-2 font-semibold text-slate-800 dark:text-slate-100">
             GHS分類・ばく露限界値（{ghsEntries.length + oelEntries.length}件）
           </summary>
           <dl className="mt-1 grid grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2">

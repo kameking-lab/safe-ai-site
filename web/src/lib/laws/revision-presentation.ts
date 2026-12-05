@@ -13,6 +13,17 @@ export function lawRevisionHeadline(revision: LawRevision): string {
     : revision.title;
 }
 
+export function lawRevisionAmendmentTitle(revision: LawRevision): string | null {
+  if (revision.id === CABINET_ORDER_196_SOURCE.revisionId) return lawRevisionHeadline(revision);
+  return revision.summary.match(/改正法令「([^」]+)」/)?.[1] ?? null;
+}
+
+export function lawRevisionTargetTitle(revision: LawRevision): string {
+  if (!revision.id.startsWith("lr-egov-")) return revision.title;
+  const sourceTitle = revision.source?.label?.replace(/^e-Gov\s+/, "");
+  return sourceTitle || revision.title.split("（", 1)[0];
+}
+
 /** 法令番号は発令形式の一次情報。政令を省令扱いにしない。 */
 export function lawRevisionKindLabel(revision: LawRevision): string {
   if (/政令第[一二三四五六七八九十百千〇零0-9０-９]+号/.test(revision.revisionNumber)) {

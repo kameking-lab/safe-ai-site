@@ -8,11 +8,13 @@ vi.mock("./ChatbotClientBridge", () => ({ ChatbotClientBridge: () => <textarea a
 
 // 2026-11-09 オーナー判断: 法令AIは生成AIで回答する（根拠が無いときも一般的な助言＋根拠未確認の1行）。
 describe("法令AIの公開説明（生成回答あり）", () => {
-  it("質問入力と短い説明だけを出し、生成停止中の長い注意書きは出さない", () => {
+  it("質問入力と根拠条文の札、注意事項リンクを表示する", () => {
     render(<ChatbotBody />);
     expect(LEGAL_GENERATION_ENABLED).toBe(true);
     expect(screen.getByRole("textbox", { name: "作業を質問" })).toBeTruthy();
-    expect(screen.getByText(LEGAL_SEARCH_MODE_SUMMARY)).toBeTruthy();
+    expect(screen.getByText("根拠条文つきで回答")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "注意事項" }).getAttribute("href")).toBe("/about/usage-notes");
+    expect(screen.queryByText(LEGAL_SEARCH_MODE_SUMMARY)).toBeNull();
     expect(screen.queryByText(/質問と履歴を外部生成AIへ送信せず/)).toBeNull();
   });
 

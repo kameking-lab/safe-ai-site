@@ -78,10 +78,10 @@ type ChatbotResponsePayload = Partial<ChatbotResponse> & {
   importantConditions?: string[];
 };
 
-const EXAMPLE_QUESTIONS = [
-  "電気作業の資格は？",
-  "フォークリフトの資格は？",
-  "足場の手すりは？",
+const EXAMPLE_TOPICS = [
+  "電気作業の資格",
+  "フォークリフトの資格",
+  "足場の手すり",
 ] as const;
 
 function createMessage(
@@ -694,7 +694,7 @@ export function ChatbotPanel({
           <button
             type="button"
             onClick={handleClear}
-            className="inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+            className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             新しい相談
@@ -713,24 +713,22 @@ export function ChatbotPanel({
       >
         {isEmpty ? (
           <div className="mx-auto flex max-w-xl flex-col items-center gap-2 text-center">
-            <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
-              質問例
-            </p>
             <div
               className="flex w-full flex-wrap justify-center gap-2"
               role="group"
               aria-label="質問例"
             >
-              {EXAMPLE_QUESTIONS.map((question) => (
+              {EXAMPLE_TOPICS.map((topic) => (
                 <button
-                  key={question}
+                  key={topic}
                   type="button"
                   data-chatbot-question-chip=""
+                  aria-label={`${topic}は？`}
                   disabled={isSending}
-                  onClick={() => prefillExampleQuestion(question)}
-                  className="min-h-11 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium leading-4 text-slate-700 hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  onClick={() => prefillExampleQuestion(`${topic}は？`)}
+                  className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium leading-4 text-slate-700 hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                 >
-                  {question}
+                  {topic}
                 </button>
               ))}
             </div>
@@ -853,7 +851,7 @@ export function ChatbotPanel({
                       )}
                       {!message.provisional && answer?.rest && (
                         <details className="mt-2 text-sm">
-                          <summary className="min-h-11 cursor-pointer py-2 font-medium text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-blue-300">
+                          <summary className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 cursor-pointer py-2 font-medium text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-blue-300">
                             詳しく読む
                           </summary>
                           <div className="pb-1 text-slate-700 dark:text-slate-300">
@@ -898,7 +896,7 @@ export function ChatbotPanel({
                             data-chatbot-question-chip=""
                             data-chatbot-quick-reply=""
                             onClick={() => void handleSend(reply.prompt)}
-                            className="min-h-11 max-w-full whitespace-normal rounded-full border border-blue-200 bg-blue-50 px-3 py-2 text-left text-xs font-semibold leading-4 text-blue-800 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200"
+                            className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 max-w-full whitespace-normal rounded-full border border-blue-200 bg-blue-50 px-3 py-2 text-left text-xs font-semibold leading-4 text-blue-800 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200"
                           >
                             {reply.label}
                           </button>
@@ -925,7 +923,7 @@ export function ChatbotPanel({
                               message.content,
                           )
                         }
-                        className="inline-flex min-h-11 items-center gap-1 px-1 text-xs font-medium text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-slate-400 dark:hover:text-white"
+                        className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-11 items-center gap-1 px-1 text-xs font-medium text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-slate-400 dark:hover:text-white"
                       >
                         {copyStates[message.id] ? (
                           <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -939,7 +937,7 @@ export function ChatbotPanel({
                           <button
                             type="button"
                             onClick={() => composerRef.current?.focus({ preventScroll: true })}
-                            className="min-h-11 px-1 text-xs font-medium text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-slate-400 dark:hover:text-white"
+                            className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 px-1 text-xs font-medium text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-slate-400 dark:hover:text-white"
                           >
                             条件を追加
                           </button>
@@ -980,7 +978,7 @@ export function ChatbotPanel({
                                 [message.id]: "matched",
                               }))
                             }
-                            className="min-h-11 px-1 font-medium hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:hover:text-white"
+                            className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 px-1 font-medium hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:hover:text-white"
                           >
                             合っている
                           </button>
@@ -998,7 +996,7 @@ export function ChatbotPanel({
                                 composerRef.current?.focus({ preventScroll: true }),
                               );
                             }}
-                            className="min-h-11 px-1 font-medium hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:hover:text-white"
+                            className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 px-1 font-medium hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:hover:text-white"
                           >
                             違う
                           </button>
@@ -1042,7 +1040,7 @@ export function ChatbotPanel({
                   setError(null);
                   void handleSend(question);
                 }}
-                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-red-300 bg-white px-3 py-2 text-xs font-semibold text-red-800 dark:bg-red-950 dark:text-red-100"
+                className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-11 items-center gap-1 rounded-full border border-red-300 bg-white px-3 py-2 text-xs font-semibold text-red-800 dark:bg-red-950 dark:text-red-100"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 再試行
@@ -1093,14 +1091,14 @@ export function ChatbotPanel({
               setInput((previous) => (previous ? `${previous} ${text}` : text));
               setLocalSafetyNotice(null);
             }}
-            className="min-h-11 min-w-11 shrink-0 rounded-full text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 min-w-11 shrink-0 rounded-full text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
           />
           {isSending ? (
             <button
               type="button"
               onClick={() => { mascot.cancel(); abortRef.current?.abort(); }}
               aria-label="生成を停止"
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white hover:bg-slate-700 dark:bg-white dark:text-slate-950"
+              className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white hover:bg-slate-700 dark:bg-white dark:text-slate-950"
             >
               <Square className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1109,7 +1107,7 @@ export function ChatbotPanel({
               type="submit"
               disabled={!input.trim()}
               aria-label="送信"
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-blue-700 text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40"
+              className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-blue-700 text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1225,7 +1223,7 @@ function SourceDetails({ message }: { message: ChatMessage }) {
       className="mt-3 border-y border-slate-200 py-1 dark:border-slate-800"
       data-chatbot-source-details=""
     >
-      <summary className="flex min-h-11 cursor-pointer items-center py-2 text-xs font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-slate-200">
+      <summary className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 flex min-h-11 cursor-pointer items-center py-2 text-xs font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-slate-200">
         根拠 {evidenceCount}件
       </summary>
       {entries.length > 0 && (

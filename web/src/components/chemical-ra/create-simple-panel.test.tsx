@@ -48,7 +48,8 @@ describe("化学物質リスクアセスメント画面", () => {
     saveRecord({title:"不整合な保存条件",components:[{substance:substanceFromOfficial(toluene,1),contentPercent:100}],conditions:{productType:2,amountLevel:2,spray:false,largeArea:false,ventilation:"B",controlVelocityConfirmed:false,workingHours:8,frequencyType:"weekly",frequencyDays:5,exposureVariation:"small",contactArea:1500,glove:"none",gloveTraining:"none",processTemperature:null,ignitionSourceRemoved:false,explosiveAtmospherePrevented:false,organicOrMetalNearby:true,airOrWaterContact:true}});
     render(<CreateSimplePanel/>);
     fireEvent.click(await screen.findByRole("button",{name:/^不整合な保存条件/}));
-    expect(screen.getByText(/あと「製品の状態/)).toBeDefined();expect(document.body.textContent).not.toContain('「」');
+    expect(screen.getByRole("button", { name: "あと1つ" })).toBeDefined();
+    expect(document.body.textContent).not.toContain('「」');
     choose("製品の状態","液体");
     expect(screen.getByText("いちばん高いリスクレベル")).toBeDefined();
   });
@@ -57,7 +58,7 @@ describe("化学物質リスクアセスメント画面", () => {
     fireEvent.change(screen.getByLabelText("物質名またはCAS番号"), { target: { value: "トルエン" } });
     fireEvent.click(await screen.findByRole("button", { name: /トルエン.*CAS 108-88-3/ }));
     expect(screen.getByRole("list", { name: "判定する物質" }).textContent).toContain("トルエン");
-    expect(screen.getByText(/あと「取扱量・換気・1日の作業時間・頻度」/)).toBeDefined();
+    expect(screen.getByRole("button", { name: "あと4つ" })).toBeDefined();
     expect(screen.queryByRole("button", { name: "結果の要約を共有" })).toBeNull();
 
     choose("1回（1日）に扱う量", "中量");

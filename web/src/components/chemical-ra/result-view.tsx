@@ -174,7 +174,7 @@ export function ResultView({
               <button
                 type="button"
                 onClick={() => onApply(plan.conditions)}
-                className="mt-2 min-h-11 rounded-lg bg-emerald-700 px-3 text-sm font-bold text-white hover:bg-emerald-800"
+                className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 mt-2 min-h-11 rounded-lg bg-emerald-700 px-3 text-sm font-bold text-white hover:bg-emerald-800"
               >
                 この条件で判定し直す
               </button>
@@ -190,7 +190,7 @@ export function ResultView({
                 <button
                   type="button"
                   onClick={() => onApply(item.conditions)}
-                  className="mt-2 min-h-11 rounded-lg border border-emerald-700 px-3 text-sm font-bold text-emerald-800 hover:bg-emerald-50 dark:text-emerald-300"
+                  className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 mt-2 min-h-11 rounded-lg border border-emerald-700 px-3 text-sm font-bold text-emerald-800 hover:bg-emerald-50 dark:text-emerald-300"
                 >
                   この条件で再判定
                 </button>

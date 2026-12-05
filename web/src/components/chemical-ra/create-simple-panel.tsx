@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FileDown, Loader2, Plus, Printer, Save, Search, Trash2, X } from "lucide-react";
+import { ArrowUp, FileDown, Loader2, Plus, Printer, Save, Search, Trash2, X } from "lucide-react";
 import { useOptionalTransientQueryBridge } from "@/components/home-safety-cockpit/transient-query-bridge";
 import { KyHandoffLink } from "@/components/ky-handoff-link";
 import { WorkplaceShare } from "@/components/workplace-share";
@@ -130,12 +130,12 @@ export function effectiveSubstance(c: ComponentDraft, productType: CsPropertyTyp
 
 function toConditions(d: ConditionDraft): { conditions: CsConditions | null; missing: string[] } {
   const missing: string[] = [];
-  if (d.amountLevel === null) missing.push("取扱量");
-  if (d.ventilation === null) missing.push("換気");
-  if ((d.ventilation === "D" || d.ventilation === "E") && d.controlVelocityConfirmed === null) missing.push("制御風速の確認");
-  if (d.workingHours === null) missing.push("1日の作業時間");
-  if (d.frequencyDays === null) missing.push("頻度");
-  if (d.aboveRoomTemperature && processTemperature(d) === null) missing.push("取扱温度");
+  if (d.amountLevel === null) missing.push("cs-amount");
+  if (d.ventilation === null) missing.push("cs-ventilation");
+  if ((d.ventilation === "D" || d.ventilation === "E") && d.controlVelocityConfirmed === null) missing.push("cs-velocity");
+  if (d.workingHours === null) missing.push("cs-hours");
+  if (d.frequencyDays === null) missing.push("cs-days");
+  if (d.aboveRoomTemperature && processTemperature(d) === null) missing.push("cs-temp");
   if (missing.length > 0 || d.amountLevel === null || d.ventilation === null || d.workingHours === null || d.frequencyDays === null) {
     return { conditions: null, missing };
   }
@@ -263,7 +263,8 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
     () => components.map((c) => ({ draft: c, substance: effectiveSubstance(c, draft.productType, temperature) })),
     [components, draft.productType, temperature],
   );
-  const contentMissing = components.some((c) => parseContent(c.contentText) === null);
+  const missingContent = components.filter((c) => parseContent(c.contentText) === null);
+  const contentMissing = missingContent.length > 0;
   // CREATE-SIMPLE excludes liquid/gas components in a powder product. A product
   // containing only these components would otherwise show five empty results.
   const powderUnsupported = substances.length > 0 && substances.every(({substance}) =>
@@ -272,7 +273,6 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
   const productStateMissing = draft.productType === 2 && powderUnsupported;
   const converted = toConditions(draft);
   const conditions = productStateMissing ? null : converted.conditions;
-  const missing = [...converted.missing, ...(productStateMissing ? ["製品の状態（液体または気体）"] : [])];
 
   const input = useMemo(() => {
     if (!conditions || components.length === 0 || contentMissing) return null;
@@ -307,10 +307,20 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
   };
 
   const missingAll = [
-    ...(components.length === 0 ? ["物質"] : []),
-    ...(contentMissing ? ["含有率"] : []),
-    ...missing,
+    ...missingContent.map((c) => `cs-content-${c.key}`),
+    ...(productStateMissing ? ["cs-product-type"] : []),
+    ...converted.missing,
   ];
+
+  const focusMissingField = () => {
+    const field = document.getElementById(missingAll[0]);
+    if (!field) return;
+    const details = field.closest("details");
+    if (details) details.open = true;
+    const control = field.querySelector<HTMLElement>("button:enabled") ?? field;
+    field.scrollIntoView({ block: "center" });
+    control.focus({ preventScroll: true });
+  };
 
   const onSave = () => {
     if (!input) return;
@@ -386,7 +396,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
                       setQuery(name);
                       ensureData();
                     }}
-                    className="min-h-10 rounded-full border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:border-emerald-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                    className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 rounded-full border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:border-emerald-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
                   >
                     {name}
                   </button>
@@ -418,7 +428,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
                         <button
                           type="button"
                           onClick={() => addRecord(r)}
-                          className="flex min-h-12 w-full items-center gap-3 bg-white px-3 py-2 text-left hover:bg-emerald-50 dark:bg-slate-900 dark:hover:bg-slate-800"
+                          className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 flex min-h-12 w-full items-center gap-3 bg-white px-3 py-2 text-left hover:bg-emerald-50 dark:bg-slate-900 dark:hover:bg-slate-800"
                         >
                           <Plus className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
                           <span className="min-w-0 flex-1">
@@ -439,6 +449,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
               {substances.map(({ draft: c, substance }) => (
                 <li key={c.key}>
                   <ComponentCard
+                    contentId={`cs-content-${c.key}`}
                     substance={substance}
                     productType={draft.productType}
                     contentText={c.contentText}
@@ -479,7 +490,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
               <button
                 type="button"
                 onClick={() => setShowManual(true)}
-                className="min-h-11 text-sm font-semibold text-emerald-800 underline underline-offset-4 dark:text-emerald-300"
+                className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 text-sm font-semibold text-emerald-800 underline underline-offset-4 dark:text-emerald-300"
               >
                 一覧にない物質を入力
               </button>
@@ -495,6 +506,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
                 ② 作業のようす
               </h2>
               <ChoiceChips<CsPropertyType>
+                id="cs-product-type"
                 label="製品の状態"
                 columns={3}
                 options={[
@@ -506,6 +518,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
                 onChange={(v) => update("productType", v)}
               />
               <ChoiceChips<CsAmountLevel>
+                id="cs-amount"
                 label="1回（1日）に扱う量"
                 options={amountOptions}
                 value={draft.amountLevel}
@@ -513,6 +526,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
                 required
               />
               <ChoiceChips<CsVentilationLevel>
+                id="cs-ventilation"
                 label="換気"
                 options={(["A", "B", "C", "D", "E", "F"] as CsVentilationLevel[]).map((v) => ({ value: v, label: VENTILATION_LABEL[v], hint: `レベル${v}` }))}
                 value={draft.ventilation}
@@ -521,6 +535,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
               />
               {(draft.ventilation === "D" || draft.ventilation === "E") && (
                 <ChoiceChips<"yes" | "no">
+                  id="cs-velocity"
                   label="局所排気装置の制御風速"
                   description="液体 0.4〜1.0 m/s、粉体 0.7〜1.2 m/s が目安。プッシュプル型は外付け式・確認済みを選びます。"
                   options={[
@@ -603,30 +618,21 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
               />
             </section>
 
-            {/* 条件を選んでいる間も、画面の下に結果（リスクレベル）を出し続ける。 */}
-            <a
-              href="#cs-step3"
-              data-cs-result-bar=""
-              aria-live="polite"
-              className="sticky bottom-[calc(var(--mobile-bottom-nav-h,0px)+env(safe-area-inset-bottom,0px)+8px)] z-20 flex min-h-14 items-center gap-3 rounded-2xl border-2 border-slate-900 bg-white px-3 py-2 shadow-lg dark:border-slate-200 dark:bg-slate-900"
-            >
-              {worst ? (
-                <>
-                  <LevelBadge level={worst} />
-                  <span className="min-w-0 flex-1 text-sm font-black text-slate-950 dark:text-white">{RISK_LEVEL_MEANING[worst]}</span>
-                  <span className="shrink-0 text-xs font-bold text-emerald-800 dark:text-emerald-300">下げ方↓</span>
-                </>
-              ) : missingAll.length > 0 ? (
-                <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  リスクレベルは「{missingAll.join("・")}」を選ぶと出ます
-                </span>
-              ) : (
-                <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">判定できない項目は、下の物質ごとの内訳を確認してください。</span>
-              )}
-            </a>
+            {worst && (
+              <a
+                href="#cs-step3"
+                data-cs-result-bar=""
+                aria-live="polite"
+                className="sticky bottom-[calc(var(--mobile-bottom-nav-h,0px)+env(safe-area-inset-bottom,0px)+8px)] z-20 flex min-h-14 items-center gap-3 rounded-2xl border-2 border-slate-900 bg-white px-3 py-2 shadow-lg transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 dark:border-slate-200 dark:bg-slate-900"
+              >
+                <LevelBadge level={worst} />
+                <span className="min-w-0 flex-1 text-sm font-black text-slate-950 dark:text-white">{RISK_LEVEL_MEANING[worst]}</span>
+                <span className="shrink-0 text-xs font-bold text-emerald-800 dark:text-emerald-300">下げ方↓</span>
+              </a>
+            )}
 
             <details className="group rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2">
+              <summary className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 flex min-h-11 cursor-pointer list-none items-center justify-between gap-2">
                 <span>
                   <span className="block text-base font-black text-slate-950 dark:text-white">手袋・爆発火災などの条件</span>
                   <span className="block text-xs text-slate-600 dark:text-slate-300">
@@ -702,9 +708,12 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
                 ③ リスクレベル
               </h2>
               {!result || !input ? (
-                <p className="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  {missingAll.length > 0 ? `あと「${missingAll.join("・")}」を入れると、その場で判定します。` : "物質の情報を確認してください。"}
-                </p>
+                missingAll.length > 0 ? (
+                  <button type="button" onClick={focusMissingField} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-800 transition-transform hover:bg-slate-50 active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-800">
+                    あと{missingAll.length}つ
+                    <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                ) : <p className="mt-2 text-sm text-slate-700 dark:text-slate-200">物質の情報を確認してください。</p>
               ) : (
                 <ResultView
                   result={result}
@@ -716,7 +725,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
               {notice && (
                 <p role="status" className="mt-3 flex items-start gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200">
                   <span className="flex-1">{notice}</span>
-                  <button type="button" aria-label="閉じる" onClick={() => setNotice(null)} className="min-h-8 min-w-8">
+                  <button type="button" aria-label="閉じる" onClick={() => setNotice(null)} className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 min-w-11">
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </p>
@@ -743,11 +752,11 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
                     className="min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base dark:border-slate-600 dark:bg-slate-950 dark:text-white"
                   />
                   <div className="grid grid-cols-3 gap-2">
-                    <button type="button" onClick={onSave} className="flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-2 text-sm font-bold text-white hover:bg-emerald-800">
+                    <button type="button" onClick={onSave} className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-2 text-sm font-bold text-white hover:bg-emerald-800">
                       <Save className="h-4 w-4" aria-hidden="true" />
                       端末に保存
                     </button>
-                    <button type="button" onClick={() => window.print()} className="flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-2 text-sm font-bold text-slate-800 hover:border-emerald-600 dark:border-slate-600 dark:text-slate-100">
+                    <button type="button" onClick={() => window.print()} className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-2 text-sm font-bold text-slate-800 hover:border-emerald-600 dark:border-slate-600 dark:text-slate-100">
                       <Printer className="h-4 w-4" aria-hidden="true" />
                       印刷・PDF
                     </button>
@@ -759,7 +768,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
                           recordsToCsv([{ id: "current", savedAt: new Date().toISOString(), title: title.trim() || `${input.components[0].substance.name}の作業`, conditions: input.conditions, components: input.components }]),
                         )
                       }
-                      className="flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-2 text-sm font-bold text-slate-800 hover:border-emerald-600 dark:border-slate-600 dark:text-slate-100"
+                      className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-2 text-sm font-bold text-slate-800 hover:border-emerald-600 dark:border-slate-600 dark:text-slate-100"
                     >
                       <FileDown className="h-4 w-4" aria-hidden="true" />
                       CSV
@@ -776,7 +785,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
                         measureIds: ["chemical-substitute", "chemical-local-exhaust", "chemical-sds"],
                         ...(title.trim() ? { workDraft: title.trim() } : {}),
                       }}
-                      className="inline-flex min-h-11 items-center text-sm font-bold text-emerald-800 underline underline-offset-4 dark:text-emerald-300"
+                      className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-11 items-center text-sm font-bold text-emerald-800 underline underline-offset-4 dark:text-emerald-300"
                     >
                       この作業条件をKYへ
                     </KyHandoffLink>
@@ -797,7 +806,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
               <button
                 type="button"
                 onClick={() => downloadCsv(`化学物質RA_記録一覧_${new Date().toISOString().slice(0, 10)}.csv`, recordsToCsv(records))}
-                className="flex min-h-11 items-center gap-1 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-800 dark:border-slate-600 dark:text-slate-100"
+                className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 flex min-h-11 items-center gap-1 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-800 dark:border-slate-600 dark:text-slate-100"
               >
                 <FileDown className="h-4 w-4" aria-hidden="true" />
                 全件CSV
@@ -806,7 +815,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
             <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
               {records.map((r) => (
                 <li key={r.id} className="flex items-center gap-2 py-2">
-                  <button type="button" onClick={() => openRecord(r)} className="min-h-11 min-w-0 flex-1 text-left">
+                  <button type="button" onClick={() => openRecord(r)} className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 min-h-11 min-w-0 flex-1 text-left">
                     <span className="block truncate text-sm font-bold text-slate-900 dark:text-white">{r.title}</span>
                     <span className="block text-xs text-slate-600 dark:text-slate-400">
                       {new Date(r.savedAt).toLocaleString("ja-JP")}・{r.components.map((c) => c.substance.name).join("、")}
@@ -820,7 +829,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
                       deleteRecord(r.id);
                       setRecords(loadRecords());
                     }}
-                    className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-rose-50 hover:text-rose-700"
+                    className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-rose-50 hover:text-rose-700"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>

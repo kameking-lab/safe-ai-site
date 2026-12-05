@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
-import { MessageSquare, Pencil, RotateCcw, Sparkles, Zap } from "lucide-react";
+import { ChevronDown, MessageSquare, Pencil, RotateCcw, Sparkles, Zap } from "lucide-react";
 import type { IndustryTag, LawRevision, RevisionImpact } from "@/lib/types/domain";
 import type { ServiceError } from "@/lib/types/api";
 import { fuzzyMatchAll, fuzzyMatch } from "@/lib/fuzzy-search";
@@ -13,7 +13,7 @@ import { Cluster } from "@/components/layout";
 import { loadProfile, profileIndustryToTag, relevanceScore, type CompanyProfile } from "@/lib/company-profile";
 import { buildEnforcementBadge, getEnforcementStatus, type EnforcementStatus } from "@/lib/law-revision-status";
 import { compactLawRevisionSummary } from "@/lib/laws/revision-summary";
-import { CABINET_ORDER_196_SOURCE, lawRevisionFacts, lawRevisionHeadline, lawRevisionKindLabel } from "@/lib/laws/revision-presentation";
+import { CABINET_ORDER_196_SOURCE, lawRevisionAmendmentTitle, lawRevisionFacts, lawRevisionKindLabel, lawRevisionTargetTitle } from "@/lib/laws/revision-presentation";
 
 function formatDate(value: string) {
   if (!value) return null;
@@ -101,55 +101,6 @@ type WorkerAttributeFilter = (typeof WORKER_ATTRIBUTE_OPTIONS)[number];
 
 const COMPANY_SIZE_OPTIONS = ["全規模", "大企業", "中小企業", "個人事業主"] as const;
 type CompanySizeFilter = (typeof COMPANY_SIZE_OPTIONS)[number];
-
-/** 出典情報ボックス（詳細展開時に表示） */
-function SourceInfoBox({ revision }: { revision: LawRevision }) {
-  const eGovUrl = revision.source_url ?? revision.source?.url ?? null;
-  const hasNoticeNumber = revision.official_notice_number && revision.official_notice_number !== "";
-  const hasPubDate = revision.publication_date && revision.publication_date !== "";
-  const hasEnfDate = revision.enforcement_date && revision.enforcement_date !== "";
-  const hasEGovUrl = eGovUrl && eGovUrl !== "";
-
-  if (!hasNoticeNumber && !hasPubDate && !hasEnfDate && !hasEGovUrl) return null;
-
-  return (
-    <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs">
-      <p className="mb-1.5 font-semibold text-blue-800">出典・施行情報</p>
-      <dl className="space-y-1">
-        {hasNoticeNumber && (
-          <div className="flex flex-wrap gap-x-2">
-            <dt className="text-blue-700 font-medium whitespace-nowrap">告示番号</dt>
-            <dd className="text-blue-900">{revision.official_notice_number}</dd>
-          </div>
-        )}
-        {hasPubDate && (
-          <div className="flex flex-wrap gap-x-2">
-            <dt className="text-blue-700 font-medium whitespace-nowrap">公布日</dt>
-            <dd className="text-blue-900">{formatDate(revision.publication_date!)}</dd>
-          </div>
-        )}
-        {hasEnfDate && (
-          <div className="flex flex-wrap gap-x-2">
-            <dt className="text-blue-700 font-medium whitespace-nowrap">施行日</dt>
-            <dd className="text-blue-900 font-semibold">{formatDate(revision.enforcement_date!)}</dd>
-          </div>
-        )}
-        {hasEGovUrl && (
-          <div className="mt-2">
-            <a
-              href={eGovUrl!}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-1 rounded bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-blue-700 transition"
-            >
-              e-Govで現行法令を確認 →
-            </a>
-          </div>
-        )}
-      </dl>
-    </div>
-  );
-}
 
 const IMPACT_TO_PARAM: Record<RevisionImpact | "すべて", string> = {
   すべて: "",
@@ -556,7 +507,7 @@ export function LawRevisionList({
             type="button"
             onClick={() => setOnlyRelevant((v) => !v)}
             aria-pressed={onlyRelevant}
-            className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-bold transition ${
+            className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-bold ${
               onlyRelevant
                 ? "border border-brand-primary bg-brand-primary-solid text-white"
                 : "border border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-50"
@@ -613,7 +564,7 @@ export function LawRevisionList({
                 setArticleHighlights([]);
                 setSearch("");
               }}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-violet-700 hover:bg-violet-100"
+              className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-violet-700 hover:bg-violet-100"
               aria-label="絞り込みを解除"
             >
               ×
@@ -664,7 +615,7 @@ export function LawRevisionList({
         </div>
       </div>
       <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 print:hidden">
-        <summary className="flex min-h-[44px] cursor-pointer items-center px-3 py-2 text-sm font-semibold text-slate-800">
+        <summary className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 flex min-h-[44px] cursor-pointer items-center px-3 py-2 text-sm font-semibold text-slate-800">
           詳しく絞り込む
         </summary>
         <div className="border-t border-slate-200 p-3">
@@ -682,7 +633,7 @@ export function LawRevisionList({
             <button
               type="button"
               onClick={resetIndustries}
-              className="text-[11px] font-semibold text-slate-400 hover:text-red-500 transition"
+              className="min-h-11 transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 text-[11px] font-semibold text-slate-400 hover:text-red-500 "
             >
               フィルタをリセット
             </button>
@@ -694,7 +645,7 @@ export function LawRevisionList({
               key={key}
               type="button"
               onClick={() => toggleIndustry(key)}
-              className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold transition ${
+              className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                 selectedIndustries.has(key)
                   ? "bg-blue-600 text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -715,7 +666,7 @@ export function LawRevisionList({
                 key={attr}
                 type="button"
                 onClick={() => setSelectedWorkerAttribute(attr)}
-                className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold transition ${
+                className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                   selectedWorkerAttribute === attr
                     ? "bg-violet-600 text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -734,7 +685,7 @@ export function LawRevisionList({
                 key={size}
                 type="button"
                 onClick={() => setSelectedCompanySize(size)}
-                className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold transition ${
+                className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                   selectedCompanySize === size
                     ? "bg-semantic-success-solid text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -754,7 +705,7 @@ export function LawRevisionList({
               key={k}
               type="button"
               onClick={() => setSelectedKind(k)}
-              className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold transition ${
+              className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                 selectedKind === k
                   ? "bg-semantic-success-solid text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -776,7 +727,7 @@ export function LawRevisionList({
                 key={imp}
                 type="button"
                 onClick={() => setSelectedImpact(imp)}
-                className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold transition ${
+                className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                   selectedImpact === imp
                     ? "bg-indigo-600 text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -795,7 +746,7 @@ export function LawRevisionList({
                 key={s.label}
                 type="button"
                 onClick={() => setSelectedStatus(s.value)}
-                className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold transition ${
+                className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                   selectedStatus === s.value
                     ? "bg-semantic-caution-solid text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -812,7 +763,7 @@ export function LawRevisionList({
             <button
               type="button"
               onClick={() => setSortOrder("desc")}
-              className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold transition ${
+              className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                 sortOrder === "desc"
                   ? "bg-slate-700 text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -823,7 +774,7 @@ export function LawRevisionList({
             <button
               type="button"
               onClick={() => setSortOrder("asc")}
-              className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold transition ${
+              className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                 sortOrder === "asc"
                   ? "bg-slate-700 text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -863,7 +814,7 @@ export function LawRevisionList({
                 setSelectedCompanySize("全規模");
                 setOnlyRelevant(false);
               }}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-semantic-caution-solid px-3 py-1.5 text-xs font-bold text-white hover:bg-semantic-caution-solid-hover"
+              className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-semantic-caution-solid px-3 py-1.5 text-xs font-bold text-white hover:bg-semantic-caution-solid-hover"
             >
               <RotateCcw className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />条件を全て解除して再検索
             </button>
@@ -871,7 +822,7 @@ export function LawRevisionList({
               <button
                 type="button"
                 onClick={() => setArticleHighlights([])}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-50"
+                className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-50"
               >
                 条文絞り込みのみ解除
               </button>
@@ -891,8 +842,10 @@ export function LawRevisionList({
           const isLoadingSummary = loadingRevisionId === revision.id;
           const hasPubDate = revision.publication_date && revision.publication_date !== "";
           const hasNoticeNum = revision.official_notice_number && revision.official_notice_number !== "";
-          const eGovUrl = revision.source_url && revision.source_url !== "" ? revision.source_url : null;
+          const eGovUrl = revision.source_url || revision.source?.url;
           const facts = lawRevisionFacts(revision);
+          const isEgov = revision.id.startsWith("lr-egov-");
+          const amendmentTitle = lawRevisionAmendmentTitle(revision);
 
           const isArticleMatch = articleFilterResult.matchedIds.has(revision.id);
           return (
@@ -921,7 +874,7 @@ export function LawRevisionList({
                       <Zap className="mr-0.5 h-3 w-3" aria-hidden="true" />該当
                     </span>
                   )}
-                  {lawRevisionHeadline(revision)}
+                  {lawRevisionTargetTitle(revision)}
                   {profile?.wizardCompleted && scoreFor(revision) >= 18 && (
                     <span
                       className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800"
@@ -932,13 +885,11 @@ export function LawRevisionList({
                   )}
                 </h3>
 
-                {/* 公布日と施行ステータス。施行日は下の要点欄にまとめる。 */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-portal-muted">
-                  {hasPubDate ? (
-                    <span>公布日: {formatDate(revision.publication_date!)}</span>
-                  ) : (
-                    <span>発行日: {formatDate(revision.publishedAt)}</span>
-                  )}
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <span className="text-xs font-semibold text-slate-700">施行日</span>
+                  {facts.effectiveDate ? (
+                    <time dateTime={facts.effectiveDate} className="text-xl font-black tabular-nums text-slate-950">{formatDate(facts.effectiveDate)}</time>
+                  ) : <span className="text-sm font-bold text-slate-700">未確認</span>}
                   {(() => {
                     const badge = buildEnforcementBadge(revision);
                     return (
@@ -952,7 +903,16 @@ export function LawRevisionList({
                   })()}
                 </div>
 
-                {/* 種別・影響度・法令番号バッジ行 */}
+                <details
+                  data-law-revision-actions
+                  className="group rounded-lg border border-slate-200 bg-slate-50 px-3 print:hidden"
+                >
+                  <summary className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-slate-800">
+                    詳細・原文
+                    <ChevronDown className="h-4 w-4 group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <div className="space-y-3 border-t border-slate-200 py-3">
+                {amendmentTitle && <p className="text-sm font-semibold text-slate-900">{amendmentTitle}</p>}
                 {(revision.kind || revision.revisionNumber || revision.impact) && (
                   <p className="flex flex-wrap items-center gap-2 text-xs text-portal-muted">
                     {revision.kind && (
@@ -976,32 +936,17 @@ export function LawRevisionList({
                     {revision.revisionNumber ?? ""}
                   </p>
                 )}
-
-                {/* 告示番号 */}
-                {hasNoticeNum && (
-                  <p className="text-xs text-portal-muted">
-                    <span className="font-medium">告示番号:</span> {revision.official_notice_number}
-                  </p>
-                )}
-
-                <dl className="grid gap-x-4 gap-y-1 rounded-lg bg-slate-50 p-3 text-sm leading-6 sm:grid-cols-[auto_1fr]">
-                  <dt className="font-semibold text-slate-700">改正対象</dt>
-                  <dd className="text-slate-900">{facts.target}</dd>
-                  <dt className="font-semibold text-slate-700">実際の変更</dt>
-                  <dd className="text-slate-900">{facts.change}</dd>
-                  <dt className="font-semibold text-slate-700">施行日</dt>
-                  <dd className="text-slate-900">{facts.effectiveDate ? formatDate(facts.effectiveDate) : "未確認"}</dd>
+                {revision.id === CABINET_ORDER_196_SOURCE.revisionId && <p className="text-sm text-slate-700">{facts.target}</p>}
+                <p className="text-sm leading-6 text-slate-700">{isEgov ? facts.change : compactLawRevisionSummary(revision.summary)}</p>
+                <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
+                  <div className="flex gap-2">
+                    <dt>{hasPubDate ? "公布日" : "発行日"}</dt>
+                    <dd>{formatDate(revision.publication_date || revision.publishedAt)}</dd>
+                  </div>
+                  {hasNoticeNum && (
+                    <div className="flex gap-2"><dt>告示番号</dt><dd>{revision.official_notice_number}</dd></div>
+                  )}
                 </dl>
-
-                <details
-                  data-law-revision-actions
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 print:hidden"
-                >
-                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-slate-800">
-                    詳細・原文
-                  </summary>
-                  <div className="space-y-3 border-t border-slate-200 py-3">
-                <p className="text-sm leading-6 text-slate-700">{compactLawRevisionSummary(revision.summary)}</p>
                 {/* 5.3 自社版書き換え */}
                 {profile?.wizardCompleted && (
                   <div className="space-y-1">
@@ -1010,7 +955,7 @@ export function LawRevisionList({
                         type="button"
                         disabled={rewriteBusyId === revision.id}
                         onClick={() => void handleRewrite(revision)}
-                        className="inline-flex min-h-[44px] items-center justify-center rounded border border-violet-300 bg-violet-50 px-2 py-1 text-[11px] font-bold text-violet-800 hover:bg-violet-100 disabled:opacity-50"
+                        className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded border border-violet-300 bg-violet-50 px-2 py-1 text-[11px] font-bold text-violet-800 hover:bg-violet-100 disabled:opacity-50"
                       >
                         {rewriteBusyId === revision.id ? (
                           "生成中…"
@@ -1027,7 +972,7 @@ export function LawRevisionList({
                         <button
                           type="button"
                           onClick={() => void handleRewrite(revision)}
-                          className="mt-1 text-[10px] font-bold text-violet-700 hover:underline"
+                          className="min-h-11 transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 mt-1 text-[10px] font-bold text-violet-700 hover:underline"
                         >
                           再生成
                         </button>
@@ -1036,26 +981,7 @@ export function LawRevisionList({
                   </div>
                 )}
 
-                {/* 出典リンク */}
-                {resolveSourceLabel(revision) && (
-                  <div className="text-xs text-portal-muted">
-                    出典:{" "}
-                    {revision.source?.url ? (
-                      <a
-                        href={revision.source.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="underline hover:text-slate-700"
-                      >
-                        {resolveSourceLabel(revision)}
-                      </a>
-                    ) : (
-                      <span>{resolveSourceLabel(revision)}</span>
-                    )}
-                  </div>
-                )}
-
-                {/* e-Govボタン（source_urlがあれば表示） */}
+                {resolveSourceLabel(revision) && <p className="text-xs text-portal-muted">出典：{resolveSourceLabel(revision)}</p>}
                 {eGovUrl && (
                   <a
                     href={eGovUrl}
@@ -1076,17 +1002,15 @@ export function LawRevisionList({
                 )}
               </div>
 
-              <SourceInfoBox revision={revision} />
-
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                 <button
                   type="button"
                   onClick={() => onSelectSummary(revision.id)}
                   disabled={isLoadingSummary}
-                  className={`inline-flex min-h-[44px] items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-white transition ${
+                  className={`transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-white ${
                     isLoadingSummary
                       ? "cursor-not-allowed bg-emerald-300"
-                      : "bg-semantic-success-solid hover:bg-semantic-success-solid-hover active:scale-[0.99]"
+                      : "bg-semantic-success-solid hover:bg-semantic-success-solid-hover"
                   }`}
                 >
                   {isLoadingSummary ? "要点を確認中..." : "収録要点を見る"}
@@ -1094,7 +1018,7 @@ export function LawRevisionList({
                 <button
                   type="button"
                   onClick={() => onSelectForQuestion(revision.id)}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 active:scale-[0.99]"
+                  className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 "
                 >
                   質問する
                 </button>
@@ -1109,7 +1033,7 @@ export function LawRevisionList({
         <button
           type="button"
           onClick={() => setShowAllRevisions(true)}
-          className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-blue-300 bg-blue-50 px-4 text-sm font-bold text-blue-800 transition hover:bg-blue-100 print:hidden"
+          className="transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-blue-300 bg-blue-50 px-4 text-sm font-bold text-blue-800 hover:bg-blue-100 print:hidden"
         >
           もっと見る（残り {hiddenRevisionCount} 件）
         </button>

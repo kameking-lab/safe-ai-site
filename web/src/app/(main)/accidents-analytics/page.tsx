@@ -1,13 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import {
-  BarChart3,
-  ClipboardList,
-  Siren,
-  Sparkles,
-  Tag,
-} from "lucide-react";
 import { AnalyticsDashboard } from "./AnalyticsDashboard";
 import {
   buildTypeComposition,
@@ -17,7 +10,6 @@ import type { AnalyticsFilters } from "@/lib/accidents-analytics";
 import { JsonLd } from "@/components/json-ld";
 import { ogImageUrl } from "@/lib/og-url";
 import { withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
-import { OFFICIAL_ACCIDENT_SNAPSHOT as official } from "@/data/accidents/official-current";
 import { OfficialAccidentFlash } from "@/components/accidents/official-accident-flash";
 
 const title = "事故分析ダッシュボード";
@@ -177,16 +169,12 @@ export default async function AccidentsAnalyticsPage({
         className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8"
         aria-labelledby="analytics-current-title"
       >
-        <p className="text-[11px] font-black tracking-[.14em] text-rose-700">厚生労働省データを図で確認</p>
         <h1 id="analytics-current-title" className="mt-0.5 text-2xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl">事故分析ダッシュボード</h1>
-        <p className="mt-1 max-w-4xl text-xs leading-5 text-slate-600 dark:text-slate-300 sm:text-sm">
-          最新の全国傾向と収録済み死亡災害個票を分け、業種・事故型・時間帯などから絞り込んで読めます。
-        </p>
         <nav aria-label="表示する事故データ" className="mt-3 grid grid-cols-2 gap-2 sm:max-w-md">
           <Link
             href={casesHref}
             aria-current={view === "cases" ? "page" : undefined}
-            className={`min-h-[44px] rounded-lg border px-3 py-2 text-center text-sm font-black ${
+            className={`flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm font-black transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 ${
               view === "cases"
                 ? "border-rose-700 bg-rose-700 text-white"
                 : "border-slate-300 bg-white text-slate-700"
@@ -197,7 +185,7 @@ export default async function AccidentsAnalyticsPage({
           <Link
             href={flashHref}
             aria-current={view === "flash" ? "page" : undefined}
-            className={`min-h-[44px] rounded-lg border px-3 py-2 text-center text-sm font-black ${
+            className={`flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm font-black transition-transform active:scale-[0.97] motion-reduce:transform-none motion-reduce:active:scale-100 ${
               view === "flash"
                 ? "border-rose-700 bg-rose-700 text-white"
                 : "border-slate-300 bg-white text-slate-700"
@@ -206,21 +194,6 @@ export default async function AccidentsAnalyticsPage({
             全国速報
           </Link>
         </nav>
-        <aside
-          data-analytics-scope-caution
-          aria-label="集計期間と母数の注意"
-          className="mt-2 max-w-4xl rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-950 dark:border-amber-500/60 dark:bg-amber-950/40 dark:text-amber-100 sm:text-xs"
-        >
-          {view === "cases" ? (
-            <p>
-              <strong>{sourceBaseline.meta.yearsCovered.from}〜{sourceBaseline.meta.yearsCovered.to}年・収録個票{sourceBaseline.meta.filteredCases.toLocaleString("ja-JP")}件</strong>を基準に、現在{aggregates.meta.filteredCases.toLocaleString("ja-JP")}件を表示。構成比の分母は事故型条件だけを除いた件数。月別などの図は各項目の欠損値を除きます。発生率やリスクの高さを示すものではありません。
-            </p>
-          ) : (
-            <p>
-              <strong>全国速報は発生対象 {official.occurredThrough} まで・報告締切 {official.reportAsOf}</strong>の集計です。収録事例の2019〜2024年系列には接続していません。
-            </p>
-          )}
-        </aside>
       </section>
       {view === "flash" ? (
         <section className="mx-auto max-w-7xl px-4 pb-6 pt-3 sm:px-6 lg:px-8">
@@ -240,67 +213,6 @@ export default async function AccidentsAnalyticsPage({
           />
         </Suspense>
       )}
-      <nav
-        aria-label="関連ページ"
-        className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8"
-      >
-        <div className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
-          <p className="text-sm font-semibold text-slate-900">関連ページ</p>
-          <ul className="mt-2 flex flex-wrap gap-2 text-xs">
-            <li>
-              <Link
-                href="/accidents"
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-slate-700 hover:bg-slate-50"
-              >
-                <Siren className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                事故事例検索（補助）
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/accidents"
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-slate-700 hover:bg-slate-50"
-              >
-                <Tag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                事故事例検索
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/about/quality"
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-slate-700 hover:bg-slate-50"
-              >
-                <BarChart3
-                  className="h-3.5 w-3.5 shrink-0"
-                  aria-hidden="true"
-                />
-                出典・確認状態
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/risk"
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-slate-700 hover:bg-slate-50"
-              >
-                <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                今日の安全確認
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/ky"
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-slate-700 hover:bg-slate-50"
-              >
-                <ClipboardList
-                  className="h-3.5 w-3.5 shrink-0"
-                  aria-hidden="true"
-                />
-                KY用紙
-              </Link>
-            </li>
-          </ul>
-        </div>
-      </nav>
     </>
   );
 }
