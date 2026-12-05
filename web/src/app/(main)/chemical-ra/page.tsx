@@ -101,16 +101,13 @@ export default async function ChemicalRaPage({
           <h1 className="text-3xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl">
             化学物質リスクアセスメント
           </h1>
-          <p className="mt-2 text-sm leading-6 text-slate-700 dark:text-slate-200">
-            物質と作業のようすを選ぶと、その場でリスクレベルと下げ方が出ます。
-          </p>
         </header>
       </PageContainer>
       <noscript>
         <style>{`#chemical-ra-js { display: none !important; }`}</style>
         <ChemicalRaNoScriptFallback />
       </noscript>
-      <div id="chemical-ra-js">
+      <div id="chemical-ra-js" className="min-h-[calc(100svh-11rem)] sm:min-h-0 print:min-h-0">
         <div id="chemical-ra-start" className="scroll-mt-28 pt-4">
           <CreateSimplePanel initialQuery={initialQuery} />
         </div>

@@ -22,6 +22,7 @@ it('shows the Chihuahua before fetch resolves and shows idea together with the f
  render(<ChatbotPanel initialQuestion="足場の手すりは？" />);
  fireEvent.click(screen.getByRole('button',{name:'送信'}));
  const thinking=screen.getByRole('status',{name:'回答を作成中'});
+ expect(document.querySelectorAll('[aria-hidden="true"] > .ui-skel')).toHaveLength(3);
  expect(thinking.querySelector('img')?.getAttribute('src')).toBe('/mascot/chat-thinking.gif');
  expect(thinking.querySelector('source')?.getAttribute('media')).toBe('(prefers-reduced-motion: reduce)');
  await act(async()=>{release(new Response(new ReadableStream({start(c){controller=c;}}),{headers:{'Content-Type':'text/event-stream'}}));});
@@ -29,10 +30,30 @@ it('shows the Chihuahua before fetch resolves and shows idea together with the f
  await act(async()=>{controller.enqueue(new TextEncoder().encode('event: text\ndata: {"chunk":"確認します","provisional":true}\n\n'));});
  await waitFor(()=>expect(screen.queryByRole('status',{name:'回答を作成中'})).toBeNull());
  expect(screen.getByText('確認します')).toBeTruthy();
+ expect(document.querySelectorAll('.ui-skel')).toHaveLength(0);
+ expect(document.querySelector('[data-chatbot-live-region]')?.textContent).toBe('');
  expect(screen.getByRole('status',{name:'回答を表示中'}).getAttribute('data-chat-mascot')).toBe('idea');
  fireEvent.click(screen.getByRole('button',{name:'生成を停止'}));
  expect(document.querySelector('[data-chat-mascot]')).toBeNull();
  await act(async()=>controller.close());
+});
+
+it("空欄と長すぎる質問は入力欄に示し、送信しない", () => {
+  const send = vi.fn();
+  vi.stubGlobal("fetch", send);
+  render(<ChatbotPanel />);
+  const composer = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "質問入力" });
+  const submit = screen.getByRole("button", { name: "送信" });
+  fireEvent.click(submit);
+  expect(composer.classList.contains("ui-shake")).toBe(true);
+  expect(composer.getAttribute("aria-invalid")).toBe("true");
+  const longQuestion = "あ".repeat(4_001);
+  fireEvent.change(composer, { target: { value: longQuestion } });
+  fireEvent.click(submit);
+  expect(composer.value).toBe(longQuestion);
+  expect(composer.getAttribute("aria-invalid")).toBe("true");
+  expect(screen.getByRole("alert").textContent).toContain("入力が長すぎます");
+  expect(send).not.toHaveBeenCalled();
 });
 
 it.each([null, "accepted", "revoked"])("保存済みの同意=%sでも送信操作だけで一度送り、再表示しても確認しない", async (stored) => {

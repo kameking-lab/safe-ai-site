@@ -43,6 +43,9 @@ test.describe("化学物質リスクアセスメント", () => {
     await page.getByLabel("物質名またはCAS番号").fill("トルエン");
     await page.getByRole("button", { name: /トルエン.*CAS 108-88-3/ }).click();
     await expect(page.getByRole("list", { name: "判定する物質" })).toContainText("トルエン");
+    const amountGroup = page.getByRole("radiogroup", { name: "1回（1日）に扱う量" });
+    await page.getByRole("button", { name: "あと4つ" }).click();
+    await expect(amountGroup.getByRole("radio").first()).toBeFocused();
     await answerBasics(page);
     await choose(page, "皮膚に付く範囲", /両手の手のひら/);
 

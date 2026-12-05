@@ -13,6 +13,13 @@ export type NewsHubItem = {
   summary: string;
   /** 並び替え・新着判定用の日付 YYYY-MM-DD */
   date: string;
+  revision?: {
+    targetTitle: string;
+    amendmentTitle: string | null;
+    publicationDate: string;
+    enforcementDate: string | null;
+    amendmentUrl?: string;
+  };
   /** 一次情報（公式）への外部リンク */
   url: string;
   /** サイト内の該当機能への導線 */

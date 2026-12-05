@@ -78,11 +78,12 @@ type ChatbotResponsePayload = Partial<ChatbotResponse> & {
   importantConditions?: string[];
 };
 
-const EXAMPLE_QUESTIONS = [
-  "電気作業の資格は？",
-  "フォークリフトの資格は？",
-  "足場の手すりは？",
+const EXAMPLE_TOPICS = [
+  "電気作業の資格",
+  "フォークリフトの資格",
+  "足場の手すり",
 ] as const;
+const MAX_QUESTION_LENGTH = 4_000;
 
 function createMessage(
   role: ChatMessage["role"],
@@ -201,6 +202,7 @@ export function ChatbotPanel({
 } = {}) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState(initialQuestion ?? "");
+  const [inputInvalid, setInputInvalid] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const mascot = useChatMascot();
   const [error, setError] = useState<string | null>(null);
@@ -301,9 +303,24 @@ export function ChatbotPanel({
     onTransferBlockedChange,
   ]);
 
+  function flagInvalidInput() {
+    setInputInvalid(true);
+    const composer = composerRef.current;
+    if (!composer) return;
+    composer.focus({ preventScroll: true });
+    composer.classList.remove("ui-shake");
+    void composer.offsetWidth;
+    composer.classList.add("ui-shake");
+  }
+
   async function handleSend(question?: string) {
     const text = (question ?? input).trim();
-    if (!text || requestPendingRef.current) return;
+    if (requestPendingRef.current) return;
+    if (!text) {
+      flagInvalidInput();
+      return;
+    }
+    setInputInvalid(false);
 
     const safety = evaluateChatbotSafety(text);
     if (safety?.kind === "emergency" || safety?.kind === "privacy") {
@@ -317,9 +334,19 @@ export function ChatbotPanel({
       purpose: "chatbot-client-preflight",
       texts: [text],
       consent: true,
-      maxChars: 4_000,
+      maxChars: MAX_QUESTION_LENGTH,
       contextPolicy: "approved-server-corpus",
     });
+    const questionTooLong = outboundPreflight.allowed
+      ? text.length > MAX_QUESTION_LENGTH
+      : outboundPreflight.reason === "input_too_large";
+    if (questionTooLong) {
+      flagInvalidInput();
+      setLocalSafetyNotice(null);
+      setRetryableQuestion(null);
+      setError(outboundPreflight.allowed ? null : outboundPreflight.message);
+      return;
+    }
     if (!outboundPreflight.allowed) {
       setLocalSafetyNotice({
         kind:
@@ -583,6 +610,8 @@ export function ChatbotPanel({
   }
 
   function prefillExampleQuestion(question: string) {
+    if (inputInvalid) setError(null);
+    setInputInvalid(false);
     setInput(question);
     setLocalSafetyNotice(null);
     const composer = composerRef.current;
@@ -650,6 +679,7 @@ export function ChatbotPanel({
     conversationContextRef.current = {};
     setMessages([]);
     setInput("");
+    setInputInvalid(false);
     setError(null);
     setRetryableQuestion(null);
     setLocalSafetyNotice(null);
@@ -667,7 +697,9 @@ export function ChatbotPanel({
       ? lastMessage
       : null;
   const completedAnswerCount = messages.filter(
-    (message) => message.role === "assistant" && message.content.trim(),
+    (message) => message.role === "assistant" &&
+      !(isSending && message === lastMessage) &&
+      (message.directAnswer?.trim() || message.substantiveAnswer?.trim() || message.content.trim()),
   ).length;
 
   return (
@@ -694,7 +726,7 @@ export function ChatbotPanel({
           <button
             type="button"
             onClick={handleClear}
-            className="inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+            className="ui-press inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             新しい相談
@@ -713,24 +745,22 @@ export function ChatbotPanel({
       >
         {isEmpty ? (
           <div className="mx-auto flex max-w-xl flex-col items-center gap-2 text-center">
-            <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
-              質問例
-            </p>
             <div
               className="flex w-full flex-wrap justify-center gap-2"
               role="group"
               aria-label="質問例"
             >
-              {EXAMPLE_QUESTIONS.map((question) => (
+              {EXAMPLE_TOPICS.map((topic) => (
                 <button
-                  key={question}
+                  key={topic}
                   type="button"
                   data-chatbot-question-chip=""
+                  aria-label={`${topic}は？`}
                   disabled={isSending}
-                  onClick={() => prefillExampleQuestion(question)}
-                  className="min-h-11 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium leading-4 text-slate-700 hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  onClick={() => prefillExampleQuestion(`${topic}は？`)}
+                  className="ui-press min-h-11 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium leading-4 text-slate-700 hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                 >
-                  {question}
+                  {topic}
                 </button>
               ))}
             </div>
@@ -795,7 +825,7 @@ export function ChatbotPanel({
                   className={
                     message.role === "user"
                       ? "ml-auto max-w-[96%] sm:max-w-[88%]"
-                      : "w-full sm:max-w-2xl"
+                      : `w-full sm:max-w-2xl ${isStreaming ? "" : "ui-reveal"}`
                   }
                   aria-label={
                     message.role === "user" ? "あなたの質問" : "安衛法AIの回答"
@@ -817,7 +847,13 @@ export function ChatbotPanel({
                         安衛法AIの回答 {assistantAnswerNumber}
                       </h2>
                       {mascot.feedback?.id === message.id && <ChatThinking phase={mascot.feedback.phase} />}
-                      {isStreaming && !message.content ? null : isStreaming && message.provisional ? (
+                      {isStreaming && !message.content ? (
+                        <div aria-hidden="true" className="my-2 space-y-2">
+                          <div className="ui-skel h-4 w-4/5 rounded" />
+                          <div className="ui-skel h-4 w-full rounded" />
+                          <div className="ui-skel h-4 w-3/5 rounded" />
+                        </div>
+                      ) : isStreaming && message.provisional ? (
                         <div data-chatbot-provisional="">
                           <p className="mb-1 text-xs text-slate-500 dark:text-slate-400">生成中・引用は未確認です</p>
                           <p className="whitespace-pre-wrap">{renderBold(message.content)}</p>
@@ -853,7 +889,7 @@ export function ChatbotPanel({
                       )}
                       {!message.provisional && answer?.rest && (
                         <details className="mt-2 text-sm">
-                          <summary className="min-h-11 cursor-pointer py-2 font-medium text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-blue-300">
+                          <summary className="ui-press min-h-11 cursor-pointer py-2 font-medium text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-blue-300">
                             詳しく読む
                           </summary>
                           <div className="pb-1 text-slate-700 dark:text-slate-300">
@@ -898,7 +934,7 @@ export function ChatbotPanel({
                             data-chatbot-question-chip=""
                             data-chatbot-quick-reply=""
                             onClick={() => void handleSend(reply.prompt)}
-                            className="min-h-11 max-w-full whitespace-normal rounded-full border border-blue-200 bg-blue-50 px-3 py-2 text-left text-xs font-semibold leading-4 text-blue-800 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200"
+                            className="ui-press min-h-11 max-w-full whitespace-normal rounded-full border border-blue-200 bg-blue-50 px-3 py-2 text-left text-xs font-semibold leading-4 text-blue-800 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200"
                           >
                             {reply.label}
                           </button>
@@ -925,10 +961,10 @@ export function ChatbotPanel({
                               message.content,
                           )
                         }
-                        className="inline-flex min-h-11 items-center gap-1 px-1 text-xs font-medium text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-slate-400 dark:hover:text-white"
+                        className="ui-press inline-flex min-h-11 items-center gap-1 px-1 text-xs font-medium text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-slate-400 dark:hover:text-white"
                       >
                         {copyStates[message.id] ? (
-                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Check className="ui-check h-3.5 w-3.5" aria-hidden="true" />
                         ) : (
                           <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                         )}
@@ -939,7 +975,7 @@ export function ChatbotPanel({
                           <button
                             type="button"
                             onClick={() => composerRef.current?.focus({ preventScroll: true })}
-                            className="min-h-11 px-1 text-xs font-medium text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-slate-400 dark:hover:text-white"
+                            className="ui-press min-h-11 px-1 text-xs font-medium text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-slate-400 dark:hover:text-white"
                           >
                             条件を追加
                           </button>
@@ -980,7 +1016,7 @@ export function ChatbotPanel({
                                 [message.id]: "matched",
                               }))
                             }
-                            className="min-h-11 px-1 font-medium hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:hover:text-white"
+                            className="ui-press min-h-11 px-1 font-medium hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:hover:text-white"
                           >
                             合っている
                           </button>
@@ -998,7 +1034,7 @@ export function ChatbotPanel({
                                 composerRef.current?.focus({ preventScroll: true }),
                               );
                             }}
-                            className="min-h-11 px-1 font-medium hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:hover:text-white"
+                            className="ui-press min-h-11 px-1 font-medium hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:hover:text-white"
                           >
                             違う
                           </button>
@@ -1042,7 +1078,7 @@ export function ChatbotPanel({
                   setError(null);
                   void handleSend(question);
                 }}
-                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-red-300 bg-white px-3 py-2 text-xs font-semibold text-red-800 dark:bg-red-950 dark:text-red-100"
+                className="ui-press inline-flex min-h-11 items-center gap-1 rounded-full border border-red-300 bg-white px-3 py-2 text-xs font-semibold text-red-800 dark:bg-red-950 dark:text-red-100"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 再試行
@@ -1070,7 +1106,12 @@ export function ChatbotPanel({
             disabled={isSending}
             onChange={(event) => {
               setInput(event.target.value);
+              if (inputInvalid) setError(null);
+              setInputInvalid(false);
               setLocalSafetyNotice(null);
+            }}
+            onAnimationEnd={(event) => {
+              if (event.animationName === "ui-shake") event.currentTarget.classList.remove("ui-shake");
             }}
             onKeyDown={(event) => {
               if (
@@ -1084,6 +1125,7 @@ export function ChatbotPanel({
             }}
             placeholder="作業や設備を質問"
             aria-label="質問入力"
+            aria-invalid={inputInvalid || undefined}
             aria-describedby="chatbot-input-keys"
             className="max-h-28 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base leading-6 text-slate-950 outline-none placeholder:text-slate-500 disabled:opacity-60 sm:text-sm dark:text-white"
             data-primary-focus=""
@@ -1091,25 +1133,26 @@ export function ChatbotPanel({
           <VoiceMicButton
             onFinalText={(text) => {
               setInput((previous) => (previous ? `${previous} ${text}` : text));
+              if (inputInvalid) setError(null);
+              setInputInvalid(false);
               setLocalSafetyNotice(null);
             }}
-            className="min-h-11 min-w-11 shrink-0 rounded-full text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="ui-press min-h-11 min-w-11 shrink-0 rounded-full text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
           />
           {isSending ? (
             <button
               type="button"
               onClick={() => { mascot.cancel(); abortRef.current?.abort(); }}
               aria-label="生成を停止"
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white hover:bg-slate-700 dark:bg-white dark:text-slate-950"
+              className="ui-press inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white hover:bg-slate-700 dark:bg-white dark:text-slate-950"
             >
               <Square className="h-4 w-4" aria-hidden="true" />
             </button>
           ) : (
             <button
               type="submit"
-              disabled={!input.trim()}
               aria-label="送信"
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-blue-700 text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40"
+              className={`ui-press inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-blue-700 text-white hover:bg-blue-800 ${input.trim() ? "" : "opacity-40"}`}
             >
               <Send className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1225,7 +1268,7 @@ function SourceDetails({ message }: { message: ChatMessage }) {
       className="mt-3 border-y border-slate-200 py-1 dark:border-slate-800"
       data-chatbot-source-details=""
     >
-      <summary className="flex min-h-11 cursor-pointer items-center py-2 text-xs font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-slate-200">
+      <summary className="ui-press flex min-h-11 cursor-pointer items-center py-2 text-xs font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-slate-200">
         根拠 {evidenceCount}件
       </summary>
       {entries.length > 0 && (
@@ -1274,7 +1317,7 @@ function SourceDetails({ message }: { message: ChatMessage }) {
                     href={officialUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-1 inline-flex min-h-11 items-center font-semibold text-blue-800 underline-offset-4 hover:underline dark:text-blue-300"
+                    className="ui-press mt-1 inline-flex min-h-11 items-center font-semibold text-blue-800 underline-offset-4 hover:underline dark:text-blue-300"
                   >
                     公式原文
                   </a>
@@ -1348,7 +1391,7 @@ function SourceDetails({ message }: { message: ChatMessage }) {
                       href={notice.pdfUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center font-semibold text-blue-800 underline-offset-4 hover:underline dark:text-blue-300"
+                      className="ui-press inline-flex min-h-11 items-center font-semibold text-blue-800 underline-offset-4 hover:underline dark:text-blue-300"
                     >
                       公式PDF
                     </a>
@@ -1357,7 +1400,7 @@ function SourceDetails({ message }: { message: ChatMessage }) {
                     href={notice.sourceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center font-semibold text-blue-800 underline-offset-4 hover:underline dark:text-blue-300"
+                    className="ui-press inline-flex min-h-11 items-center font-semibold text-blue-800 underline-offset-4 hover:underline dark:text-blue-300"
                   >
                     掲載ページ
                   </a>
@@ -1404,7 +1447,7 @@ function SourceDetails({ message }: { message: ChatMessage }) {
                       href={officialUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-1 inline-flex min-h-11 items-center font-semibold text-blue-800 underline-offset-4 hover:underline dark:text-blue-300"
+                      className="ui-press mt-1 inline-flex min-h-11 items-center font-semibold text-blue-800 underline-offset-4 hover:underline dark:text-blue-300"
                     >
                       公式資料
                     </a>

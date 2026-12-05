@@ -31,7 +31,8 @@ describe("チャットボットの公開確認状態", () => {
   it("入力と短い状態を先に示し、長い停止説明は表示しない", () => {
     expect(bodySource).toContain("安衛法AI");
     expect(bodySource).toContain("根拠条文つきで回答");
-    expect(bodySource).toMatch(/LEGAL_GENERATION_ENABLED\s*\? "作業の言葉で質問すると、AIが根拠の条文つきで答えます。"\s*: LEGAL_SEARCH_MODE_SUMMARY/);
+    expect(bodySource).not.toContain("作業の言葉で質問すると");
+    expect(bodySource).not.toContain("/resources/netis-safety");
     expect(bodySource).toContain("/about/usage-notes");
     expect(bodySource).not.toContain("生成AI回答は停止中");
     expect(bodySource).not.toContain("現在の提供状態：根拠候補検索のみ");

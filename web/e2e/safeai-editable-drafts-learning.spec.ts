@@ -21,7 +21,7 @@ test.describe("editable questions, PPE consultation and published learning @smok
     const examples = page.getByRole("group", { name: "質問例", exact: true });
     const chips = examples.getByRole("button");
     await expect(chips).toHaveCount(3);
-    const questions = await chips.allTextContents();
+    const questions = (await chips.allTextContents()).map((topic) => `${topic.trim()}は？`);
     for (const question of questions) {
       const text = question.trim();
       await expect(async () => {
