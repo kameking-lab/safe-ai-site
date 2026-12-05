@@ -19,7 +19,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { GEMINI_FLASH_MODEL } from "@/lib/gemini-model";
 import {
@@ -38,6 +38,8 @@ const TRACE = process.env.CHATBOT_EVAL_TRACE;
 const ORIGINAL = process.env.CHATBOT_EVAL_ORIGINAL;
 const EVAL_MODEL = process.env.CHATBOT_EVAL_MODEL;
 const COMPARE = process.env.EVAL_PHASE === "compare";
+const LOCAL_RUN = process.env.CHATBOT_EVAL_LOCAL_RUN;
+const MOCK = Boolean(LOCAL_RUN && process.env.CHATBOT_EVAL_MOCK === "1");
 const PRICING_SOURCE = "https://ai.google.dev/gemini-api/docs/pricing";
 // Standard Gemini Developer API rates (USD per million text tokens) on 2026-12-05.
 const standardPrice = (model: string) => model === "gemini-4-hydrogen"
@@ -139,8 +141,9 @@ export type GenQualityReport = {
   mode: "live" | "rescore";
   model?: string;
   revision?: string;
-  timingEnvironment?: "github-actions-loopback";
-  status?: "completed" | "gemini-key-rejected" | "generation-unobserved" | "provider-errors";
+  timingEnvironment?: "github-actions-loopback" | "local-loopback" | "mock-loopback";
+  runFingerprint?: string;
+  status?: "in-progress" | "completed" | "gemini-key-rejected" | "generation-unobserved" | "provider-errors";
   stoppedProviderStatus?: number;
   pricing?: ReturnType<typeof standardPrice> & { asOf: string; source: string };
   summary: GenQualitySummary;
@@ -158,7 +161,7 @@ function readTrace(): ProviderTrace[] {
   return readFileSync(TRACE, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line) as ProviderTrace);
 }
 
-async function probeOne(tc: GenQualityCase) {
+async function probeOne(tc: GenQualityCase, index: number) {
   const traceStart = readTrace().length;
   let res: Response;
   let started = 0;
@@ -166,7 +169,11 @@ async function probeOne(tc: GenQualityCase) {
     started = Date.now();
     res = await fetch(`${BASE_URL}/api/chatbot`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        // Keep the real limiter enabled in the accelerated, simulated run.
+        ...(MOCK ? { "X-Forwarded-For": `192.0.2.${1 + Math.floor(index / 30)}` } : {}),
+      },
       body: JSON.stringify({ message: tc.question, privacyConfirmed: true }),
       redirect: "error",
       signal: AbortSignal.timeout(90_000),
@@ -267,20 +274,84 @@ function summarizeMeasurement(cases: GenQualityCase[], results: GenQualityRunRes
   };
 }
 
+function loadCheckpoint(cases: GenQualityCase[], model: string): GenQualityRunResult[] {
+  if (!LOCAL_RUN || !existsSync(OUT)) return [];
+  const report = JSON.parse(readFileSync(OUT, "utf8")) as GenQualityReport;
+  const saved = [...(report.spotlight ?? []), ...report.results];
+  if (report.runFingerprint !== LOCAL_RUN || report.model !== model ||
+    report.revision !== process.env.EVAL_TARGET || saved.length > cases.length ||
+    saved.some((result, index) => result.id !== cases[index]?.id ||
+      result.question !== cases[index]?.question || result.httpStatus !== 200)) {
+    throw new Error("現在の計測条件と保存済みレポートが一致しません。旧レポートを退避してから実行してください。");
+  }
+  return saved;
+}
+
+function saveReport(report: GenQualityReport) {
+  mkdirSync(dirname(OUT), { recursive: true });
+  const staging = LOCAL_RUN ? `${OUT}.tmp` : OUT;
+  writeFileSync(staging, JSON.stringify(report, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
+  if (LOCAL_RUN) renameSync(staging, OUT);
+}
+
 describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
   it(
     `${GEN_QUALITY_CASES.length}問を採点しレポートを出力する（${INPUT ? "再採点" : BASE_URL}）`,
     { timeout: 45 * 60 * 1000 },
     async () => {
-      const results: GenQualityRunResult[] = [];
       let abort: ProviderTrace | undefined;
       const model = EVAL_MODEL ?? GEMINI_FLASH_MODEL;
       const cases = TRACE && !INPUT && !COMPARE ? [...spotlight, ...GEN_QUALITY_CASES] : GEN_QUALITY_CASES;
+      const results = loadCheckpoint(cases, model);
+      const originalIds = ORIGINAL ? new Set(
+        (JSON.parse(readFileSync(ORIGINAL, "utf8")) as GenQualityReport).results.map((result) => result.id),
+      ) : undefined;
+      const originalCases = GEN_QUALITY_CASES.filter((tc) => originalIds?.has(tc.id));
+      if (originalIds) expect(originalCases).toHaveLength(23);
 
       if (TRACE && !INPUT) {
         const base = new URL(BASE_URL);
         expect(base.protocol === "http:" && base.hostname === "127.0.0.1" && !base.username && !base.password,
           "Actions の生成計測先は HTTP ループバックに限定").toBe(true);
+      }
+
+      function buildReport(pending = false): GenQualityReport {
+        const golden = results.filter((result) => !result.id.startsWith("AZ"));
+        const byId = new Map(golden.map((result) => [result.id, result]));
+        const rescored = GEN_QUALITY_CASES.flatMap((tc) => {
+          const result = byId.get(tc.id);
+          return result ? [scoreResponse(tc, result.response)] : [];
+        });
+        const goldenSummary = summarizeMeasurement(GEN_QUALITY_CASES, golden, rescored, model);
+        const { generationObserved, providerFailed } = generationStatus();
+        return {
+          generated_at: new Date().toISOString(),
+          base_url: INPUT ? `rescore:${INPUT}` : BASE_URL,
+          mode: INPUT ? "rescore" : "live",
+          model: INPUT ? undefined : model,
+          revision: process.env.EVAL_TARGET,
+          runFingerprint: LOCAL_RUN,
+          timingEnvironment: MOCK ? "mock-loopback" : LOCAL_RUN ? "local-loopback" :
+            TRACE && process.env.GITHUB_ACTIONS === "true" ? "github-actions-loopback" : undefined,
+          status: TRACE ? abort?.keyRejected ? "gemini-key-rejected" : abort || providerFailed ? "provider-errors" :
+            pending ? "in-progress" : generationObserved ? "completed" : "generation-unobserved" : undefined,
+          stoppedProviderStatus: abort?.status,
+          pricing: TRACE ? { ...standardPrice(model), asOf: "2026-12-05", source: PRICING_SOURCE } : undefined,
+          summary: TRACE ? goldenSummary : summarizeScores(GEN_QUALITY_CASES, rescored),
+          measurement: originalIds ? {
+            golden: goldenSummary,
+            original: summarizeMeasurement(originalCases, golden.filter((result) => originalIds.has(result.id)), rescored, model),
+          } : undefined,
+          results: golden,
+          spotlight: TRACE ? results.filter((result) => result.id.startsWith("AZ")) : undefined,
+        };
+      }
+
+      function generationStatus() {
+        return {
+          generationObserved: results.some((result) => result.provider?.some((call) => call.status === 200)),
+          providerFailed: results.some(({ provider }) => provider?.length && !provider.some((call) => call.status === 200)),
+        };
       }
 
       if (INPUT) {
@@ -293,7 +364,8 @@ describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
           results.push({ ...prevResult, verdict: score.verdict, checks: score.checks, failures: score.failures });
         }
       } else {
-        for (const [index, tc] of cases.entries()) {
+        for (let index = results.length; index < cases.length; index++) {
+          const tc = cases[index]!;
           let status = 0;
           let resp: GenQualityResponse = { answer: "" };
           let elapsedMs: number | undefined;
@@ -302,15 +374,19 @@ describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
           let aiText: GenQualityRunResult["aiText"] = "unavailable";
           let provider: ProviderTrace[] = [];
           try {
-            ({ status, resp, elapsedMs, layer2, verifiedLeadStatus, aiText, provider } = await probeOne(tc));
+            ({ status, resp, elapsedMs, layer2, verifiedLeadStatus, aiText, provider } = await probeOne(tc, index));
           } catch (err) {
             console.error(
               `[genquality] ${tc.id} fetch失敗: ${err instanceof Error ? err.message : String(err)}`
             );
           }
-          abort = provider.find((call) => call.keyRejected ||
-            (COMPARE && [400, 404].includes(call.status)));
+          abort = provider.find((call) => call.keyRejected || (COMPARE && [400, 404].includes(call.status)));
           if (abort) break;
+          if (LOCAL_RUN && (status !== 200 || (provider.length > 0 &&
+            !provider.some((call) => call.status >= 200 && call.status < 300)))) {
+            saveReport(buildReport(true));
+            throw new Error(`再開可能な位置で停止しました: ${tc.id} HTTP ${status} (${aiText})`);
+          }
           const score = scoreResponse(tc, resp);
           results.push({
             id: tc.id,
@@ -331,56 +407,18 @@ describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
             confidenceScore: resp.confidenceScore,
             response: resp,
           });
+          if (LOCAL_RUN) saveReport(buildReport(true));
           // 測定ハーネスとしての進捗ログ（1問あたり最大30秒程度かかる）
           console.log(`[genquality] ${tc.id} ${status === 200 ? score.verdict : `HTTP ${status}`} (${aiText})`);
           if (index < cases.length - 1) await sleep(INTERVAL_MS);
         }
       }
 
-      // failureKinds 込みの集計は生応答から採点し直して得る（レポートには残さない中間値）
-      const golden = results.filter((result) => !result.id.startsWith("AZ"));
-      const byId = new Map(golden.map((result) => [result.id, result]));
-      const rescored = GEN_QUALITY_CASES.flatMap((tc) => {
-        const result = byId.get(tc.id);
-        return result ? [scoreResponse(tc, result.response)] : [];
-      });
-      const generationObserved = results.some((result) => result.provider?.some((call) => call.status === 200));
-      const providerFailed = results.some(({ provider }) => provider?.length && !provider.some((call) => call.status === 200));
-      const originalIds = ORIGINAL ? new Set(
-        (JSON.parse(readFileSync(ORIGINAL, "utf8")) as GenQualityReport).results.map((result) => result.id),
-      ) : undefined;
-      const originalCases = GEN_QUALITY_CASES.filter((tc) => originalIds?.has(tc.id));
-      if (originalIds) expect(originalCases).toHaveLength(23);
-      const goldenSummary = summarizeMeasurement(GEN_QUALITY_CASES, golden, rescored, model);
-
-      const report: GenQualityReport = {
-        generated_at: new Date().toISOString(),
-        base_url: INPUT ? `rescore:${INPUT}` : BASE_URL,
-        mode: INPUT ? "rescore" : "live",
-        model: INPUT ? undefined : model,
-        revision: process.env.EVAL_TARGET,
-        timingEnvironment: TRACE && process.env.GITHUB_ACTIONS === "true" ? "github-actions-loopback" : undefined,
-        status: TRACE ? abort?.keyRejected ? "gemini-key-rejected" : abort || providerFailed ? "provider-errors" : generationObserved ? "completed" : "generation-unobserved" : undefined,
-        stoppedProviderStatus: abort?.status,
-        pricing: TRACE ? { ...standardPrice(model), asOf: "2026-12-05", source: PRICING_SOURCE } : undefined,
-        summary: TRACE ? goldenSummary : summarizeScores(GEN_QUALITY_CASES, rescored),
-        measurement: originalIds ? {
-          golden: goldenSummary,
-          original: summarizeMeasurement(
-            originalCases,
-            golden.filter((result) => originalIds.has(result.id)),
-            rescored,
-            model,
-          ),
-        } : undefined,
-        results: golden,
-        spotlight: TRACE ? results.filter((result) => result.id.startsWith("AZ")) : undefined,
-      };
-
-      mkdirSync(dirname(OUT), { recursive: true });
-      writeFileSync(OUT, JSON.stringify(report, null, 2) + "\n", "utf8");
+      const report = buildReport();
+      const { generationObserved, providerFailed } = generationStatus();
+      saveReport(report);
       if (abort?.keyRejected) {
-        if (COMPARE) throw new Error("Gemini rejected the evaluation credential");
+        if (COMPARE || LOCAL_RUN) throw new Error("Gemini rejected the evaluation credential");
         console.log("Gemini evaluation skipped: the provider rejected the credential.");
         return;
       }
@@ -405,7 +443,7 @@ describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
           const calls = results.flatMap((result) => result.provider ?? []);
           const expectedLimit = model === "gemini-4-hydrogen" ? 4096 : 2048;
           expect(providerFailed, "すべての生成対象設問で Gemini の成功応答を観測").toBe(false);
-          expect(goldenSummary.usageMeasuredQuestions, "Gemini の使用トークンを観測").toBeGreaterThan(0);
+          expect((report.summary as MeasurementSummary).usageMeasuredQuestions, "Gemini の使用トークンを観測").toBeGreaterThan(0);
           expect(calls.every((call) => call.applicationModel === GEMINI_FLASH_MODEL && call.model === model &&
             call.maxOutputTokens === expectedLimit && call.thinkingLevel === "LOW"), "アプリの既定モデルと検査時の送信設定").toBe(true);
         }

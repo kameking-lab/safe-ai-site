@@ -1,10 +1,11 @@
-// Loaded only into the Actions loopback server. Record the evidence actually
+// Loaded only into the evaluation loopback server. Record the evidence actually
 // submitted to Gemini without recording headers, credentials, or error bodies.
 import { appendFileSync } from "node:fs";
 
 const providerFetch = globalThis.fetch;
 const tracePath = process.env.CHATBOT_EVAL_TRACE;
 const evaluationModel = process.env.CHATBOT_EVAL_MODEL;
+const mock = process.env.CHATBOT_EVAL_MOCK === "1";
 const flashModel = "gemini-3.8-flash";
 const hydrogenModel = "gemini-4-hydrogen";
 if (!tracePath || (evaluationModel && ![flashModel, hydrogenModel].includes(evaluationModel))) {
@@ -31,6 +32,7 @@ globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : String(input), "http://127.0.0.1");
   const model = url.pathname.match(/^\/v1(?:beta)?\/models\/([a-z0-9.-]+):generateContent$/u)?.[1];
   if (url.origin !== "https://generativelanguage.googleapis.com" || !model) {
+    if (mock && url.hostname !== "127.0.0.1") throw new Error("Mock evaluation only allows loopback fetches");
     return providerFetch(input, init);
   }
 
@@ -57,10 +59,15 @@ globalThis.fetch = async (input, init) => {
   let finishReason = null;
   let usage = null;
   try {
-    const response = await providerFetch(targetInput, targetInit);
+    const response = mock ? Response.json({
+      candidates: [{ content: { role: "model", parts: [{ text: "模擬応答です。" }] }, finishReason: "STOP" }],
+      usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 20, thoughtsTokenCount: 10, totalTokenCount: 130 },
+    }) : await providerFetch(targetInput, { ...targetInit, redirect: "error" });
     status = response.status;
+    const rawBody = await response.clone().text();
+    let body;
     if (response.ok || [400, 401, 403].includes(status)) {
-      const body = await response.clone().json().catch(() => null);
+      try { body = JSON.parse(rawBody); } catch { body = null; }
       const details = body?.error?.details;
       keyRejected = status === 401 || status === 403 ||
         (Array.isArray(details) && details.some((detail) => keyFailureReasons.has(detail?.reason)));
@@ -71,6 +78,12 @@ globalThis.fetch = async (input, init) => {
           usage = { promptTokenCount, cachedContentTokenCount, candidatesTokenCount, thoughtsTokenCount, totalTokenCount };
         }
       }
+    }
+    if (key && (rawBody.includes(key) || JSON.stringify(body ?? null).includes(key))) {
+      finishReason = null;
+      usage = null;
+      if (response.ok) status = 502;
+      return Response.json({ error: { message: "Evaluation response withheld" } }, { status });
     }
     return response;
   } finally {

@@ -1,0 +1,114 @@
+name: chatbot-eval-build
+
+on:
+  push:
+    branches: [cx/anzeval-20261205]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chatbot-eval-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository == 'kameking-lab/safe-ai-site'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: before
+            revision: e6f358f91ee8f82f62a98703e19a7c68efb2c1db
+          - variant: after
+            revision: ${{ github.sha }}
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 55437:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.13.1"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build with only loopback database configuration
+        working-directory: web
+        env:
+          DATABASE_URL: postgresql://postgres@127.0.0.1:55437/postgres?schema=chatbot_eval
+        run: |
+          env -i PATH="$PATH" npm ci
+          env -i PATH="$PATH" DATABASE_URL="$DATABASE_URL" node node_modules/prisma/build/index.js db push --skip-generate
+          env -i PATH="$PATH" DATABASE_URL="$DATABASE_URL" NEXT_TELEMETRY_DISABLED=1 node node_modules/next/dist/bin/next build
+      - name: Package the server, scoring sources and disposable schema
+        working-directory: web
+        env:
+          DATABASE_URL: postgresql://postgres@127.0.0.1:55437/postgres?schema=chatbot_eval
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          bundle="$RUNNER_TEMP/chatbot-bundle"
+          mkdir -p "$bundle"
+          {
+            printf 'CREATE SCHEMA IF NOT EXISTS chatbot_eval;\nSET search_path TO chatbot_eval, public;\n'
+            env -i PATH="$PATH" DATABASE_URL="$DATABASE_URL" node node_modules/prisma/build/index.js \
+              migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script
+          } > "$bundle/schema.sql"
+          printf '{"variant":"%s","revision":"%s","nodeVersion":"%s"}\n' \
+            "$VARIANT" "$(git rev-parse HEAD)" "$(node --version)" > "$bundle/build.json"
+          tar --exclude='.next/cache' --exclude='.next/dev' --exclude='.next/trace*' \
+            --exclude='.env*' --exclude='*.node' -czf "$RUNNER_TEMP/chatbot-app.tar.gz" \
+            .next public src package.json package-lock.json next.config.ts -C "$bundle" schema.sql build.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chatbot-build-${{ matrix.variant }}
+          path: ${{ runner.temp }}/chatbot-app.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  windows-smoke:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.13.1"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            tools/anzans3/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: chatbot-build-*
+          path: .cache/anzans3-artifacts
+      - name: Install Windows dependencies
+        shell: bash
+        run: |
+          npm ci --prefix web --no-audit --no-fund
+          npm ci --prefix tools/anzans3 --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - name: Measure all three modes with simulated provider responses
+        shell: bash
+        run: |
+          for phase in before after hydrogen; do
+            bash tools/anzans3/run.sh "$phase" --mock .cache/anzans3-artifacts
+          done
+          node tools/anzans3/summary.mjs .cache/anzans3-artifacts/mock-reports >> "$GITHUB_STEP_SUMMARY"
