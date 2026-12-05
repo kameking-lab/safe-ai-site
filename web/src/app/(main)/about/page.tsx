@@ -62,6 +62,9 @@ export default function AboutPage() {
         </p>
         <p className="mt-3 text-sm text-slate-700 dark:text-slate-200">
           <SupervisorByline className="underline underline-offset-4" />
+          <span className="block sm:ml-2 sm:inline">
+            土木・登録番号4840／一級土木施工管理技士
+          </span>
         </p>
       </header>
 
