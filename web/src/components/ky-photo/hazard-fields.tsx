@@ -23,11 +23,7 @@ export function HazardFields({
               onChange={(e) => onChange({ ...h, [field]: e.target.value })}
             />
           </label>
-          <h3>
-            {field === "hazard"
-              ? "対策前　可能性・重大性"
-              : "対策後　可能性・重大性"}
-          </h3>
+          <h3>{field === "hazard" ? "対策前" : "対策後"}</h3>
           <div className="pk-scales">
             {(field === "hazard"
               ? (["likelihood", "severity"] as const)

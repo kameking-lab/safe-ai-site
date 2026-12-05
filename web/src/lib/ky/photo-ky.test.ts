@@ -36,9 +36,9 @@ describe("写真KYの候補", () => {
   ])("drops invalid pair %j", (patch) =>
     expect(parseHazard({ ...h[0], ...patch })).toBeNull(),
   );
-  it("caps priority at three, removing and appending in tap order", () => {
+  it("replaces the third priority when full and otherwise removes or appends in tap order", () => {
     const selected = [2, 0, 5];
-    expect(togglePriority(selected, 3)).toEqual(selected);
+    expect(togglePriority(selected, 3)).toEqual([2, 0, 3]);
     expect(togglePriority(togglePriority(selected, 0), 0)).toEqual([2, 5, 0]);
   });
 });

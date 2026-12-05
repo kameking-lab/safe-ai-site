@@ -126,33 +126,12 @@
   color: #172f28;
   background: #fff;
 }
-.photo-ky .pk-check {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  gap: 10px;
-}
-.pk-check input {
-  width: 22px;
-  height: 22px;
-  flex: none;
-  accent-color: #215f47;
-}
-.pk-cover,
 .pk-site,
 .photo-mask {
   width: 100%;
   border-radius: 10px;
 }
-.pk-cover {
-  overflow: hidden;
-}
-.pk-cover img {
-  width: 100%;
-  height: 175px;
-  object-fit: cover;
-}
-.photo-mask,
+.photo-mask[data-blurring="true"],
 .sign-pad {
   touch-action: none;
 }
@@ -346,4 +325,92 @@
 }
 .photo-ky .pk-box h3 {
   font-size: 15px;
+}
+
+.photo-ky .pk-history {
+  margin-left: auto;
+  font-size: 14px;
+}
+.photo-ky button,
+.photo-ky .pk-picker {
+  min-width: 44px;
+}
+.pk-names,
+.pk-option-row,
+.pk-image-tools {
+  display: flex;
+  gap: 6px;
+}
+.pk-names {
+  flex-wrap: wrap;
+  max-height: 156px;
+  overflow-y: auto;
+}
+.pk-option-row {
+  align-items: stretch;
+}
+.pk-option-row .pk-candidate {
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: 29px 1fr auto;
+}
+.photo-ky .pk-edit {
+  flex-direction: column;
+  padding: 4px;
+  gap: 2px;
+  font-size: 13px;
+}
+.pk-option fieldset {
+  margin-top: 6px;
+  min-width: 0;
+}
+.photo-ky .pk-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.photo-ky .pk-picker input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pk-picker:focus-within {
+  outline: 3px solid #3e8d6c;
+}
+.pk-picker:has(:disabled),
+.sign-pad[aria-disabled="true"] {
+  opacity: 0.55;
+}
+.photo-ky .pk-pickers .pk-primary {
+  flex: 1;
+  min-height: 64px;
+  font-size: 18px;
+}
+.pk-image {
+  position: relative;
+}
+.pk-image-tools {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.pk-image-tools button {
+  font-size: 13px;
+  padding-inline: 9px;
+}
+.pk-inputs button[data-compact-text] {
+  padding-inline: 4px;
+  white-space: nowrap;
 }

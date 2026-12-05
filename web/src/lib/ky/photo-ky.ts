@@ -69,7 +69,7 @@ export function parsePhotoAnalysis(raw: unknown) {
 export function togglePriority(selected: number[], index: number) {
   if (selected.includes(index))
     return selected.filter((value) => value !== index);
-  return selected.length < 3 ? [...selected, index] : selected;
+  return [...selected.slice(0, 2), index];
 }
 export type PhotoParticipant = {
   name: string;

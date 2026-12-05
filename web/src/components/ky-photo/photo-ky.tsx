@@ -1,9 +1,16 @@
 "use client";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Camera, Check, ChevronRight, MapPin } from "lucide-react";
+import {
+  Camera,
+  Check,
+  ChevronRight,
+  Files,
+  MapPin,
+  Pencil,
+} from "lucide-react";
 import {
   officialAreaCandidateById,
   resolveOfficialAreaQuery,
@@ -31,9 +38,8 @@ import { ParticipantInput } from "./participant";
 import { PhotoHistory } from "./history";
 import "./photo.css";
 
-const headings = ["写真と説明", "危険を選ぶ", "3組を見直す", "参加者", "記録"];
-const descriptionLabel =
-  "現場の状況・作業の説明・特に防ぎたい危険を、話すか書いてください";
+const headings = ["写真と説明", "3組", "参加者", "記録"];
+const descriptionLabel = "状況・作業・防ぎたい危険を、話すか書く";
 const api = "/api/ky/photo-records";
 const cloudHeaders = {
   "Content-Type": "application/json",
@@ -73,7 +79,7 @@ export function PhotoKy({
   cloud: boolean;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState(0),
+  const [step, setStep] = useState(scope ? 1 : 0),
     [sample, setSample] = useState(false),
     [history, setHistory] = useState(false);
   const [query, setQuery] = useState(""),
@@ -91,15 +97,16 @@ export function PhotoKy({
     [snapshot, setSnapshot] = useState<KyWeatherSnapshot | null>(null);
   const [photo, setPhoto] = useState(""),
     [work, setWork] = useState(""),
-    [consent, setConsent] = useState(false);
+    [askingConsent, setAskingConsent] = useState(false);
   const [hazards, setHazards] = useState<PhotoHazard[]>([]),
     [selected, setSelected] = useState<number[]>([]);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [participantPending, setParticipantPending] = useState(false);
   const [people, setPeople] = useState<PhotoParticipant[]>([]),
     [record, setRecord] = useState<PhotoRecord | null>(null);
   const [consentedBefore, setConsentedBefore] = useState(false);
   const [busy, setBusy] = useState(false),
-    [message, setMessage] = useState(""),
-    [saved, setSaved] = useState(false);
+    [message, setMessage] = useState("");
   const lock = useRef(false),
     top = useRef<HTMLDivElement>(null);
   const key = "ky-photo:areas:" + (scope ?? "sample"),
@@ -112,29 +119,35 @@ export function PhotoKy({
     try {
       local = getIds(JSON.parse(stored(key) ?? "[]"));
     } catch {}
+    const first = local[0] ?? "";
+    if (scope) setAreaId(first);
     try {
       const saved: unknown = JSON.parse(stored(key + ":labels") ?? "[]");
-      if (Array.isArray(saved))
-        setAddresses(
-          saved.filter(
-            (v) =>
-              v &&
-              typeof v.label === "string" &&
-              typeof v.id === "string" &&
-              officialAreaCandidateById(v.id),
-          ),
+      if (Array.isArray(saved)) {
+        const labels = saved.filter(
+          (v) =>
+            v &&
+            typeof v.label === "string" &&
+            typeof v.id === "string" &&
+            officialAreaCandidateById(v.id),
         );
+        setAddresses(labels);
+        if (scope)
+          setPlaceLabel(labels.find((v) => v.id === first)?.label ?? "");
+      }
     } catch {}
     setPlaces(local);
-    setLoadingPlaces(!local.length && pro && cloud);
-    setConsent(stored(consentKey) === "yes");
+    setLoadingPlaces(!first && pro && cloud);
     setConsentedBefore(stored(consentKey) === "yes");
     if (pro && cloud)
       fetch(api + "?areas=1", { signal: AbortSignal.timeout(8000) })
         .then(async (r) => {
           if (!r.ok) return;
           const remote = getIds((await r.json()).areas);
-          if (live) setPlaces((old) => [...new Set([...old, ...remote])]);
+          if (live) {
+            setPlaces((old) => [...new Set([...old, ...remote])]);
+            if (!first && remote.length) setAreaId(remote[0]);
+          }
         })
         .catch(() => {})
         .finally(() => {
@@ -216,11 +229,10 @@ export function PhotoKy({
       }
     }
   }
-  function start(demo: boolean) {
-    setSample(demo);
+  function startSample() {
+    setSample(true);
     setHistory(false);
     setRecord(null);
-    setSaved(false);
     setPhoto("");
     setQuery("");
     setDescription("");
@@ -231,32 +243,28 @@ export function PhotoKy({
     setSelected([]);
     setPeople([]);
     setDate(jstDateTimeParts().date);
-    setPlaceLabel(
-      demo ? "" : (addresses.find((a) => a.id === places[0])?.label ?? ""),
-    );
-    setAreaId(
-      demo
-        ? (resolveOfficialAreaQuery("横浜市").candidates[0]?.id ??
-            places[0] ??
-            "")
-        : (places[0] ?? ""),
-    );
+    setPlaceLabel("");
+    setAreaId(resolveOfficialAreaQuery("横浜市").candidates[0]?.id ?? "");
     go(1);
   }
   const pendingAnalysis = useRef<{ body: string; id: string } | null>(null);
-  async function analyze() {
+  async function analyze(approved = false) {
     if (lock.current) return;
+    if (photo && !sample && !consentedBefore && !approved) {
+      setAskingConsent(true);
+      return;
+    }
     lock.current = true;
     setBusy(true);
     setMessage("");
     try {
-      if (sample) {
-        setHazards(sampleHazards.map((h) => ({ ...h })));
-        setWork(sampleWork);
-      } else {
-        if ((!photo && !description.trim()) || (photo && !consent)) return;
+      let result: unknown = { work: sampleWork, hazards: sampleHazards };
+      if (!sample) {
+        if (!photo && !description.trim()) return;
         const body = JSON.stringify({
-          ...(photo ? { image: photo.slice(23), consent } : {}),
+          ...(photo
+            ? { image: photo.slice(23), consent: consentedBefore || approved }
+            : {}),
           work: description.trim(),
           weather,
         });
@@ -275,13 +283,16 @@ export function PhotoKy({
           pendingAnalysis.current = null;
         if (!res.ok)
           throw new Error(data.error?.message || "解析できませんでした。");
-        const analysis = parsePhotoAnalysis(data);
-        if (!analysis) throw new Error("候補がそろいませんでした。");
-        setHazards(analysis.hazards);
-        setWork(analysis.work);
+        result = data;
         if (photo) setConsentedBefore(remember(consentKey, "yes"));
       }
-      setSelected([]);
+      const analysis = parsePhotoAnalysis(result);
+      if (!analysis) throw new Error("候補がそろいませんでした。");
+      setHazards(analysis.hazards);
+      setWork(analysis.work);
+      setAskingConsent(false);
+      setEditing(null);
+      setSelected([0, 1, 2]);
       go(2);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "解析できませんでした。");
@@ -290,22 +301,55 @@ export function PhotoKy({
       setBusy(false);
     }
   }
-  function finish() {
-    if (!area || selected.length !== 3 || !people.length) return;
-    setRecord({
-      id: crypto.randomUUID(),
+  const draft = useMemo(
+    () => ({
       areaId,
-      areaLabel: placeLabel || area.label,
+      areaLabel: placeLabel || area?.label || "",
       workDate: date,
       weather,
       work,
       photo,
       items: selected.map((i) => hazards[i]),
       participants: people,
-      createdAt: new Date().toISOString(),
+    }),
+    [
+      areaId,
+      placeLabel,
+      area?.label,
+      date,
+      weather,
+      work,
+      photo,
+      selected,
+      hazards,
+      people,
+    ],
+  );
+  const pendingSave = useRef<{
+    draft: typeof draft;
+    record: PhotoRecord;
+  } | null>(null);
+  function finish() {
+    if (!area || selected.length !== 3 || !people.length || participantPending)
+      return;
+    void action(async () => {
+      // Reuse the record ID if a write succeeded but its response was lost.
+      if (pendingSave.current?.draft !== draft) {
+        pendingSave.current = {
+          draft,
+          record: {
+            ...draft,
+            id: crypto.randomUUID(),
+            createdAt: new Date().toISOString(),
+          },
+        };
+      }
+      const r = pendingSave.current.record;
+      await save(r);
+      pendingSave.current = null;
+      setRecord(r);
+      go(4);
     });
-    setSaved(false);
-    go(5);
   }
   async function action(fn: () => Promise<void>) {
     if (lock.current) return;
@@ -322,7 +366,8 @@ export function PhotoKy({
     }
   }
   async function save(r: PhotoRecord) {
-    if (pro && cloud && !sample) {
+    if (pro && !sample) {
+      if (!cloud) throw new Error("サーバーに保存できませんでした。");
       const { photoPdfPages } = await import("@/lib/ky/photo-pdf");
       const pages = await photoPdfPages({
         ...r,
@@ -333,19 +378,10 @@ export function PhotoKy({
         headers: cloudHeaders,
         body: JSON.stringify({ ...r, areaLabel: undefined, pages }),
       });
-      if (res.ok) {
-        setSaved(true);
-        setMessage("クラウドに保存しました。");
-        return;
-      }
-      if ((await res.json()).reason !== "cloud_not_configured")
-        throw new Error(
-          "クラウドに保存できませんでした。もう一度お試しください。",
-        );
+      if (!res.ok) throw new Error("サーバーに保存できませんでした。");
+      return;
     }
     await putLocalPhoto(scope ?? "sample", r);
-    setSaved(true);
-    setMessage("この端末に保存しました。");
   }
   function handoff(r: PhotoRecord) {
     const id = (i: number) => "photo-hazard-" + (i + 1);
@@ -386,10 +422,17 @@ export function PhotoKy({
         <div className="pk-symbol">
           <Camera size={26} />
         </div>
-        <div>
-          <small>危険予知活動</small>
-          <h1>写真からKY</h1>
-        </div>
+        <h1>写真からKY</h1>
+        {!history && (step === 0 || step === 1) && (
+          <button
+            className="ui-press pk-history"
+            disabled={busy}
+            onClick={() => setHistory(true)}
+          >
+            <Files size={16} aria-hidden="true" />
+            記録
+          </button>
+        )}
       </header>
       {step > 0 && !history && (
         <div
@@ -415,65 +458,48 @@ export function PhotoKy({
               onOpen={(r) => {
                 setRecord(r);
                 setSnapshot(null);
-                setSaved(true);
                 setHistory(false);
-                go(5);
+                go(4);
               }}
             />
             <button
               className="ui-press"
               onClick={() => {
                 setHistory(false);
-                go(0);
+                setMessage("");
               }}
             >
-              最初に戻る
+              戻る
             </button>
           </>
         ) : (
           <>
             {step === 0 ? (
               <>
-                <div className="pk-cover">
-                  <Image
-                    unoptimized
-                    width={320}
-                    height={180}
-                    src="/ky-photo/sample.webp"
-                    alt="荷物を運ぶ倉庫の作業風景"
-                  />
-                </div>
-                <h2>写真から危険予知を作る</h2>
-                <p>
-                  写真だけ、文章だけ、または両方から危険と対策を3組選び、参加者と一緒に記録します。
-                </p>
-                {scope ? (
-                  next("写真・文章で始める", () => start(false), loadingPlaces)
-                ) : (
-                  <Link
-                    className="pk-primary ui-press"
-                    href="/auth/signin?callbackUrl=%2Fky%2Fphoto"
-                  >
-                    ログインして始める
-                    <ChevronRight size={18} />
-                  </Link>
-                )}
-                <button className="ui-press" onClick={() => start(true)}>
-                  見本の写真で試す
+                <Link
+                  className="pk-primary ui-press"
+                  href="/auth/signin?callbackUrl=%2Fky%2Fphoto"
+                >
+                  ログインして始める
+                  <ChevronRight size={18} />
+                </Link>
+                <button className="ui-press" onClick={startSample}>
+                  見本で試す
                 </button>
                 <small>無料は1日1回・ログインが必要</small>
-                <button className="ui-press" onClick={() => setHistory(true)}>
-                  保存した記録
-                </button>
               </>
             ) : (
               <>
                 <div className="pk-heading">
                   <small>
                     {sample ? "見本　·　" : ""}
-                    {step} / 5
+                    {step} / {headings.length}
                   </small>
-                  <h2>{headings[step - 1]}</h2>
+                  <h2>
+                    {step === 1 && !area && !loadingPlaces
+                      ? "場所を登録"
+                      : headings[step - 1]}
+                  </h2>
                 </div>
                 {step === 1 && (
                   <div className="pk-inputs" inert={busy} aria-busy={busy}>
@@ -491,9 +517,8 @@ export function PhotoKy({
                         <ChevronRight size={16} aria-hidden="true" />
                       </button>
                     )}
-                    {(!area || editingPlace) && (
+                    {!loadingPlaces && (!area || editingPlace) && (
                       <>
-                        {!area && <h3>場所を登録</h3>}
                         <label>
                           住所から登録
                           <input
@@ -595,24 +620,22 @@ export function PhotoKy({
                             }
                           />
                         </div>
-                        {photo && !sample && !consentedBefore && (
-                          <label className="pk-check">
-                            <input
-                              type="checkbox"
-                              checked={consent}
-                              onChange={(e) => {
-                                setConsent(e.target.checked);
-                                if (!e.target.checked) remember(consentKey, "");
-                              }}
-                            />
-                            現場写真は、顔をぼかしたうえでGoogleのAI（Gemini）に送って危険を探します。
-                          </label>
-                        )}
-                        {next(
-                          busy ? "準備中…" : "危険を探す",
-                          () => void analyze(),
-                          (!photo && !description.trim()) ||
-                            (!!photo && !sample && !consent),
+                        {askingConsent &&
+                        photo &&
+                        !sample &&
+                        !consentedBefore ? (
+                          <>
+                            <small>
+                              ぼかした現場写真をGoogleのAI（Gemini）に送信
+                            </small>
+                            {next("同意して送る", () => void analyze(true))}
+                          </>
+                        ) : (
+                          next(
+                            busy ? "準備中…" : "危険を探す",
+                            () => void analyze(),
+                            !photo && !description.trim(),
+                          )
                         )}
                       </>
                     )}
@@ -620,69 +643,91 @@ export function PhotoKy({
                 )}
                 {step === 2 && (
                   <>
-                    <p>優先したい順に3組選んでください。</p>
                     <div className="pk-list">
                       {hazards.map((h, i) => {
                         const order = selected.indexOf(i);
                         return (
-                          <button
-                            className="ui-press pk-candidate"
-                            key={i}
-                            aria-pressed={order >= 0}
-                            disabled={order < 0 && selected.length === 3}
-                            onClick={() =>
-                              setSelected(togglePriority(selected, i))
-                            }
-                          >
-                            <span className="pk-rank">
-                              {order >= 0 ? order + 1 : "＋"}
-                            </span>
-                            <span>
-                              <strong>{h.hazard}</strong>
-                              <small>{h.measure}</small>
-                            </span>
-                            <b
-                              aria-label={`リスク点 ${h.likelihood * h.severity}から${h.residualLikelihood * h.residualSeverity}`}
-                            >
-                              {h.likelihood * h.severity}→
-                              {h.residualLikelihood * h.residualSeverity}点
-                            </b>
-                          </button>
+                          <div className="pk-option" key={i}>
+                            <div className="pk-option-row">
+                              <button
+                                className="ui-press pk-candidate"
+                                aria-pressed={order >= 0}
+                                onClick={() => {
+                                  const next = togglePriority(selected, i);
+                                  setSelected(next);
+                                  if (
+                                    editing !== null &&
+                                    !next.includes(editing)
+                                  )
+                                    setEditing(null);
+                                }}
+                              >
+                                <span className="pk-rank">
+                                  {order >= 0 ? (
+                                    <>
+                                      <span className="sr-only">優先</span>
+                                      {order + 1}
+                                    </>
+                                  ) : (
+                                    "＋"
+                                  )}
+                                </span>
+                                <span>
+                                  <strong>{h.hazard}</strong>
+                                  <small>{h.measure}</small>
+                                </span>
+                                <b
+                                  aria-label={`リスク点 ${h.likelihood * h.severity}から${h.residualLikelihood * h.residualSeverity}`}
+                                >
+                                  {h.likelihood * h.severity}→
+                                  {h.residualLikelihood * h.residualSeverity}点
+                                </b>
+                              </button>
+                              {order >= 0 && (
+                                <button
+                                  className="ui-press pk-edit"
+                                  aria-label={`優先${order + 1}を直す`}
+                                  aria-expanded={editing === i}
+                                  onClick={() =>
+                                    setEditing(editing === i ? null : i)
+                                  }
+                                >
+                                  <Pencil size={15} aria-hidden="true" />
+                                  直す
+                                </button>
+                              )}
+                            </div>
+                            {editing === i && order >= 0 && (
+                              <HazardFields
+                                value={h}
+                                index={order}
+                                onChange={(edited) =>
+                                  setHazards((items) =>
+                                    items.map((old, j) =>
+                                      i === j ? edited : old,
+                                    ),
+                                  )
+                                }
+                              />
+                            )}
+                          </div>
                         );
                       })}
                     </div>
                     {next(
-                      "選んだ3組を確認",
+                      "この3組で進む",
                       () => go(3),
-                      selected.length !== 3,
+                      selected.length !== 3 ||
+                        !selected.every((i) => parseHazard(hazards[i])),
                     )}
                   </>
                 )}
                 {step === 3 && (
-                  <>
-                    {selected.map((i, n) => (
-                      <HazardFields
-                        key={i}
-                        value={hazards[i]}
-                        index={n}
-                        onChange={(h) =>
-                          setHazards((items) =>
-                            items.map((old, j) => (i === j ? h : old)),
-                          )
-                        }
-                      />
-                    ))}
-                    {next(
-                      "参加者へ",
-                      () => go(4),
-                      !selected.every((i) => parseHazard(hazards[i])),
-                    )}
-                  </>
-                )}
-                {step === 4 && (
-                  <>
+                  <div className="pk-inputs" inert={busy}>
                     <ParticipantInput
-                      onAdd={(p) => setPeople([...people, p])}
+                      scope={scope ?? "sample"}
+                      onPending={setParticipantPending}
+                      onAdd={(p) => setPeople((current) => [...current, p])}
                     />
                     {people.map((p, i) => (
                       <div className="pk-row" key={i}>
@@ -705,10 +750,15 @@ export function PhotoKy({
                         </button>
                       </div>
                     ))}
-                    {next("まとめを見る", finish, !people.length)}
-                  </>
+                    {pro && <small>サーバーに保存</small>}
+                    {next(
+                      busy ? "保存中…" : "記録を作る",
+                      finish,
+                      !people.length || participantPending,
+                    )}
+                  </div>
                 )}
-                {step === 5 && record && (
+                {step === 4 && record && (
                   <>
                     <div className="pk-summary">
                       <small>
@@ -769,17 +819,8 @@ export function PhotoKy({
                         JST
                       </small>
                     </div>
-                    {next(
-                      saved
-                        ? "保存済み"
-                        : pro && cloud && !sample
-                          ? "クラウドに保存"
-                          : "端末に保存",
-                      () => void action(() => save(record)),
-                      saved,
-                    )}
                     <div className="pk-row">
-                      {["PDFで保存", "印刷"].map((l, i) => (
+                      {["PDF", "印刷"].map((l, i) => (
                         <button
                           className="ui-press"
                           key={l}
@@ -823,21 +864,20 @@ export function PhotoKy({
                     >
                       KY用紙へ
                     </button>
-                    <button
-                      className="ui-press"
-                      onClick={() => setHistory(true)}
-                    >
-                      保存した記録
-                    </button>
                   </>
                 )}
-                <button
-                  className="ui-press pk-back"
-                  disabled={busy}
-                  onClick={() => go(step === 5 && saved ? 0 : step - 1)}
-                >
-                  戻る
-                </button>
+                {step < 4 && (step > 1 || !scope) && (
+                  <button
+                    className="ui-press pk-back"
+                    disabled={busy}
+                    onClick={() => {
+                      setParticipantPending(false);
+                      go(step - 1);
+                    }}
+                  >
+                    戻る
+                  </button>
+                )}
               </>
             )}
           </>

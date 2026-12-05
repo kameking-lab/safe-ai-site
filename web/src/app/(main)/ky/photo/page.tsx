@@ -19,6 +19,7 @@ export default async function Page() {
     : null;
   return (
     <PhotoKy
+      key={id ?? "sample"}
       scope={id ? await getCloudOwnerId() : null}
       pro={rights?.plan === "pro" && rights.syncState === "verified"}
       cloud={isKyCloudConfigured()}
