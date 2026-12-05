@@ -54,7 +54,7 @@ export const TUTORIAL: readonly TutorialChapter[] = [
       { title: "業種を選ぶ", image: "acc-1", width: 860, height: 409, alt: "業種で建設業を選び、1,546件に絞った画面", boxes: [[3, 73, 32, 25]] },
       { title: "多い事故を見る", image: "acc-2", width: 860, height: 355, alt: "墜落・転落が38.4%、1,546件のうち593件という表示", boxes: [[2, 27, 96, 49]] },
       { title: "多い月を見る", image: "acc-3", width: 860, height: 544, alt: "月別の死亡災害の件数" },
-      { title: "作業の言葉で事例を探す", image: "acc-4", width: 860, height: 716, alt: "死亡事故データベースで「塗装」と入れ、41件が見つかった画面", boxes: [[1.2, 9, 37, 14]] },
+      { title: "作業の言葉で事例を探す", image: "acc-4", width: 860, height: 567, alt: "死亡事故データベースで建設業・「塗装」と入れ、41件のうち墜落・転落が34件と出た画面", boxes: [[1.9, 11.3, 79.7, 16], [4.3, 81.7, 27, 9.5]] },
     ],
   },
   {
