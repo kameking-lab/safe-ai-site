@@ -82,41 +82,11 @@ export default function HeatIllnessPreventionPage() {
         className="mt-5 rounded-2xl border border-slate-300 bg-white p-4 sm:p-5"
       >
         <h2 id="heat-current-title" className="text-lg font-black text-slate-950">
-          現在値
+          今日の暑さ指数（WBGT）
         </h2>
-          <Link
-            href="/risk"
-            data-primary-action=""
-            className={`ui-press mt-2 ${primaryButton}`}
-          >
-            地域を選ぶ
-          </Link>
-        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-          <div>
-            <dt className="text-xs font-bold text-slate-600">地域</dt>
-            <dd className="mt-1 font-black text-slate-950">未選択</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold text-slate-600">WBGT</dt>
-            <dd className="mt-1 font-black text-slate-950">未取得</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold text-slate-600">情報種別</dt>
-            <dd className="mt-1 font-black text-slate-950">未取得</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold text-slate-600">警戒状態</dt>
-            <dd className="mt-1 font-black text-slate-950">未判定</dd>
-          </div>
-        </dl>
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <Link
-            href="/ky/paper?topic=heat-illness"
-            className={secondaryButton}
-          >
-            熱中症KYを作る
-          </Link>
-        </div>
+        <Link href="/risk" data-primary-action="" className={`ui-press mt-2 ${primaryButton}`}>
+          地域を選んで確認
+        </Link>
       </section>
 
       <section aria-labelledby="today-actions" className="mt-8">

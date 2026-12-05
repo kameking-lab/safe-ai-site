@@ -86,14 +86,13 @@ test("ホームは6幅で現場の道具と控えめなチワワから主要タ�
       }),
     ).toBeVisible();
     const mascotTools = page.locator("[data-home-lp]");
-    // The two strengths lead the page (owner decision 2026-11-07).
     const mainEntrances = mascotTools.getByRole("navigation", { name: "主な機能" });
     expect(await mainEntrances.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.getAttribute("href")),
-    )).toEqual(["/chatbot", "/chemical-ra"]);
-    await expect(mainEntrances.getByRole("link", { name: "化学物質RA" })).toHaveAttribute("href", "/chemical-ra");
+    )).toEqual(["/chatbot", "/chemical-ra", "/accidents", "/whats-new"]);
+    await expect(mainEntrances.getByRole("link", { name: "化学物質の危険を調べる" })).toHaveAttribute("href", "/chemical-ra");
     await expect(mascotTools.getByRole("navigation", { name: "朝礼・作業前" })
-      .getByRole("link", { name: "KY用紙", exact: true })).toHaveAttribute("href", "/ky/paper");
+      .getByRole("link", { name: "危険予知（KY）用紙", exact: true })).toHaveAttribute("href", "/ky/paper");
     await expect(page.getByRole("link", { name: "全機能を見る", exact: true })).toHaveAttribute("href", "/features");
     await expect(page.locator('[data-home-section="heat"]')).toHaveCount(0);
     await expect(page.getByRole("tab")).toHaveCount(0);
@@ -108,7 +107,7 @@ test("ホームは6幅で現場の道具と控えめなチワワから主要タ�
     ).toHaveAttribute("href", "/laws");
     await expect(
       page.locator("#tools a[data-lp-tool]"),
-    ).toHaveCount(9);
+    ).toHaveCount(8);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
@@ -134,15 +133,15 @@ test("モバイル下部ナビは主要な5操作をキーボードで移動で�
     name: "モバイル ボトムナビゲーション",
   });
   await expect(mobileNav.getByRole("link")).toHaveCount(5);
-  for (const label of ["ホーム", "化学RA", "法令AI", "学ぶ", "全機能"]) {
+  for (const label of ["ホーム", "物質の危険", "法律に質問", "教育・資格", "全機能"]) {
     await expect(mobileNav.getByRole("link", { name: label })).toBeVisible();
   }
-  const chemical = mobileNav.getByRole("link", { name: "化学RA" });
+  const chemical = mobileNav.getByRole("link", { name: "物質の危険" });
   await expect(chemical).toHaveAttribute("href", "/chemical-ra");
   await chemical.focus();
   await expect(chemical).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(mobileNav.getByRole("link", { name: "法令AI" })).toBeFocused();
+  await expect(mobileNav.getByRole("link", { name: "法律に質問" })).toBeFocused();
   await page.screenshot({
     path: resolve(screenshotRoot, "mobile-navigation-keyboard-390px.png"),
     fullPage: true,

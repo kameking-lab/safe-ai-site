@@ -76,6 +76,18 @@ describe("P0-1 重大災害事例ブラウザ（匿名・データセット出�
     const firstIds = new Set(first.cases.map((item) => item.id));
     expect(second.cases.some((item) => firstIds.has(item.id))).toBe(false);
   });
+
+  it("事故型の内訳は表示ページにかかわらず検索条件に一致した全件を数える", () => {
+    const query = { industry: "建設業", q: "塗装", limit: 1 };
+    const first = filterSeriousCasesPage(query);
+    expect(first.total).toBe(41);
+    expect(first.topTypes).toHaveLength(3);
+    expect(first.topTypes[0]).toEqual({ value: "墜落、転落", count: 34 });
+    expect(filterSeriousCasesPage({ ...query, offset: 30 }).topTypes).toEqual(first.topTypes);
+    const byType = filterSeriousCasesPage({ ...query, type: "はさまれ、巻き込まれ" });
+    expect(byType.topTypes).toEqual([{ value: "はさまれ、巻き込まれ", count: byType.total }]);
+    expect(filterSeriousCasesPage({ q: "該当なしTEST" }).topTypes).toEqual([]);
+  });
 });
 
 describe("P2-2 類似事例サジェスト・補助", () => {

@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { consentToChatbot } from "./support/chatbot-consent";
 
-const toolPaths = ["/chemical-database", "/law-search", "/laws", "/accident-news", "/accidents-analytics", "/tools/construction-calculators", "/goods", "/training/safety-seminars", "/materials/safety-images"];
+const toolPaths = ["/chemical-database", "/law-search", "/accident-news", "/accidents-analytics", "/tools/construction-calculators", "/goods", "/training/safety-seminars", "/materials/safety-images"];
 const tools = (page: Page) => page.locator('#tools a[data-lp-tool]');
 const toolLink = (page: Page, href: string) => page.locator(`[data-home-strength][href="${href}"], #tools a[href="${href}"]`);
 const overflowX = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -52,7 +52,7 @@ test("LPの現場の道具から専用入力画面と全機能を利用でき、
   await page.goto("/");
   await expect(page.locator("#mascot-tools")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "朝礼・作業前" })).toBeVisible();
-  await expect(tools(page)).toHaveCount(9);
+  await expect(tools(page)).toHaveCount(8);
   expect(await tools(page).evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual(toolPaths);
   await expect(tools(page).locator("a, button, input, textarea")).toHaveCount(0);
   for (let index = 0; index < toolPaths.length; index += 1) await minimumTarget(tools(page).nth(index));
@@ -76,7 +76,7 @@ test("LPの現場の道具から専用入力画面と全機能を利用でき、
     const plain = await noScript.newPage();
     await plain.route("**/*", (route) => new URL(route.request().url()).origin === new URL(baseURL!).origin && route.request().method() === "GET" ? route.continue() : route.abort());
     await plain.goto("/");
-    await expect(tools(plain)).toHaveCount(9);
+    await expect(tools(plain)).toHaveCount(8);
     await toolLink(plain, "/chatbot").click();
     await expect(plain.locator("#chatbot-no-script-message")).toBeVisible();
     await minimumTarget(plain.getByRole("button", { name: "送信", exact: true }));

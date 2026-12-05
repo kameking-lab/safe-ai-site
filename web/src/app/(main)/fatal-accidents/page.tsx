@@ -59,19 +59,13 @@ export default async function FatalAccidentsPage({
           description="厚生労働省の死亡災害DBと死傷病報告オープンデータ（死亡分）の2019〜2024年分を業種・事故型・起因物分類・年で類型検索。データセット単位の出典と限界を表示。"
           path="/fatal-accidents"
         />
-        <header className="pt-6 sm:pt-9">
+        <header className="pt-2">
           <p className="text-xs font-black tracking-[.15em] text-rose-700">厚生労働省 公表データ</p>
           <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
             死亡事故データベース
           </h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-            過去の死亡災害を業種・事故型・起因物・年から検索します。直近の報道は
-            <Link href="/accident-news" className="mx-1 font-bold text-rose-700 underline underline-offset-4">
-              労災事故速報
-            </Link>
-            で確認できます。
-          </p>
         </header>
+        <AccidentHubNav current="fatal-accidents" />
         {results}
       </PageContainer>
     </>
@@ -138,25 +132,7 @@ async function FatalAccidentResults({
         initialResult={result}
         initialPage={currentPage}
         initialPageCount={pageCount}
-        corpusTotal={SERIOUS_CASES_META.total}
-        corpusYearRange={SERIOUS_CASES_META.yearRange}
       >
-        <nav aria-label="原典照合済み事例の発生年別一覧" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm underline">
-          {VERIFIED_FATAL_RECORD_YEARS.map((year) => (
-            <Link key={year} href={`/fatal-accidents/archive/${year}`} prefetch={false}>{year}年の事例</Link>
-          ))}
-        </nav>
-        <AccidentHubNav current="fatal-accidents" />
-        <nav aria-label="死亡事故データの関連情報" className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
-          {SERIOUS_CASES_META.sources.map((source) => (
-            <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center text-sm font-bold text-sky-800 underline decoration-sky-300 underline-offset-4">
-              {source.label}<span className="sr-only">（外部サイト）</span>
-            </a>
-          ))}
-          <UsageNotesLink className="text-sky-800" />
-        </nav>
-
         {focusCase && (
           <section className="mt-3 rounded-xl border-2 border-orange-300 bg-orange-50/60 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -189,6 +165,21 @@ async function FatalAccidentResults({
           </section>
         )}
       </FatalAccidentsBrowser>
+
+        <nav aria-label="原典照合済み事例の発生年別一覧" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm underline">
+          {VERIFIED_FATAL_RECORD_YEARS.map((year) => (
+            <Link key={year} href={`/fatal-accidents/archive/${year}`} prefetch={false}>{year}年の事例</Link>
+          ))}
+        </nav>
+        <nav aria-label="死亡事故データの関連情報" className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+          {SERIOUS_CASES_META.sources.map((source) => (
+            <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center text-sm font-bold text-sky-800 underline decoration-sky-300 underline-offset-4">
+              {source.label}<span className="sr-only">（外部サイト）</span>
+            </a>
+          ))}
+          <UsageNotesLink className="text-sky-800" />
+        </nav>
 
       <p className="mt-6 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
         出典: {SERIOUS_CASES_META.sourceLabel}。

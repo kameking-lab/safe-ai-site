@@ -83,11 +83,11 @@ test.describe("現場の道具を案内するホームの圧縮予算", () => {
       }),
     ).toBeVisible();
     const immediateTools = page.locator('nav[aria-label="主な機能"]');
-    await expect(immediateTools.getByRole("link")).toHaveCount(2);
+    await expect(immediateTools.getByRole("link")).toHaveCount(4);
     const services = page.locator("#tools");
-    await expect(services.locator("a[data-lp-tool]")).toHaveCount(9);
+    await expect(services.locator("a[data-lp-tool]")).toHaveCount(8);
     const shiftTools = services.getByRole("navigation", { name: "朝礼・作業前" });
-    await expect(shiftTools.getByRole("link", { name: "KY用紙" })).toBeInViewport();
+    await expect(shiftTools.getByRole("link", { name: "危険予知（KY）用紙" })).toBeInViewport();
     await expect(page.locator('[data-home-section="heat"]')).toHaveCount(0);
     await expect(page.locator('[data-home-section="quality"]')).toHaveCount(0);
     await expect(page.locator('main [data-warning-card], main [role="alert"]')).toHaveCount(0);
@@ -124,7 +124,7 @@ test.describe("現場の道具を案内するホームの圧縮予算", () => {
     await expect(page.locator('[data-lp-news="accident"]')).toContainText("報道見出し・原因未確認");
     expect(await page.locator('[data-lp-news="accident"] h3 a').count()).toBeLessThanOrEqual(1);
     await expect(page.locator('[data-lp-news="accident"]')).not.toContainText("事故なし");
-    await expect(page.locator("#tools a[data-lp-tool]")).toHaveCount(9);
+    await expect(page.locator("#tools a[data-lp-tool]")).toHaveCount(8);
   });
 
   test("320pxでも横にはみ出さず、同じ節の操作重複とDOMを予算内に保つ", async ({

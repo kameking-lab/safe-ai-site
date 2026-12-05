@@ -1,7 +1,8 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useTransition } from "react";
+import { useCallback, type TransitionStartFunction } from "react";
 import type { SeriousCaseFilters } from "@/lib/accident-news/serious-cases";
 
 export type SelectedFilters = {
@@ -17,20 +18,18 @@ export function FatalAccidentsFilter({
   keyword,
   onKeywordChange,
   onKeywordSearch,
-  onClear,
-  keywordPending = false,
+  pending,
+  startTransition,
 }: {
   options: SeriousCaseFilters;
   selected: SelectedFilters;
   keyword: string;
   onKeywordChange: (keyword: string) => void;
   onKeywordSearch: () => void;
-  onClear: () => void;
-  keywordPending?: boolean;
+  pending: boolean;
+  startTransition: TransitionStartFunction;
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const pending = isPending || keywordPending;
 
   const pushWith = useCallback(
     (patch: Partial<SelectedFilters>) => {
@@ -44,7 +43,7 @@ export function FatalAccidentsFilter({
         router.push(qs ? `/fatal-accidents?${qs}` : "/fatal-accidents");
       });
     },
-    [router, selected],
+    [router, selected, startTransition],
   );
 
   return (
@@ -52,96 +51,49 @@ export function FatalAccidentsFilter({
       <form
         action="/fatal-accidents"
         method="get"
-        className="flex flex-wrap items-end gap-2 print:hidden"
+        className="grid grid-cols-3 items-end gap-2 print:hidden"
         aria-busy={pending}
         onSubmit={(e) => {
           e.preventDefault();
           onKeywordSearch();
         }}
       >
-      <label
-        className="flex min-w-36 flex-1 flex-col text-xs font-semibold text-slate-600"
-        data-fatal-accidents-keyword=""
-      >
-        キーワード
-        <input
-          value={keyword}
-          onChange={(event) => onKeywordChange(event.target.value)}
-          placeholder="作業・起因物・事故型など（例: 足場、はさまれ）"
-          className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 py-1 text-sm text-slate-800"
-        />
-      </label>
-      <button
-        type="submit"
-        data-primary-action="true"
-        className="ui-press min-h-[44px] rounded-lg bg-emerald-700 px-4 py-1 text-sm font-bold text-white hover:bg-emerald-800"
-      >
-        {pending ? "検索中" : "検索"}
-      </button>
-      <label className="flex flex-col text-xs font-semibold text-slate-600">
-        業種
-        <select
-          name="industry"
-          value={selected.industry}
-          onChange={(e) => pushWith({ industry: e.target.value })}
-          className="mt-1 min-h-[44px] rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-800"
-        >
-          <option value="">すべて</option>
-          {options.industries.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.value}（{o.count}）
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col text-xs font-semibold text-slate-600">
-        事故型
-        <select
-          name="type"
-          value={selected.type}
-          onChange={(e) => pushWith({ type: e.target.value })}
-          className="mt-1 min-h-[44px] rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-800"
-        >
-          <option value="">すべて</option>
-          {options.types.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.value}（{o.count}）
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col text-xs font-semibold text-slate-600">
-        年
-        <select
-          name="year"
-          value={selected.year}
-          onChange={(e) => pushWith({ year: e.target.value })}
-          className="mt-1 min-h-[44px] rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-800"
-        >
-          <option value="">すべて</option>
-          {options.years.map((y) => (
-            <option key={y} value={String(y)}>
-              {y}年
-            </option>
-          ))}
-        </select>
-      </label>
-      {(selected.industry || selected.type || selected.year || keyword) && (
-        <button
-          type="button"
-          data-fatal-accidents-js-only=""
-          onClick={() => {
-            onClear();
-            router.push("/fatal-accidents");
-          }}
-          className="ui-press min-h-[44px] rounded-lg border border-slate-300 px-3 py-1 text-sm font-semibold text-slate-600 hover:bg-slate-50"
-        >
-          条件クリア
-        </button>
-      )}
+        <div className="col-span-3 flex items-end gap-2">
+          <label className="min-w-0 flex-1 text-xs font-semibold text-portal-muted" data-fatal-accidents-keyword="">
+            キーワード
+            <input value={keyword} onChange={(event) => onKeywordChange(event.target.value)}
+              placeholder="作業・起因物など" maxLength={200}
+              className="mt-1 block min-h-11 w-full rounded-lg border border-portal-border bg-portal-surface px-3 text-base text-foreground" />
+          </label>
+          <button type="submit" data-primary-action="true"
+            className="ui-press min-h-11 rounded-lg bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800">
+            検索
+          </button>
+        </div>
+        {([
+          ["industry", "業種", options.industries.map((item) => item.value)],
+          ["type", "事故型", options.types.map((item) => item.value)],
+          ["year", "年", options.years.map(String)],
+        ] as const).map(([name, label, values]) => (
+          <label key={name} className="min-w-0 text-xs font-semibold text-portal-muted">
+            {label}
+            <span className="relative mt-1 flex min-h-11 items-center rounded-lg border border-portal-border bg-portal-surface px-2 py-1 text-sm text-foreground focus-within:outline-2 focus-within:outline-brand-primary">
+              <span aria-hidden="true" className="min-w-0 flex-1 leading-tight" data-fatal-accidents-js-only="">
+                {selected[name] ? selected[name] + (name === "year" ? "年" : "") : "すべて"}
+              </span>
+              <ChevronDown size={14} aria-hidden="true" data-fatal-accidents-js-only="" />
+              <select name={name} aria-label={label} value={selected[name]}
+                onChange={(event) => pushWith({ [name]: event.target.value })}
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+                <option value="">すべて</option>
+                {values.map((value) => <option key={value} value={value}>{name === "year" ? value + "年" : value}</option>)}
+              </select>
+            </span>
+          </label>
+        ))}
       </form>
       <noscript>
-        <style>{`[data-fatal-accidents-keyword],[data-fatal-accidents-js-only]{display:none!important}`}</style>
+        <style>{`[data-fatal-accidents-keyword],[data-fatal-accidents-js-only]{display:none!important}#fatal-accidents-search select{opacity:1}`}</style>
         <p className="mt-2 text-xs text-slate-600">
           業種・事故型・年を選び「検索」を押してください。
         </p>

@@ -9,21 +9,22 @@ import { homeLpClasses as styles } from "./home-lp-classes";
 import { homeLpCriticalCss } from "./home-lp-critical-css";
 
 const strengths = [
-  { id: "law-chat", href: "/chatbot", title: "安衛法AIに質問", mascot: "/mascot/mascot-chat-talk-v4.webp" },
-  { id: "chemical-ra", href: "/chemical-ra", title: "化学物質RA", mascot: "/mascot/mascot-chemical-lab.webp" },
+  { id: "law-chat", href: "/chatbot", words: ["法律を", "AIに聞く"], mascot: "/mascot/mascot-law-reading.webp" },
+  { id: "chemical-ra", href: "/chemical-ra", words: ["化学物質の", "危険を調べる"], mascot: "/mascot/mascot-chemical-lab.webp" },
+  { id: "accidents", href: "/accidents", words: ["事故の例を", "さがす"], mascot: "/mascot/mascot-detective.webp" },
+  { id: "law-updates", href: "/whats-new", words: ["法改正を", "見る"], mascot: "/mascot/mascot-news-read.webp" },
 ] as const;
 
 const shiftTools = [
-  { href: "/ky/paper", label: "KY用紙", icon: ClipboardList },
+  { href: "/ky/paper", label: "危険予知（KY）用紙", icon: ClipboardList },
   { href: "/risk", label: "今日の安全", icon: CloudRain },
   { href: "/heat-illness-prevention", label: "熱中症対策", icon: Thermometer },
-  { href: "/signage", label: "サイネージ", icon: Monitor },
+  { href: "/signage", label: "現場の掲示画面", icon: Monitor },
 ] as const;
 
 const tools = [
   { href: "/chemical-database", label: "化学物質検索" },
   { href: "/law-search", label: "法令検索" },
-  { href: "/laws", label: "法改正" },
   { href: "/accident-news", label: "労災事故速報" },
   { href: "/accidents-analytics", label: "事故統計" },
   { href: "/tools/construction-calculators", label: "建設計算ツール" },
@@ -53,19 +54,19 @@ export function HomeLP({ availability, latestNews }: { availability: AutomationC
       <section aria-labelledby="home-lp-title" className={`${styles.hero} py-5 lg:py-8`}>
         <div className={`${wrap} relative`}>
           <h1 id="home-lp-title" className="mb-3 text-2xl font-bold lg:text-3xl">現場の道具</h1>
-          <nav aria-label="主な機能" data-home-strengths className="grid gap-2 md:grid-cols-2 md:gap-4">
-            {strengths.map(({ id, href, title, mascot }, index) => (
+          <nav aria-label="主な機能" data-home-strengths className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4">
+            {strengths.map(({ id, href, words, mascot }, index) => (
               <Link
                 key={id}
                 href={href}
                 prefetch={false}
+                aria-label={words.join("")}
                 data-home-strength={id}
                 data-primary-action={index === 0 ? "true" : undefined}
-                className={`${styles.primary} ui-press flex min-h-16 items-center gap-3 rounded-xl border px-3 py-1 lg:min-h-20 lg:px-4 ${focus}`}
+                className={`${styles.primary} ui-press flex min-h-28 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-center ${focus}`}
               >
-                <Image src={mascot} alt="" width={56} height={56} className="size-12 shrink-0 object-contain lg:size-14" />
-                <strong className="flex-1 text-base lg:text-xl">{title}</strong>
-                <ArrowUpRight size={16} aria-hidden="true" />
+                <Image src={mascot} alt="" width={56} height={56} className="size-12 shrink-0 object-contain" />
+                <strong className="text-lg leading-tight lg:text-xl">{words.map((word) => <span key={word} className="inline-block">{word}</span>)}</strong>
               </Link>
             ))}
           </nav>
@@ -81,7 +82,7 @@ export function HomeLP({ availability, latestNews }: { availability: AutomationC
             </Link>
           ))}
         </nav>
-        <h2 id="home-research-heading">調べる</h2>
+        <h2 id="home-research-heading">資料・検索</h2>
         <nav aria-labelledby="home-research-heading" className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-4">
           {tools.map(({ href, label }) => (
             <Link key={href} href={href} prefetch={false} data-lp-tool className={toolLink}>{label}</Link>

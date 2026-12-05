@@ -13,13 +13,14 @@ describe("the approved homepage LP", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1, name: "現場の道具" })).toBeTruthy();
     expect(within(screen.getByRole("navigation", { name: "主な機能" })).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["安衛法AIに質問", "/chatbot"], ["化学物質RA", "/chemical-ra"],
+      ["法律をAIに聞く", "/chatbot"], ["化学物質の危険を調べる", "/chemical-ra"],
+      ["事故の例をさがす", "/accidents"], ["法改正を見る", "/whats-new"],
     ]);
     const shift = screen.getByRole("navigation", { name: "朝礼・作業前" });
     expect(within(shift).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/ky/paper", "/risk", "/heat-illness-prevention", "/signage",
     ]);
-    expect(shift.compareDocumentPosition(screen.getByRole("navigation", { name: "調べる" }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(shift.compareDocumentPosition(screen.getByRole("navigation", { name: "資料・検索" }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(container.querySelectorAll('[data-primary-action="true"]')).toHaveLength(1);
     expect(container.textContent).toContain("初回30分の相談は無料。業務自動化は税込33,000円から。");
     expect(screen.getByRole("link", { name: "このサイトについて" }).getAttribute("href")).toBe("/about/project-story");

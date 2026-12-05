@@ -15,7 +15,7 @@ const VISUAL_ROUTES = [
   "/accidents-analytics",
 ] as const;
 
-const HOME_SERVICE_HREFS = ["/chemical-database", "/law-search", "/laws", "/accident-news", "/accidents-analytics", "/tools/construction-calculators", "/goods", "/training/safety-seminars", "/materials/safety-images"] as const;
+const HOME_SERVICE_HREFS = ["/chemical-database", "/law-search", "/accident-news", "/accidents-analytics", "/tools/construction-calculators", "/goods", "/training/safety-seminars", "/materials/safety-images"] as const;
 
 function routePrimaryAction(page: Page, route: string) {
   if (route === "/") {
@@ -161,7 +161,7 @@ test("forced colorsでも見出しと主操作が残る", async ({
   ).toBeVisible();
   await expect(
     page.locator('#tools a[data-lp-tool]'),
-  ).toHaveCount(9);
+  ).toHaveCount(8);
   await expect(page.locator('[data-home-section="heat"]')).toHaveCount(0);
   await context.close();
 });

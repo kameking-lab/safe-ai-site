@@ -1315,7 +1315,7 @@ export function KyZeroFrictionBuilder({
             <TextareaWithVoice
               id="ky-work-description"
               aria-label="作業内容"
-              aria-describedby="ky-work-hint"
+              aria-describedby={draft.workDescription.trim().length < 4 ? "ky-work-hint" : undefined}
               voiceLabel="作業内容"
               onVoiceFinalText={setSuggestionWork}
               rows={3}
@@ -1332,7 +1332,7 @@ export function KyZeroFrictionBuilder({
               placeholder="例：足場上で外壁パネルを取り付ける"
               className="min-h-24 resize-y"
             />
-            <p id="ky-work-hint" className="mt-1 text-xs text-slate-600">4文字以上で候補を表示</p>
+            {draft.workDescription.trim().length < 4 && <p id="ky-work-hint" className="mt-1 text-xs text-slate-600">4文字以上で候補を表示</p>}
           </div>
 
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)] gap-2 sm:max-w-xl">
@@ -1841,7 +1841,7 @@ export function KyZeroFrictionBuilder({
         </div>
         {draft.hazards.length === 0 ? (
           <p className="mt-3 text-sm text-slate-600">
-            危険を選ぶと、その危険に対応する具体的な対策候補がすぐ表示されます。
+            危険を選ぶと対策候補が表示されます。
           </p>
         ) : (
           <div className="mt-3 space-y-3">

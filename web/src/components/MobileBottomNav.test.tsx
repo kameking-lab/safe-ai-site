@@ -13,9 +13,9 @@ describe("MobileBottomNav", () => {
     const links = Array.from(nav.querySelectorAll("a"));
     expect(links.map((link) => link.textContent)).toEqual([
       "ホーム",
-      "化学RA",
-      "法令AI",
-      "学ぶ",
+      "物質の危険",
+      "法律に質問",
+      "教育・資格",
       "全機能",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
@@ -37,9 +37,9 @@ describe("MobileBottomNav", () => {
     );
     expect(winter.map((item) => item.label)).toEqual([
       "ホーム",
-      "化学RA",
-      "法令AI",
-      "学ぶ",
+      "物質の危険",
+      "法律に質問",
+      "教育・資格",
       "全機能",
     ]);
     expect(winter[1]?.href).toBe("/chemical-ra");

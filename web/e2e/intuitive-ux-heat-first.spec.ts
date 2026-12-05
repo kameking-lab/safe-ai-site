@@ -5,20 +5,20 @@ test.use({ contextOptions: { reducedMotion: "reduce" } });
 const DESKTOP_NAV = [
   ["今日の安全", "/risk"],
   ["熱中症対策", "/heat-illness-prevention"],
-  ["KY用紙", "/ky/paper"],
-  ["サイネージ", "/signage"],
+  ["危険予知（KY）用紙", "/ky/paper"],
+  ["現場の掲示画面", "/signage"],
   ["現場安全看板", "/materials/safety-images"],
   ["建設計算ツール", "/tools/construction-calculators"],
-  ["安衛法AI", "/chatbot"],
+  ["法律をAIに聞く", "/chatbot"],
   ["法令検索", "/law-search"],
-  ["化学物質RA", "/chemical-ra"],
+  ["化学物質の危険を調べる", "/chemical-ra"],
   ["法改正", "/laws"],
   ["国内の死亡事故速報", "/accident-news"],
-  ["死亡事故DB", "/fatal-accidents"],
-  ["事故分析", "/accidents-analytics"],
+  ["死亡事故の事例", "/fatal-accidents"],
+  ["事故の統計", "/accidents-analytics"],
   ["使い方", "/tutorial"],
   ["安全の解説記事", "/articles"],
-  ["5分ビジュアルKYT", "/training/visual-ky"],
+  ["写真で危険予知", "/training/visual-ky"],
   ["教育・資格", "/education-certification"],
   ["自動化相談", "/services/automation"],
   ["自由に使えるスライド", "/training/safety-seminars"],
@@ -30,15 +30,15 @@ const DESKTOP_NAV = [
 
 const MOBILE_NAV = [
   ["ホーム", "/"],
-  ["化学RA", "/chemical-ra"],
-  ["法令AI", "/chatbot"],
-  ["学ぶ", "/education-certification"],
+  ["物質の危険", "/chemical-ra"],
+  ["法律に質問", "/chatbot"],
+  ["教育・資格", "/education-certification"],
   ["全機能", "/features"],
 ] as const;
 
 const MAIN_SERVICES = [
   ["化学物質検索", "/chemical-database"], ["法令検索", "/law-search"],
-  ["法改正", "/laws"], ["労災事故速報", "/accident-news"],
+  ["労災事故速報", "/accident-news"],
   ["事故統計", "/accidents-analytics"], ["建設計算ツール", "/tools/construction-calculators"],
   ["保護具の選び方", "/goods"], ["安全研修スライド", "/training/safety-seminars"],
   ["現場安全看板", "/materials/safety-images"],
@@ -175,10 +175,10 @@ test("JavaScript無効でも現場の道具・事故の確認状態・通常リ�
     const mainEntrances = tools.getByRole("navigation", { name: "主な機能" });
     expect(await mainEntrances.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.getAttribute("href")),
-    )).toEqual(["/chatbot", "/chemical-ra"]);
-    await expect(mainEntrances.getByRole("link", { name: "化学物質RA" })).toHaveAttribute("href", "/chemical-ra");
+    )).toEqual(["/chatbot", "/chemical-ra", "/accidents", "/whats-new"]);
+    await expect(mainEntrances.getByRole("link", { name: "化学物質の危険を調べる" })).toHaveAttribute("href", "/chemical-ra");
     await expect(tools.getByRole("navigation", { name: "朝礼・作業前" })
-      .getByRole("link", { name: "KY用紙", exact: true })).toHaveAttribute("href", "/ky/paper");
+      .getByRole("link", { name: "危険予知（KY）用紙", exact: true })).toHaveAttribute("href", "/ky/paper");
     await expect(page.getByRole("link", { name: /全機能を見る/ })).toHaveAttribute("href", "/features");
     const details = page.locator("details[data-mobile-site-menu]");
     await details.locator(":scope > summary").focus();

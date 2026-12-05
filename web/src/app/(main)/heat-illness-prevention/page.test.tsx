@@ -13,7 +13,7 @@ describe("HeatIllnessPreventionPage", () => {
       }),
     ).toBeDefined();
     for (const heading of [
-      "現在値",
+      "今日の暑さ指数（WBGT）",
       "今日行うこと",
       "KY・教育",
       "緊急時",
@@ -30,16 +30,10 @@ describe("HeatIllnessPreventionPage", () => {
   it("未取得を安全表示せず、WBGTの3区分を必要時に確認できる", () => {
     const { container } = render(<HeatIllnessPreventionPage />);
     const current = screen
-      .getByRole("heading", { name: "現在値" })
+      .getByRole("heading", { name: "今日の暑さ指数（WBGT）" })
       .closest("section") as HTMLElement;
 
-    expect(current.textContent).toContain("地域未選択");
-    expect(current.textContent).toContain("WBGT未取得");
-    expect(current.textContent).toContain("情報種別未取得");
-    expect(current.textContent).toContain("警戒状態未判定");
-    expect(current.textContent).not.toContain(
-      "取得できないときは「安全」「警報なし」と判定しません",
-    );
+    expect(within(current).getByRole("link", { name: "地域を選んで確認" }).getAttribute("href")).toBe("/risk");
     expect(container.textContent).not.toContain("取得できないため安全");
     const details = screen.getByText("WBGTの情報種別").closest("details");
     expect(details?.open).toBe(false);

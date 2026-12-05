@@ -101,19 +101,21 @@ export type SeriousCaseFilters = {
   years: number[];
 };
 
+function mostFrequent(counts: Record<string, number>, limit: number): FilterOption[] {
+  return Object.entries(counts)
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, "ja"))
+    .slice(0, limit);
+}
+
 /** フィルタUI用の選択肢（件数降順、最大件数で抑制）。 */
 export function getSeriousCaseFilters(maxEach = 30): SeriousCaseFilters {
-  const toOptions = (m: Record<string, number>) =>
-    Object.entries(m)
-      .map(([value, count]) => ({ value, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, maxEach);
   const years = Array.from(new Set((compact.entries ?? []).map((e) => e.year)))
     .filter((y) => Number.isFinite(y))
     .sort((a, b) => b - a);
   return {
-    industries: toOptions(INDUSTRY_COUNTS),
-    types: toOptions(TYPE_COUNTS),
+    industries: mostFrequent(INDUSTRY_COUNTS, maxEach),
+    types: mostFrequent(TYPE_COUNTS, maxEach),
     years,
   };
 }
@@ -225,6 +227,7 @@ export function findSimilarSeriousCases(
 
 export type SeriousCasePage = {
   cases: SeriousCase[];
+  topTypes: FilterOption[];
   total: number;
 };
 
@@ -249,6 +252,7 @@ export function filterSeriousCasesPage(
   const safeLimit = Math.max(0, Math.trunc(limit));
   return {
     total: filtered.length,
+    topTypes: mostFrequent(countMap(filtered, "type"), 3),
     cases: filtered
       .slice(safeOffset, safeOffset + safeLimit)
       .map((r) => ({

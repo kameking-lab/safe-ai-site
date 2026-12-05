@@ -172,7 +172,7 @@ export const NAV_CATEGORIES: AppShellNavCategory[] = [
     items: [
       {
         id: "ky-sheet",
-        label: "KY用紙",
+        label: "危険予知（KY）用紙",
         href: "/ky/paper",
         icon: ClipboardList,
         description: "用紙ファースト・音声入力・AI危険提案で3分起票",
@@ -186,7 +186,7 @@ export const NAV_CATEGORIES: AppShellNavCategory[] = [
       },
       {
         id: "signage",
-        label: "サイネージ",
+        label: "現場の掲示画面",
         href: "/signage",
         icon: Monitor,
         description: "現場掲示用フルスクリーン・自動更新",
@@ -209,7 +209,7 @@ export const NAV_CATEGORIES: AppShellNavCategory[] = [
       },
       {
         id: "chemical-ra",
-        label: "化学物質RA",
+        label: "化学物質の危険を調べる",
         href: "/chemical-ra",
         icon: TestTube2,
         description: "公式情報を照合し、リスク評価に必要な根拠を確認",
@@ -556,13 +556,13 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
       },
       {
         id: "ky-sheet",
-        label: "KY用紙",
+        label: "危険予知（KY）用紙",
         href: "/ky/paper",
         icon: ClipboardList,
       },
       {
         id: "signage",
-        label: "サイネージ",
+        label: "現場の掲示画面",
         href: "/signage",
         icon: Monitor,
       },
@@ -585,7 +585,7 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
     items: [
       {
         id: "chatbot",
-        label: "安衛法AI",
+        label: "法律をAIに聞く",
         href: "/chatbot",
         icon: MessageSquare,
       },
@@ -597,7 +597,7 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
       },
       {
         id: "chemical-ra",
-        label: "化学物質RA",
+        label: "化学物質の危険を調べる",
         href: "/chemical-ra",
         icon: FlaskConical,
       },
@@ -615,13 +615,13 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
       },
       {
         id: "fatal-accidents",
-        label: "死亡事故DB",
+        label: "死亡事故の事例",
         href: "/fatal-accidents",
         icon: HardHat,
       },
       {
         id: "accidents-analytics",
-        label: "事故分析",
+        label: "事故の統計",
         href: "/accidents-analytics",
         icon: BarChart3,
       },
@@ -644,7 +644,7 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
       },
       {
         id: "visual-ky",
-        label: "5分ビジュアルKYT",
+        label: "写真で危険予知",
         href: "/training/visual-ky",
         icon: Sparkles,
       },

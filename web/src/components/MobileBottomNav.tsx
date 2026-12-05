@@ -12,19 +12,19 @@ export function getMobilePrimaryItems(_date: Date) {
     { id: "home", label: "ホーム", href: "/", icon: Home },
     {
       id: "chemical-ra",
-      label: "化学RA",
+      label: "物質の危険",
       href: "/chemical-ra",
       icon: FlaskConical,
     },
     {
       id: "law-ai",
-      label: "法令AI",
+      label: "法律に質問",
       href: "/chatbot",
       icon: MessageSquareText,
     },
     {
       id: "learn",
-      label: "学ぶ",
+      label: "教育・資格",
       href: "/education-certification",
       icon: GraduationCap,
     },
@@ -53,7 +53,7 @@ export function MobileBottomNav({ date = new Date() }: { date?: Date } = {}) {
                 className="h-[20px] w-[20px] text-brand-primary"
                 aria-hidden="true"
               />
-              <span className="block w-full truncate text-center">{label}</span>
+              <span className="block w-full text-center">{label}</span>
             </AppShellNavLink>
           </li>
         ))}

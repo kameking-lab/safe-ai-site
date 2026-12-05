@@ -37,11 +37,11 @@ test.describe("新しい安全AIポータルのホーム", () => {
 
     const mainCards = page
       .locator('#tools a[data-lp-tool]');
-    await expect(mainCards).toHaveCount(9);
+    await expect(mainCards).toHaveCount(8);
     const cardHrefs = await mainCards.evaluateAll((links) =>
       links.map((link) => link.getAttribute("href")),
     );
-    expect(cardHrefs).toEqual(["/chemical-database", "/law-search", "/laws", "/accident-news", "/accidents-analytics", "/tools/construction-calculators", "/goods", "/training/safety-seminars", "/materials/safety-images"]);
+    expect(cardHrefs).toEqual(["/chemical-database", "/law-search", "/accident-news", "/accidents-analytics", "/tools/construction-calculators", "/goods", "/training/safety-seminars", "/materials/safety-images"]);
   });
 
   test("スマホで横にはみ出さず、季節機能を固定ナビから外す", async ({
@@ -64,7 +64,7 @@ test.describe("新しい安全AIポータルのホーム", () => {
       name: "モバイル ボトムナビゲーション",
     });
     await expect(
-      mobileNavigation.getByRole("link", { name: /化学RA/u }),
+      mobileNavigation.getByRole("link", { name: /物質の危険/u }),
     ).toBeVisible();
     await expect(
       mobileNavigation.getByRole("link", { name: /熱中症/u }),
