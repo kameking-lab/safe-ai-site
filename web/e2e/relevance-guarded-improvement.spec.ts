@@ -292,7 +292,7 @@ test.describe("relevance-guarded task completion", () => {
 
     await page.evaluate(() => {
       const menu = document.getElementById("mobile-site-menu")!;
-      const focusable = [...menu.querySelectorAll<HTMLElement>("a,button")].filter(
+      const focusable = [...menu.querySelectorAll<HTMLElement>("a,button,summary")].filter(
         (element) => element.offsetParent !== null,
       );
       focusable.at(-1)?.focus();
@@ -301,7 +301,7 @@ test.describe("relevance-guarded task completion", () => {
     expect(
       await page.evaluate(() => {
         const menu = document.getElementById("mobile-site-menu")!;
-        const first = [...menu.querySelectorAll<HTMLElement>("a,button")].find(
+        const first = [...menu.querySelectorAll<HTMLElement>("a,button,summary")].find(
           (element) => element.offsetParent !== null,
         );
         return document.activeElement === first;
