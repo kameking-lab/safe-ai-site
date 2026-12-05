@@ -35,14 +35,66 @@ export function jpegData(canvas: HTMLCanvasElement) {
   }
   throw new Error("写真のサイズを小さくしてください。");
 }
+export const heicMessage =
+  "HEIC写真は開けませんでした。JPEGで撮り直してください";
 export async function readPhoto(file: File, longEdge = 1280) {
-  const url = URL.createObjectURL(file);
+  const heic =
+    /hei[cf]$/i.test(file.type) || /\.hei[cf]$/i.test(file.name ?? "");
   try {
-    const img = await loadPhoto(url);
-    return redrawImage(img, img.naturalWidth, img.naturalHeight, longEdge);
-  } finally {
-    URL.revokeObjectURL(url);
+    // Decode large photos already shrunk so phones do not run out of memory.
+    if (typeof createImageBitmap === "function" && file.size > 2_000_000) {
+      try {
+        const bitmap = await createImageBitmap(file, {
+          resizeWidth: longEdge,
+          resizeQuality: "high",
+          imageOrientation: "from-image",
+        });
+        try {
+          return redrawImage(bitmap, bitmap.width, bitmap.height, longEdge);
+        } finally {
+          bitmap.close();
+        }
+      } catch {}
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadPhoto(url);
+      return redrawImage(img, img.naturalWidth, img.naturalHeight, longEdge);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  } catch (e) {
+    if (heic) throw new Error(heicMessage);
+    throw e;
   }
+}
+/** The place label shown on screen and printed on the PDF. */
+export function placeText(label: string, limit = 30) {
+  const chars = [...label.trim()];
+  return chars.length > limit
+    ? chars.slice(0, limit - 1).join("") + "…"
+    : chars.join("");
+}
+const faceFiles = [
+  "photo-face-worker.mjs",
+  "vision_bundle.mjs",
+  "vision_wasm_module_internal.js",
+  "vision_wasm_module_internal.wasm",
+  "blaze_face_short_range.tflite",
+];
+let prefetched = false;
+/** Warm the browser cache for the face detector while the user frames a photo. */
+export function prefetchFaceModel() {
+  if (prefetched || typeof fetch !== "function") return;
+  const connection = (
+    navigator as Navigator & { connection?: { saveData?: boolean } }
+  ).connection;
+  if (connection?.saveData) return;
+  prefetched = true;
+  for (const f of faceFiles)
+    fetch("/mediapipe/" + f, { priority: "low" } as RequestInit).catch(() => {
+      prefetched = false;
+    });
 }
 // Pixelate from a low-resolution copy, including on Safari without canvas filter support.
 export function obscure(

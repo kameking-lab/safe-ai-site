@@ -1,5 +1,5 @@
 import { buildPdfFromJpegPages } from "./pdf-export";
-import { loadPhoto } from "./photo-image";
+import { loadPhoto, placeText } from "./photo-image";
 import type { PhotoRecord } from "./photo-ky";
 
 async function sheets(r: PhotoRecord) {
@@ -48,8 +48,10 @@ async function sheets(r: PhotoRecord) {
   }
   line("写真からKY　危険予知活動記録", 64, 104, 54, true);
   const weather = r.weather === "未確認" ? "天気 未確認" : r.weather;
-  line(r.workDate + "　" + r.areaLabel + "　" + weather, 64, 177);
-  line("作業　" + r.work, 64, 233, 35, true);
+  // The place gets its own line so a long address is shortened, not squashed.
+  line(r.workDate + "　" + weather, 64, 160, 28);
+  line(placeText(r.areaLabel), 64, 200, 28);
+  line("作業　" + r.work, 64, 246, 35, true);
   const photoHeight = site ? (people.length <= 12 ? 424 : 260) : 0;
   if (site) fit(site, 64, 267, 1112, photoHeight);
   let y = 325 + photoHeight;

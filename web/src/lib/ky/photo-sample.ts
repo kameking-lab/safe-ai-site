@@ -50,3 +50,5 @@ export const sampleHazards: PhotoHazard[] = [
     residualSeverity: 2,
   },
 ];
+/** Names offered in the sample, which never reads or stores real names. */
+export const sampleNames = ["見本 太郎", "見本 花子"];

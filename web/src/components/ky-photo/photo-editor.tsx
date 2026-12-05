@@ -2,13 +2,21 @@
 import { Camera, ImagePlus, ScanFace } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
+  heicMessage,
   jpegData,
   loadPhoto,
   maskFaces,
   obscure,
+  prefetchFaceModel,
   readPhoto,
   redrawImage,
 } from "@/lib/ky/photo-image";
+
+/**
+ * `faces` is the number of faces blurred automatically, `null` when automatic
+ * blurring failed, and omitted when the count is unchanged (strokes, restore).
+ */
+export type PhotoReady = (url: string, faces?: number | null) => void;
 
 export function PhotoEditor({
   sample,
@@ -18,7 +26,7 @@ export function PhotoEditor({
 }: {
   sample: boolean;
   initial: string;
-  onReady: (url: string) => void;
+  onReady: PhotoReady;
   onBusy: (busy: boolean) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -26,10 +34,11 @@ export function PhotoEditor({
   const [notice, setNotice] = useState("");
   const [visible, setVisible] = useState(false);
   const [blurring, setBlurring] = useState(false);
-  const run = useRef({ generation: 0 });
+  const run = useRef({ generation: 0, preparing: false });
   const last = useRef<{ x: number; y: number } | null>(null);
   async function prepare(file?: File) {
     const generation = ++run.current.generation;
+    run.current.preparing = true;
     setVisible(false);
     setBlurring(false);
     onReady("");
@@ -37,35 +46,50 @@ export function PhotoEditor({
     setNotice("写真を準備中…");
     try {
       let canvas: HTMLCanvasElement;
+      let faces: number | null | undefined;
       if (file) {
         canvas = await readPhoto(file);
-        await maskFaces(canvas);
+        // Keep the photo when detection fails; the user blurs by hand instead.
+        faces = await maskFaces(canvas).catch(() => null);
       } else {
+        // The bundled sample is pre-approved, and a restored photo is already blurred.
         const img = await loadPhoto(
           initialRef.current || "/ky-photo/sample.webp",
         );
         canvas = redrawImage(img, img.width, img.height);
-        if (!initialRef.current) await maskFaces(canvas);
+        if (!initialRef.current) faces = 0;
       }
       if (run.current.generation !== generation || !ref.current) return;
       ref.current.width = canvas.width;
       ref.current.height = canvas.height;
       ref.current.getContext("2d")!.drawImage(canvas, 0, 0);
-      onReady(jpegData(canvas));
+      onReady(jpegData(canvas), faces);
       setVisible(true);
+      setBlurring(faces === null);
       setNotice("");
-    } catch {
+    } catch (e) {
       if (run.current.generation === generation)
-        setNotice("写真を準備できませんでした。別の写真でお試しください。");
+        setNotice(
+          e instanceof Error && e.message === heicMessage
+            ? heicMessage
+            : "写真を準備できませんでした。別の写真でお試しください。",
+        );
     } finally {
-      if (run.current.generation === generation) onBusy(false);
+      if (run.current.generation === generation) {
+        run.current.preparing = false;
+        onBusy(false);
+      }
     }
   }
   useEffect(() => {
     const current = run.current;
     if (sample || initialRef.current) void prepare();
+    if (!sample) prefetchFaceModel();
     return () => {
       ++current.generation;
+      // Never leave the page locked when the step changes mid-preparation.
+      if (current.preparing) onBusy(false);
+      current.preparing = false;
     };
     // A mounted editor owns its canvas until leaving this step.
     // eslint-disable-next-line react-hooks/exhaustive-deps

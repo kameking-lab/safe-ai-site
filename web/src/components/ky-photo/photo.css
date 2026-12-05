@@ -14,6 +14,8 @@
   align-items: center;
   gap: 14px;
   padding: 12px 0 16px;
+  /* The header sits on the page background, so follow the theme. */
+  color: var(--foreground, var(--ink));
 }
 .pk-symbol {
   display: grid;
@@ -154,10 +156,42 @@
   flex: 1;
   height: 4px;
   border-radius: 2px;
-  background: #d9e3dc;
+  background: color-mix(in srgb, var(--foreground, #193d33) 18%, transparent);
 }
 .pk-progress i[data-active="true"] {
   background: #2a7355;
+}
+:root.dark .pk-progress i[data-active="true"] {
+  background: #6cc79d;
+}
+.photo-ky h2:focus {
+  outline: none;
+}
+.pk-sign-wait {
+  display: block;
+  height: 3px;
+  margin-top: -8px;
+  border-radius: 2px;
+  background: #2a7355;
+  transform-origin: left;
+  animation: pk-sign-wait linear forwards;
+}
+@keyframes pk-sign-wait {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pk-sign-wait {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+.pk-names [data-signed] {
+  opacity: 0.65;
 }
 .pk-heading small {
   font-weight: 700;

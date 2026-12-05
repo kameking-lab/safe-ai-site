@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -17,6 +17,7 @@ import {
 } from "@/lib/area/official-area-resolver";
 import {
   jstDateTimeParts,
+  type KyControlLevel,
   type KyWeatherSnapshot,
 } from "@/lib/ky/zero-friction-types";
 import { fetchKyWeatherPrefill } from "@/lib/ky/weather-prefill-v2";
@@ -29,22 +30,36 @@ import {
   type PhotoParticipant,
   type PhotoRecord,
 } from "@/lib/ky/photo-ky";
-import { localPhotos, putLocalPhoto } from "@/lib/ky/photo-local";
+import {
+  clearPhotoDraft,
+  deleteLocalPhoto,
+  getPhotoDraft,
+  localPhotos,
+  putLocalPhoto,
+  putPhotoDraft,
+} from "@/lib/ky/photo-local";
+import { placeText } from "@/lib/ky/photo-image";
 import { sampleHazards, sampleWork } from "@/lib/ky/photo-sample";
 import { TextareaWithVoice } from "@/components/voice-input-field";
 import { PhotoEditor } from "./photo-editor";
 import { HazardFields } from "./hazard-fields";
-import { ParticipantInput } from "./participant";
+import { ParticipantInput, type SignatureCommit } from "./participant";
 import { PhotoHistory } from "./history";
 import "./photo.css";
 
 const headings = ["写真と説明", "3組", "参加者", "記録"];
 const descriptionLabel = "状況・作業・防ぎたい危険を、話すか書く";
 const api = "/api/ky/photo-records";
+const cloudConsentVersion = "ky-photo-v1";
 const cloudHeaders = {
   "Content-Type": "application/json",
-  "x-cloud-consent": "ky-photo-v1",
+  "x-cloud-consent": cloudConsentVersion,
 };
+export const offlineMessage = "通信できませんでした。電波の良い所でもう一度";
+const localFailMessage = "この端末に保存できませんでした。PDFで残してください";
+const cloudFailMessage = "サーバーに保存できませんでした。この端末に残しました";
+const faceFailMessage = "顔を自動でぼかせませんでした。指でなぞってください";
+const japanese = /[぀-ヿ一-鿿]/u;
 function stored(key: string) {
   try {
     return localStorage.getItem(key);
@@ -68,6 +83,47 @@ function getIds(value: unknown): string[] {
       )
     : [];
 }
+function hasCloudConsent(raw: string | null) {
+  try {
+    return JSON.parse(raw ?? "null")?.version === cloudConsentVersion;
+  } catch {
+    return false;
+  }
+}
+type Reply = { error?: { code?: string; message?: string } } | null;
+/** POST with a timeout; network failures and non-JSON replies never leak raw errors. */
+async function send(url: string, init: RequestInit) {
+  let res: Response;
+  try {
+    res = await fetch(url, { ...init, signal: AbortSignal.timeout(70000) });
+  } catch {
+    throw new Error(offlineMessage);
+  }
+  let data: Reply = null;
+  try {
+    data = (await res.json()) as Reply;
+  } catch {}
+  return { res, data };
+}
+/** Map a free-text measure to the paper form's control level. */
+export function measureLevel(text: string): KyControlLevel {
+  if (
+    /保護具|ヘルメット|保護帽|安全帯|墜落制止|ハーネス|手袋|保護メガネ|ゴーグル|マスク|耳栓|安全靴|着用/u.test(
+      text,
+    )
+  )
+    return "ppe";
+  if (/撤去|なくす|無くす|やめる|使わない|廃止/u.test(text))
+    return "elimination";
+  if (
+    /手すり|手摺|柵|囲い|カバー|ガード|固定|設置|養生|ネット|換気|排気|ストッパー|分ける|区画|仕切/u.test(
+      text,
+    )
+  )
+    return "engineering";
+  return "administrative";
+}
+type Nav = "push" | "none";
 
 export function PhotoKy({
   scope,
@@ -94,27 +150,56 @@ export function PhotoKy({
     [placeLabel, setPlaceLabel] = useState("");
   const [date, setDate] = useState(() => jstDateTimeParts().date),
     [weather, setWeather] = useState("未確認"),
-    [snapshot, setSnapshot] = useState<KyWeatherSnapshot | null>(null);
+    [snapshot, setSnapshot] = useState<{
+      date: string;
+      value: KyWeatherSnapshot;
+    } | null>(null);
   const [photo, setPhoto] = useState(""),
+    [faces, setFaces] = useState<number | null | undefined>(undefined),
     [work, setWork] = useState(""),
     [askingConsent, setAskingConsent] = useState(false);
   const [hazards, setHazards] = useState<PhotoHazard[]>([]),
-    [selected, setSelected] = useState<number[]>([]);
+    [selected, setSelected] = useState<number[]>([]),
+    [lastKey, setLastKey] = useState("");
   const [editing, setEditing] = useState<number | null>(null);
-  const [participantPending, setParticipantPending] = useState(false);
+  const [participantPending, setParticipantPending] = useState(false),
+    [inkPending, setInkPending] = useState(false);
   const [people, setPeople] = useState<PhotoParticipant[]>([]),
-    [record, setRecord] = useState<PhotoRecord | null>(null);
-  const [consentedBefore, setConsentedBefore] = useState(false);
+    [record, setRecord] = useState<PhotoRecord | null>(null),
+    [cloudRetry, setCloudRetry] = useState(false);
+  const [consentedBefore, setConsentedBefore] = useState(false),
+    [cloudConsent, setCloudConsent] = useState(false);
   const [busy, setBusy] = useState(false),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    [failed, setFailed] = useState(0);
   const lock = useRef(false),
-    top = useRef<HTMLDivElement>(null);
+    top = useRef<HTMLDivElement>(null),
+    heading = useRef<HTMLHeadingElement>(null),
+    actionButton = useRef<HTMLButtonElement>(null),
+    signature = useRef<SignatureCommit>(null),
+    moved = useRef(false);
+  const pendingAnalysis = useRef<{
+    key: string;
+    body: string;
+    id: string;
+  } | null>(null);
   const key = "ky-photo:areas:" + (scope ?? "sample"),
     area = officialAreaCandidateById(areaId);
   const consentKey = "ky-photo:ai-consent:v1:" + (scope ?? "sample");
+  const cloudConsentKey = "ky-photo:cloud-consent:" + (scope ?? "sample");
+  const persist = !!scope && !sample;
+  const analysisKey = photo + "\n" + description.trim();
+  const reuse = hazards.length > 0 && analysisKey === lastKey;
   useEffect(() => {
     let live = true;
-    void localPhotos(scope ?? "sample").catch(() => {});
+    if (scope) void localPhotos(scope).catch(() => {});
+    else {
+      // Older releases kept sample records; the sample now stores nothing.
+      try {
+        if (typeof indexedDB !== "undefined")
+          indexedDB.deleteDatabase("ky-photo:sample");
+      } catch {}
+    }
     let local: string[] = [];
     try {
       local = getIds(JSON.parse(stored(key) ?? "[]"));
@@ -139,6 +224,7 @@ export function PhotoKy({
     setPlaces(local);
     setLoadingPlaces(!first && pro && cloud);
     setConsentedBefore(stored(consentKey) === "yes");
+    setCloudConsent(hasCloudConsent(stored(cloudConsentKey)));
     if (pro && cloud)
       fetch(api + "?areas=1", { signal: AbortSignal.timeout(8000) })
         .then(async (r) => {
@@ -156,7 +242,7 @@ export function PhotoKy({
     return () => {
       live = false;
     };
-  }, [key, consentKey, pro, cloud, scope]);
+  }, [key, consentKey, cloudConsentKey, pro, cloud, scope]);
   useEffect(() => {
     if (!areaId || !date) return;
     const controller = new AbortController();
@@ -169,7 +255,7 @@ export function PhotoKy({
     fetchKyWeatherPrefill({ areaId, workDate: date, signal: controller.signal })
       .then((r) => {
         if (controller.signal.aborted || !r.ok) return;
-        setSnapshot(r.snapshot);
+        setSnapshot({ date, value: r.snapshot });
         setWeather(
           [
             r.snapshot.weather,
@@ -184,14 +270,177 @@ export function PhotoKy({
       .catch(() => {});
     return () => controller.abort();
   }, [areaId, date, sample]);
-  function go(n: number) {
+  function pushStep(n: number) {
+    try {
+      window.history.pushState({ ...window.history.state, pkStep: n }, "");
+    } catch {}
+  }
+  function go(n: number, nav: Nav = "push") {
     setMessage("");
     setStep(n);
-    requestAnimationFrame(() => {
-      top.current?.scrollIntoView({ block: "start" });
-      top.current?.focus({ preventScroll: true });
-    });
+    moved.current = true;
+    if (nav === "push") pushStep(n);
   }
+  // Move focus to the new step's heading so screen readers follow along.
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    top.current?.scrollIntoView?.({ block: "start" });
+    heading.current?.focus({ preventScroll: true });
+  }, [step, history]);
+  // After a failure, put focus back on the button that failed.
+  useEffect(() => {
+    if (failed) actionButton.current?.focus();
+  }, [failed]);
+  function fail(text: string) {
+    setMessage(text);
+    setFailed((n) => n + 1);
+  }
+  function nextKy(nav: Nav = "push") {
+    setRecord(null);
+    setCloudRetry(false);
+    setPhoto("");
+    setFaces(undefined);
+    setDescription("");
+    setWork("");
+    setHazards([]);
+    setSelected([]);
+    setLastKey("");
+    setEditing(null);
+    setPeople([]);
+    setParticipantPending(false);
+    setInkPending(false);
+    setAskingConsent(false);
+    pendingAnalysis.current = null;
+    if (persist) void clearPhotoDraft(scope!).catch(() => {});
+    go(1, nav);
+  }
+  // Browser Back walks back through the steps instead of leaving the page.
+  const view = useRef({
+    step,
+    hazards: 0,
+    selected: 0,
+    record: false,
+    go,
+    nextKy,
+  });
+  useEffect(() => {
+    view.current = {
+      step,
+      hazards: hazards.length,
+      selected: selected.length,
+      record: !!record,
+      go,
+      nextKy,
+    };
+  });
+  useEffect(() => {
+    const first = scope ? 1 : 0;
+    try {
+      window.history.replaceState(
+        { ...window.history.state, pkStep: first },
+        "",
+      );
+    } catch {}
+    const onPop = (e: PopStateEvent) => {
+      const n: unknown = (e.state as { pkStep?: unknown } | null)?.pkStep;
+      const v = view.current;
+      if (typeof n !== "number" || n === v.step) return;
+      setHistory(false);
+      const ok =
+        v.step !== 4 &&
+        (n <= 1 ||
+          (n === 2 && v.hazards > 0) ||
+          (n === 3 && v.selected === 3) ||
+          (n === 4 && v.record));
+      const target = ok ? Math.max(n, first) : first;
+      // Keep this entry in line with the step actually shown.
+      if (target !== n)
+        try {
+          window.history.replaceState(
+            { ...window.history.state, pkStep: target },
+            "",
+          );
+        } catch {}
+      // Back from a finished record starts the next KY rather than re-saving.
+      if (v.step === 4) v.nextKy("none");
+      else v.go(target, "none");
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [scope]);
+  // Restore an unfinished KY after a reload.
+  useEffect(() => {
+    if (!scope) return;
+    let live = true;
+    getPhotoDraft(scope)
+      .then((d) => {
+        const v = view.current;
+        if (!live || !d || v.step > 1 || v.hazards) return;
+        if (!officialAreaCandidateById(d.areaId)) return;
+        setAreaId(d.areaId);
+        setPlaceLabel(d.placeLabel);
+        setDate(d.date);
+        setDescription(d.description);
+        setPhoto(d.photo);
+        setFaces(d.faces);
+        setWork(d.work);
+        setHazards(d.hazards);
+        setSelected(d.selected);
+        setPeople(d.participants);
+        setLastKey(d.analysisKey);
+        for (let s = 2; s <= d.step; s++) pushStep(s);
+        go(d.step, "none");
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+    // Runs once per signed-in scope; later edits are saved, not restored.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scope]);
+  useEffect(() => {
+    if (!persist || step < 2 || step > 3) return;
+    const timer = setTimeout(() => {
+      void putPhotoDraft(scope!, {
+        savedAt: new Date().toISOString(),
+        step,
+        areaId,
+        placeLabel,
+        date,
+        weather,
+        description,
+        photo,
+        faces,
+        work,
+        hazards,
+        selected,
+        participants: people,
+        analysisKey: lastKey,
+      }).catch(() => {});
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [
+    persist,
+    scope,
+    step,
+    areaId,
+    placeLabel,
+    date,
+    weather,
+    description,
+    photo,
+    faces,
+    work,
+    hazards,
+    selected,
+    people,
+    lastKey,
+  ]);
+  const onPhoto = useCallback((url: string, n?: number | null) => {
+    setPhoto(url);
+    if (n !== undefined) setFaces(n);
+  }, []);
   async function saveArea(id: string) {
     const label = query.trim() || officialAreaCandidateById(id)?.label || "";
     setEditingPlace(false);
@@ -214,12 +463,14 @@ export function PhotoKy({
     setQuery("");
     if (!remember(key, JSON.stringify(next)))
       setMessage("この端末に場所を保存できませんでした。");
-    if (pro && cloud) {
+    // Cloud writes wait for the cloud-saving consent.
+    if (pro && cloud && cloudConsent) {
       try {
         const res = await fetch(api, {
           method: "POST",
           headers: cloudHeaders,
           body: JSON.stringify({ action: "area", areaId: id }),
+          signal: AbortSignal.timeout(20000),
         });
         if (!res.ok) throw new Error();
       } catch {
@@ -232,24 +483,20 @@ export function PhotoKy({
   function startSample() {
     setSample(true);
     setHistory(false);
-    setRecord(null);
-    setPhoto("");
     setQuery("");
-    setDescription("");
     setEditingPlace(false);
-    pendingAnalysis.current = null;
-    setWork("");
-    setHazards([]);
-    setSelected([]);
-    setPeople([]);
     setDate(jstDateTimeParts().date);
     setPlaceLabel("");
     setAreaId(resolveOfficialAreaQuery("横浜市").candidates[0]?.id ?? "");
-    go(1);
+    nextKy();
   }
-  const pendingAnalysis = useRef<{ body: string; id: string } | null>(null);
   async function analyze(approved = false) {
     if (lock.current) return;
+    // Unchanged photo and text: reuse the candidates instead of paying again.
+    if (reuse) {
+      go(2);
+      return;
+    }
     if (photo && !sample && !consentedBefore && !approved) {
       setAskingConsent(true);
       return;
@@ -261,28 +508,41 @@ export function PhotoKy({
       let result: unknown = { work: sampleWork, hazards: sampleHazards };
       if (!sample) {
         if (!photo && !description.trim()) return;
-        const body = JSON.stringify({
-          ...(photo
-            ? { image: photo.slice(23), consent: consentedBefore || approved }
-            : {}),
-          work: description.trim(),
-          weather,
-        });
-        if (pendingAnalysis.current?.body !== body)
-          pendingAnalysis.current = { body, id: crypto.randomUUID() };
-        const res = await fetch("/api/ky/photo-analyze", {
+        // A retry of the same photo and text keeps its request id and weather,
+        // so a reply lost on the way back is not charged twice.
+        if (pendingAnalysis.current?.key !== analysisKey)
+          pendingAnalysis.current = {
+            key: analysisKey,
+            id: crypto.randomUUID(),
+            body: JSON.stringify({
+              ...(photo
+                ? {
+                    image: photo.slice(23),
+                    consent: consentedBefore || approved,
+                  }
+                : {}),
+              work: description.trim(),
+              weather,
+            }),
+          };
+        const pending = pendingAnalysis.current;
+        const { res, data } = await send("/api/ky/photo-analyze", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "x-operation-id": pendingAnalysis.current.id,
+            "x-operation-id": pending.id,
           },
-          body,
+          body: pending.body,
         });
-        const data = await res.json();
+        if (!data) throw new Error(offlineMessage);
         if (data.error?.code !== "OPERATION_PENDING")
           pendingAnalysis.current = null;
-        if (!res.ok)
-          throw new Error(data.error?.message || "解析できませんでした。");
+        if (!res.ok) {
+          const text = data.error?.message ?? "";
+          throw new Error(
+            japanese.test(text) ? text : "解析できませんでした。",
+          );
+        }
         result = data;
         if (photo) setConsentedBefore(remember(consentKey, "yes"));
       }
@@ -293,63 +553,14 @@ export function PhotoKy({
       setAskingConsent(false);
       setEditing(null);
       setSelected([0, 1, 2]);
+      setLastKey(analysisKey);
       go(2);
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "解析できませんでした。");
+      fail(e instanceof Error ? e.message : "解析できませんでした。");
     } finally {
       lock.current = false;
       setBusy(false);
     }
-  }
-  const draft = useMemo(
-    () => ({
-      areaId,
-      areaLabel: placeLabel || area?.label || "",
-      workDate: date,
-      weather,
-      work,
-      photo,
-      items: selected.map((i) => hazards[i]),
-      participants: people,
-    }),
-    [
-      areaId,
-      placeLabel,
-      area?.label,
-      date,
-      weather,
-      work,
-      photo,
-      selected,
-      hazards,
-      people,
-    ],
-  );
-  const pendingSave = useRef<{
-    draft: typeof draft;
-    record: PhotoRecord;
-  } | null>(null);
-  function finish() {
-    if (!area || selected.length !== 3 || !people.length || participantPending)
-      return;
-    void action(async () => {
-      // Reuse the record ID if a write succeeded but its response was lost.
-      if (pendingSave.current?.draft !== draft) {
-        pendingSave.current = {
-          draft,
-          record: {
-            ...draft,
-            id: crypto.randomUUID(),
-            createdAt: new Date().toISOString(),
-          },
-        };
-      }
-      const r = pendingSave.current.record;
-      await save(r);
-      pendingSave.current = null;
-      setRecord(r);
-      go(4);
-    });
   }
   async function action(fn: () => Promise<void>) {
     if (lock.current) return;
@@ -359,44 +570,105 @@ export function PhotoKy({
     try {
       await fn();
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "操作できませんでした。");
+      fail(e instanceof Error ? e.message : "操作できませんでした。");
     } finally {
       lock.current = false;
       setBusy(false);
     }
   }
-  async function save(r: PhotoRecord) {
-    if (pro && !sample) {
-      if (!cloud) throw new Error("サーバーに保存できませんでした。");
-      const { photoPdfPages } = await import("@/lib/ky/photo-pdf");
-      const pages = await photoPdfPages({
-        ...r,
-        areaLabel: officialAreaCandidateById(r.areaId)!.label,
-      });
-      const res = await fetch(api, {
-        method: "POST",
-        headers: cloudHeaders,
-        body: JSON.stringify({ ...r, areaLabel: undefined, pages }),
-      });
-      if (!res.ok) throw new Error("サーバーに保存できませんでした。");
-      return;
+  async function saveCloud(r: PhotoRecord) {
+    const { photoPdfPages } = await import("@/lib/ky/photo-pdf");
+    // The server copy carries only the official area name, not the typed address.
+    const pages = await photoPdfPages({
+      ...r,
+      areaLabel: officialAreaCandidateById(r.areaId)!.label,
+    });
+    const { res } = await send(api, {
+      method: "POST",
+      headers: cloudHeaders,
+      body: JSON.stringify({ ...r, areaLabel: undefined, pages }),
+    });
+    if (!res.ok) throw new Error();
+  }
+  async function saveLocal(r: PhotoRecord) {
+    try {
+      await putLocalPhoto(scope!, r);
+      return true;
+    } catch {
+      return false;
     }
-    await putLocalPhoto(scope ?? "sample", r);
+  }
+  function finish(useCloud: boolean) {
+    if (lock.current || !area || selected.length !== 3 || participantPending)
+      return;
+    // A signature still waiting for its next stroke is taken as it is.
+    const committed = inkPending ? (signature.current?.() ?? null) : null;
+    const participants = committed ? [...people, committed] : people;
+    if (!participants.length) return;
+    if (committed) setPeople(participants);
+    const r: PhotoRecord = {
+      id: crypto.randomUUID(),
+      areaId,
+      areaLabel: placeLabel || area.label,
+      workDate: date,
+      weather,
+      work,
+      photo,
+      items: selected.map((i) => hazards[i]),
+      participants,
+      createdAt: new Date().toISOString(),
+    };
+    void action(async () => {
+      let note = "",
+        retry = false;
+      // The sample keeps nothing: no names, faces or signatures are stored.
+      if (sample) note = "";
+      else if (pro && cloud && useCloud) {
+        try {
+          await saveCloud(r);
+        } catch {
+          retry = true;
+          note = (await saveLocal(r)) ? cloudFailMessage : localFailMessage;
+        }
+      } else if (!(await saveLocal(r))) note = localFailMessage;
+      if (persist) void clearPhotoDraft(scope!).catch(() => {});
+      setRecord(r);
+      setCloudRetry(retry);
+      go(4);
+      setMessage(note);
+    });
+  }
+  function retryCloud() {
+    if (!record) return;
+    void action(async () => {
+      try {
+        await saveCloud(record);
+      } catch {
+        throw new Error("サーバーに保存できませんでした。");
+      }
+      setCloudRetry(false);
+      void deleteLocalPhoto(scope!, record.id).catch(() => {});
+    });
   }
   function handoff(r: PhotoRecord) {
     const id = (i: number) => "photo-hazard-" + (i + 1);
+    // The paper form opens on today's date, so only today's weather fits it.
+    const weatherFits =
+      snapshot?.value.areaId === r.areaId &&
+      snapshot.date === r.workDate &&
+      r.workDate === jstDateTimeParts().date;
     const ok = writeKyHandoff(
       createKyHandoffPayload({
         source: "photo-ky",
         areaId: r.areaId,
         workDraft: r.work,
-        weather: snapshot?.areaId === r.areaId ? snapshot : undefined,
+        weather: weatherFits && snapshot ? snapshot.value : undefined,
         hazardDrafts: r.items.map((h, i) => ({ id: id(i), title: h.hazard })),
         measureDrafts: r.items.map((h, i) => ({
           id: "photo-measure-" + (i + 1),
           hazardId: id(i),
           text: h.measure,
-          level: "administrative",
+          level: measureLevel(h.measure),
         })),
       }),
     );
@@ -405,6 +677,7 @@ export function PhotoKy({
   }
   const next = (label: string, fn: () => void, disabled = false) => (
     <button
+      ref={actionButton}
       className="ui-press pk-primary"
       disabled={busy || disabled}
       onClick={fn}
@@ -416,6 +689,9 @@ export function PhotoKy({
   const results = query.trim()
     ? resolveOfficialAreaQuery(query).candidates
     : [];
+  const askCloud = pro && cloud && !sample && !cloudConsent;
+  const cannotFinish = participantPending || (!people.length && !inkPending);
+  const signedNames = people.map((p) => p.name);
   return (
     <div className="photo-ky" ref={top} tabIndex={-1}>
       <header>
@@ -423,7 +699,7 @@ export function PhotoKy({
           <Camera size={26} />
         </div>
         <h1>写真からKY</h1>
-        {!history && (step === 0 || step === 1) && (
+        {scope && !history && step === 1 && (
           <button
             className="ui-press pk-history"
             disabled={busy}
@@ -457,6 +733,7 @@ export function PhotoKy({
               cloud={cloud}
               onOpen={(r) => {
                 setRecord(r);
+                setCloudRetry(false);
                 setSnapshot(null);
                 setHistory(false);
                 go(4);
@@ -495,7 +772,7 @@ export function PhotoKy({
                     {sample ? "見本　·　" : ""}
                     {step} / {headings.length}
                   </small>
-                  <h2>
+                  <h2 ref={heading} tabIndex={-1}>
                     {step === 1 && !area && !loadingPlaces
                       ? "場所を登録"
                       : headings[step - 1]}
@@ -503,6 +780,9 @@ export function PhotoKy({
                 </div>
                 {step === 1 && (
                   <div className="pk-inputs" inert={busy} aria-busy={busy}>
+                    {loadingPlaces && !area && (
+                      <small role="status">場所を読み込み中…</small>
+                    )}
                     {area && (
                       <button
                         className="ui-press pk-context"
@@ -511,7 +791,7 @@ export function PhotoKy({
                         onClick={() => setEditingPlace(!editingPlace)}
                       >
                         <span>
-                          {date}・{placeLabel || area.label}・
+                          {date}・{placeText(placeLabel || area.label)}・
                           {weather === "未確認" ? "天気 未確認" : weather}
                         </span>
                         <ChevronRight size={16} aria-hidden="true" />
@@ -569,10 +849,11 @@ export function PhotoKy({
                                 onClick={() => {
                                   setAreaId(a.id);
                                   setPlaceLabel(a.label);
+                                  setEditingPlace(false);
                                 }}
                               >
                                 <MapPin size={18} />
-                                {a.label}
+                                {placeText(a.label)}
                                 {checked && <Check size={18} />}
                               </button>
                             );
@@ -597,7 +878,7 @@ export function PhotoKy({
                         <PhotoEditor
                           sample={sample}
                           initial={photo}
-                          onReady={setPhoto}
+                          onReady={onPhoto}
                           onBusy={setBusy}
                         />
                         <div className="pk-description">
@@ -620,10 +901,20 @@ export function PhotoKy({
                             }
                           />
                         </div>
+                        {photo && !sample && !reuse && faces !== undefined && (
+                          <small role="status" className="pk-faces">
+                            {faces === null
+                              ? faceFailMessage
+                              : faces
+                                ? `顔 ${faces}つをぼかしました`
+                                : "顔は見つかりませんでした"}
+                          </small>
+                        )}
                         {askingConsent &&
                         photo &&
                         !sample &&
-                        !consentedBefore ? (
+                        !consentedBefore &&
+                        !reuse ? (
                           <>
                             <small>
                               ぼかした現場写真をGoogleのAI（Gemini）に送信
@@ -632,7 +923,13 @@ export function PhotoKy({
                           </>
                         ) : (
                           next(
-                            busy ? "準備中…" : "危険を探す",
+                            busy
+                              ? "準備中…"
+                              : reuse
+                                ? "候補へ進む"
+                                : photo && !sample
+                                  ? "ぼかしを確認して送る"
+                                  : "危険を探す",
                             () => void analyze(),
                             !photo && !description.trim(),
                           )
@@ -726,7 +1023,11 @@ export function PhotoKy({
                   <div className="pk-inputs" inert={busy}>
                     <ParticipantInput
                       scope={scope ?? "sample"}
+                      sample={sample}
+                      signed={signedNames}
+                      commit={signature}
                       onPending={setParticipantPending}
+                      onInk={setInkPending}
                       onAdd={(p) => setPeople((current) => [...current, p])}
                     />
                     {people.map((p, i) => (
@@ -750,11 +1051,45 @@ export function PhotoKy({
                         </button>
                       </div>
                     ))}
-                    {pro && <small>サーバーに保存</small>}
-                    {next(
-                      busy ? "保存中…" : "記録を作る",
-                      finish,
-                      !people.length || participantPending,
+                    {askCloud ? (
+                      <>
+                        <small>
+                          顔写真とサインを含む記録をサーバーに3年保管します
+                        </small>
+                        {next(
+                          busy ? "保存中…" : "同意して保存",
+                          () => {
+                            remember(
+                              cloudConsentKey,
+                              JSON.stringify({
+                                version: cloudConsentVersion,
+                                at: new Date().toISOString(),
+                              }),
+                            );
+                            setCloudConsent(true);
+                            finish(true);
+                          },
+                          cannotFinish,
+                        )}
+                        <button
+                          className="ui-press"
+                          disabled={busy || cannotFinish}
+                          onClick={() => finish(false)}
+                        >
+                          この端末だけに保存
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        {pro && cloud && !sample && (
+                          <small>サーバーに保存</small>
+                        )}
+                        {next(
+                          busy ? "保存中…" : "記録を作る",
+                          () => finish(true),
+                          cannotFinish,
+                        )}
+                      </>
                     )}
                   </div>
                 )}
@@ -762,7 +1097,7 @@ export function PhotoKy({
                   <>
                     <div className="pk-summary">
                       <small>
-                        {record.workDate}　{record.areaLabel}
+                        {record.workDate}　{placeText(record.areaLabel)}
                       </small>
                       <h3>{record.work}</h3>
                       <p>
@@ -812,7 +1147,7 @@ export function PhotoKy({
                         ))}
                       </div>
                       <small>
-                        作成　
+                        作成
                         {new Date(record.createdAt).toLocaleString("ja-JP", {
                           timeZone: "Asia/Tokyo",
                         })}{" "}
@@ -837,8 +1172,13 @@ export function PhotoKy({
                               ) {
                                 const response = await fetch(
                                   api + "?id=" + record.id,
-                                  { cache: "no-store" },
-                                );
+                                  {
+                                    cache: "no-store",
+                                    signal: AbortSignal.timeout(70000),
+                                  },
+                                ).catch(() => {
+                                  throw new Error(offlineMessage);
+                                });
                                 if (
                                   !response.ok ||
                                   !response.headers
@@ -858,11 +1198,28 @@ export function PhotoKy({
                         </button>
                       ))}
                     </div>
+                    {cloudRetry && (
+                      <button
+                        className="ui-press"
+                        disabled={busy}
+                        onClick={retryCloud}
+                      >
+                        サーバーに保存し直す
+                      </button>
+                    )}
                     <button
                       className="ui-press"
                       onClick={() => handoff(record)}
                     >
                       KY用紙へ
+                    </button>
+                    <button
+                      className="ui-press pk-primary"
+                      disabled={busy}
+                      onClick={() => nextKy()}
+                    >
+                      次のKY
+                      <ChevronRight size={18} />
                     </button>
                   </>
                 )}
@@ -872,7 +1229,14 @@ export function PhotoKy({
                     disabled={busy}
                     onClick={() => {
                       setParticipantPending(false);
-                      go(step - 1);
+                      setInkPending(false);
+                      const here = step;
+                      go(here - 1, "none");
+                      // Keep the browser history in line with the on-screen step.
+                      try {
+                        if (window.history.state?.pkStep === here)
+                          window.history.back();
+                      } catch {}
                     }}
                   >
                     戻る

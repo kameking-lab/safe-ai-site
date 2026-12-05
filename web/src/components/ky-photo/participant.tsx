@@ -1,9 +1,14 @@
 ﻿"use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Camera, ImagePlus } from "lucide-react";
 import { InputWithVoice } from "@/components/voice-input-field";
 import { jpegData, readPhoto } from "@/lib/ky/photo-image";
 import type { PhotoParticipant } from "@/lib/ky/photo-ky";
+import { sampleNames } from "@/lib/ky/photo-sample";
+
+/** A pen lift shorter than this belongs to the same (multi-stroke) signature. */
+export const SIGN_WAIT_MS = 2500;
+const needName = "先に名前を選んでください";
 
 function readNames(key: string): string[] {
   try {
@@ -23,20 +28,36 @@ function readNames(key: string): string[] {
   }
 }
 
+export type SignatureCommit = () => PhotoParticipant | null;
+
 export function ParticipantInput({
   scope,
+  sample = false,
+  signed = [],
+  commit,
   onAdd,
   onPending,
+  onInk,
 }: {
   scope: string;
+  /** The sample never reads or stores real names. */
+  sample?: boolean;
+  /** Names already in this record: marked ✓ and listed last. */
+  signed?: string[];
+  /** Lets the parent take a signature that is still waiting to be added. */
+  commit?: React.Ref<SignatureCommit>;
   onAdd: (p: PhotoParticipant) => void;
   onPending: (pending: boolean) => void;
+  onInk?: (waiting: boolean) => void;
 }) {
   const storageKey = "ky-photo:names:" + scope;
-  const [names, setNames] = useState(() => readNames(storageKey));
+  const [names, setNames] = useState(() =>
+    sample ? sampleNames : readNames(storageKey),
+  );
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [hasInk, setHasInk] = useState(false);
+  const [waiting, setWaiting] = useState(0);
   const [reading, setReading] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const stroke = useRef<number | null>(null);
@@ -55,6 +76,7 @@ export function ParticipantInput({
     clearTimeout(timer.current);
     ink.current = false;
     setHasInk(false);
+    setWaiting(0);
     stroke.current = null;
     if (canvas.current) {
       const c = canvas.current;
@@ -63,23 +85,43 @@ export function ParticipantInput({
       ctx.fillRect(0, 0, c.width, c.height);
     }
     onPending(false);
+    onInk?.(false);
   }
-  function add(kind: PhotoParticipant["kind"], image: string) {
+  function take(
+    kind: PhotoParticipant["kind"],
+    image: string,
+  ): PhotoParticipant | null {
     const label = name.trim();
-    if (!label) return;
-    const latest = [
-      label,
-      ...readNames(storageKey).filter((n) => n !== label),
-    ].slice(0, 30);
-    setNames(latest);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(latest));
-    } catch {}
-    onAdd({ name: label, kind, image });
+    if (!label) return null;
+    if (!sample) {
+      const latest = [
+        label,
+        ...readNames(storageKey).filter((n) => n !== label),
+      ].slice(0, 30);
+      setNames(latest);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(latest));
+      } catch {}
+    }
     clear();
     setName("");
     setError("");
+    return { name: label, kind, image };
   }
+  function sign() {
+    try {
+      return take("sign", jpegData(canvas.current!));
+    } catch {
+      clear();
+      setError("サインを記録できませんでした。");
+      return null;
+    }
+  }
+  useImperativeHandle(
+    commit,
+    () => () =>
+      ink.current && stroke.current === null && name.trim() ? sign() : null,
+  );
   function point(e: React.PointerEvent<HTMLCanvasElement>) {
     const c = e.currentTarget,
       r = c.getBoundingClientRect();
@@ -98,7 +140,10 @@ export function ParticipantInput({
     setError("");
     try {
       const data = jpegData(await readPhoto(file, 320));
-      if (op === generation.current) add("face", data);
+      if (op === generation.current) {
+        const p = take("face", data);
+        if (p) onAdd(p);
+      }
     } catch {
       if (op === generation.current) setError("顔写真を開けませんでした。");
     } finally {
@@ -108,6 +153,15 @@ export function ParticipantInput({
       }
     }
   }
+  function guardName(e: React.MouseEvent<HTMLInputElement>) {
+    if (name.trim()) return;
+    e.preventDefault();
+    setError(needName);
+  }
+  const ordered = [
+    ...names.filter((n) => !signed.includes(n)),
+    ...names.filter((n) => signed.includes(n)),
+  ];
   return (
     <div className="pk-box">
       {names.length > 0 && (
@@ -117,15 +171,24 @@ export function ParticipantInput({
           aria-label="以前の名前"
           inert={hasInk || reading}
         >
-          {names.map((n) => (
+          {ordered.map((n) => (
             <button
               key={n}
               type="button"
               className="ui-press"
               aria-pressed={n === name}
-              onClick={() => setName(n)}
+              data-signed={signed.includes(n) || undefined}
+              onClick={() => {
+                setName(n);
+                setError("");
+                canvas.current?.scrollIntoView?.({
+                  block: "center",
+                  behavior: "smooth",
+                });
+              }}
             >
               {n}
+              {signed.includes(n) && <span aria-hidden="true">✓</span>}
             </button>
           ))}
         </div>
@@ -138,7 +201,10 @@ export function ParticipantInput({
           maxLength={40}
           autoComplete="off"
           value={name}
-          onChange={(e) => setName(e.target.value.slice(0, 40))}
+          onChange={(e) => {
+            setName(e.target.value.slice(0, 40));
+            setError("");
+          }}
         />
       </div>
       <label htmlFor="ky-sign">サイン</label>
@@ -151,8 +217,13 @@ export function ParticipantInput({
         height={190}
         ref={canvas}
         onPointerDown={(e) => {
-          if (!name.trim() || reading || stroke.current !== null) return;
+          if (!name.trim()) {
+            if (!hasInk) setError(needName);
+            return;
+          }
+          if (reading || stroke.current !== null) return;
           clearTimeout(timer.current);
+          setWaiting(0);
           const c = e.currentTarget,
             ctx = c.getContext("2d")!;
           if (!ink.current) {
@@ -183,18 +254,25 @@ export function ParticipantInput({
             clear();
             return;
           }
-          // A brief pen lift between strokes belongs to the same signature.
+          // Wait for the next stroke; 記録を作る can also take it right away.
+          onPending(false);
+          onInk?.(true);
+          setWaiting((n) => n + 1);
           timer.current = setTimeout(() => {
-            try {
-              add("sign", jpegData(canvas.current!));
-            } catch {
-              clear();
-              setError("サインを記録できませんでした。");
-            }
-          }, 1200);
+            const p = sign();
+            if (p) onAdd(p);
+          }, SIGN_WAIT_MS);
         }}
         onPointerCancel={clear}
       />
+      {waiting > 0 && (
+        <i
+          key={waiting}
+          className="pk-sign-wait"
+          aria-hidden="true"
+          style={{ animationDuration: SIGN_WAIT_MS + "ms" }}
+        />
+      )}
       {hasInk && (
         <button className="ui-press" type="button" onClick={clear}>
           書き直す
@@ -208,7 +286,8 @@ export function ParticipantInput({
             type="file"
             accept="image/*"
             capture="user"
-            disabled={!name.trim() || hasInk || reading}
+            disabled={hasInk || reading}
+            onClick={guardName}
             onChange={face}
           />
         </label>
@@ -219,7 +298,8 @@ export function ParticipantInput({
             aria-label="顔写真を選ぶ"
             type="file"
             accept="image/*"
-            disabled={!name.trim() || hasInk || reading}
+            disabled={hasInk || reading}
+            onClick={guardName}
             onChange={face}
           />
         </label>

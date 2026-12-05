@@ -62,7 +62,10 @@ export function PhotoHistory({
       if (scope && cloud) {
         try {
           const page = await cloudPage(0);
-          entries.push(...page.entries);
+          // A record kept locally after a failed upload may also be in the cloud.
+          entries.push(
+            ...page.entries.filter((c) => !entries.some((l) => l.id === c.id)),
+          );
           if (!cancelled) setNext(page.next);
         } catch {
           if (!cancelled) setMessage("クラウドの記録を読み込めませんでした。");

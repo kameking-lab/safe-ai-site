@@ -77,3 +77,11 @@ it("renders an A4 print sheet with the signature when the site has no photograph
     vi.unstubAllGlobals();
   }
 });
+
+it("shortens long place labels the same way for screen and PDF", async () => {
+  const { placeText } = await import("./photo-image");
+  expect(placeText("神奈川県 横浜市")).toBe("神奈川県 横浜市");
+  const long = "神奈川県横浜市中区山下町一丁目二番地三号サンプル倉庫第二棟北側";
+  expect([...placeText(long)]).toHaveLength(30);
+  expect(placeText(long).endsWith("…")).toBe(true);
+});
