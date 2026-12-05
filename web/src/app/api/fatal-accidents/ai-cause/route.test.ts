@@ -19,7 +19,14 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/mobile/http", () => ({ webMemberId: vi.fn(async () => member.id) }));
 vi.mock("@/lib/mobile/billing-service", () => ({ getEntitlement: vi.fn(async () => ({ plan: member.plan })) }));
-vi.mock("@/lib/mobile/usage", () => ({ withProviderBudget: (run: () => Promise<unknown>) => run() }));
+const counted = vi.fn();
+vi.mock("@/lib/mobile/usage", () => ({
+  withProviderBudget: (run: () => Promise<unknown>) => run(),
+  withUsage: (request: Request, feature: string, run: (r: Request) => Promise<Response>) => {
+    counted(feature);
+    return run(request);
+  },
+}));
 vi.mock("@/lib/server/deployment-safety", () => ({ externalGenerativeAiAllowed: () => true }));
 vi.mock("@google/genai", () => ({ GoogleGenAI: class { models = { generateContent } } }));
 
@@ -35,6 +42,7 @@ const get = (id: string) => GET(new Request(`http://localhost/api/fatal-accident
 beforeEach(() => {
   store.clear();
   generateContent.mockReset();
+  counted.mockReset();
   member.id = "user-1";
   member.plan = "pro";
   process.env.GEMINI_API_KEY = "test";
@@ -43,9 +51,12 @@ beforeEach(() => {
 describe("事故事例のAI「原因と対策3つ」", () => {
   it("Proが押すと考えて保存し、2回目はAIを呼ばずに同じ答えを返す", async () => {
     generateContent.mockResolvedValue({ text: JSON.stringify(good), usageMetadata: {} });
-    expect(await (await post(SAMPLE)).json()).toEqual({ state: "ready", analysis: good });
+    expect(await (await post(SAMPLE)).json()).toMatchObject({ state: "ready", analysis: good });
     expect(await (await post(SAMPLE)).json()).toEqual({ state: "ready", analysis: good });
     expect(generateContent).toHaveBeenCalledTimes(1);
+    // 新しく考えさせた1回だけ法令AIの回数で数え、保存済みの2回目は数えない
+    expect(counted).toHaveBeenCalledTimes(1);
+    expect(counted).toHaveBeenCalledWith("law_chat");
   });
 
   it("検査に通らない答えは1回だけ作り直し、それでもだめなら保存しない", async () => {

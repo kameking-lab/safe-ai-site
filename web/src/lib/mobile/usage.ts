@@ -226,7 +226,9 @@ export async function withUsage(request:Request,feature:AiFeature,run:(request:R
   const chunks:Uint8Array[]=[];let bytes=0;const reader=request.body?.getReader();
   if(reader)while(true){const item=await reader.read();if(item.done)break;bytes+=item.value.byteLength;if(bytes>65536){await reader.cancel();return json({error:{code:'INVALID_REQUEST',message:'入力が長すぎます。'}},413);}chunks.push(item.value);}
   request=rebuildRequest(request,Buffer.concat(chunks).toString('utf8'));
-  if(feature==='law_chat'){
+  // 事故事例のAI（原因と対策3つ）は法令AIの回数に合算する。送るのは公表事例の本文だけなので、チャットの入力検査は当てない。
+  const accidentAi=new URL(request.url).pathname==='/api/fatal-accidents/ai-cause';
+  if(feature==='law_chat' && !accidentAi){
     const boundary=validateChatbotRequestBoundary(request);if(!boundary.allowed)return json({error:{code:'INVALID_REQUEST',message:boundary.message}},boundary.status);
     const body=await request.clone().json().catch(()=>null) as {message?:unknown;question?:unknown;privacyConfirmed?:unknown;history?:Array<{content?:unknown}>}|null;
     if(!body)return json({error:{code:'INVALID_REQUEST',message:'JSON形式の入力を確認してください。'}},400);

@@ -11,7 +11,7 @@ import {
 } from "@/lib/fatal-accidents/ai-cause";
 import { getEntitlement } from "@/lib/mobile/billing-service";
 import { webMemberId } from "@/lib/mobile/http";
-import { withProviderBudget, type ProviderUsage } from "@/lib/mobile/usage";
+import { withProviderBudget, withUsage, type ProviderUsage } from "@/lib/mobile/usage";
 import { getVerifiedFatalRecord } from "@/lib/seo/fatal-records";
 import { externalGenerativeAiAllowed } from "@/lib/server/deployment-safety";
 import { getServiceSupabase } from "@/lib/supabase/server";
@@ -73,6 +73,13 @@ export async function POST(request: Request) {
   const saved = await readSaved(record.id);
   if (saved) return json({ state: "ready", analysis: saved });
 
+  // 新しく考えさせるときだけ、法令AIの1日の回数（Pro 50回）に数える。保存済みの答えは数えない。
+  const headers = Array.from(request.headers.entries()).filter(([name]) => name.toLowerCase() !== "content-length");
+  const counted = new Request(request.url, { method: "POST", headers, body: JSON.stringify({ id: record.id }) });
+  return withUsage(counted, "law_chat", async () => generate(record));
+}
+
+async function generate(record: NonNullable<ReturnType<typeof caseFrom>>): Promise<Response> {
   const apiKey = process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY;
   const db = getServiceSupabase();
   if (!apiKey || !externalGenerativeAiAllowed() || !db) {
@@ -130,5 +137,6 @@ export async function POST(request: Request) {
 
   // 先に保存した人がいればそちらを残す（同じ事例で答えを変えない）。
   await db.from(TABLE).upsert({ case_id: record.id, cause: analysis.cause, measures: analysis.measures, model: GEMINI_FLASH_MODEL }, { onConflict: "case_id", ignoreDuplicates: true });
-  return json({ state: "ready", analysis });
+  // answer は回数の台帳が「答えが返った」と数えるための欄。
+  return json({ state: "ready", analysis, answer: analysis.cause });
 }
