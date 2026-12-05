@@ -8,6 +8,7 @@ import {
   validateKyHandoffPayload,
   writeKyHandoff,
 } from "./handoff";
+import type { KyWeatherSnapshot } from "./zero-friction-types";
 
 describe("privacy-preserving KY handoff", () => {
   beforeEach(() => window.sessionStorage.clear());
@@ -80,6 +81,41 @@ describe("privacy-preserving KY handoff", () => {
       weatherUnchecked: true,
     });
     expect(parseKyHandoffFromLocation("?source=photo-ky")).toBeNull();
+  });
+
+  it("accepts photo weather for the current JST work date only", () => {
+    const now = new Date("2026-12-05T15:05:00Z");
+    const weather: KyWeatherSnapshot = {
+      areaId: "tokyo-shinjuku",
+      areaLabel: "東京都 新宿区",
+      resolutionLabel: "新宿区",
+      weather: "晴れ",
+      temperatureCelsius: 10,
+      relativeHumidityPercent: null,
+      windSpeedMs: null,
+      precipitationMm: null,
+      wbgtCelsius: null,
+      wbgtKind: "unavailable",
+      heatAlert: "unavailable",
+      specialHeatAlert: "unavailable",
+      warningStatus: "unavailable",
+      warnings: [],
+      targetAt: "2026-12-05T15:00:00Z",
+      fetchedAt: now.toISOString(),
+      wbgtTargetAt: null,
+      wbgtRetrievedAt: null,
+      providers: ["テスト用の気象データ"],
+      availability: "degraded",
+      stale: false,
+      degraded: true,
+      manuallyEditedFields: [],
+    };
+    const input = { source: "photo-ky" as const, areaId: weather.areaId, weather };
+    const checkedWeather = (workDate: string) =>
+      validateKyHandoffPayload(createKyHandoffPayload({ ...input, workDate }, now), now.getTime())?.weather;
+    expect(checkedWeather("2026-12-06")).toEqual(weather);
+    expect(checkedWeather("2026-12-05")).toBeNull();
+    expect(checkedWeather("2026-12-07")).toBeNull();
   });
 
   it("keeps engineering-meeting work, hazards and measures out of the URL", () => {

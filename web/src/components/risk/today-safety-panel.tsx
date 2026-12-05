@@ -639,11 +639,33 @@ export function TodaySafetyPanel({
         onWorkTypeChange={setWorkType}
       />
 
-          <div className="text-right">
-            <p className="text-sm font-bold text-slate-900">
-              {formatJstDateTime(nowMs === null ? null : new Date(nowMs))} JST
-            </p>
-          </div>
+      {selectedAreaId && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3">
+          <KyHandoffLink
+            aria-describedby={checkedWeather ? undefined : "risk-ky-weather-unchecked"}
+            handoff={{
+              source: "risk",
+              areaId: selectedAreaId,
+              weather: checkedWeather,
+              workCategory: workType === "高所作業" || workType === "足場作業"
+                ? "construction"
+                : "unknown",
+              hazardIds: handoffHazardIds,
+              workDraft: workType,
+            }}
+            className="ui-press inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-900"
+          >
+            <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+            この条件でKYを作る
+          </KyHandoffLink>
+          {!checkedWeather && (
+            <p id="risk-ky-weather-unchecked" className="text-sm font-semibold text-amber-900">気象・WBGTは未確認</p>
+          )}
+        </div>
+      )}
+      <p className="text-right text-sm font-bold text-slate-900">
+        {formatJstDateTime(nowMs === null ? null : new Date(nowMs))} JST
+      </p>
       {selectedAreaId && status !== "idle" && status !== "loading" ? (
         <details className="rounded-xl border border-slate-200 bg-white px-3">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">出典と取得時刻</summary>
@@ -661,44 +683,9 @@ export function TodaySafetyPanel({
         </details>
       ) : null}
 
-      {selectedAreaId ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {resultReady && <OfficialWbgtStatus
-            areaId={selectedAreaId}
-            onStatusChange={onWbgtStatusChange}
-          />}
-
-          <section className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4">
-            <div className="flex items-start gap-3">
-              <ClipboardCheck
-                className="mt-0.5 h-6 w-6 shrink-0 text-emerald-800"
-                aria-hidden="true"
-              />
-              <div>
-                <h3 className="font-bold text-emerald-950">地域と作業をKYへ引き継ぐ</h3>
-                {!checkedWeather && <p id="risk-ky-weather-unchecked" className="mt-1 text-sm font-semibold text-amber-900">気象・WBGTは未確認</p>}
-                <KyHandoffLink
-                  aria-describedby={checkedWeather ? undefined : "risk-ky-weather-unchecked"}
-                  handoff={{
-                    source: "risk",
-                    areaId: selectedAreaId,
-                    weather: checkedWeather,
-                    workCategory:
-                      workType === "高所作業" || workType === "足場作業"
-                        ? "construction"
-                        : "unknown",
-                    hazardIds: handoffHazardIds,
-                    workDraft: workType,
-                  }}
-                  className="ui-press mt-3 inline-flex min-h-11 items-center rounded-lg bg-emerald-800 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-900"
-                >
-                  この条件でKYを作る
-                </KyHandoffLink>
-              </div>
-            </div>
-          </section>
-        </div>
-      ) : null}
+      {resultReady && selectedAreaId && (
+        <OfficialWbgtStatus areaId={selectedAreaId} onStatusChange={onWbgtStatusChange} />
+      )}
 
       <UsageNotesLink className="text-brand-primary" />
     </section>
