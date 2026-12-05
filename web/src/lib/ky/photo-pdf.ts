@@ -1,6 +1,14 @@
 import { buildPdfFromJpegPages } from "./pdf-export";
 import { loadPhoto, placeText } from "./photo-image";
-import { decisionLine, markOf, type PhotoRecord } from "./photo-ky";
+import {
+  blank,
+  decisionLine,
+  markOf,
+  scoreLine,
+  skippedNote,
+  skippedTitle,
+  type PhotoRecord,
+} from "./photo-ky";
 
 async function sheets(r: PhotoRecord) {
   const [site, people] = await Promise.all([
@@ -57,7 +65,12 @@ async function sheets(r: PhotoRecord) {
   );
   line(placeText(r.areaLabel), 64, 200, 28);
   line("作業　" + r.work, 64, 246, 35, true);
-  const photoHeight = site ? (people.length <= 12 ? 424 : 260) : 0;
+  const skipped = r.skipped ?? [];
+  // 選ばなかった重大な候補の欄の分だけ、写真を小さくする。
+  const skippedHeight = skipped.length ? 84 + 38 * skipped.length : 0;
+  const photoHeight = site
+    ? Math.max(200, (people.length <= 12 ? 424 : 260) - skippedHeight)
+    : 0;
   if (site) fit(site, 64, 267, 1112, photoHeight);
   let y = 325 + photoHeight;
   for (const [i, h] of r.items.entries()) {
@@ -66,14 +79,19 @@ async function sheets(r: PhotoRecord) {
     const mark = markOf(h, r.sample);
     line(i + 1 + "　" + h.hazard, 82, y, 34, true, mark ? 990 : 1076);
     if (mark) line(mark, 1090, y, 22, true, 70);
-    line("対策　" + h.measure, 82, y + 53, 30, false, 1076);
-    line(
-      `対策前 ${h.likelihood}×${h.severity} → 対策後 ${h.residualLikelihood}×${h.residualSeverity}`,
-      82,
-      y + 95,
-      26,
-    );
+    line("対策　" + (h.measure || blank), 82, y + 53, 30, false, 1076);
+    line(scoreLine(h), 82, y + 95, 26);
     y += 174;
+  }
+  if (skipped.length) {
+    line(skippedTitle, 64, y, 28, true);
+    y += 40;
+    for (const h of skipped) {
+      line("・" + h.hazard + "　→ " + h.measure, 82, y, 24, false, 1094);
+      y += 38;
+    }
+    line(skippedNote, 82, y - 4, 22);
+    y += 44;
   }
   if (r.goal) {
     line("今日の行動目標　" + r.goal, 64, y + 2, 32, true);
@@ -147,22 +165,37 @@ export async function exportPhoto(r: PhotoRecord, print = false) {
     }
     return;
   }
-  const bytes = buildPdfFromJpegPages(
-    pages.map((c) => ({
-      width: c.width,
-      height: c.height,
-      bytes: Uint8Array.from(
-        atob(c.toDataURL("image/jpeg", 0.92).split(",")[1]),
-        (s) => s.charCodeAt(0),
-      ),
-    })),
-  );
+  download(pages.map(jpegPage), "写真KY_" + r.workDate + ".pdf");
+}
+function jpegPage(c: HTMLCanvasElement) {
+  return {
+    width: c.width,
+    height: c.height,
+    bytes: Uint8Array.from(
+      atob(c.toDataURL("image/jpeg", 0.92).split(",")[1]),
+      (s) => s.charCodeAt(0),
+    ),
+  };
+}
+function download(pages: ReturnType<typeof jpegPage>[], name: string) {
+  const bytes = buildPdfFromJpegPages(pages);
   const url = URL.createObjectURL(
     new Blob([Uint8Array.from(bytes).buffer], { type: "application/pdf" }),
   );
   const link = document.createElement("a");
   link.href = url;
-  link.download = "写真KY_" + r.workDate + ".pdf";
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+/** 期間の記録を1つのPDFにまとめる（写真・サイン込み、1記録1ページ、古い順）。 */
+export async function exportPhotoPeriod(
+  records: PhotoRecord[],
+  from: string,
+  to: string,
+) {
+  const pages: ReturnType<typeof jpegPage>[] = [];
+  // 1枚ずつJPEGにして、大きな画面の絵を溜めない。
+  for (const r of records) for (const c of await sheets(r)) pages.push(jpegPage(c));
+  download(pages, "写真KY_" + from + "_" + to + ".pdf");
 }

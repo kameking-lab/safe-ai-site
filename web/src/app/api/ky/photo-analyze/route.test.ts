@@ -121,21 +121,28 @@ it("fails closed when external AI is disabled", async () => {
 });
 it("requires a priced image reservation and schema; sends no participants", async () => {
   m.generate.mockResolvedValue({
-    text: JSON.stringify({ work: "荷運び", hazards: sampleHazards }),
+    text: JSON.stringify({
+      work: "荷運び",
+      hazards: sampleHazards,
+      checks: ["足場の近くの電線との距離", sampleHazards[0].hazard],
+    }),
     usageMetadata: { promptTokenCount: 195 },
   });
   const response = await POST(
     await request({ participants: [{ name: "participant-secret" }] }),
   );
   expect(response.status).toBe(200);
+  // 候補と同じ文は「現場で確かめること」に重ねない。
   expect(await response.json()).toEqual({
     work: "荷運び",
     hazards: sampleHazards,
+    checks: ["足場の近くの電線との距離"],
   });
   const payload = m.generate.mock.calls[0][0];
   expect(payload.contents[0].parts[1].inlineData.mimeType).toBe("image/jpeg");
   expect(payload.config.responseMimeType).toBe("application/json");
   expect(payload.config.responseSchema.required).toContain("hazards");
+  expect(payload.config.responseSchema.properties.checks.maxItems).toBe("2");
   expect(JSON.stringify(payload)).not.toContain("participant-secret");
   expect(m.budget.mock.calls[0][1]).toMatchObject({
     imageTokens: 1100,

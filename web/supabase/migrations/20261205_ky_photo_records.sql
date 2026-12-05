@@ -11,6 +11,7 @@ create table public.ky_photo_records (
   participants jsonb not null,
   leader text not null default '',
   goal text not null default '',
+  skipped jsonb not null default '[]'::jsonb check (jsonb_array_length(skipped) <= 7),
   photo_path text not null,
   pdf_pages jsonb not null,
   state text not null check (state in ('pending','ready','deleting')),

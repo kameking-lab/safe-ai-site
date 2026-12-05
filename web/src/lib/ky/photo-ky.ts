@@ -12,17 +12,42 @@ export function markOf(h: PhotoHazard, sample = false) {
   if (!h.origin) return "";
   return h.origin === "ai" && sample ? "見本" : originMark[h.origin];
 }
+/** null は「未記入」（危険や対策を書き換えて空になった点数）。 */
+export type PhotoScale = KyLikertScale | null;
 export type PhotoHazard = {
   hazard: string;
-  likelihood: KyLikertScale;
-  severity: KyLikertScale;
+  likelihood: PhotoScale;
+  severity: PhotoScale;
   measure: string;
-  residualLikelihood: KyLikertScale;
-  residualSeverity: KyLikertScale;
+  residualLikelihood: PhotoScale;
+  residualSeverity: PhotoScale;
   origin?: PhotoOrigin;
 };
+/** 編集中の組だけが持つ、元のAIの候補と変更前の内容。記録には残さない。 */
+export type EditingHazard = PhotoHazard & {
+  base?: PhotoHazard;
+  prev?: Partial<PhotoHazard>;
+};
+export const blank = "未記入";
 export const score = (likelihood: KyLikertScale, severity: KyLikertScale) =>
   likelihood * severity;
+/** 点数（積）。どちらかが未記入なら null。 */
+export function points(likelihood: PhotoScale, severity: PhotoScale) {
+  return likelihood && severity ? likelihood * severity : null;
+}
+/** 「2×3」か「未記入」。 */
+export function pairText(likelihood: PhotoScale, severity: PhotoScale) {
+  return likelihood && severity ? likelihood + "×" + severity : blank;
+}
+/** 「対策前 2×3 → 対策をした場合 1×3」。 */
+export function scoreLine(h: PhotoHazard) {
+  return (
+    "対策前 " +
+    pairText(h.likelihood, h.severity) +
+    " → 対策をした場合 " +
+    pairText(h.residualLikelihood, h.residualSeverity)
+  );
+}
 export function shortText(value: unknown, limit = 30): value is string {
   return (
     typeof value === "string" && !!value.trim() && [...value].length <= limit
@@ -31,6 +56,12 @@ export function shortText(value: unknown, limit = 30): value is string {
 function scale(value: unknown): value is KyLikertScale {
   return value === 1 || value === 2 || value === 3;
 }
+const scaleOrBlank = (value: unknown): value is PhotoScale =>
+  value === null || scale(value);
+/**
+ * 記録・下書き・サーバーで受ける組。書き換えのあとの未記入（null・空の対策）を許す。
+ * 4つの点数がそろうときだけ「対策をした場合」は対策前以下。
+ */
 export function parseHazard(raw: unknown): PhotoHazard | null {
   if (!raw || typeof raw !== "object") return null;
   const {
@@ -42,14 +73,16 @@ export function parseHazard(raw: unknown): PhotoHazard | null {
     residualSeverity,
     origin,
   } = raw as Partial<PhotoHazard>;
+  const before = points(likelihood ?? null, severity ?? null),
+    after = points(residualLikelihood ?? null, residualSeverity ?? null);
   if (
     !shortText(hazard) ||
-    !shortText(measure) ||
-    !scale(likelihood) ||
-    !scale(severity) ||
-    !scale(residualLikelihood) ||
-    !scale(residualSeverity) ||
-    score(residualLikelihood, residualSeverity) > score(likelihood, severity)
+    !(measure === "" || shortText(measure)) ||
+    !scaleOrBlank(likelihood) ||
+    !scaleOrBlank(severity) ||
+    !scaleOrBlank(residualLikelihood) ||
+    !scaleOrBlank(residualSeverity) ||
+    (before !== null && after !== null && after > before)
   )
     return null;
   return {
@@ -64,29 +97,53 @@ export function parseHazard(raw: unknown): PhotoHazard | null {
       : {}),
   };
 }
+/** AIの組は、文と点数がすべてそろったものだけ。 */
+function parseAiHazard(raw: unknown): PhotoHazard | null {
+  const h = parseHazard(raw);
+  if (
+    !h ||
+    !h.measure ||
+    points(h.likelihood, h.severity) === null ||
+    points(h.residualLikelihood, h.residualSeverity) === null
+  )
+    return null;
+  delete h.origin;
+  return h;
+}
+const rank = (h: PhotoHazard) => points(h.likelihood, h.severity) ?? 0;
 export function parsePhotoAnalysis(raw: unknown) {
   if (!raw || typeof raw !== "object") return null;
-  const { work, hazards } = raw as { work?: unknown; hazards?: unknown };
+  const { work, hazards, checks } = raw as {
+    work?: unknown;
+    hazards?: unknown;
+    checks?: unknown;
+  };
   if (!shortText(work) || !Array.isArray(hazards) || hazards.length > 7)
     return null;
   const unique = new Set<string>();
   const items = hazards
-    .map((raw) => {
-      // The model never decides who wrote a pair.
-      const h = parseHazard(raw);
-      if (h) delete h.origin;
-      return h;
-    })
+    // The model never decides who wrote a pair.
+    .map(parseAiHazard)
     .filter((h): h is PhotoHazard => {
       if (!h || unique.has(h.hazard)) return false;
       unique.add(h.hazard);
       return true;
     })
-    .sort(
-      (a, b) =>
-        score(b.likelihood, b.severity) - score(a.likelihood, a.severity),
-    );
-  return items.length >= 3 ? { work: work.trim(), hazards: items } : null;
+    // 同点なら重大性の高いほうが上。
+    .sort((a, b) => rank(b) - rank(a) || (b.severity ?? 0) - (a.severity ?? 0));
+  if (items.length < 3) return null;
+  // 写真にも説明にも根拠の無い危険は、点数なしの「現場で確かめること」に0〜2行。
+  const lines = Array.isArray(checks)
+    ? [
+        ...new Set(
+          checks
+            .filter((c): c is string => shortText(c))
+            .map((c) => c.trim())
+            .filter((c) => !unique.has(c)),
+        ),
+      ].slice(0, 2)
+    : [];
+  return { work: work.trim(), hazards: items, checks: lines };
 }
 /** 自分で足す組の既定。可能性2×重大性2 → 対策後1×2。 */
 export function addedHazard(hazard: string, measure: string): PhotoHazard {
@@ -100,6 +157,101 @@ export function addedHazard(hazard: string, measure: string): PhotoHazard {
     origin: "added",
   };
 }
+const keep = [
+  "measure",
+  "likelihood",
+  "severity",
+  "residualLikelihood",
+  "residualSeverity",
+] as const;
+/** 変更前の内容。空の欄は、その前に残っていた値を使う。 */
+function prevOf(old: EditingHazard): Partial<PhotoHazard> {
+  const prev: Partial<PhotoHazard> = { ...old.prev };
+  for (const k of keep) {
+    const v = old[k];
+    if (v !== null && v !== "") Object.assign(prev, { [k]: v });
+  }
+  return prev;
+}
+function plain(h: EditingHazard): PhotoHazard {
+  const { base, prev, ...rest } = h;
+  void base;
+  void prev;
+  return rest;
+}
+/**
+ * 危険か対策を変えると、関係する点数は未記入になる（AIは呼ばない）。
+ * 危険の文を書き換えた組は、点数と対策を空にして「追加」に。元のAIの候補は restored で返す
+ * （選ばなかった側へ戻す）。対策だけなら「対策をした場合」の点数だけを空にし、印は「修正」。
+ */
+export function editHazard(
+  old: EditingHazard,
+  patch: Partial<PhotoHazard>,
+): { item: EditingHazard; restored: PhotoHazard | null } {
+  const changed = (Object.keys(patch) as (keyof PhotoHazard)[]).filter(
+    (k) => patch[k] !== old[k],
+  );
+  if (!changed.length) return { item: old, restored: null };
+  const own = old.origin === "added";
+  const base: PhotoHazard | undefined = own
+    ? undefined
+    : (old.base ?? { ...plain(old), origin: "ai" });
+  if (changed.includes("hazard"))
+    return {
+      item: {
+        hazard: patch.hazard ?? "",
+        measure: "",
+        likelihood: null,
+        severity: null,
+        residualLikelihood: null,
+        residualSeverity: null,
+        origin: "added",
+        prev: prevOf(old),
+      },
+      restored: base ?? null,
+    };
+  const item: EditingHazard = {
+    ...old,
+    ...patch,
+    origin: own ? "added" : "edited",
+    ...(base ? { base } : {}),
+  };
+  if (changed.includes("measure")) {
+    item.residualLikelihood = null;
+    item.residualSeverity = null;
+    item.prev = prevOf(old);
+  }
+  return { item, restored: null };
+}
+/** 記録に残す形（元の候補と変更前の内容は外す）。 */
+export function finalHazard(h: EditingHazard): PhotoHazard {
+  return { ...plain(h), origin: h.origin ?? "ai" };
+}
+export type SkippedHazard = { hazard: string; measure: string };
+/** 今回の組に選ばなかった重大な候補（AIの案。職長が足した組は除く）。 */
+export function skippedSerious(
+  hazards: EditingHazard[],
+  selected: number[],
+): SkippedHazard[] {
+  return hazards
+    .filter((h, i) => !selected.includes(i) && h.origin !== "added")
+    .map((h) => h.base ?? h)
+    .filter((h) => h.severity === 3 && h.measure)
+    .map(({ hazard, measure }) => ({ hazard, measure }));
+}
+export function parseSkipped(raw: unknown): SkippedHazard[] | null {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw) || raw.length > 7) return null;
+  const out: SkippedHazard[] = [];
+  for (const v of raw) {
+    const { hazard, measure } = (v ?? {}) as Partial<SkippedHazard>;
+    if (!shortText(hazard) || !shortText(measure)) return null;
+    out.push({ hazard: hazard.trim(), measure: measure.trim() });
+  }
+  return out;
+}
+export const skippedTitle = "今回の組に選ばなかった重大な候補（対策はAIの案）";
+export const skippedNote = "今日の作業に当たるかは職長が判断";
 export function togglePriority(selected: number[], index: number) {
   if (selected.includes(index))
     return selected.filter((value) => value !== index);
@@ -127,17 +279,13 @@ export type PhotoRecord = {
   goal?: string;
   /** 見本で作った記録（候補はAIではなく見本）。 */
   sample?: boolean;
+  /** 今回の組に選ばなかった重大な候補。古い記録には無い。 */
+  skipped?: SkippedHazard[];
 };
-/** 記録と用紙の最下行。職長の無い古い記録には付けない。 */
-export function decisionLine(r: Pick<PhotoRecord, "leader" | "sample">) {
-  if (!r.leader) return "";
-  return (
-    (r.sample
-      ? "候補は見本から選び、"
-      : "候補はAI（Google Gemini）が作成し、") +
-    r.leader +
-    " が確かめて決定"
-  );
+export const decisionText = "この記録の危険と対策は、職長が確かめて決定";
+/** 記録と用紙の最下行（どの経路でも同じ文）。職長の無い古い記録には付けない。 */
+export function decisionLine(r: Pick<PhotoRecord, "leader">) {
+  return r.leader ? decisionText : "";
 }
 /** 優先1の対策から「〜しよう ヨシ！」の行動目標を作る。 */
 export function actionGoal(measure: string) {
@@ -196,6 +344,20 @@ export const accidentTypeNames: ReadonlySet<string> = new Set(
 /** 危険の文から厚労省の事故の型を1つ選ぶ。合わなければ null。 */
 export function accidentType(hazard: string) {
   return accidentTypes.find(([re]) => re.test(hazard))?.[1] ?? null;
+}
+const negation = /(?:は|も)(?:なし|無し|ない|ありません)|(?:なし|無し|ない|ません)[。．]?$/u;
+/**
+ * 職長が足した・書き換えた危険の型。否定語があるときや、型が2つ以上当たるときは付けない
+ * （違う型が付くより、付かないほうがよい）。
+ */
+export function ownAccidentType(hazard: string) {
+  if (negation.test(hazard.trim())) return null;
+  const hits = new Set(
+    accidentTypes.filter(([re]) => re.test(hazard)).map(([, name]) => name),
+  );
+  // 「激突され」は「激突」も含む。
+  if (hits.has("激突され")) hits.delete("激突");
+  return hits.size === 1 ? [...hits][0] : null;
 }
 const plainWords = new Set(["作業", "現場", "工事", "準備", "確認", "場所"]);
 /** 作業名から、似た死亡例を探す手がかりの語を最大3つ。 */

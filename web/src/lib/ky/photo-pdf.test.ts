@@ -42,9 +42,31 @@ it("prints the leader, goal, marks and decision line of a reopened record", asyn
   expect(texts).toContain("2026-12-05　晴れ　職長 佐藤");
   expect(texts).toContain("今日の行動目標　手すりを付けよう ヨシ！");
   expect(texts).toEqual(expect.arrayContaining(["AI", "追加"]));
-  expect(texts).toContain(
-    "候補はAI（Google Gemini）が作成し、佐藤 が確かめて決定",
-  );
+  expect(texts).toContain("この記録の危険と対策は、職長が確かめて決定");
+  expect(texts).toContain("対策前 3×3 → 対策をした場合 1×3");
+  texts.length = 0;
+  // 未記入の点数と、選ばなかった重大な候補（「確認済み」とは書かない）。
+  await photoPdfPages({
+    ...record,
+    items: [
+      {
+        hazard: "荷を落とす",
+        measure: "",
+        likelihood: null,
+        severity: null,
+        residualLikelihood: null,
+        residualSeverity: null,
+        origin: "added",
+      },
+    ],
+    skipped: [{ hazard: "開口部から墜落する", measure: "蓋をする" }],
+  });
+  expect(texts).toContain("対策　未記入");
+  expect(texts).toContain("対策前 未記入 → 対策をした場合 未記入");
+  expect(texts).toContain("今回の組に選ばなかった重大な候補（対策はAIの案）");
+  expect(texts).toContain("・開口部から墜落する　→ 蓋をする");
+  expect(texts).toContain("今日の作業に当たるかは職長が判断");
+  expect(texts.some((t) => t.includes("確認済み"))).toBe(false);
   texts.length = 0;
   await photoPdfPages({ ...record, leader: undefined, goal: undefined });
   expect(texts.some((t) => t.includes("確かめて決定"))).toBe(false);

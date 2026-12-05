@@ -101,6 +101,8 @@ export type PhotoDraft = {
   leader?: string;
   /** 手で直した行動目標。null は優先1の対策から自動。 */
   goal?: string | null;
+  /** 現場で確かめること（点数なし、0〜2行）。 */
+  checks?: string[];
 };
 export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 async function draftRun<T>(
@@ -169,9 +171,12 @@ export function validPhotoDraft(
       text(p.image) &&
       p.image.startsWith("data:image/"),
   );
-  const { leader, goal, ...rest } = d as PhotoDraft;
+  const { leader, goal, checks, ...rest } = d as PhotoDraft;
   return {
     ...rest,
+    checks: Array.isArray(checks)
+      ? checks.filter((c): c is string => text(c) && !!c.trim()).slice(0, 2)
+      : [],
     ...(text(leader) ? { leader: leader.slice(0, 40) } : {}),
     ...(text(goal) ? { goal: goal.slice(0, 60) } : {}),
     faces:

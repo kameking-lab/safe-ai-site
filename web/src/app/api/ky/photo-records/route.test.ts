@@ -161,6 +161,7 @@ it("saves only verified images and rolls back an interrupted upload", async () =
     pages: [image],
     leader: " 山田 ",
     goal: "手すりを付けよう ヨシ！",
+    skipped: [{ hazard: "開口部から墜落する", measure: "蓋をする" }],
   };
   expect((await POST(request("POST", body))).status).toBe(201);
   expect(storage.upload).toHaveBeenCalledTimes(3);
@@ -169,13 +170,23 @@ it("saves only verified images and rolls back an interrupted upload", async () =
   expect(inserted).toMatchObject({
     leader: "山田",
     goal: "手すりを付けよう ヨシ！",
+    skipped: body.skipped,
   });
-  // Reopened from the history, the record keeps its leader and goal.
+  // Reopened from the history, the record keeps its leader, goal and skipped candidates.
   q.maybeSingle.mockResolvedValueOnce({ data: { ...row, ...inserted } });
   expect(await (await GET(request("GET"))).json()).toMatchObject({
-    record: { leader: "山田", goal: "手すりを付けよう ヨシ！" },
+    record: {
+      leader: "山田",
+      goal: "手すりを付けよう ヨシ！",
+      skipped: body.skipped,
+    },
   });
-  for (const patch of [{ leader: "長".repeat(41) }, { goal: 1 }])
+  for (const patch of [
+    { leader: "長".repeat(41) },
+    { goal: 1 },
+    { skipped: [{ hazard: "", measure: "蓋をする" }] },
+    { skipped: "開口部" },
+  ])
     expect((await POST(request("POST", { ...body, ...patch }))).status).toBe(
       400,
     );
@@ -222,4 +233,63 @@ it("saves only verified images and rolls back an interrupted upload", async () =
   storage.upload.mockResolvedValueOnce({ error: "offline" });
   expect((await POST(request("POST", body))).status).toBe(502);
   expect(storage.remove).toHaveBeenCalledTimes(1);
+});
+
+it("keeps blank scores of a rewritten pair as 未記入", async () => {
+  const { q } = fixture();
+  const image = (
+    await sharp({
+      create: { width: 12, height: 12, channels: 3, background: "white" },
+    })
+      .jpeg()
+      .toBuffer()
+  ).toString("base64");
+  const data = "data:image/jpeg;base64," + image;
+  const blankPair = {
+    hazard: "荷を落とす",
+    measure: "",
+    likelihood: null,
+    severity: null,
+    residualLikelihood: null,
+    residualSeverity: null,
+    origin: "added",
+  };
+  const res = await POST(
+    request("POST", {
+      id,
+      areaId: "tokyo-shinjuku",
+      workDate: "2026-12-05",
+      weather: "未確認",
+      work: "運搬",
+      photo: "",
+      items: [blankPair],
+      participants: [{ name: "見本", kind: "sign", image: data }],
+      pages: [image],
+    }),
+  );
+  expect(res.status).toBe(201);
+  expect(q.insert.mock.calls[0][0]).toMatchObject({
+    items: [blankPair],
+    skipped: [],
+  });
+});
+it("lists record ids of a period for Pro, oldest work day first", async () => {
+  const { q } = fixture();
+  const lte = vi.fn().mockReturnThis();
+  const gte = vi.fn().mockReturnThis();
+  const limit = vi.fn().mockResolvedValue({ data: [{ id }] });
+  Object.assign(q, { gte, lte, limit });
+  const get = (query: string) =>
+    GET(new Request("https://example.test/api/ky/photo-records?" + query));
+  const res = await get("from=2026-12-01&to=2026-12-31");
+  expect(await res.json()).toEqual({ ids: [id] });
+  expect(gte).toHaveBeenCalledWith("work_date", "2026-12-01");
+  expect(lte).toHaveBeenCalledWith("work_date", "2026-12-31");
+  expect(q.eq).toHaveBeenCalledWith("owner", "user_owner");
+  expect(limit).toHaveBeenCalledWith(200);
+  for (const bad of ["from=2026-12-31&to=2026-12-01", "from=x&to=2026-12-01", "to=2026-12-01"])
+    expect((await get(bad)).status).toBe(400);
+  m.rights.mockResolvedValue({ plan: "free", syncState: "verified" });
+  m.ended.mockResolvedValue({ id: "grant" });
+  expect((await get("from=2026-12-01&to=2026-12-31")).status).toBe(403);
 });

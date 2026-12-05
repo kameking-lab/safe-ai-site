@@ -1,19 +1,24 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { accidentType, workWords } from "@/lib/ky/photo-ky";
+import { accidentType, ownAccidentType, workWords } from "@/lib/ky/photo-ky";
 
 type Found = { id: string; title: string };
 
-/** 選んだ危険と同じ型の、公開済みの死亡例を1行だけ。見つからなければ何も出さない。 */
+/**
+ * 選んだ危険と同じ型の、公開済みの死亡例を1行だけ。見つからなければ何も出さない。
+ * 職長が書いた危険（own）は言葉の照合が1つの型に決まるときだけ付け、決まらなければそう出す。
+ */
 export function SimilarCase({
   hazard,
   work,
+  own = false,
 }: {
   hazard: string;
   work: string;
+  own?: boolean;
 }) {
-  const type = accidentType(hazard);
+  const type = own ? ownAccidentType(hazard) : accidentType(hazard);
   const [found, setFound] = useState<Found | null>(null);
   useEffect(() => {
     if (!type) return;
@@ -40,6 +45,8 @@ export function SimilarCase({
       live = false;
     };
   }, [type, work]);
+  if (own && !type)
+    return <small className="pk-similar-none">合う型が見つかりません</small>;
   if (!found) return null;
   return (
     <Link

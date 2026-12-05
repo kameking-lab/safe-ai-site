@@ -5,7 +5,12 @@ import {
   actionGoal,
   addedHazard,
   decisionLine,
+  editHazard,
+  finalHazard,
   markOf,
+  ownAccidentType,
+  parseSkipped,
+  skippedSerious,
   parsePhotoAnalysis,
   parseHazard,
   score,
@@ -94,12 +99,90 @@ describe("記録の見出しと印", () => {
     expect(markOf({ ...h[0], origin: "ai" })).toBe("AI");
     expect(markOf({ ...h[0], origin: "ai" }, true)).toBe("見本");
     expect(markOf(h[0])).toBe("");
+    // どの経路でも同じ一文。
     expect(decisionLine({ leader: "山田" })).toBe(
-      "候補はAI（Google Gemini）が作成し、山田 が確かめて決定",
-    );
-    expect(decisionLine({ leader: "見本 太郎", sample: true })).toBe(
-      "候補は見本から選び、見本 太郎 が確かめて決定",
+      "この記録の危険と対策は、職長が確かめて決定",
     );
     expect(decisionLine({})).toBe("");
+  });
+});
+
+describe("書き換えたとき（危険か対策を変えると、関係する点数は未記入）", () => {
+  const ai = { ...h[0], origin: "ai" as const };
+  it("turns a rewritten hazard into an added pair and returns the AI candidate", () => {
+    const { item, restored } = editHazard(ai, { hazard: "荷を落とす" });
+    expect(item).toMatchObject({
+      hazard: "荷を落とす",
+      measure: "",
+      likelihood: null,
+      severity: null,
+      residualLikelihood: null,
+      residualSeverity: null,
+      origin: "added",
+      prev: { measure: h[0].measure, likelihood: 3, severity: 3 },
+    });
+    expect(restored).toEqual(ai);
+    // 足した組をもう一度書き換えても、戻す候補は無い。
+    const again = editHazard(item, { hazard: "荷を落として当たる" });
+    expect(again.restored).toBeNull();
+    expect(again.item.prev).toMatchObject({ measure: h[0].measure });
+    expect(parseHazard(item)).toMatchObject({ measure: "", likelihood: null });
+  });
+  it("blanks only the scores after a measure edit and keeps the AI original", () => {
+    const { item, restored } = editHazard(ai, { measure: "手すりを付ける" });
+    expect(restored).toBeNull();
+    expect(item).toMatchObject({
+      likelihood: 3,
+      severity: 3,
+      residualLikelihood: null,
+      residualSeverity: null,
+      origin: "edited",
+      base: ai,
+      prev: { residualLikelihood: 1, residualSeverity: 3 },
+    });
+    // その後に危険を書き換えると、戻るのは元のAIの候補。
+    expect(editHazard(item, { hazard: "別の危険" }).restored).toEqual(ai);
+    expect(finalHazard(item)).not.toHaveProperty("base");
+    expect(finalHazard(item)).not.toHaveProperty("prev");
+    // 同じ値なら何も変えない。
+    expect(editHazard(ai, { severity: 3 }).item).toBe(ai);
+  });
+  it("lists unselected serious AI candidates only", () => {
+    const list = [
+      ai,
+      { ...h[1], origin: "ai" as const },
+      { ...h[3], origin: "ai" as const },
+      { ...h[0], hazard: "足した", origin: "added" as const },
+    ];
+    expect(skippedSerious(list, [0])).toEqual([
+      { hazard: h[1].hazard, measure: h[1].measure },
+    ]);
+    expect(parseSkipped(undefined)).toEqual([]);
+    expect(parseSkipped([{ hazard: "落ちる", measure: "" }])).toBeNull();
+    expect(parseSkipped(Array(8).fill({ hazard: "a", measure: "b" }))).toBeNull();
+  });
+  it("matches own hazards to one type only, and not on negation", () => {
+    expect(ownAccidentType("脚立から墜落する")).toBe("墜落、転落");
+    expect(ownAccidentType("高所作業なし")).toBeNull();
+    expect(ownAccidentType("墜落の心配はない")).toBeNull();
+    expect(ownAccidentType("手すりのない床端から墜落する")).toBe("墜落、転落");
+    // 2つの型に当たるときは付けない。
+    expect(ownAccidentType("転倒して感電する")).toBeNull();
+    expect(ownAccidentType("重機に激突される")).toBe("激突され");
+  });
+  it("sorts ties by severity and keeps up to two checks", () => {
+    const low = { ...h[0], hazard: "低い", likelihood: 3 as const, severity: 2 as const, residualLikelihood: 1 as const, residualSeverity: 2 as const };
+    const high = { ...h[0], hazard: "高い", likelihood: 2 as const, severity: 3 as const, residualLikelihood: 1 as const, residualSeverity: 3 as const };
+    const out = parsePhotoAnalysis({
+      work: "運搬",
+      hazards: [low, high, h[5]],
+      checks: ["電線との距離", "電線との距離", "地中の埋設物", "三つ目"],
+    });
+    expect(out?.hazards.map((x) => x.hazard)).toEqual(["高い", "低い", h[5].hazard]);
+    expect(out?.checks).toEqual(["電線との距離", "地中の埋設物"]);
+    // AIの組は点数が欠けていれば使わない。
+    expect(
+      parsePhotoAnalysis({ work: "運搬", hazards: [{ ...h[0], severity: null }, h[1], h[2]] }),
+    ).toBeNull();
   });
 });

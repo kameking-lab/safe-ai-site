@@ -539,3 +539,96 @@
   font-weight: 700;
   color: #476358;
 }
+.photo-ky .pk-mark[data-origin="serious"] {
+  border-color: #b42318;
+  color: #a51b12;
+}
+/* AIを使わない道は、押さなければ何も変わらない文字リンク。 */
+.photo-ky .pk-textlink {
+  justify-self: start;
+  min-height: 40px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: #2a5f8a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.photo-ky .pk-note {
+  font-size: 12px;
+}
+.pk-checks {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-left: 3px solid #c9a227;
+  background: #fbf8ec;
+  border-radius: 6px;
+}
+.photo-ky .pk-checks h3 {
+  font-size: 14px;
+}
+.pk-checks ul,
+.pk-skipped ul,
+.photo-ky .pk-confirm {
+  margin: 0;
+  padding-left: 1.3em;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.pk-skipped {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #e4b4ad;
+  border-radius: 8px;
+  animation: pk-in 0.18s ease-out;
+}
+.photo-ky .pk-skipped h3 {
+  font-size: 15px;
+  color: #8a1c12;
+}
+.pk-skipped li strong,
+.pk-confirm li strong {
+  display: block;
+}
+.pk-skipped li span,
+.pk-confirm li span {
+  display: block;
+  font-size: 13px;
+}
+/* 変更前の内容。点数は表示だけ、対策の文だけ押して戻せる。 */
+.photo-ky .pk-prev {
+  opacity: 0.55;
+  font-size: 12px;
+}
+.photo-ky button.pk-prev-text {
+  justify-self: start;
+  min-height: 32px;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-style: dashed;
+  font-weight: 500;
+}
+.photo-ky .pk-similar-none {
+  margin-top: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pk-skipped {
+    animation: none;
+  }
+}
+.pk-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.photo-ky .pk-period input {
+  width: auto;
+  flex: 1 1 130px;
+}

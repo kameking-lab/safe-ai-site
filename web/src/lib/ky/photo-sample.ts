@@ -51,5 +51,7 @@ export const sampleHazards: PhotoHazard[] = [
     residualSeverity: 1,
   },
 ];
+/** 見本の「現場で確かめること」（写真に写っていない所）。 */
+export const sampleChecks = ["足場の近くの電線との距離"];
 /** Names offered in the sample, which never reads or stores real names. */
 export const sampleNames = ["見本 太郎", "見本 花子"];

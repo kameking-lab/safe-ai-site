@@ -2,6 +2,7 @@ import { officialAreaCandidateById } from "@/lib/area/official-area-resolver";
 import {
   expiresAt,
   parseHazard,
+  parseSkipped,
   shortText,
   type PhotoParticipant,
 } from "@/lib/ky/photo-ky";
@@ -59,6 +60,27 @@ export async function GET(request: Request) {
     }
     const id = params.get("id");
     const now = new Date().toISOString();
+    const from = params.get("from"),
+      to = params.get("to");
+    // 期間でまとめて持ち出す（Pro）。作業日の古い順に最大200件のIDだけ。
+    if (from !== null || to !== null) {
+      const day = /^\d{4}-\d\d-\d\d$/;
+      if (!pro) return json({ reason: "pro_required" }, 403);
+      if (!from || !to || !day.test(from) || !day.test(to) || from > to)
+        return invalid();
+      const { data, error } = await db
+        .from(table)
+        .select("id,work_date,created_at")
+        .eq("owner", owner)
+        .eq("state", "ready")
+        .gt("expires_at", now)
+        .gte("work_date", from)
+        .lte("work_date", to)
+        .order("work_date", { ascending: true })
+        .order("created_at", { ascending: true })
+        .limit(200);
+      return error ? failed() : json({ ids: data.map((r) => r.id) });
+    }
     if (!id) {
       const offset = Number(params.get("offset") ?? 0);
       if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1000000)
@@ -140,6 +162,9 @@ export async function GET(request: Request) {
         items: r.items,
         ...(r.leader ? { leader: r.leader } : {}),
         ...(r.goal ? { goal: r.goal } : {}),
+        ...(Array.isArray(r.skipped) && r.skipped.length
+          ? { skipped: r.skipped }
+          : {}),
         createdAt: r.created_at,
         photo: r.photo_path ? links.data[0].signedUrl : "",
         participants: people.map((p, i) => ({
@@ -177,6 +202,9 @@ export async function POST(request: Request) {
     const optional = (v: unknown, limit: number) =>
       v === undefined || v === "" || shortText(v, limit);
     if (!optional(r.leader, 40) || !optional(r.goal, 60)) return invalid();
+    // 今回の組に選ばなかった重大な候補（AIの案）。無くてもよい。
+    const skipped = parseSkipped(r.skipped);
+    if (!skipped) return invalid();
     if (
       typeof id !== "string" ||
       !uuid.test(id) ||
@@ -258,6 +286,7 @@ export async function POST(request: Request) {
       participants: people,
       leader: typeof r.leader === "string" ? r.leader.trim() : "",
       goal: typeof r.goal === "string" ? r.goal.trim() : "",
+      skipped,
       pdf_pages: pdfPages,
       photo_path: r.photo ? prefix + "site.jpg" : "",
       created_at: createdAt,

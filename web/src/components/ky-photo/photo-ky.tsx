@@ -25,12 +25,19 @@ import { createKyHandoffPayload, writeKyHandoff } from "@/lib/ky/handoff";
 import {
   actionGoal,
   addedHazard,
+  blank,
   decisionLine,
+  editHazard,
+  finalHazard,
   markOf,
   parseHazard,
   parsePhotoAnalysis,
+  points,
+  scoreLine,
   shortText,
+  skippedSerious,
   togglePriority,
+  type EditingHazard,
   type PhotoHazard,
   type PhotoParticipant,
   type PhotoRecord,
@@ -44,7 +51,7 @@ import {
   putPhotoDraft,
 } from "@/lib/ky/photo-local";
 import { placeText } from "@/lib/ky/photo-image";
-import { sampleHazards, sampleWork } from "@/lib/ky/photo-sample";
+import { sampleChecks, sampleHazards, sampleWork } from "@/lib/ky/photo-sample";
 import {
   InputWithVoice,
   TextareaWithVoice,
@@ -54,6 +61,7 @@ import { HazardFields } from "./hazard-fields";
 import { ParticipantInput, type SignatureCommit } from "./participant";
 import { PhotoHistory } from "./history";
 import { SimilarCase } from "./similar-case";
+import { SkippedSerious } from "./skipped";
 import "./photo.css";
 
 const headings = ["写真と説明", "3組", "参加者", "記録"];
@@ -133,6 +141,11 @@ export function measureLevel(text: string): KyControlLevel {
     return "engineering";
   return "administrative";
 }
+/** 行動目標の既定：優先1の対策から。対策が未記入なら危険の文から。 */
+function goalOf(h: PhotoHazard) {
+  if (h.measure.trim()) return actionGoal(h.measure);
+  return h.hazard.trim() ? "「" + h.hazard.trim() + "」を防ごう ヨシ！" : "";
+}
 type Nav = "push" | "none";
 
 export function PhotoKy({
@@ -167,7 +180,8 @@ export function PhotoKy({
   const [photo, setPhoto] = useState(""),
     [faces, setFaces] = useState<number | null | undefined>(undefined),
     [work, setWork] = useState("");
-  const [hazards, setHazards] = useState<PhotoHazard[]>([]),
+  const [hazards, setHazards] = useState<EditingHazard[]>([]),
+    [checks, setChecks] = useState<string[]>([]),
     [selected, setSelected] = useState<number[]>([]),
     [lastKey, setLastKey] = useState("");
   const [editing, setEditing] = useState<number | null>(null);
@@ -320,6 +334,7 @@ export function PhotoKy({
     setDescription("");
     setWork("");
     setHazards([]);
+    setChecks([]);
     setSelected([]);
     setLastKey("");
     setEditing(null);
@@ -405,6 +420,7 @@ export function PhotoKy({
         setFaces(d.faces);
         setWork(d.work);
         setHazards(d.hazards);
+        setChecks(d.checks ?? []);
         setSelected(d.selected);
         setPeople(d.participants);
         setLastKey(d.analysisKey);
@@ -434,7 +450,8 @@ export function PhotoKy({
         photo,
         faces,
         work,
-        hazards,
+        hazards: hazards.map(finalHazard),
+        checks,
         selected,
         participants: people,
         analysisKey: lastKey,
@@ -456,6 +473,7 @@ export function PhotoKy({
     faces,
     work,
     hazards,
+    checks,
     selected,
     people,
     lastKey,
@@ -526,7 +544,11 @@ export function PhotoKy({
     setBusy(true);
     setMessage("");
     try {
-      let result: unknown = { work: sampleWork, hazards: sampleHazards };
+      let result: unknown = {
+        work: sampleWork,
+        hazards: sampleHazards,
+        checks: sampleChecks,
+      };
       if (!sample) {
         if (!photo && !description.trim()) return;
         // A retry of the same photo and text keeps its request id and weather,
@@ -572,6 +594,7 @@ export function PhotoKy({
         analysis.hazards.map((h): PhotoHazard => ({ ...h, origin: "ai" })),
       );
       setWork(analysis.work);
+      setChecks(analysis.checks);
       setAnalysisFailed(false);
       setEditing(null);
       setAdding(false);
@@ -638,12 +661,10 @@ export function PhotoKy({
     const participants = committed ? [...people, committed] : people;
     if (!participants.length) return;
     if (committed) setPeople(participants);
-    const items = selected.map((i): PhotoHazard => ({
-      ...hazards[i],
-      origin: hazards[i].origin ?? "ai",
-    }));
+    const items = selected.map((i) => finalHazard(hazards[i]));
+    const skipped = skippedSerious(hazards, selected);
     const decidedBy = leader.trim() || participants[0].name;
-    const goalText = (goal ?? actionGoal(items[0].measure)).trim();
+    const goalText = (goal ?? goalOf(items[0])).trim();
     if (!sample && leader.trim()) remember(leaderKey, decidedBy);
     const r: PhotoRecord = {
       id: crypto.randomUUID(),
@@ -659,6 +680,7 @@ export function PhotoKy({
       leader: decidedBy,
       ...(goalText ? { goal: goalText } : {}),
       ...(sample ? { sample: true } : {}),
+      ...(skipped.length ? { skipped } : {}),
     };
     void action(async () => {
       let note = "",
@@ -707,12 +729,18 @@ export function PhotoKy({
         participantNames: r.participants.map((participant) => participant.name),
         weather: weatherFits && snapshot ? snapshot.value : null,
         hazardDrafts: r.items.map((h, i) => ({ id: id(i), title: h.hazard })),
-        measureDrafts: r.items.map((h, i) => ({
-          id: "photo-measure-" + (i + 1),
-          hazardId: id(i),
-          text: h.measure,
-          level: measureLevel(h.measure),
-        })),
+        measureDrafts: r.items.flatMap((h, i) =>
+          h.measure
+            ? [
+                {
+                  id: "photo-measure-" + (i + 1),
+                  hazardId: id(i),
+                  text: h.measure,
+                  level: measureLevel(h.measure),
+                },
+              ]
+            : [],
+        ),
       }),
     );
     if (ok) router.push("/ky/paper?source=photo-ky");
@@ -760,7 +788,8 @@ export function PhotoKy({
   const askCloud = pro && cloud && !sample && !cloudConsent;
   const cannotFinish =
     participantPending || (!people.length && !inkPending) || !checked;
-  const autoGoal = actionGoal(hazards[selected[0]]?.measure ?? "");
+  const autoGoal = hazards[selected[0]] ? goalOf(hazards[selected[0]]) : "";
+  const skipped = skippedSerious(hazards, selected);
   const signedNames = people.map((p) => p.name);
   return (
     <div className="photo-ky" ref={top} tabIndex={-1}>
@@ -801,6 +830,7 @@ export function PhotoKy({
             <PhotoHistory
               scope={scope}
               cloud={cloud}
+              pro={pro}
               onOpen={(r) => {
                 setRecord(r);
                 setCloudRetry(false);
@@ -834,6 +864,9 @@ export function PhotoKy({
                   見本で試す
                 </button>
                 <small>無料は1日1回・ログインが必要</small>
+                <Link className="pk-textlink" href="/ky/paper">
+                  AIを使わずKY用紙で書く
+                </Link>
               </>
             ) : (
               <>
@@ -951,6 +984,11 @@ export function PhotoKy({
                           onReady={onPhoto}
                           onBusy={setBusy}
                         />
+                        {!sample && (
+                          <small className="pk-note">
+                            顔が残ることがあります。氏名・車番はぼかしません。写る場合は説明だけで進められます
+                          </small>
+                        )}
                         <div className="pk-description">
                           <label htmlFor="ky-photo-description">
                             {descriptionLabel}
@@ -1005,6 +1043,15 @@ export function PhotoKy({
                             KY用紙で続ける
                           </button>
                         )}
+                        {!analysisFailed && (
+                          <button
+                            className="pk-textlink"
+                            disabled={busy}
+                            onClick={continueOnPaper}
+                          >
+                            AIを使わずKY用紙で書く
+                          </button>
+                        )}
                       </>
                     )}
                   </div>
@@ -1043,17 +1090,29 @@ export function PhotoKy({
                                 <span>
                                   <strong>
                                     {h.hazard}
+                                    {h.severity === 3 && (
+                                      <i
+                                        className="pk-mark"
+                                        data-origin="serious"
+                                      >
+                                        重大
+                                      </i>
+                                    )}
                                     {h.origin === "added" && (
                                       <i className="pk-mark">追加</i>
                                     )}
                                   </strong>
-                                  <small>{h.measure}</small>
+                                  <small>{h.measure || blank}</small>
                                 </span>
                                 <b
-                                  aria-label={`リスク点 ${h.likelihood * h.severity}から${h.residualLikelihood * h.residualSeverity}`}
+                                  aria-label={`リスク点 ${points(h.likelihood, h.severity) ?? blank}から${points(h.residualLikelihood, h.residualSeverity) ?? blank}`}
                                 >
-                                  {h.likelihood * h.severity}→
-                                  {h.residualLikelihood * h.residualSeverity}点
+                                  {points(h.likelihood, h.severity) ?? "－"}→
+                                  {points(
+                                    h.residualLikelihood,
+                                    h.residualSeverity,
+                                  ) ?? "－"}
+                                  点
                                 </b>
                               </button>
                               {order >= 0 && (
@@ -1075,20 +1134,20 @@ export function PhotoKy({
                               <HazardFields
                                 value={h}
                                 index={order}
-                                onChange={(edited) =>
-                                  setHazards((items) =>
-                                    items.map((old, j): PhotoHazard =>
-                                      i === j
-                                        ? {
-                                            ...edited,
-                                            origin:
-                                              old.origin === "added"
-                                                ? "added"
-                                                : "edited",
-                                          }
-                                        : old,
-                                    ),
-                                  )
+                                onChange={(patch) =>
+                                  setHazards((items) => {
+                                    const { item, restored } = editHazard(
+                                      items[i],
+                                      patch,
+                                    );
+                                    const next = items.map((old, j) =>
+                                      i === j ? item : old,
+                                    );
+                                    // 書き換えた元のAIの候補は、選ばなかった側へ戻す。
+                                    return restored
+                                      ? [...next, restored]
+                                      : next;
+                                  })
                                 }
                               />
                             )}
@@ -1096,6 +1155,16 @@ export function PhotoKy({
                         );
                       })}
                     </div>
+                    <section className="pk-checks" aria-label="現場で確かめること">
+                      <h3>写真に写っていない場所・作業は職長が確かめる</h3>
+                      {checks.length > 0 && (
+                        <ul>
+                          {checks.map((c) => (
+                            <li key={c}>{c}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
                     {adding ? (
                       <fieldset className="pk-box pk-add">
                         <legend>自分で足す</legend>
@@ -1199,6 +1268,28 @@ export function PhotoKy({
                         </button>
                       </div>
                     ))}
+                    <ol className="pk-confirm" aria-label="今回の組">
+                      {selected.map((i) => {
+                        const h = hazards[i];
+                        if (!h) return null;
+                        const mark = markOf(finalHazard(h), sample);
+                        return (
+                          <li key={i}>
+                            <strong>
+                              {h.hazard}
+                              {mark && (
+                                <i className="pk-mark" data-origin={h.origin}>
+                                  {mark}
+                                </i>
+                              )}
+                            </strong>
+                            <span>{h.measure || blank}</span>
+                            <small>{scoreLine(h)}</small>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                    <SkippedSerious items={skipped} />
                     <div className="pk-record-fields">
                       <label>
                         職長（確認者）
@@ -1304,19 +1395,18 @@ export function PhotoKy({
                                 </i>
                               )}
                             </strong>
-                            <p>{h.measure}</p>
-                            <small>
-                              対策前 {h.likelihood}×{h.severity} → 対策後{" "}
-                              {h.residualLikelihood}×{h.residualSeverity}
-                            </small>
+                            <p>{h.measure || blank}</p>
+                            <small>{scoreLine(h)}</small>
                             <SimilarCase
                               key={record.id + i}
                               hazard={h.hazard}
                               work={record.work}
+                              own={h.origin === "added"}
                             />
                           </div>
                         </div>
                       ))}
+                      <SkippedSerious items={record.skipped ?? []} />
                       {record.goal && (
                         <p className="pk-goal">
                           <small>今日の行動目標</small>

@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { useEffect } from "react";
-import { afterEach, it, expect, vi } from "vitest";
+import { afterEach, it, expect, onTestFinished, vi } from "vitest";
 import { sampleHazards } from "@/lib/ky/photo-sample";
 import { jstDateTimeParts } from "@/lib/ky/zero-friction-types";
 import {
@@ -17,6 +17,7 @@ import {
 } from "@/lib/ky/photo-local";
 import * as images from "@/lib/ky/photo-image";
 import { parseKyHandoffFromLocation, readKyHandoff } from "@/lib/ky/handoff";
+import { exportPhotoPeriod } from "@/lib/ky/photo-pdf";
 import { ParticipantInput } from "./participant";
 import { measureLevel, offlineMessage, PhotoKy } from "./photo-ky";
 const router = vi.hoisted(() => ({ push: vi.fn() }));
@@ -49,6 +50,7 @@ vi.mock("@/lib/ky/photo-local", () => ({
 }));
 vi.mock("@/lib/ky/photo-pdf", () => ({
   photoPdfPages: vi.fn(async () => ["sheet"]),
+  exportPhotoPeriod: vi.fn(async () => {}),
 }));
 afterEach(() => {
   localStorage.clear();
@@ -133,30 +135,96 @@ it.each(["sample", "text", "pro"])(
     ).toHaveProperty("disabled", false);
     fireEvent.click(rows[3]);
     expect(rows[3].textContent).toContain("優先3");
+    // 重大性3の候補には「重大」の印。根拠の無い危険は点数なしで別に出る。
+    expect(rows[0].textContent).toContain("重大");
+    expect(rows[3].textContent).not.toContain("重大");
+    const checks = screen.getByRole("region", { name: "現場で確かめること" });
+    expect(checks.textContent).toContain(
+      "写真に写っていない場所・作業は職長が確かめる",
+    );
+    expect(checks.textContent?.includes("足場の近くの電線との距離")).toBe(
+      demo,
+    );
     click("優先1を直す");
     expect(screen.getByRole("heading", { name: "3組" })).toBeTruthy();
     const first = screen.getByRole("group", { name: "優先 1" });
     expect(within(first).getByRole("heading", { name: "対策前" })).toBeTruthy();
-    expect(within(first).getByRole("heading", { name: "対策後" })).toBeTruthy();
+    expect(
+      within(first).getByRole("heading", { name: "対策をした場合" }),
+    ).toBeTruthy();
+    // 危険を書き換えると、点数・対策は未記入の「追加」になり、元の候補は選ばなかった側へ戻る。
     fireEvent.change(within(first).getByLabelText("危険"), {
       target: { value: "荷を落とす" },
     });
+    const after = screen
+      .getAllByRole("button")
+      .filter((b) => b.classList.contains("pk-candidate"));
+    expect(after).toHaveLength(7);
+    expect(after[0].textContent).toContain("荷を落とす");
+    expect(after[0].textContent).toContain("追加");
+    expect(after[6].textContent).toContain(sampleHazards[0].hazard);
+    expect(after[6].getAttribute("aria-pressed")).toBe("false");
+    expect(within(first).getByLabelText("対策")).toHaveProperty("value", "");
+    expect(
+      within(first)
+        .queryAllByRole("button", { pressed: true })
+        .map((b) => b.textContent),
+    ).toEqual([]);
+    expect(first.querySelector("strong")?.textContent).toBe(
+      "リスク点　未記入 → 未記入",
+    );
+    // 変更前の点数は表示だけ。対策の文だけ押せば戻る。
+    expect(within(first).getAllByLabelText("変更前 3×3")[0].tagName).toBe(
+      "SMALL",
+    );
+    click("前の対策に戻す　" + sampleHazards[0].measure);
+    expect(within(first).getByLabelText("対策")).toHaveProperty(
+      "value",
+      sampleHazards[0].measure,
+    );
     fireEvent.change(within(first).getByLabelText("対策"), {
       target: { value: "荷を低くする" },
     });
-    const likelihood = (phase: string, v: string) =>
+    const pick = (group: string, v: string) =>
       fireEvent.click(
-        within(
-          within(first).getByRole("group", { name: phase + "の可能性" }),
-        ).getByRole("button", { name: v }),
+        within(within(first).getByRole("group", { name: group })).getByRole(
+          "button",
+          { name: v },
+        ),
       );
-    likelihood("対策前", "1");
-    likelihood("対策後", "3");
+    pick("対策前の可能性", "1");
+    pick("対策前の重大性", "3");
+    pick("対策をした場合の可能性", "3");
+    pick("対策をした場合の重大性", "3");
     expect(
       screen.getByRole("button", { name: "この3組で進む" }),
     ).toHaveProperty("disabled", true);
-    likelihood("対策後", "1");
+    pick("対策をした場合の可能性", "1");
+    // 対策だけを直すと、対策をした場合の点数だけが未記入に戻る。
+    fireEvent.change(within(first).getByLabelText("対策"), {
+      target: { value: "荷を低くする。" },
+    });
+    expect(first.querySelector("strong")?.textContent).toBe(
+      "リスク点　3 → 未記入",
+    );
+    fireEvent.change(within(first).getByLabelText("対策"), {
+      target: { value: "荷を低くする" },
+    });
+    pick("対策をした場合の可能性", "1");
+    pick("対策をした場合の重大性", "3");
     click("この3組で進む");
+    // 確認画面に、今回の組と、選ばなかった重大な候補が出る。
+    expect(
+      within(screen.getByRole("list", { name: "今回の組" })).getAllByRole(
+        "listitem",
+      )[0].textContent,
+    ).toContain("対策前 1×3 → 対策をした場合 1×3");
+    const skippedBox = screen.getByRole("region", {
+      name: "今回の組に選ばなかった重大な候補（対策はAIの案）",
+    });
+    expect(skippedBox.textContent).toContain(sampleHazards[1].hazard);
+    expect(skippedBox.textContent).toContain(sampleHazards[0].hazard);
+    expect(skippedBox.textContent).toContain("今日の作業に当たるかは職長が判断");
     const save = pro ? "同意して保存" : "記録を作る";
     expect(screen.getByRole("button", { name: save })).toHaveProperty(
       "disabled",
@@ -199,19 +267,21 @@ it.each(["sample", "text", "pro"])(
     click(save);
     await screen.findByRole("heading", { name: "記録" });
     expect(screen.getByAltText("手書きサイン")).toBeTruthy();
-    expect(screen.getByText("荷を低くする")).toBeTruthy();
+    expect(screen.getAllByText("荷を低くする").length).toBeGreaterThan(0);
+    expect(screen.getByText("合う型が見つかりません")).toBeTruthy();
+    expect(
+      screen.getByRole("region", {
+        name: "今回の組に選ばなかった重大な候補（対策はAIの案）",
+      }),
+    ).toBeTruthy();
     expect(screen.getByText("荷を低くしよう ヨシ！")).toBeTruthy();
     expect(
       [...document.querySelectorAll(".pk-result .pk-mark")].map(
         (m) => m.textContent,
       ),
-    ).toEqual(demo ? ["修正", "見本", "見本"] : ["修正", "AI", "AI"]);
+    ).toEqual(demo ? ["追加", "見本", "見本"] : ["追加", "AI", "AI"]);
     expect(
-      screen.getByText(
-        demo
-          ? "候補は見本から選び、見本 太郎 が確かめて決定"
-          : "候補はAI（Google Gemini）が作成し、見本 太郎 が確かめて決定",
-      ),
+      screen.getByText("この記録の危険と対策は、職長が確かめて決定"),
     ).toBeTruthy();
     if (pro) {
       // A failed upload still shows the record and keeps a copy on the device.
@@ -256,15 +326,20 @@ it.each(["sample", "text", "pro"])(
       ],
       items: [
         {
-          ...sampleHazards[0],
           hazard: "荷を落とす",
           measure: "荷を低くする",
           likelihood: 1,
-          origin: "edited",
+          severity: 3,
+          residualLikelihood: 1,
+          residualSeverity: 3,
+          origin: "added",
         },
         { ...sampleHazards[2], origin: "ai" },
         { ...sampleHazards[3], origin: "ai" },
       ],
+      skipped: [sampleHazards[1], sampleHazards[0]].map(
+        ({ hazard, measure }) => ({ hazard, measure }),
+      ),
       leader: "見本 太郎",
       goal: "荷を低くしよう ヨシ！",
     };
@@ -880,9 +955,118 @@ it("shows the leader, goal and decision line on a record reopened from the cloud
   expect(screen.getByText(/職長 佐藤/)).toBeTruthy();
   expect(screen.getByText("手すりを付けよう ヨシ！")).toBeTruthy();
   expect(
-    screen.getByText("候補はAI（Google Gemini）が作成し、佐藤 が確かめて決定"),
+    screen.getByText("この記録の危険と対策は、職長が確かめて決定"),
   ).toBeTruthy();
   expect(document.querySelector(".pk-result .pk-mark")?.textContent).toBe(
     "修正",
+  );
+});
+
+it("offers the paper form without AI and warns where face blurring stops", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({}, { status: 503 })));
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  const first = render(<PhotoKy cloud={false} pro={false} scope={null} />);
+  expect(
+    screen.getByRole("link", { name: "AIを使わずKY用紙で書く" }).getAttribute(
+      "href",
+    ),
+  ).toBe("/ky/paper");
+  first.unmount();
+  localStorage.setItem("ky-photo:areas:member", '["kanagawa-yokohama"]');
+  render(<PhotoKy cloud={false} pro={false} scope="member" />);
+  expect(
+    screen.getByText(
+      "顔が残ることがあります。氏名・車番はぼかしません。写る場合は説明だけで進められます",
+    ),
+  ).toBeTruthy();
+  fireEvent.change(screen.getByRole("textbox", { name: /防ぎたい危険/ }), {
+    target: { value: "外にも出せない説明" },
+  });
+  router.push.mockClear();
+  click("AIを使わずKY用紙で書く");
+  expect(router.push).toHaveBeenCalledWith("/ky/paper?source=photo-ky");
+  expect(readKyHandoff("photo-ky")).toMatchObject({
+    workDraft: "外にも出せない説明",
+  });
+  // AIには何も送らない。
+  expect(
+    vi
+      .mocked(fetch)
+      .mock.calls.filter(([u]) => String(u).includes("photo-analyze")),
+  ).toEqual([]);
+});
+
+it("bundles a period of records into one PDF or a CSV for Pro", async () => {
+  const record = {
+    id: "f77005d7-1132-498e-aa92-bcef40cd21ac",
+    areaId: "kanagawa-yokohama",
+    areaLabel: "神奈川県 横浜市",
+    workDate: "2026-12-05",
+    weather: "晴れ",
+    work: "足場の塗装",
+    photo: "",
+    items: [{ ...sampleHazards[0], origin: "ai" }],
+    participants: [{ name: "山田", kind: "sign", image: "https://x.test/s" }],
+    createdAt: "2026-12-05T00:00:00.000Z",
+    leader: "佐藤",
+  };
+  const fetchMock = vi.fn(async (url: string) =>
+    url.startsWith("/api/ky/photo-records?offset=")
+      ? Response.json({
+          records: [
+            { id: record.id, work_date: "2026-12-05", area_label: "横浜市" },
+          ],
+          pdfOnly: false,
+          nextOffset: null,
+        })
+      : url.startsWith("/api/ky/photo-records?from=")
+        ? Response.json({ ids: [record.id] })
+        : url === "/api/ky/photo-records?id=" + record.id
+          ? Response.json({ pdfOnly: false, record })
+          : Response.json({}, { status: 503 }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  let saved: Blob | null = null;
+  const urls = URL as unknown as Record<string, unknown>;
+  const original = {
+    createObjectURL: urls.createObjectURL,
+    revokeObjectURL: urls.revokeObjectURL,
+  };
+  onTestFinished(() => Object.assign(urls, original));
+  Object.assign(urls, {
+    createObjectURL: (b: Blob) => {
+      saved = b;
+      return "blob:x";
+    },
+    revokeObjectURL: () => {},
+  });
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  localStorage.setItem("ky-photo:areas:member", '["kanagawa-yokohama"]');
+  render(<PhotoKy cloud pro scope="member" />);
+  click("記録");
+  await screen.findByRole("button", { name: "開く" });
+  fireEvent.change(screen.getByLabelText("から"), {
+    target: { value: "2026-12-01" },
+  });
+  fireEvent.change(screen.getByLabelText("まで"), {
+    target: { value: "2026-12-31" },
+  });
+  click("CSV");
+  await waitFor(() => expect(saved).not.toBeNull());
+  const csv = await (saved as unknown as Blob).text();
+  expect(csv).toContain('"2026-12-05","神奈川県 横浜市","足場の塗装"');
+  expect(
+    fetchMock.mock.calls.some(
+      ([u]) => u === "/api/ky/photo-records?from=2026-12-01&to=2026-12-31",
+    ),
+  ).toBe(true);
+  click("PDF");
+  await waitFor(() =>
+    expect(exportPhotoPeriod).toHaveBeenCalledWith(
+      [record],
+      "2026-12-01",
+      "2026-12-31",
+    ),
   );
 });
