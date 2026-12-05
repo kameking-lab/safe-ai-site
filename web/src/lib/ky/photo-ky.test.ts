@@ -7,6 +7,7 @@ import {
   decisionLine,
   editHazard,
   finalHazard,
+  isLadderFall,
   markOf,
   ownAccidentType,
   parseSkipped,
@@ -184,5 +185,33 @@ describe("書き換えたとき（危険か対策を変えると、関係する�
     expect(
       parsePhotoAnalysis({ work: "運搬", hazards: [{ ...h[0], severity: null }, h[1], h[2]] }),
     ).toBeNull();
+  });
+  // 脚立・はしごからの墜落は、低い高さでも頭を打って亡くなる（監修の判断、2026-12）。
+  it("脚立・はしごからの墜落・転落は重大性3にする。物の落下や人の手で直した組は変えない", () => {
+    const ladder = {
+      hazard: "脚立の天板に乗りバランスを崩して墜落する",
+      measure: "天板に乗らず可搬式作業台を使う",
+      likelihood: 2 as const,
+      severity: 2 as const,
+      residualLikelihood: 1 as const,
+      residualSeverity: 1 as const,
+    };
+    const tool = { ...ladder, hazard: "脚立上で工具を落とし下の人に当たる", measure: "工具に落下防止コードを付ける" };
+    const ground = { ...ladder, hazard: "はしごを踏み外して転落する", measure: "地上で組み立ててから取り付ける" };
+    const out = parsePhotoAnalysis({ work: "天井の作業", hazards: [ladder, tool, ground] });
+    const byHazard = (t: string) => out?.hazards.find((x) => x.hazard === t);
+    expect(byHazard(ladder.hazard)).toMatchObject({ severity: 3, residualSeverity: 3, residualLikelihood: 1 });
+    expect(byHazard(tool.hazard)).toMatchObject({ severity: 2, residualSeverity: 1 });
+    // 高さそのものを無くす対策なら、対策後の重大性はAIの値のまま。
+    expect(byHazard(ground.hazard)).toMatchObject({ severity: 3, residualSeverity: 1 });
+    // 重大性3の組が先に並ぶ。
+    expect(out?.hazards[0].severity).toBe(3);
+    expect(isLadderFall("天板に乗り無理な姿勢で作業し転落する")).toBe(true);
+    expect(isLadderFall("段差の縁に脚立を置き脚立ごと転倒する")).toBe(true);
+    expect(isLadderFall("段差付近のマットで脚立が傾き転倒して負傷する")).toBe(true);
+    expect(isLadderFall("脚立の近くのコードにつまずいて転倒する")).toBe(false);
+    expect(isLadderFall("床に散乱したコードにつまずいて転倒する")).toBe(false);
+    // 人が書いた組（記録・下書き）は書き換えない。
+    expect(parseHazard({ ...ladder, origin: "added" })).toMatchObject({ severity: 2 });
   });
 });

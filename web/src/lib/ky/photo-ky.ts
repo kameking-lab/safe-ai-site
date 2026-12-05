@@ -97,16 +97,42 @@ export function parseHazard(raw: unknown): PhotoHazard | null {
       : {}),
   };
 }
+const ladderWords = /脚立|はしご|梯子|ハシゴ|天板|踏(?:み)?ざん|踏(?:み)?桟|踏み台|作業台/u;
+const personFalls = /墜落|転落|落ちる|落ちて|踏み外|倒れ|ごと転倒|(?:脚立|はしご|梯子)が[^。]{0,8}転倒/u;
+const thingFalls = /当た|直撃|落下させ|落とし/u;
+const heightRemoved = /地上で|床上で|脚立を使わ|はしごを使わ|梯子を使わ|高所作業車/u;
+/**
+ * 脚立・はしごからの墜落・転落か（物の落下は除く）。
+ * 低い高さでも頭を打って亡くなるため、重大性は3（2026-12 監修の判断）。
+ */
+export function isLadderFall(hazard: string) {
+  return (
+    ladderWords.test(hazard) &&
+    personFalls.test(hazard) &&
+    !thingFalls.test(hazard)
+  );
+}
+/** 脚立・はしごの墜落は重大性3。対策後も、高さを無くす対策でなければ3のまま。 */
+function ladderSeverity(h: PhotoHazard): PhotoHazard {
+  if (!isLadderFall(h.hazard)) return h;
+  const out = { ...h, severity: 3 as const };
+  if (!heightRemoved.test(h.measure)) out.residualSeverity = 3;
+  // 対策後の積は対策前以下に保つ。
+  if ((points(out.residualLikelihood, out.residualSeverity) ?? 0) > (points(out.likelihood, out.severity) ?? 0))
+    out.residualLikelihood = out.likelihood;
+  return out;
+}
 /** AIの組は、文と点数がすべてそろったものだけ。 */
 function parseAiHazard(raw: unknown): PhotoHazard | null {
-  const h = parseHazard(raw);
+  const parsed = parseHazard(raw);
   if (
-    !h ||
-    !h.measure ||
-    points(h.likelihood, h.severity) === null ||
-    points(h.residualLikelihood, h.residualSeverity) === null
+    !parsed ||
+    !parsed.measure ||
+    points(parsed.likelihood, parsed.severity) === null ||
+    points(parsed.residualLikelihood, parsed.residualSeverity) === null
   )
     return null;
+  const h = ladderSeverity(parsed);
   delete h.origin;
   return h;
 }
