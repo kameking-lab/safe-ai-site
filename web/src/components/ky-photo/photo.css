@@ -283,6 +283,11 @@
 .pk-summary {
   gap: 9px;
 }
+/* Long one-line rows (the similar case) must not widen the record card. */
+.photo-ky .pk-content > *,
+.pk-summary > * {
+  min-width: 0;
+}
 .pk-site {
   height: auto;
   max-height: 230px;
@@ -291,7 +296,7 @@
 }
 .pk-result {
   display: grid;
-  grid-template-columns: 30px 1fr;
+  grid-template-columns: 30px minmax(0, 1fr);
   gap: 8px;
   border-top: 1px solid var(--line);
   padding-top: 9px;
