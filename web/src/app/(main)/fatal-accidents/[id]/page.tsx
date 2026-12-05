@@ -14,10 +14,9 @@ import {
   getVerifiedFatalRecord,
 } from "@/lib/seo/fatal-records";
 
-// No request-bound fetching or auth at build time. Each URL is generated once per build; the AI panel loads in the browser.
-export const dynamic = "force-static";
-export const dynamicParams = false;
-export function generateStaticParams() { return VERIFIED_FATAL_RECORDS.map(({ id }) => ({ id })); }
+// The request-scoped CSP nonce is required for the streamed case and its controls.
+// requireRecord keeps publication limited to cases verified against the source.
+export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }> };
 function requireRecord(id: string) { const record = getVerifiedFatalRecord(id); if (!record) notFound(); return record; }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

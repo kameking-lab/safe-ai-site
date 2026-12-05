@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 const DESKTOP_NAV = [
+  ["写真から危険予知を作る", "/ky/photo"],
   ["今日の安全", "/risk"],
   ["熱中症対策", "/heat-illness-prevention"],
   ["危険予知（KY）用紙", "/ky/paper"],

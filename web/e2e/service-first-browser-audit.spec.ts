@@ -34,9 +34,13 @@ type BrowserCopyBudgetSnapshot = ServiceCopyBudgetSnapshot & {
 const COPY_BUDGET_LIMIT_OVERRIDES: Partial<
   Record<string, Partial<ServiceCopyBudgetLimits>>
 > = {
-  "/": { introDescriptionLength: 70, mascotCount: 10, firstViewportActionCount: 8 },
+  "/": { introDescriptionLength: 70, mascotCount: 10, firstViewportActionCount: 9 },
   "/chemical-ra": { visibleCharactersBeforePrimaryAction: 130 },
+  "/accidents": { firstViewportActionCount: 4 },
+  "/accident-news": { firstViewportActionCount: 5 },
   "/laws": { visibleCharactersBeforePrimaryAction: 130 },
+  // 夏季用の札を閉じた状態では、掲示画面の操作が最初の画面に入る。
+  "/signage": { firstViewportActionCount: 9 },
 };
 
 const COPY_ROUTES = [

@@ -5,6 +5,7 @@ const ROUTES = [
   "/search?q=%E5%AE%89%E8%A1%9B%E6%B3%95%E7%AC%AC61%E6%9D%A1",
   "/chatbot",
   "/chemical-ra",
+  "/fatal-accidents/2023-D-000024",
   "/e-learning",
   "/signage",
   "/automation-consult",
