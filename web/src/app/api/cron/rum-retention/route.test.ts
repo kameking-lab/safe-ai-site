@@ -27,7 +27,7 @@ vi.mock("@/lib/security/shared-state", () => ({
 }));
 
 const photoCleanup=vi.hoisted(()=>vi.fn(async()=>2));
-vi.mock("@/lib/server/photo-ky-records",()=>({purgePhotoRecords:photoCleanup}));
+vi.mock("@/lib/server/photo-ky-records",()=>({purgePhotoRecords:photoCleanup,purgeLapsedPhotoRecords:async()=>0}));
 
 import { GET } from "./route";
 

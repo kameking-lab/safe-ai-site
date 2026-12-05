@@ -9,7 +9,7 @@ import {
 import { deleteExpiredSharedState } from "@/lib/security/shared-state";
 import { deleteExpiredAutomationConsultTickets } from "@/lib/automation-consult/queue";
 import { processDueChemicalReassessments } from "@/lib/chemical/ra-governance-repository";
-import { purgePhotoRecords } from "@/lib/server/photo-ky-records";
+import { purgeLapsedPhotoRecords, purgePhotoRecords } from "@/lib/server/photo-ky-records";
 import { prisma } from "@/lib/prisma";
 import type {
   GovernanceDatabase,
@@ -72,6 +72,8 @@ export async function GET(request: NextRequest) {
         };
     // 写真KYの期限切れの削除は、ほかの削除が成功しても失敗しても、別に試す。
     const photoRecordsDeleted = dryRun ? null : await purgePhotoRecords().catch(() => null);
+    // 解約から90日を過ぎた人のクラウドの記録も消す。
+    if (!dryRun) await purgeLapsedPhotoRecords().catch(() => null);
     const complete = result.funnelStore === "available";
     return NextResponse.json(
       {

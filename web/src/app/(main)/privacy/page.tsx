@@ -316,8 +316,8 @@ export default function PrivacyPage() {
         </section>
         <section id="ky-photo" className="space-y-3">
           <h2 className="text-base font-bold text-slate-900">写真からKYの記録</h2>
-          <p className="text-sm leading-7 text-slate-600">危険と対策の候補を作るため、「危険を探す」を押すと、入力した説明と天気をGoogleのGeminiに送ります。写真を使う場合は端末で顔をぼかし、同意を得てから送ります。参加者の名前・顔写真・サインは参加確認用で、AIには送りません。</p>
-          <p className="text-sm leading-7 text-slate-600">記録は端末に、Proのクラウド保存では本人だけが開ける非公開領域に保存します。保存期間は3年です。Proの解約後90日間は保存済みPDFを取り出せます。共有端末では端末を使う人が端末記録を閲覧できます。「保存した記録」の「削除」で写真とサインを含む記録を消せます。</p>
+          <p className="text-sm leading-7 text-slate-600">危険と対策の候補を作るため、「危険を探す」を押すと、入力した説明と天気をGoogleのGeminiに送ります。写真を使う場合は、端末で顔を自動で探してぼかし、ぼかしを確かめてもらってから送ります（自動では見落とすことがあるため、指でなぞってぼかせます）。位置情報は消してから送ります。写真はAIでの解析のあと、サーバーには残しません。参加者の名前・顔写真・サインは参加確認用で、AIには送りません。</p>
+          <p className="text-sm leading-7 text-slate-600">記録は端末に、Proのクラウド保存（初回に同意を得ます）では本人だけが開ける非公開領域に保存します。保存期間は3年です。Proの解約後90日間は保存済みPDFを取り出せ、90日を過ぎたクラウドの記録は消します。退会したときは、クラウドの記録をすべて消します。「保存した記録」の「削除」で、写真とサインを含む記録を、料金プランに関係なくいつでも消せます。端末には、記録と、入力を楽にするため最近の参加者の名前（30人まで）を残します。共有端末では端末を使う人がこれらを見られます。</p>
         </section>
         <section id="ios-app" className="space-y-3">
           <h2 className="text-base font-bold text-slate-900">iOSアプリのデータ処理</h2>

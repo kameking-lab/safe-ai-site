@@ -1,4 +1,6 @@
 import { getServiceSupabase } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
+import { cloudOwnerFor } from "@/lib/server/cloud-owner-key";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const table = "ky_photo_records";
@@ -76,4 +78,38 @@ export async function eraseAllPhotoRecordsFor(owner: string) {
   }
   const areas = await db.from("ky_photo_areas").delete().eq("owner", owner);
   if (areas.error) throw new Error("storage_unavailable");
+}
+
+const LAPSE_MS = 90 * 86400000;
+
+/** Pro の支払い期間が最後に終わってから90日を過ぎた人の、クラウドの写真KYの記録を消す（プライバシーポリシーのとおり）。 */
+export async function purgeLapsedPhotoRecords(now = new Date()) {
+  const db = getServiceSupabase();
+  if (!db || !prisma) return 0;
+  const cutoff = new Date(now.getTime() - LAPSE_MS);
+  const [grants, subscriptions] = await Promise.all([
+    prisma.mobileGrant.groupBy({ by: ["userId"], where: { environment: "PRODUCTION" }, _max: { expiresAt: true } }),
+    prisma.subscription.findMany({ where: { stripeSubscriptionId: { not: null } }, select: { userId: true, currentPeriodEnd: true, status: true } }),
+  ]);
+  const lastPaid = new Map<string, number>();
+  const keep = (userId: string, end: Date | null | undefined) => {
+    const t = end ? end.getTime() : now.getTime(); // 終わりが分からないものは消さない
+    lastPaid.set(userId, Math.max(lastPaid.get(userId) ?? 0, t));
+  };
+  for (const g of grants) keep(g.userId, g._max.expiresAt);
+  for (const s of subscriptions) keep(s.userId, s.status === "active" ? now : s.currentPeriodEnd);
+  let erased = 0;
+  for (const [userId, end] of lastPaid) {
+    if (end > cutoff.getTime()) continue;
+    const owner = cloudOwnerFor(userId);
+    const { count } = await db.from(table).select("id", { count: "exact", head: true }).eq("owner", owner);
+    if (!count) continue;
+    try {
+      await eraseAllPhotoRecordsFor(owner);
+      erased += 1;
+    } catch {
+      // 1人の失敗で止めない。翌日にもう一度試す。
+    }
+  }
+  return erased;
 }
