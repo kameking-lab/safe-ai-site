@@ -26,7 +26,7 @@ export function ProUpsellCard({
       className={`rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-slate-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-50 ${className}`}
     >
       <p className="font-semibold">{message}</p>
-      <p className="mt-1">Pro：写真からKY1日10回・記録3年保管、法令AIチャット1日50回、事故の原因と対策のAI、AIで整える音声入力。ウェブとアプリで合算します。</p>
+      <p className="mt-1">Pro：写真からKY・記録3年保管、法令AIチャット、事故の原因と対策のAI、AIで整える音声入力。ウェブとアプリで共通です。</p>
       <Link
         href={proStartHref(returnTo)}
         data-pro-start=""
