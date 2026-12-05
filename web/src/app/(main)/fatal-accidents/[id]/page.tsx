@@ -15,8 +15,13 @@ import {
 } from "@/lib/seo/fatal-records";
 
 // The request-scoped CSP nonce is required for the streamed case and its controls.
-// requireRecord keeps publication limited to cases verified against the source.
 export const dynamic = "force-dynamic";
+export const dynamicParams = false;
+// Keep the verified route inventory available to the build audit without prerendering the HTML.
+export function generateStaticParams() {
+  return VERIFIED_FATAL_RECORDS.map(({ id }) => ({ id }));
+}
+
 type Props = { params: Promise<{ id: string }> };
 function requireRecord(id: string) { const record = getVerifiedFatalRecord(id); if (!record) notFound(); return record; }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
