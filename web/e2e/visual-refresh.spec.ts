@@ -21,7 +21,7 @@ function routePrimaryAction(page: Page, route: string) {
   if (route === "/") {
     return page
       .locator("[data-home-lp]")
-      .locator('[data-lp-tool][href="/chatbot"]');
+      .locator('[data-home-strength="law-chat"][href="/chatbot"]');
   }
   if (route === "/contact/automation-email") {
     return page.getByRole("button", { name: "メールで相談する" });
@@ -161,7 +161,7 @@ test("forced colorsでも見出しと主操作が残る", async ({
   ).toBeVisible();
   await expect(
     page.locator('#tools a[data-lp-tool]'),
-  ).toHaveCount(7);
+  ).toHaveCount(9);
   await expect(page.locator('[data-home-section="heat"]')).toHaveCount(0);
   await context.close();
 });
@@ -174,7 +174,7 @@ test("ホームの主要導線はキーボードで開ける", async ({
 
   const primary = page
     .locator("[data-home-lp]")
-    .locator('[data-lp-tool][href="/chatbot"]');
+    .locator('[data-home-strength="law-chat"][href="/chatbot"]');
   await primary.focus();
   await expect(primary).toBeFocused();
   await Promise.all([page.waitForURL("**/chatbot"), page.keyboard.press("Enter")]);
@@ -194,7 +194,7 @@ test("モバイルメニューは標準detailsで開き、Escapeと表示支援�
   await trigger.focus();
   await page.keyboard.press("Enter");
   await expect(details).toHaveAttribute("open", "");
-  await expect(page.getByRole("link", { name: "通知", exact: true })).toBeFocused();
+  await expect(page.getByRole("link", { name: "今日の安全", exact: true })).toBeFocused();
 
   const menu = page.getByRole("region", {
     name: "サイトメニュー。Escキーで閉じます",

@@ -146,7 +146,7 @@ async function snapshotPage(
       visibleElements('[data-primary-result="true"]')[0] ??
       visibleElements("[data-primary-focus]")[0] ??
       visibleElements('[data-primary-action="true"]')[0] ??
-      visibleElements('[data-home-lp] a[href="#tools"]')[0] ??
+      visibleElements('[data-home-strength="law-chat"]')[0] ??
       visibleElements('[data-mascot-toolbox] a[href]')[0] ??
       visibleElements(
         'form textarea, form input:not([type="hidden"]), form select, form button[type="submit"], form input[type="submit"]',
@@ -846,7 +846,7 @@ test("normal states avoid warning walls and the relaunch home has no heat campai
     page.locator("[data-home-lp]"),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "今日の仕事に、すぐ使える。" }),
+    page.getByRole("heading", { name: "朝礼・作業前" }),
   ).toBeVisible();
   await expect(page.locator('[data-home-section="heat"]')).toHaveCount(0);
   await expect(page.locator("[data-home-heat-slide-deck]")).toHaveCount(0);

@@ -175,10 +175,9 @@ test("JavaScript無効でも7道具・事故の確認状態・通常リンクを
     expect(await mainEntrances.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.getAttribute("href")),
     )).toEqual(["/chatbot", "/chemical-ra"]);
-    await expect(mainEntrances.getByRole("link", { name: /化学物質リスクアセスメント/u })).toHaveAttribute("href", "/chemical-ra");
+    await expect(mainEntrances.getByRole("link", { name: "化学物質RA" })).toHaveAttribute("href", "/chemical-ra");
     await expect(tools.getByRole("navigation", { name: "朝礼・作業前" })
-      .getByRole("link", { name: "化学物質RA", exact: true })).toHaveAttribute("href", "/chemical-ra");
-    await expect(tools.locator('[data-lp-tool][href="/chatbot"]')).toHaveAttribute("href", "/chatbot");
+      .getByRole("link", { name: "KY用紙", exact: true })).toHaveAttribute("href", "/ky/paper");
     await expect(page.getByRole("link", { name: /全機能を見る/ })).toHaveAttribute("href", "/features");
     const details = page.locator("details[data-mobile-site-menu]");
     await details.locator(":scope > summary").focus();
@@ -217,7 +216,7 @@ test("旗艦ツールは1つのH1と主入力・主操作を初期画面内に�
     ["/chatbot", '[aria-label="質問入力"]'],
     ["/law-search", '[aria-label="法令フリーワード検索"]'],
     ["/accidents", '[aria-label="事故事例キーワード検索"]'],
-    ["/education-certification/finder", "[data-primary-action]"],
+    ["/education-certification/finder", "#cert-work button"],
   ] as const;
   await page.setViewportSize({ width: 390, height: 844 });
   for (const [route, targetSelector] of routes) {
