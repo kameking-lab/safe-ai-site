@@ -1,53 +1,54 @@
 import type { PhotoHazard } from "./photo-ky";
-export const sampleWork = "倉庫での荷物の搬送";
+/** 見本の写真（このサイトのために作った足場の絵。顔はぼかし済み）に合わせた候補。AIの答えではない。 */
+export const sampleWork = "足場の上での外壁の作業";
 export const sampleHazards: PhotoHazard[] = [
   {
-    hazard: "通路の荷物につまずいて転倒する",
-    measure: "通路の荷物を所定の棚へ戻す",
+    hazard: "手すりのない床端から墜落する",
+    measure: "床端に手すりと中桟を先に付ける",
     likelihood: 3,
     severity: 3,
     residualLikelihood: 1,
-    residualSeverity: 2,
+    residualSeverity: 3,
   },
   {
-    hazard: "台車と接触して足を負傷する",
-    measure: "歩行帯と台車の通路を分ける",
-    likelihood: 2,
+    hazard: "親綱に掛けずに移動して墜落する",
+    measure: "親綱に掛けてから足場を移動する",
+    likelihood: 3,
     severity: 3,
     residualLikelihood: 1,
-    residualSeverity: 2,
+    residualSeverity: 3,
   },
   {
-    hazard: "積み荷が崩れて下敷きになる",
-    measure: "荷を低く積み重い物を下に置く",
+    hazard: "ずれた足場板の隙間から墜落する",
+    measure: "足場板を敷き直して固定する",
     likelihood: 2,
     severity: 3,
     residualLikelihood: 1,
     residualSeverity: 3,
   },
   {
-    hazard: "荷物で前が見えず人にぶつかる",
-    measure: "前方が見える高さで運ぶ",
+    hazard: "床端の工具が落ちて下の人に当たる",
+    measure: "工具を床端から離し幅木を付ける",
     likelihood: 2,
     severity: 2,
     residualLikelihood: 1,
     residualSeverity: 2,
   },
   {
-    hazard: "荷を置く際に手を挟んで負傷する",
-    measure: "持ち手を使い指を荷の下から離す",
+    hazard: "足場の下に人が入り落下物に当たる",
+    measure: "立入禁止の柵と見張りを置く",
+    likelihood: 2,
+    severity: 2,
+    residualLikelihood: 1,
+    residualSeverity: 2,
+  },
+  {
+    hazard: "床の資材につまずいて転倒する",
+    measure: "資材を片付けて通路を空ける",
     likelihood: 2,
     severity: 2,
     residualLikelihood: 1,
     residualSeverity: 1,
-  },
-  {
-    hazard: "重い荷を持ち上げて腰を痛める",
-    measure: "重量を確かめ台車に載せて運ぶ",
-    likelihood: 2,
-    severity: 2,
-    residualLikelihood: 1,
-    residualSeverity: 2,
   },
 ];
 /** Names offered in the sample, which never reads or stores real names. */

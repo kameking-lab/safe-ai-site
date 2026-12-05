@@ -13,7 +13,7 @@ describe("写真KYの候補", () => {
       work: "荷運び",
       hazards: [h[4], h[2], h[0], h[1], h[0], null],
     });
-    expect(out?.hazards).toEqual([h[0], h[2], h[1], h[4]]);
+    expect(out?.hazards).toEqual([h[0], h[1], h[2], h[4]]);
     expect(score(3, 3)).toBe(9);
   });
   it.each([
