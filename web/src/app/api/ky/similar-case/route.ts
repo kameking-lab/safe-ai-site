@@ -1,7 +1,7 @@
 import { filterSeriousCasesPage } from "@/lib/accident-news/serious-cases";
 import { accidentTypeNames } from "@/lib/ky/photo-ky";
 
-const word = /^[一-龥々ァ-ヴー]{2,8}$/u;
+const word = /^[一-龥々ぁ-ゖァ-ヴー]{2,8}$/u;
 const reply = (body: unknown, status = 200) =>
   Response.json(body, {
     status,

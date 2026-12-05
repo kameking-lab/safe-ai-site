@@ -22,6 +22,13 @@ const entries = [
     type: "墜落、転落",
     description: "足場の塗装中の墜落。個別ページなし。",
   },
+  {
+    id: "2021-D-4",
+    year: 2021,
+    type: "墜落、転落",
+    description: "はしごで昇降中に墜落したもの。",
+    detailPath: "/fatal-accidents/2021-D-4",
+  },
 ];
 vi.mock("@/lib/accident-news/serious-cases", () => ({
   filterSeriousCasesPage: vi.fn(({ type }: { type: string }) => ({
@@ -59,4 +66,10 @@ it("returns nothing when no work word matches, and rejects unknown types", async
     await (await get("type=" + encodeURIComponent("感電"))).json(),
   ).toEqual({ case: null });
   expect((await get("type=x")).status).toBe(400);
+});
+
+it("matches work words containing hiragana", async () => {
+  const params = new URLSearchParams({ type: "墜落、転落", kw: "はしご" });
+  const res = await get(params.toString());
+  expect((await res.json()).case?.id).toBe("2021-D-4");
 });

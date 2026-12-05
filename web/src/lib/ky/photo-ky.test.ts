@@ -226,6 +226,9 @@ describe("書き換えたとき（危険か対策を変えると、関係する�
     expect([...long].length).toBeLessThanOrEqual(30);
     // 指定の取付け先と書いてあるもの・手すりを設ける対策は変えない。
     expect(fixHarnessAnchor("メーカー指定の手すりにフックを掛ける")).toBe("メーカー指定の手すりにフックを掛ける");
+    expect(fixHarnessAnchor("指定の手すりにフックを固定する")).toBe("指定の取付設備にフックを固定する");
+    expect(fixHarnessAnchor("指定工具を持ちフックを手すりに掛ける")).toBe("指定工具を持ちフックを指定の取付設備に掛ける");
+    expect(fixHarnessAnchor("フックを手すりに掛けない")).toBe("フックを手すりに掛けない");
     expect(fixHarnessAnchor("床端に手すりと中桟を先に付ける")).toBe("床端に手すりと中桟を先に付ける");
     const out = parsePhotoAnalysis({
       work: "高所作業車での点検",
