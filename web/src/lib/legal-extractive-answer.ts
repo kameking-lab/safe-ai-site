@@ -758,8 +758,6 @@ export function expandVerifiedLegalEvidenceArticles(
       );
     }
   }
-  const frameScaffoldHandrail =
-    selectsFrameScaffoldHandrail(query) && Boolean(verifiedFrameScaffoldArticle);
   if (
     /(?:足場|第?563条)/.test(normalized) &&
     /(?:手すり|中さん|中桟|高さ|何センチ|何cm)/i.test(normalized)
@@ -777,6 +775,9 @@ export function expandVerifiedLegalEvidenceArticles(
     /(?:手すり|囲い|覆い|養生|墜落防止|どうする|必要)/.test(normalized)
   ) {
     required.push(["安衛則", "第519条"]);
+  }
+  if (/(?:昇降設備|昇降するための設備)/.test(normalized)) {
+    required.push(["安衛則", "第526条"]);
   }
   if (
     conversationContext.topicDomain === "electrical" ||
@@ -1145,9 +1146,7 @@ export function expandVerifiedLegalEvidenceArticles(
   const primarySources = [
     // わく組足場の細目（第1項第3号イ(1)(2)）は公式XMLから補完した563条だけが持つ。
     // 同じ条番号の重複は下の filter で先勝ちとなり、snapshot版は外れる。
-    ...(frameScaffoldHandrail && verifiedFrameScaffoldArticle
-      ? [verifiedFrameScaffoldArticle]
-      : []),
+    ...(verifiedFrameScaffoldArticle ? [verifiedFrameScaffoldArticle] : []),
     ...verifiedLawArticles,
     ...verifiedPrimaryNoticeArticles,
   ];
@@ -1158,7 +1157,15 @@ export function expandVerifiedLegalEvidenceArticles(
     );
     return found ? [found] : [];
   });
-  return [...additions, ...candidates].filter(
+  const completeCandidates = candidates.map((article) =>
+    verifiedFrameScaffoldArticle &&
+    article.lawShort === verifiedFrameScaffoldArticle.lawShort &&
+    article.articleNum === verifiedFrameScaffoldArticle.articleNum &&
+    article.sourceRevisionId === verifiedFrameScaffoldArticle.sourceRevisionId
+      ? verifiedFrameScaffoldArticle
+      : article,
+  );
+  return [...additions, ...completeCandidates].filter(
     (article, index, values) =>
       values.findIndex(
         (candidate) =>
@@ -2878,7 +2885,7 @@ function knownConclusion(
   query: string,
   articles: LawArticle[],
   now: Date,
-): { conclusion: string; conditions: string[] } | null {
+): { conclusion: string; conditions: string[]; preferVerifiedLead?: true } | null {
   const normalized = compact(query);
   if (hasRotatingToolGloveIntent(query)) {
     const gloves = articleIndex(articles, (article) =>
@@ -4403,8 +4410,14 @@ function knownConclusion(
     electricianRestriction >= 0 &&
     electricSpecialEducationWork >= 0
   ) {
+    const asksQualification = /(?:資格|免許|教育)/.test(normalized) &&
+      !/(?:作業主任者|点検|操作|低圧|高圧|配線|活線|充電)/.test(normalized) &&
+      electricSpecialEducationDuty >= 0;
+    const qualificationLead = `電気工事士法の従事制限がかかる工事には区分に応じた電気工事士免状や認定証が必要で、法令で定める充電電路等の業務には別に特別教育が必要です。${markers(electricWorkDefinition, electricianRestriction, electricSpecialEducationDuty, electricSpecialEducationWork)}`;
+    const workExamples = `低圧設備を盤の外から見て、表示・異音・異臭を確認するだけなら、その点検だけで一律の国家資格が必要とは限りません。一方、盤を開けて測定する、配線を外す・つなぐ、充電部やその近くで作業する場合は、電気工事士、電気取扱業務の特別教育、感電防止措置がそれぞれ関係します。${markers(electricWorkDefinition, electricianRestriction, electricSpecialEducationWork, lowVoltageLiveWork, lowVoltageProximityWork)}`;
     return {
-      conclusion: `低圧設備を盤の外から見て、表示・異音・異臭を確認するだけなら、その点検だけで一律の国家資格が必要とは限りません。一方、盤を開けて測定する、配線を外す・つなぐ、充電部やその近くで作業する場合は、電気工事士、電気取扱業務の特別教育、感電防止措置がそれぞれ関係します。${markers(electricWorkDefinition, electricianRestriction, electricSpecialEducationWork, lowVoltageLiveWork, lowVoltageProximityWork)}`,
+      preferVerifiedLead: asksQualification ? true : undefined,
+      conclusion: asksQualification ? `${qualificationLead} ${workExamples}` : workExamples,
       conditions: [
         `高圧・特別高圧では、充電電路または支持物の敷設・点検・修理・操作が特別教育の対象です。低圧では、対地電圧50V以下及び電信・電話用等で感電危害のおそれがない回路を除く充電電路の敷設・修理と、同じ除外条件のある区画場所の露出充電部付き開閉器操作が対象で、全ての低圧点検が一律対象ではありません。${marker(electricSpecialEducationWork)}${lowVoltageChapterExclusion >= 0 ? ` 対地電圧50V以下の電気機械器具・配線・移動電線には、安衛則354条により電気による危険防止の章を適用しません。${marker(lowVoltageChapterExclusion)}` : ""}`,
         `電気工事士は設備の設置・変更工事を行う資格、特別教育は危険業務へ就かせる事業者の安全教育で、別制度です。双方が必要になる場合もあります。${markers(electricWorkDefinition, electricianRestriction, electricSpecialEducationDuty, electricSpecialEducationWork)}`,
@@ -4413,24 +4426,6 @@ function knownConclusion(
               `電気主任技術者は事業用電気工作物の保安監督をする制度で、個々の作業者の電気工事士資格や特別教育の代わりではありません。${markers(chiefElectricalEngineer, electricianRestriction, electricSpecialEducationDuty, electricSpecialEducationWork)}`,
             ]
           : []),
-      ],
-    };
-  }
-  if (
-    electricWork &&
-    /(?:資格|免許|教育)/.test(normalized) &&
-    !/作業主任者/.test(normalized) &&
-    electricWorkDefinition >= 0 &&
-    electricianRestriction >= 0 &&
-    electricSpecialEducationDuty >= 0 &&
-    electricSpecialEducationWork >= 0
-  ) {
-    return {
-      conclusion: `電気工事士法上の「電気工事」は、一般用電気工作物等または自家用電気工作物を設置・変更する工事です。${marker(electricWorkDefinition)} 電気工事士法3条は、設備・工事区分に応じて、電気工事士免状または認定証等を持つ者に従事を限っています。${marker(electricianRestriction)} 安衛法59条3項は、省令で定める危険・有害業務に就かせるとき、特別教育を行うよう定めています。${marker(electricSpecialEducationDuty)} 電気では、安衛則36条4号に充電電路の敷設・点検・修理・操作等が掲げられています。${marker(electricSpecialEducationWork)}`,
-      conditions: [
-        `電気工事士法3条の区分は、自家用・一般用・特殊・簡易の各電気工事で異なります。${marker(electricianRestriction)}`,
-        `安衛則36条4号は、高圧・特別高圧では充電電路または支持物の敷設・点検・修理・操作を掲げています。${marker(electricSpecialEducationWork)}`,
-        `低圧では、対地電圧50V以下及び電信・電話用等で感電危害のおそれがない回路を除く充電電路の敷設・修理と、同じ除外条件のある充電部分が露出した開閉器の操作が同号に掲げられています。${marker(electricSpecialEducationWork)}`,
       ],
     };
   }
@@ -4831,6 +4826,7 @@ function knownConclusion(
     scaffold >= 0
   ) {
     return {
+      preferVerifiedLead: true,
       conclusion: `つり足場を除く足場の作業床は、幅40cm以上が必要です。${marker(scaffold)}`,
       conditions: [
         `床材間の隙間は3cm以下です。${marker(scaffold)}`,
@@ -4870,29 +4866,35 @@ function knownConclusion(
       article.text.includes("手すりわく") &&
       article.text.includes("わく組足場以外の足場　手すり等及び中桟等"),
   );
+  const frameRequirement = "一側足場を除く足場の、高さ2m以上の作業場所で、墜落により危険を及ぼすおそれのある箇所のうち、わく組足場（妻面に係る部分を除く）の部分には、交さ筋かいに加えて高さ15cm以上40cm以下の桟もしくは高さ15cm以上の幅木（またはこれらと同等以上の機能を有する設備）を設けるか、手すりわくを設けます。";
   if (selectsFrameScaffoldHandrail(query) && frameScaffold >= 0) {
     return {
-      conclusion: `一側足場を除く足場の、高さ2m以上の作業場所で、墜落により危険を及ぼすおそれのある箇所のうち、わく組足場（妻面に係る部分を除く）の部分には、交さ筋かいに加えて高さ15cm以上40cm以下の桟もしくは高さ15cm以上の幅木（またはこれらと同等以上の機能を有する設備）を設けるか、手すりわくを設けます。${marker(frameScaffold)}`,
+      preferVerifiedLead: true,
+      conclusion: `${frameRequirement}${marker(frameScaffold)}`,
       conditions: [
         `わく組足場の妻面に係る部分は「わく組足場以外の足場」として、手すり等及び中桟等が必要です。${marker(frameScaffold)}`,
       ],
     };
   }
   if (
-    /手すり|中さん|中桟/.test(normalized) &&
+    /手すり|手摺|中さん|中桟/.test(normalized) &&
     scaffold >= 0 &&
     scaffoldDefinition >= 0
   ) {
     const handrailHeight = normalized.match(/(\d+(?:\.\d+)?)cm/)?.[1];
     const measuredHeight = handrailHeight ? Number(handrailHeight) : null;
     return {
+      preferVerifiedLead: true,
       conclusion:
         measuredHeight !== null &&
         Number.isFinite(measuredHeight) &&
         measuredHeight < 85
           ? `高さ2m以上の一側足場を除く足場で、墜落により危険を及ぼすおそれのある箇所のうち、わく組足場以外の部分には手すり等と中桟等が必要です。${marker(scaffold)} 「手すり等」は高さ85cm以上、「中桟等」は高さ35〜50cmなので、${measuredHeight}cmの手すりは基準を満たしません。${marker(scaffoldDefinition)}`
-          : `高さ2m以上の一側足場を除く足場で、墜落により危険を及ぼすおそれのある箇所のうち、わく組足場以外の部分には手すり等と中桟等が必要です。${marker(scaffold)} 「手すり等」は高さ85cm以上、「中桟等」は高さ35〜50cmです。${marker(scaffoldDefinition)}`,
-      conditions: [],
+          : `一側足場を除く足場の高さ2m以上の作業場所で、墜落により危険を及ぼすおそれのある箇所のうち、わく組足場以外の部分には手すり等と中桟等が必要で、手すり等は高さ85cm以上、中桟等は高さ35〜50cmです。${markers(scaffold, scaffoldDefinition)}`,
+      conditions: frameScaffold >= 0 &&
+        !/(?:わく組足場以外|単管足場)/.test(normalized) &&
+        !conversationContext.confirmedChoices?.includes("わく組足場以外の足場")
+        ? [`${frameRequirement}${marker(frameScaffold)}`] : [],
     };
   }
 
@@ -5010,7 +5012,8 @@ function knownConclusion(
       restrictedWorkDuty >= 0
     ) {
       return {
-        conclusion: `安衛則36条5号は、最大荷重1トン未満のフォークリフト運転を掲げています。${marker(forkliftTraining)} 安衛法59条3項により、省令で定める危険・有害業務に就かせるときは特別教育が必要です。${marker(safetyEducationDuty)} 最大荷重1トン以上のフォークリフト運転は、安衛令20条11号の就業制限業務です。${marker(forkliftDecree)} 安衛法61条は、その業務を技能講習修了者等の所定資格を持つ者に限っています。${marker(restrictedWorkDuty)}`,
+        preferVerifiedLead: true,
+        conclusion: `フォークリフトの運転（道路走行を除く）は、最大荷重1トン未満なら特別教育、最大荷重1トン以上なら技能講習修了等が必要です。${markers(forkliftTraining, safetyEducationDuty, forkliftDecree, restrictedWorkDuty)}`,
         conditions: [
           `「最大荷重」は、車両の構造・材料に応じて基準荷重中心に負荷できる最大の荷重です。${marker(forkliftDecree)}`,
           `最大荷重1トンちょうどは、安衛令20条11号の就業制限側です。${marker(forkliftDecree)}`,
@@ -6791,6 +6794,28 @@ export function buildServiceFirstLegalAnswer(input: {
   return answer.length <= maxLength
     ? answer
     : `${answer.slice(0, maxLength - 4).trimEnd()}…`;
+}
+
+/** A vetted conclusion is available only from the same articles and time as the response. */
+export function buildPreferredVerifiedLegalAnswer(
+  query: string,
+  articles: LawArticle[],
+  now: Date,
+): { lead: string; answer: string } | null {
+  const candidates = articles.slice(0, 12);
+  const known = knownConclusion(query, candidates, now);
+  if (!known?.preferVerifiedLead) return null;
+  const indexes = [...known.conclusion.matchAll(/［(\d+)］/g)];
+  if (!indexes.length || !indexes.every((match) => {
+    const source = candidates[Number(match[1]) - 1];
+    return source?.verificationStatus === "snapshot-hash-verified" ||
+      source?.verificationStatus === "primary-source-verified";
+  })) return null;
+
+  const answer = buildServiceFirstLegalAnswer({ query, articles, now });
+  if (!answer.startsWith(`結論\n${known.conclusion}\n`)) return null;
+  const lead = (known.conclusion.replace(/［\d+］/g, "").match(/^.+?。/u)?.[0] ?? known.conclusion).trim();
+  return { lead, answer };
 }
 
 export function buildServiceFirstNoHitAnswer(

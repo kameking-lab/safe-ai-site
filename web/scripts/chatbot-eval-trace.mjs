@@ -1,6 +1,6 @@
 // Loaded only into the Actions loopback server. Record the evidence actually
 // submitted to Gemini without recording headers, credentials, or error bodies.
-const { appendFileSync } = require("node:fs");
+import { appendFileSync } from "node:fs";
 
 const providerFetch = globalThis.fetch;
 const tracePath = process.env.CHATBOT_EVAL_TRACE;
@@ -32,7 +32,8 @@ globalThis.fetch = async (input, init) => {
   try {
     const requestBody = init?.body ?? (input instanceof Request ? await input.clone().text() : null);
     evidence = extractEvidence(JSON.parse(requestBody).contents);
-    if (evidence?.includes(process.env.GEMINI_API_KEY)) evidence = null;
+    const key = process.env.GEMINI_API_KEY;
+    if (key && evidence?.includes(key)) evidence = null;
   } catch {
     // Keep HTTP status even when the SDK body format changes.
   }
@@ -43,8 +44,9 @@ globalThis.fetch = async (input, init) => {
     status = response.status;
     if (status === 400 || status === 401 || status === 403) {
       const body = await response.clone().json().catch(() => null);
+      const details = body?.error?.details;
       keyRejected = status === 401 || status === 403 ||
-        body?.error?.details?.some((detail) => keyFailureReasons.has(detail.reason)) === true;
+        (Array.isArray(details) && details.some((detail) => keyFailureReasons.has(detail?.reason)));
     }
     return response;
   } finally {

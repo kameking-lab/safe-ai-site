@@ -491,13 +491,13 @@ export function lawArticleToSource(
     fumigationMonitorItems.every(({ text }) => text.includes("監視人"))
       ? "第5号ただし書「燻蒸の効果を確認する場合」「呼吸用保護具を使用」「監視人を置いたとき」／第12号ただし書「濃度を基準値以下とすることが著しく困難」「当該場所の排気」「呼吸用保護具を使用」「監視人を置いたとき」"
       : undefined;
-  const matchedItem = provisionUnit.item
-    ? (extractLegalItems(scopedArticle).find(
+  const extractedItem = provisionUnit.item
+    ? extractLegalItems(scopedArticle).find(
         (candidate) => candidate.item === provisionUnit.item,
-      ) ?? matchedItemNumber(article, query))
-    : paragraph
-      ? null
-      : matchedItemNumber(article, query);
+      )
+    : undefined;
+  const matchedItem = extractedItem ??
+    (provisionUnit.item || !paragraph ? matchedItemNumber(article, query) : null);
   const matchedUnitText = matchedItem?.snippet
     ? matchedItem.snippet.replace(/^第[^　]+[　\s]+/, "")
     : (matchedParagraphText ?? article.text);
@@ -509,29 +509,11 @@ export function lawArticleToSource(
           /^(.*?高さ二メートル以上.*?作業床を設けなければならない。)/,
         )?.[1]
       : undefined;
-  const scaffoldHandrailItem = scaffoldChapeau
-    ? matchedItem?.snippet
-    : undefined;
-  // わく組足場の細目は公式XMLから補完した563条（verified-primary-scaffold）だけが
-  // 持つ。その本文を引用したときは、ロではなくイ(1)(2)を逐語で示す。
-  const frameScaffoldCitationExcerpt =
-    article.lawShort === "安衛則" &&
-    /^第?563条$/.test(article.articleNum) &&
-    /(?:手すり|中さん|中桟)/.test(query) &&
-    article.text.includes(
-      "イ　わく組足場（妻面に係る部分を除く。ロにおいて同じ。）　次のいずれかの設備　（１）　交さ筋かい及び高さ十五センチメートル以上四十センチメートル以下の桟若しくは高さ十五センチメートル以上の幅木又はこれらと同等以上の機能を有する設備　（２）　手すりわく　ロ　わく組足場以外の足場　手すり等及び中桟等",
-    )
-      ? "第三号イ「わく組足場（妻面に係る部分を除く。ロにおいて同じ。）　次のいずれかの設備」（１）「交さ筋かい及び高さ十五センチメートル以上四十センチメートル以下の桟若しくは高さ十五センチメートル以上の幅木又はこれらと同等以上の機能を有する設備」（２）「手すりわく」／ロ「わく組足場以外の足場　手すり等及び中桟等」"
-      : undefined;
+  // Keep the application condition and the whole item, including both
+  // subitem branches. The display-limited matchedItem.snippet can lose ロ.
   const scaffoldCitationExcerpt =
-    frameScaffoldCitationExcerpt ??
-    (article.lawShort === "安衛則" &&
-    /^第?563条$/.test(article.articleNum) &&
-    provisionUnit.item === "第3号" &&
-    article.text.includes("一側足場を除く。第三号において同じ。") &&
-    article.text.includes("墜落により労働者に危険を及ぼすおそれのある箇所") &&
-    article.text.includes("わく組足場以外の足場")
-      ? "「足場（一側足場を除く。第三号において同じ。）」／「高さ二メートル以上の作業場所」／第三号「墜落により労働者に危険を及ぼすおそれのある箇所」／ロ「わく組足場以外の足場　手すり等及び中桟等」"
+    scaffoldChapeau && extractedItem?.item === "第3号"
+      ? `${scaffoldChapeau} … ${extractedItem.item}　${extractedItem.text}`
       : article.lawShort === "安衛則" &&
           /^第?552条$/.test(article.articleNum) &&
           provisionUnit.item === "第4号" &&
@@ -541,7 +523,7 @@ export function lawArticleToSource(
             "高さ三十五センチメートル以上五十センチメートル以下",
           )
         ? "第四号「墜落の危険のある箇所」／イ「高さ八十五センチメートル以上の手すり」／ロ「高さ三十五センチメートル以上五十センチメートル以下の桟」"
-        : undefined);
+        : undefined;
   const scaffoldWorkFloorExcerpt =
     article.lawShort === "安衛則" &&
     /^第?563条$/.test(article.articleNum) &&
@@ -957,9 +939,7 @@ export function lawArticleToSource(
     asbestosSurveyDutyExcerpt ??
     asbestosQualificationExcerpt ??
     asbestosNoticeEvidence?.excerpt ??
-    (scaffoldChapeau && scaffoldHandrailItem
-      ? `${scaffoldChapeau} … ${scaffoldHandrailItem}`
-      : matchedUnitText);
+    matchedUnitText;
   const parentLaw =
     /^(?:安衛令|安衛則|クレーン則|有機則|特化則|酸欠則|石綿則|粉じん則|鉛則|電離則|ボイラー則)$/.test(
       article.lawShort,
@@ -1020,11 +1000,9 @@ export function lawArticleToSource(
     asbestosSurveyDutyExcerpt ??
     asbestosQualificationExcerpt ??
     asbestosNoticeEvidence?.excerpt ??
-    (scaffoldChapeau && scaffoldHandrailItem
-      ? `${scaffoldChapeau} … ${scaffoldHandrailItem}`
-      : (matchedItem?.snippet ??
+    (matchedItem?.snippet ??
         matchedParagraphSnippet ??
-        buildSnippet(article.text, query)));
+        buildSnippet(article.text, query));
   const needsLongSourceSnippet = Boolean(
     electricalEducationExcerpt ||
       electricalDeEnergizedExcerpt ||
@@ -1134,11 +1112,11 @@ export function lawArticleToSource(
     asOf: questionTime.requestedDate ?? questionTime.asOf,
     applicationStatus,
     text:
-      supportedUnitText.length > 200
+      !scaffoldCitationExcerpt && supportedUnitText.length > 200
         ? `${supportedUnitText.slice(0, 200)}…`
         : supportedUnitText,
     snippet:
-      sourceSnippet.length > sourceSnippetLimit
+      !scaffoldCitationExcerpt && sourceSnippet.length > sourceSnippetLimit
         ? `${sourceSnippet.slice(0, sourceSnippetLimit)}…`
         : sourceSnippet,
     url: article.sourceUrl ?? metadata?.eGovUrl,

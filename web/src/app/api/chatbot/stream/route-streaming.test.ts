@@ -69,6 +69,8 @@ vi.mock("@/lib/mobile/usage", () => ({
   },
 }));
 
+const streamingQuestion = "足場の点検は誰が行う必要がありますか？";
+
 import { POST } from "./route";
 import { __resetChatbotCacheForTests } from "@/lib/chatbot-cache";
 import { __resetRateLimitForTests } from "@/lib/chatbot-rate-limit";
@@ -101,7 +103,7 @@ async function readResponse(requestSignal?: AbortSignal, onFrame?: (frame: Frame
   const start = performance.now();
   const response = await POST(new Request("http://localhost/api/chatbot/stream", {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ message: "足場の手すりの高さは？", privacyConfirmed: true }),
+    body: JSON.stringify({ message: streamingQuestion, privacyConfirmed: true }),
     signal: requestSignal,
   }));
   expect(response.status).toBe(200);
@@ -251,7 +253,7 @@ describe("法令チャットの逐次送信", () => {
     provider.delays = [0, 20, 20];
     const response = await POST(new Request("http://localhost/api/chatbot/stream", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ message: "足場の手すりの高さは？", privacyConfirmed: true }),
+      body: JSON.stringify({ message: streamingQuestion, privacyConfirmed: true }),
     }));
     const reader = response.body!.getReader();
     const decoder = new TextDecoder();
@@ -282,7 +284,7 @@ describe("法令チャットの逐次送信", () => {
     provider.settlementDelay = 40;
     const response = await POST(new Request("http://localhost/api/chatbot/stream", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ message: "足場の手すりの高さは？", privacyConfirmed: true }),
+      body: JSON.stringify({ message: streamingQuestion, privacyConfirmed: true }),
     }));
     const reader = response.body!.getReader();
     const decoder = new TextDecoder();

@@ -347,6 +347,16 @@ function knownClaimSupported(text: string, evidence: string): boolean | null {
       "わく組足場以外の足場　手すり等及び中桟等",
     ]);
   }
+  if (/わく組足場以外の部分には手すり等と中桟等が必要で、手すり等は高さ85cm以上、中桟等は高さ35〜50cm/.test(text)) {
+    return evidenceHasAll(evidence, [
+      "一側足場を除く",
+      "高さ二メートル以上の作業場所",
+      "墜落により労働者に危険を及ぼすおそれのある箇所",
+      "わく組足場以外の足場　手すり等及び中桟等",
+      "高さ八十五センチメートル以上",
+      "高さ三十五センチメートル以上五十センチメートル以下",
+    ]);
+  }
   if (/「手すり等」は高さ85cm以上、「中桟等」は高さ35〜50cm/.test(text)) {
     return evidenceHasAll(evidence, [
       "手すり等",
@@ -423,6 +433,15 @@ function knownClaimSupported(text: string, evidence: string): boolean | null {
   }
   if (/高さ2m以上の作業場所が対象/.test(text)) {
     return evidenceHasAll(evidence, ["高さ2メートル以上", "足場"]);
+  }
+  if (/フォークリフトの運転（道路走行を除く）は、最大荷重1トン未満なら特別教育、最大荷重1トン以上なら技能講習修了等が必要/.test(text)) {
+    return evidenceHasAll(evidence, [
+      "最大荷重一トン未満のフオークリフト",
+      "一トン以上のフオークリフト",
+      "特別の教育を行",
+      "技能講習を修了した者",
+      "道路上を走行させる運転を除く",
+    ]);
   }
   if (/最大荷重1トン以上のフォークリフト運転.*技能講習/.test(text)) {
     return evidenceHasAll(evidence, [
@@ -501,6 +520,15 @@ function knownClaimSupported(text: string, evidence: string): boolean | null {
   }
   if (/基準は実際に運ぶ荷の重さではなく、車両の最大荷重/.test(text)) {
     return evidenceHasAll(evidence, ["最大荷重", "フォークリフト"]);
+  }
+  if (/^電気工事士法の従事制限がかかる工事には区分に応じた電気工事士免状や認定証が必要で、法令で定める充電電路等の業務には別に特別教育が必要/.test(text)) {
+    return evidenceHasAll(evidence, [
+      "一般用電気工作物等又は自家用電気工作物を設置し又は変更する工事",
+      "第一種電気工事士免状",
+      "認定電気工事従事者認定証",
+      "特別の教育を行",
+      "充電電路",
+    ]);
   }
   if (
     /^低圧設備を盤の外から見て、表示・異音・異臭を確認するだけなら、その点検だけで一律の国家資格が必要とは限りません/.test(

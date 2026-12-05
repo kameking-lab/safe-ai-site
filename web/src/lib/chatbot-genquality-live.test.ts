@@ -54,7 +54,7 @@ const spotlight: GenQualityCase[] = [
   {
     id: "AZ02", question: "電気作業の資格は？",
     mustInclude: [["電気工事士"], ["特別教育", "特別の教育"]],
-    goldCitations: [{ lawShort: "安衛則", articleNum: "第36条" }, { lawShort: "電工士法", articleNum: "第3条" }],
+    goldCitations: [{ lawShort: "安衛則", articleNum: "第36条" }, { lawShort: "電気工事士法", articleNum: "第3条" }],
   },
   {
     id: "AZ03", question: "フォークリフトの資格は？",
@@ -85,7 +85,9 @@ export type GenQualityRunResult = {
   elapsedMs?: number;
   /** API が返した citation 検証結果。生成経路の判定は provider と併せて行う。 */
   citationLayer2Status?: string | null;
+  verifiedLeadStatus?: string | null;
   aiText?: "accepted" | "warned" | "rejected" | "provider-error" | "cached" | "template" | "unavailable";
+  firstSentencePass?: boolean;
   provider?: ProviderTrace[];
   verdict: GenQualityScore["verdict"];
   checks: GenQualityScore["checks"];
@@ -108,6 +110,7 @@ export type GenQualityReport = {
   mode: "live" | "rescore";
   model?: string;
   revision?: string;
+  timingEnvironment?: "github-actions-loopback";
   status?: "completed" | "gemini-key-rejected" | "generation-unobserved";
   summary: GenQualitySummary;
   measurement?: { golden: MeasurementSummary; original: MeasurementSummary };
@@ -164,6 +167,7 @@ async function probeOne(tc: GenQualityCase) {
     status: res.status,
     elapsedMs,
     layer2,
+    verifiedLeadStatus: res.headers.get("X-Legal-Lead-Status"),
     aiText,
     provider,
     resp,
@@ -172,6 +176,13 @@ async function probeOne(tc: GenQualityCase) {
 
 function scoreResponse(tc: GenQualityCase, resp: GenQualityResponse) {
   return scoreGenQuality(tc, { ...resp, answer: typeof resp?.answer === "string" ? resp.answer : "" });
+}
+
+function spotlightLeadPass(tc: GenQualityCase, resp: GenQualityResponse & { directAnswer?: string }) {
+  const lead = (resp.directAnswer ?? resp.answer ?? "").replace(/^結論\s*/u, "").split("。", 1)[0] ?? "";
+  return tc.mustInclude.every((alternatives) =>
+    alternatives.some((phrase) => lead.normalize("NFKC").includes(phrase.normalize("NFKC"))),
+  );
 }
 
 function summarizeMeasurement(cases: GenQualityCase[], results: GenQualityRunResult[], scores: GenQualityScore[]): MeasurementSummary {
@@ -216,10 +227,11 @@ describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
           let resp: GenQualityResponse = { answer: "" };
           let elapsedMs: number | undefined;
           let layer2: string | null | undefined;
+          let verifiedLeadStatus: string | null | undefined;
           let aiText: GenQualityRunResult["aiText"] = "unavailable";
           let provider: ProviderTrace[] = [];
           try {
-            ({ status, resp, elapsedMs, layer2, aiText, provider } = await probeOne(tc));
+            ({ status, resp, elapsedMs, layer2, verifiedLeadStatus, aiText, provider } = await probeOne(tc));
           } catch (err) {
             console.error(
               `[genquality] ${tc.id} fetch失敗: ${err instanceof Error ? err.message : String(err)}`
@@ -227,6 +239,7 @@ describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
           }
           if (provider.some((call) => call.keyRejected)) {
             keyRejected = true;
+            results.length = 0;
             break;
           }
           const score = scoreResponse(tc, resp);
@@ -238,7 +251,9 @@ describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
             httpStatus: status,
             elapsedMs,
             citationLayer2Status: layer2,
+            verifiedLeadStatus,
             aiText,
+            firstSentencePass: tc.id.startsWith("AZ") && status === 200 ? spotlightLeadPass(tc, resp) : undefined,
             provider: TRACE ? provider : undefined,
             verdict: score.verdict,
             checks: score.checks,
@@ -248,9 +263,7 @@ describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
             response: resp,
           });
           // 測定ハーネスとしての進捗ログ（1問あたり最大30秒程度かかる）
-          console.log(
-            `[genquality] ${tc.id} ${score.verdict}${score.failures.length > 0 ? ` (${score.failures.join(" / ")})` : ""}`
-          );
+          console.log(`[genquality] ${tc.id} ${status === 200 ? score.verdict : `HTTP ${status}`} (${aiText})`);
           if (index < cases.length - 1) await sleep(INTERVAL_MS);
         }
       }
@@ -276,6 +289,7 @@ describe.runIf(LIVE)("生成品質eval 実機測定（51問golden）", () => {
         mode: INPUT ? "rescore" : "live",
         model: INPUT ? undefined : GEMINI_FLASH_MODEL,
         revision: process.env.EVAL_TARGET,
+        timingEnvironment: TRACE && process.env.GITHUB_ACTIONS === "true" ? "github-actions-loopback" : undefined,
         status: TRACE ? keyRejected ? "gemini-key-rejected" : generationObserved ? "completed" : "generation-unobserved" : undefined,
         summary: TRACE ? goldenSummary : summarizeScores(GEN_QUALITY_CASES, rescored),
         measurement: originalIds ? {

@@ -52,7 +52,7 @@ jobs:
       - name: Keep the same harness for both revisions
         run: |
           cp web/src/lib/chatbot-genquality-live.test.ts "$RUNNER_TEMP/"
-          cp web/scripts/chatbot-eval-trace.cjs "$RUNNER_TEMP/"
+          cp web/scripts/chatbot-eval-trace.mjs "$RUNNER_TEMP/"
           cp docs/chatbot-genquality-recheck-2026-07-03-night.json "$RUNNER_TEMP/"
       - uses: actions/checkout@v4
         with:
@@ -95,7 +95,7 @@ jobs:
             exit 0
           fi
           export SHARED_STATE_HMAC_SECRET="$(openssl rand -hex 32)"
-          node --require "$RUNNER_TEMP/chatbot-eval-trace.cjs" node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100 >/dev/null 2>&1 &
+          node --import "$RUNNER_TEMP/chatbot-eval-trace.mjs" node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100 >/dev/null 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
           curl --noproxy '*' --silent --show-error --retry 60 --retry-connrefused --retry-delay 1 --max-time 5 --output /dev/null "$CHATBOT_EVAL_BASE_URL/api/chatbot"

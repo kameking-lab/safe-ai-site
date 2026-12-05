@@ -103,22 +103,26 @@ export function buildPromptWithWhitelist(args: {
   question: string;
   context: string;
   mlitContext?: string;
+  verifiedLead?: string;
   allowed: readonly AllowedCitation[];
 }): string {
-  const { question, context, mlitContext, allowed } = args;
+  const { question, context, mlitContext, verifiedLead, allowed } = args;
   const whitelistSection = formatAllowedCitationsSection(allowed);
   const mlitSection =
     mlitContext && mlitContext.trim().length > 0
       ? `\n\n【関連する所管省庁の公式ガイドライン・通達（参考）】\n${mlitContext}\n\nこれらの資料が直接該当する場合のみ、回答末尾に所管省庁名と資料名を明示してください。`
       : "";
 
+  const leadSection = verifiedLead
+    ? `【収録条文で確認した結論】\n${verifiedLead}\nこの1文を回答の冒頭にそのまま書き、次の文から根拠条文と補足を示してください。\n\n`
+    : "";
   return `以下の法令条文を参照して、質問に答えてください。
 
 ${whitelistSection}
 
 ⚠️ 重要: 上記「出力可能な条文番号リスト」に含まれない条文番号（例: 存在しない枝番、誤った号番号、別法令の条文番号）を引用することは禁止です。リストに無い論点については「本ツールの提供データ範囲外」と明示してください。
 
-【参照法令条文】
+${leadSection}【参照法令条文】
 ${context}${mlitSection}
 
 【質問】
@@ -129,6 +133,13 @@ ${question}
 - 引用する条文番号は必ず「出力可能な条文番号リスト」内の表記を使ってください（号番号は条文表記をそのまま、自分で変換しない）。
 - 参照条文に質問への明確な答えがある場合に「明確な規定は見つかりませんでした」とぼかすことは禁止です。参照条文を引用して結論を出してください。
 - 参照条文を読んでも該当論点の規定が本当に見つからない場合に限り、その旨を述べた上で e-Gov での確認を案内してください。`;
+}
+
+/** The checked condition and its number or qualification must survive as one sentence. */
+export function startsWithVerifiedLegalLead(answer: string, lead: string): boolean {
+  const normalize = (text: string) => text.normalize("NFKC").replace(/[\s*]/gu, "");
+  const withoutHeading = answer.trimStart().replace(/^(?:\*\*)?結論(?:\*\*)?(?:\s*[:：]|\s*\n)\s*/u, "");
+  return normalize(withoutHeading).startsWith(normalize(lead));
 }
 
 /**
