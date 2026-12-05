@@ -31,6 +31,11 @@ export function AboutResearchDeclaration() {
           ? "* No paid feature is offered at this time. Pricing discussions in the M6 phase are at concept stage."
           : "※ 本サイトは現時点で課金機能を提供していません。M6 期に検討される料金設計はあくまで構想段階です。"}
       </p>
+      <p className="mt-2 text-sm font-semibold leading-6 text-slate-800">
+        {isEn
+          ? "Operator, developer and supervisor: Yoshita Kaneta — Occupational Safety Consultant (Civil Engineering, Reg. No. 4840) / 1st-class Civil Engineering Works Management Engineer"
+          : "運営・開発・監修：金田 義太　労働安全コンサルタント（土木・登録番号4840）／一級土木施工管理技士"}
+      </p>
     </section>
   );
 }
