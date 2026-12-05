@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Mail, Sparkles } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
+import { PUBLIC_OPERATOR } from "@/lib/public-operator";
 
 export function AboutResearchDeclaration() {
   const { language } = useLanguage();
@@ -34,7 +35,7 @@ export function AboutResearchDeclaration() {
       <p className="mt-2 text-sm font-semibold leading-6 text-slate-800">
         {isEn
           ? "Operator, developer and supervisor: Yoshita Kaneta — Occupational Safety Consultant (Civil Engineering, Reg. No. 4840) / 1st-class Civil Engineering Works Management Engineer"
-          : "運営・開発・監修：金田 義太　労働安全コンサルタント（土木・登録番号4840）／一級土木施工管理技士"}
+          : `運営・開発・監修：${PUBLIC_OPERATOR}　土木・登録番号4840／一級土木施工管理技士`}
       </p>
     </section>
   );
