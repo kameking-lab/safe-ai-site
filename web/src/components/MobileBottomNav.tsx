@@ -28,7 +28,7 @@ export function getMobilePrimaryItems(_date: Date) {
       href: "/education-certification",
       icon: GraduationCap,
     },
-    { id: "menu", label: "メニュー", href: "/features", icon: LayoutGrid },
+    { id: "menu", label: "全機能", href: "/features", icon: LayoutGrid },
   ] as const;
 }
 
@@ -47,7 +47,7 @@ export function MobileBottomNav({ date = new Date() }: { date?: Date } = {}) {
               href={href}
               prefetch={false}
               data-compact-text
-              className="group tap-target flex min-h-[56px] w-full min-w-0 flex-col items-center justify-center gap-[2px] px-[4px] py-[6px] text-[11px] font-bold leading-tight text-portal-muted data-[nav-active=true]:bg-portal-surface-emphasis data-[nav-active=true]:text-brand-primary"
+              className="ui-press group tap-target flex min-h-[56px] w-full min-w-0 flex-col items-center justify-center gap-[2px] px-[4px] py-[6px] text-[11px] font-bold leading-tight text-portal-muted data-[nav-active=true]:bg-portal-surface-emphasis data-[nav-active=true]:text-brand-primary"
             >
               <Icon
                 className="h-[20px] w-[20px] text-brand-primary"

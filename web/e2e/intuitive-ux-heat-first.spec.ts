@@ -32,38 +32,34 @@ const MOBILE_NAV = [
   ["化学RA", "/chemical-ra"],
   ["法令AI", "/chatbot"],
   ["学ぶ", "/education-certification"],
-  ["メニュー", "/features"],
+  ["全機能", "/features"],
 ] as const;
 
 const MAIN_SERVICES = [
-  ["安衛法AI", "/chatbot"], ["化学物質検索", "/chemical-database"],
+  ["化学物質検索", "/chemical-database"], ["法令検索", "/law-search"],
   ["法改正", "/laws"], ["労災事故速報", "/accident-news"],
-  ["事故統計ダッシュボード", "/accidents-analytics"], ["現場計算ツール", "/tools/construction-calculators"],
-  ["保護具の選び方", "/goods"],
+  ["事故統計", "/accidents-analytics"], ["現場計算ツール", "/tools/construction-calculators"],
+  ["保護具の選び方", "/goods"], ["安全研修スライド", "/training/safety-seminars"],
+  ["現場安全看板", "/materials/safety-images"],
 ] as const;
 
 async function expectMainServices(page: Page) {
   const cards = page.locator("#tools a[data-lp-tool]");
   await expect(cards).toHaveCount(MAIN_SERVICES.length);
   for (const [title, href] of MAIN_SERVICES) {
-    const card = cards.filter({ has: page.getByRole("heading", { level: 4, name: title, exact: true }) });
+    const card = cards.filter({ hasText: title });
     await expect(card).toHaveCount(1);
     await expect(card).toHaveAttribute("href", href);
   }
-  await expect(page.getByRole("img", { name: "緑のヘルメットをかぶった安全わんこ", exact: true })).toBeVisible();
-  const mascot = page.locator("[data-pet-static]");
-  await expect(mascot).toBeVisible();
-  await expect(mascot).toHaveJSProperty("complete", true);
-  await expect.poll(() => mascot.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 }
 
-test("ホームは道具、原点、相談、最新情報の順で使える", async ({ page }) => {
+test("ホームは道具、相談、最新情報の順で使える", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: /その書類、\s*AIに任せて、\s*現場に行こう。/u,
+      name: "現場の道具",
     }),
   ).toBeVisible();
   await expect(page.locator("main h1")).toHaveCount(1);
@@ -71,20 +67,18 @@ test("ホームは道具、原点、相談、最新情報の順で使える", as
   expect(await page.locator("main section[aria-labelledby]").evaluateAll((sections) =>
     sections.map((section) => section.getAttribute("aria-labelledby")),
   )).toEqual([
-    "home-lp-title", "home-tools-heading", "home-origin-heading",
+    "home-lp-title", "home-tools-heading",
     "home-consult-heading", "home-news-heading",
   ]);
   await expect(page.locator('[data-home-section="heat"]')).toHaveCount(0);
   await expect(page.locator('main [data-warning-card], main [role="alert"]')).toHaveCount(0);
   const nav = page.getByRole("navigation", { name: "サイト全体ナビゲーション", exact: true, includeHidden: true });
   await expect(nav).toBeHidden();
-  const homeNavigation = page.getByRole("navigation", { name: "ホームのご案内", exact: true });
-  await expect(homeNavigation).toBeVisible();
-  expect(await homeNavigation.getByRole("link").evaluateAll(links => links.map(link => link.getAttribute("href")))).toEqual(["/#tools", "/about/project-story", "/#consult"]);
   await page.getByRole("button", { name: "メニューを開閉" }).click();
-  const fullMenu = page.getByRole("region", { name: "モバイルサイトメニュー。Escキーで閉じます" });
+  const fullMenu = page.getByRole("region", { name: "サイトメニュー。Escキーで閉じます" });
   await expect(fullMenu).toBeVisible();
   await expect(fullMenu.getByRole("link", { name: "全機能一覧", exact: true })).toHaveAttribute("href", "/features");
+  await expect(fullMenu.getByRole("link", { name: "教育・資格", exact: true })).toHaveAttribute("href", "/education-certification");
   await page.keyboard.press("Escape");
   await expect(nav.getByRole("link", { includeHidden: true })).toHaveCount(DESKTOP_NAV.length);
   for (const [label, href] of DESKTOP_NAV) {
@@ -95,15 +89,15 @@ test("ホームは道具、原点、相談、最新情報の順で使える", as
   await expect(page.locator("[data-primary-navigation]")).toHaveCount(0);
   await expect(page.locator('[data-lp-news="accident"]').getByRole("link", { name: "事故速報の一覧を見る" })).toHaveAttribute("href", "/accident-news");
   await expect(page.locator('[data-lp-news="law"]').getByRole("link", { name: "法改正の一覧を見る" })).toHaveAttribute("href", "/laws");
-  await expect(page.locator("#tools nav[aria-label=\"ほかの現場支援ツール\"] a[href=\"/ky/paper\"]")).toHaveAttribute("href", "/ky/paper");
+  await expect(page.locator("#tools nav[aria-labelledby=\"home-tools-heading\"] a[href=\"/ky/paper\"]")).toHaveAttribute("href", "/ky/paper");
 });
 
-test("モバイルは7道具と最新情報を区別し、重複のないメニューをキーボードで閉じられる", async ({ page }) => {
+test("モバイルは現場の道具と最新情報を区別し、重複のないメニューをキーボードで閉じられる", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expectMainServices(page);
   await expect(page.locator("[data-lp-news]")).toHaveCount(2);
-  await expect(page.getByRole("link", { name: /すべての機能を見る/ })).toHaveAttribute("href", "/features");
+  await expect(page.getByRole("link", { name: /全機能を見る/ })).toHaveAttribute("href", "/features");
   const mobileNav = page.getByRole("navigation", { name: "モバイル ボトムナビゲーション" });
   await expect(mobileNav.getByRole("link")).toHaveCount(MOBILE_NAV.length);
   for (const [label, href] of MOBILE_NAV) {
@@ -115,7 +109,6 @@ test("モバイルは7道具と最新情報を区別し、重複のないメニ�
   const sections = [
     page.locator('section[aria-labelledby="home-lp-title"]'),
     page.locator("#tools"),
-    page.locator('section[aria-labelledby="home-origin-heading"]'),
     page.locator("#consult"),
     page.locator('section[aria-labelledby="home-news-heading"]'),
   ];
@@ -127,7 +120,7 @@ test("モバイルは7道具と最新情報を区別し、重複のないメニ�
   }
   const menuButton = page.getByRole("button", { name: "メニューを開閉" });
   await menuButton.click();
-  const menu = page.getByRole("region", { name: "モバイルサイトメニュー。Escキーで閉じます" });
+  const menu = page.getByRole("region", { name: "サイトメニュー。Escキーで閉じます" });
   await expect(menu).toBeVisible();
   const menuLinkMetrics = await menu.getByRole("link").evaluateAll((links) =>
     links.map((link) => ({ href: link.getAttribute("href"), height: link.getBoundingClientRect().height })),
@@ -140,11 +133,11 @@ test("モバイルは7道具と最新情報を区別し、重複のないメニ�
   const menuHrefs = menuLinkMetrics.map(({ href }) => href);
   // Header search has its own mobile entrypoint.
   const expectedMenuHrefs = [
-    "/notifications",
-    "/account",
     ...DESKTOP_NAV.map(([, href]) => href).filter((href) =>
       !mobilePrimaryHrefs.includes(href) && href !== "/search",
     ),
+    "/notifications",
+    "/account",
   ];
   expect(menuHrefs).toEqual(expectedMenuHrefs);
   expect(new Set(menuHrefs).size).toBe(menuHrefs.length);
@@ -183,10 +176,10 @@ test("JavaScript無効でも7道具・事故の確認状態・通常リンクを
       links.map((link) => link.getAttribute("href")),
     )).toEqual(["/chatbot", "/chemical-ra"]);
     await expect(mainEntrances.getByRole("link", { name: /化学物質リスクアセスメント/u })).toHaveAttribute("href", "/chemical-ra");
-    await expect(tools.getByRole("navigation", { name: "ほかの現場支援ツール" })
+    await expect(tools.getByRole("navigation", { name: "朝礼・作業前" })
       .getByRole("link", { name: "化学物質RA", exact: true })).toHaveAttribute("href", "/chemical-ra");
     await expect(tools.locator('[data-lp-tool][href="/chatbot"]')).toHaveAttribute("href", "/chatbot");
-    await expect(page.getByRole("link", { name: /すべての機能を見る/ })).toHaveAttribute("href", "/features");
+    await expect(page.getByRole("link", { name: /全機能を見る/ })).toHaveAttribute("href", "/features");
     const details = page.locator("details[data-mobile-site-menu]");
     await details.locator(":scope > summary").focus();
     await page.keyboard.press("Enter");

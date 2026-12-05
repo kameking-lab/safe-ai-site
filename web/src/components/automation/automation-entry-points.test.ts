@@ -34,7 +34,7 @@ function source(relativePath: string): string {
 }
 
 describe("業務自動化相談のクロール可能な入口", () => {
-  it("ホームでは道具の入口→原点→自動化相談→最新情報をSSRで届ける", () => {
+  it("ホームでは道具の入口→自動化相談→最新情報をSSRで届ける", () => {
     const markup = renderToStaticMarkup(createElement(HomeLP, {
       availability: {
         status: "paused", accepting: false, webFormEnabled: false,
@@ -49,11 +49,11 @@ describe("業務自動化相談のクロール可能な入口", () => {
     const document = new DOMParser().parseFromString(markup, "text/html");
     const sections = [...document.querySelectorAll("[data-home-lp] > section")];
     expect(sections.map((section) => section.getAttribute("aria-labelledby"))).toEqual([
-      "home-lp-title", "home-tools-heading", "home-origin-heading",
+      "home-lp-title", "home-tools-heading",
       "home-consult-heading", "home-news-heading",
     ]);
-    expect(document.querySelector('a[href="#tools"]')).not.toBeNull();
-    expect(document.querySelector('a[href="#consult"]')).not.toBeNull();
+    expect(document.querySelector('#tools a[href="/ky/paper"]')).not.toBeNull();
+    expect(document.querySelector('a[href="/about/project-story"]')).not.toBeNull();
     expect(document.querySelector('#consult a')?.getAttribute("href")).toBe("/services/automation");
   });
 

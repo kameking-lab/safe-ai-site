@@ -681,20 +681,18 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
   },
 ];
 
-const DESKTOP_PRIMARY_HREFS = new Set<string>();
-const MOBILE_HEADER_PRIMARY_HREFS = ["/search"] as const;
+type NavigationPosition = "desktop" | "mobile" | "header";
+
+function bottomHrefs(date: Date) {
+  return new Set<string>(getMobilePrimaryItems(date).map((item) => item.href));
+}
 
 export function getAppShellNavigationCategories(
-  position: "desktop" | "mobile",
+  position: NavigationPosition,
   date: Date = new Date(),
 ): AppShellNavCategory[] {
-  const repeatedPrimaryHrefs =
-    position === "desktop"
-      ? DESKTOP_PRIMARY_HREFS
-      : new Set([
-          ...getMobilePrimaryItems(date).map((item) => item.href),
-          ...MOBILE_HEADER_PRIMARY_HREFS,
-        ]);
+  const repeatedPrimaryHrefs = position === "mobile" ? bottomHrefs(date) : new Set<string>();
+  if (position !== "desktop") repeatedPrimaryHrefs.add("/search");
   return COMPACT_NAV_CATEGORIES.map((category) => ({
     ...category,
     items: category.items.filter(
@@ -705,9 +703,9 @@ export function getAppShellNavigationCategories(
   })).filter((category) => category.items.length > 0);
 }
 
-function navLinkClass(showBadge: boolean): string {
-  const base =
-    "group flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 text-left text-sm";
+function navLinkClass(showBadge: boolean, desktopOnly: boolean): string {
+  const display = desktopOnly ? "hidden lg:flex" : "flex";
+  const base = `ui-press group ${display} min-h-11 w-full items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 text-left text-sm`;
   return showBadge
     ? `${base} font-semibold text-brand-secondary hover:bg-portal-surface-emphasis dark:text-slate-100`
     : `${base} font-medium text-slate-700 hover:bg-portal-surface-emphasis dark:text-slate-200`;
@@ -717,10 +715,12 @@ export function AppShellNavigation({
   position,
   automationHref = "/services/automation",
 }: {
-  position: "desktop" | "mobile";
+  position: NavigationPosition;
   automationHref?: "/services/automation" | "/contact/automation-email";
 }) {
-  const categories = getAppShellNavigationCategories(position).map(
+  const date = new Date();
+  const mobileBottomHrefs = bottomHrefs(date);
+  const categories = getAppShellNavigationCategories(position, date).map(
     (category) => ({
       ...category,
       items: category.items.map((item) =>
@@ -736,9 +736,9 @@ export function AppShellNavigation({
       aria-label={
         position === "desktop"
           ? "サイト全体ナビゲーション"
-          : "サイト全体ナビゲーション（モバイル）"
+          : "メニューの機能"
       }
-      className={position === "desktop" ? "flex-1 space-y-4" : "space-y-3"}
+      className={position === "desktop" ? "flex-1 space-y-4" : "grid gap-3 lg:grid-cols-3"}
     >
       {categories.map((category) => (
         <div key={category.label || "__top__"}>
@@ -750,6 +750,7 @@ export function AppShellNavigation({
           <div className="space-y-0.5">
             {category.items.map((item) => {
               const showBadge = isBadgeActive(item);
+              const desktopOnly = position === "header" && mobileBottomHrefs.has(item.href);
               const content = (
                 <>
                   <span className="flex-1 truncate">
@@ -776,7 +777,7 @@ export function AppShellNavigation({
                     data-automation-cta-position={
                       position === "desktop" ? "global_nav" : "mobile_nav"
                     }
-                    className={navLinkClass(showBadge)}
+                    className={navLinkClass(showBadge, desktopOnly)}
                     title={item.description ? `${item.label} — ${item.description}` : undefined}
                   >
                     {content}
@@ -788,7 +789,7 @@ export function AppShellNavigation({
                   key={item.id}
                   href={item.href}
                   prefetch={false}
-                  className={navLinkClass(showBadge)}
+                  className={navLinkClass(showBadge, desktopOnly)}
                   title={item.description ? `${item.label} — ${item.description}` : undefined}
                 >
                   {content}

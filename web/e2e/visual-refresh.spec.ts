@@ -59,7 +59,7 @@ test("ホームは7つの道具への入口と控えめなチワワで、熱中�
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: /その書類、\s*AIに任せて、\s*現場に行こう。/u,
+      name: "現場の道具",
     }),
   ).toBeVisible();
   await expect(
@@ -204,7 +204,7 @@ test("モバイルメニューは標準detailsで開き、Escapeと表示支援�
   await expect(page.getByRole("link", { name: "通知", exact: true })).toBeFocused();
 
   const menu = page.getByRole("region", {
-    name: "モバイルサイトメニュー。Escキーで閉じます",
+    name: "サイトメニュー。Escキーで閉じます",
   });
   const displaySettings = menu.getByText("表示設定", { exact: true });
   await displaySettings.click();

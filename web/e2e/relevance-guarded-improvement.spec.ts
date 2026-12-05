@@ -276,7 +276,7 @@ test.describe("relevance-guarded task completion", () => {
     await expect(
       page.locator('#mobile-site-menu a[href="/features"]:visible'),
     ).toHaveCount(0);
-    await expect(page.locator('[data-home-menu-features]')).toBeHidden();
+    await expect(details.getByRole("link", { name: "全機能一覧", exact: true })).toBeHidden();
     await expect(
       page.locator(
         'nav[data-mobile-nav="bottom"] a[href="/features"]',
@@ -348,7 +348,7 @@ test.describe("relevance-guarded task completion", () => {
     await menuSummary.click();
     await page
       .getByRole("region", {
-        name: "モバイルサイトメニュー。Escキーで閉じます",
+        name: "サイトメニュー。Escキーで閉じます",
       })
       .getByRole("link", { name: "法令検索", exact: true })
       .click();
