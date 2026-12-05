@@ -353,7 +353,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
     setNotice(null);
     try {
       const storage = window.localStorage;
-      const saved = saveRecord({
+      saveRecord({
         title: title.trim() || `${input.components[0].substance.name}の作業`,
         conditions: input.conditions,
         components: input.components,
