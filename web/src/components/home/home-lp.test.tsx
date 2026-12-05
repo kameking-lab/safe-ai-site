@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { HomeLP } from "./home-lp";
 import type { HomeLatestAccidentNews } from "@/lib/home/home-accident-server";
@@ -8,39 +8,27 @@ const unavailable: HomeLatestAccidentNews = { status: "unavailable", checkedAt: 
 const paused: AutomationConsultAvailability = { status: "paused", accepting: false, webFormEnabled: false, contactMode: null, intakeMode: null, retentionDays: null, label: "受付停止中", message: "停止中" };
 
 describe("the approved homepage LP", () => {
-  it("keeps immediate tools and origin readable without a form or interaction", () => {
+  it("keeps immediate tools and the project link readable without a form or interaction", () => {
     const { container } = render(<HomeLP availability={paused} latestNews={unavailable} />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "道具を使う" }).getAttribute("href")).toBe("#tools");
-    expect([...container.querySelectorAll<HTMLAnchorElement>("[data-lp-tool]")].map((a) => a.getAttribute("href"))).toEqual(["/chatbot", "/chemical-database", "/laws", "/accident-news", "/accidents-analytics", "/tools/construction-calculators", "/goods"]);
-    expect(container.textContent).toContain("現場に向き合う時間を、もっと。");
-    expect(container.textContent).not.toContain("死亡事故で同僚を失いました");
-    expect(container.querySelectorAll("[data-lp-use]")).toHaveLength(3);
-    // The two strengths lead the page, each with the helmet chihuahua, before the catch copy and tools.
-    const strengths = [...container.querySelectorAll<HTMLAnchorElement>("[data-home-strength]")];
-    expect(strengths.map((a) => a.getAttribute("href"))).toEqual(["/chatbot", "/chemical-ra"]);
-    expect(strengths.map((a) => a.querySelector("strong")?.textContent)).toEqual(["安衛法AIチャット", "化学物質リスクアセスメント"]);
-    expect(strengths.every((a) => a.querySelector("img")?.getAttribute("src")?.includes("mascot"))).toBe(true);
+    expect(screen.getByRole("heading", { level: 1, name: "現場の道具" })).toBeTruthy();
+    expect(within(screen.getByRole("navigation", { name: "主な機能" })).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["写真から危険予知を作る無料は1日1回・ログインが必要", "/ky/photo"],
+      ["法律をAIに聞く", "/chatbot"], ["化学物質の危険を調べる", "/chemical-ra"],
+      ["事故の例をさがす", "/fatal-accidents"], ["法改正を見る", "/laws"],
+    ]);
+    const shift = screen.getByRole("navigation", { name: "朝礼・作業前" });
+    expect(within(shift).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/ky/paper", "/risk", "/heat-illness-prevention", "/signage",
+    ]);
+    expect(shift.compareDocumentPosition(screen.getByRole("navigation", { name: "資料・検索" }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(container.querySelectorAll('[data-primary-action="true"]')).toHaveLength(1);
-    expect(container.innerHTML.indexOf("data-home-strengths")).toBeLessThan(container.innerHTML.indexOf('id="home-lp-title"'));
-    expect(strengths[1].textContent).not.toMatch(/停止/);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("その書類、AIに任せて、現場に行こう。");
     expect(container.textContent).toContain("初回30分の相談は無料。業務自動化は税込33,000円から。");
-    expect(container.querySelector("[data-ky-scene]")).toBeNull();
-    expect(screen.getByRole("link", { name: "KY用紙" }).getAttribute("href")).toBe("/ky/paper");
+    expect(screen.getByRole("link", { name: "このサイトについて" }).getAttribute("href")).toBe("/about/project-story");
     const guides = screen.getByRole("navigation", { name: "現場の安全ガイド" });
     expect(within(guides).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-      "/guides/ky-sheet",
-      "/guides/chemical-ra-create-simple",
-      "/guides/safety-signage",
+      "/guides/ky-sheet", "/guides/chemical-ra-create-simple", "/guides/safety-signage",
     ]);
-    expect(container.textContent).toContain("帳票は現場ごとに書式や運用が異なります");
-    expect(container.querySelector("[data-pet-static]")?.getAttribute("src")).toBe("/mascot/anzen-wanko-v1/static.webp");
-    expect(container.querySelector("[data-pet-strip]")).toBeNull();
-    const motionPreload = document.head.querySelector('link[rel="preload"][href="/mascot/anzen-wanko-v1/idle.webp"]');
-    expect(motionPreload?.getAttribute("as")).toBe("image");
-    expect(motionPreload?.getAttribute("media")).toBe("(prefers-reduced-motion: no-preference)");
-    expect(motionPreload?.getAttribute("fetchpriority")).toBe("low");
     expect(container.querySelector("form")).toBeNull();
     expect(container.querySelector('[href*="apps.apple.com"]')).toBeNull();
     expect(container.querySelectorAll('[data-lp-news="law"]')).toHaveLength(1);
@@ -65,11 +53,4 @@ describe("the approved homepage LP", () => {
     expect(screen.getByText(/報道見出し・原因未確認/)).toBeTruthy();
   });
 
-  it("lets the user hide and restore the optional companion", () => {
-    const { container } = render(<HomeLP availability={paused} latestNews={unavailable} />);
-    fireEvent.click(screen.getByRole("button", { name: "安全わんこを非表示" }));
-    expect(container.querySelector("[data-pet-viewport]")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "安全わんこを再表示" }));
-    expect(container.querySelector("[data-pet-viewport]")).not.toBeNull();
-  });
 });

@@ -1,0 +1,136 @@
+/*
+ * 小さな動きの共通部品（過去問AIの ui-motion.css を安全AIポータル用に移したもの）。
+ * CSSだけ。動かすのは transform / opacity / stroke だけなので、配置はずれない。
+ * 「動きを減らす」設定のときは、最後の状態がすぐ出る。
+ *
+ *   ui-press   押したとき少し沈む（ボタン・チップ・押せる行）
+ *   ui-pop     印が弾む（選んだ瞬間に付ける）
+ *   ui-check   チェックが描かれる（完了）
+ *   ui-ring    円の進み具合
+ *   ui-skel    読み込み中の骨組み
+ *   ui-reveal  下からすっと出る（開いた中身・判定結果）
+ *   ui-shake   入力の誤りを左右の揺れで知らせる
+ *   ui-toast   上から短く知らせる（lib/toast.ts が使う）
+ */
+
+.ui-skel {
+  background-color: #e8ede9;
+}
+.dark .ui-skel {
+  background-color: #26332d;
+}
+
+.ui-toaster {
+  position: fixed;
+  z-index: 90;
+  top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 1rem;
+  pointer-events: none;
+}
+.ui-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  padding: 0.75rem 1.1rem;
+  border-radius: 999px;
+  background: #0c3b2e;
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.4;
+  box-shadow: 0 8px 24px rgb(12 59 46 / 0.28);
+}
+.ui-toast[data-tone="error"] {
+  background: #9f1239;
+}
+.ui-toast[data-leaving] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-press {
+    transition-property: transform, color, background-color, border-color, box-shadow;
+    transition-duration: 120ms;
+    transition-timing-function: ease-out;
+  }
+  .ui-press:not(:disabled, [aria-disabled="true"]):active {
+    transform: scale(0.96);
+  }
+  .ui-pop {
+    animation: ui-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .ui-check {
+    animation: ui-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .ui-check path:last-child {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    animation: ui-draw 320ms 120ms ease-out forwards;
+  }
+  .ui-ring {
+    transition: stroke-dashoffset 400ms ease-out;
+  }
+  .ui-skel {
+    background-image: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.55) 50%, transparent 100%);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: ui-shimmer 1.4s linear infinite;
+  }
+  .dark .ui-skel {
+    background-image: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.08) 50%, transparent 100%);
+  }
+  .ui-reveal {
+    animation: ui-rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .ui-shake {
+    animation: ui-shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+  .ui-toast {
+    animation: ui-toast-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .ui-toast[data-leaving] {
+    animation: ui-toast-out 180ms ease-in both;
+  }
+}
+
+@keyframes ui-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+@keyframes ui-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes ui-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+@keyframes ui-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ui-shake {
+  15%, 85% { transform: translateX(-2px); }
+  30%, 70% { transform: translateX(4px); }
+  45% { transform: translateX(-5px); }
+  57% { transform: translateX(5px); }
+}
+@keyframes ui-toast-in {
+  from { opacity: 0; transform: translateY(-120%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ui-toast-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-60%); }
+}
+
+@media print {
+  .ui-toaster {
+    display: none;
+  }
+}

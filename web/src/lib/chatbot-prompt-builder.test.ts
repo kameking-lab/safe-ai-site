@@ -5,6 +5,7 @@ import {
   buildAllowedCitations,
   buildPromptWithWhitelist,
   formatAllowedCitationsSection,
+  verifiedConclusionFromServiceFirst,
 } from "./chatbot-prompt-builder";
 
 const ARTICLE_61: LawArticle = {
@@ -146,5 +147,38 @@ describe("allowedCitationKeySet", () => {
     expect(set.size).toBe(2);
     expect([...set].some((k) => k.startsWith("安衛法|"))).toBe(true);
     expect([...set].some((k) => k.startsWith("安衛則|"))).toBe(true);
+  });
+});
+
+// 本物のAIが、条文に答えがあるのに「範囲外」と答えた・無い「免許」を書いた（2026-12）。
+// 収録条文から組み立てた結論があれば、生成の前に示す。
+describe("verifiedConclusionFromServiceFirst", () => {
+  it("結論だけを取り出し、［n］の印を外す", () => {
+    const answer =
+      "結論\n「手すり等」は高さ85cm以上、「中桟等」は高さ35〜50cmです。［2］\n\n条件\n・わく組足場か確認［1］";
+    expect(verifiedConclusionFromServiceFirst(answer)).toBe(
+      "「手すり等」は高さ85cm以上、「中桟等」は高さ35〜50cmです。",
+    );
+  });
+  it("「確定できません」型の結論は使わない", () => {
+    expect(
+      verifiedConclusionFromServiceFirst(
+        "結論\n根拠の現行版を確認できないため、この条件の義務・資格は確定できません。［1］\n\n根拠\n・x",
+      ),
+    ).toBeNull();
+    expect(verifiedConclusionFromServiceFirst("根拠\n・安衛則")).toBeNull();
+  });
+  it("確認済みの結論をプロンプトに入れ、無ければ入れない", () => {
+    const withConclusion = buildPromptWithWhitelist({
+      question: "Q",
+      context: "C",
+      allowed: [],
+      verifiedConclusion: "10m以上は高所作業車運転技能講習の修了者等に限られます。",
+    });
+    expect(withConclusion).toContain("【収録条文から確認済みの結論");
+    expect(withConclusion).toContain("高所作業車運転技能講習");
+    expect(
+      buildPromptWithWhitelist({ question: "Q", context: "C", allowed: [], verifiedConclusion: null }),
+    ).not.toContain("確認済みの結論");
   });
 });

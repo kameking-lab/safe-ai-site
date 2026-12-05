@@ -23,7 +23,6 @@ export default function MorningBriefingPage() {
       <PageJsonLd name={TITLE} description={DESCRIPTION} path={PATH} />
       <header className="mb-6">
         <h1 className="text-3xl font-black tracking-tight">{TITLE}</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">{DESCRIPTION}</p>
       </header>
       <div className="space-y-4">
         {PUBLIC_VISUAL_KY_SCENARIOS.map((scenario) => {

@@ -108,7 +108,7 @@ export function PrintFeaturesClient() {
             <p className="mt-1 text-xs leading-relaxed">
               安全AIポータルは、労働安全衛生法対応のクラウドポータルです。
               安衛法チャットボット・KY用紙・化学物質RA・事故DB・特別教育などを1つのアカウントで利用できます。
-              スマートフォン・PC・現場サイネージに対応。
+              スマートフォン・PC・現場の掲示画面に対応。
             </p>
             <ul className="mt-2 list-disc pl-5 text-xs">
               <li>

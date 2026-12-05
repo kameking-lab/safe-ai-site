@@ -4,7 +4,6 @@ import { UsageNotesLink } from "@/components/usage-notes-link";
 import type { AutomationConsultAvailability } from "@/lib/automation-consult/availability";
 import { AutomationConsultForm } from "./AutomationConsultForm";
 import { AutomationConsultPreparation } from "./AutomationConsultPreparation";
-import { FeatureMascotCompanion } from "@/components/feature-mascot-companion";
 import { BusinessFundingGuide } from "@/components/automation/business-funding-guide";
 
 const buttonPrimary =
@@ -94,7 +93,6 @@ export function AutomationServiceContent({
   return (
     <div data-automation-service className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <section id="overview" aria-labelledby="automation-title" data-primary-task="">
-        <p className="text-sm font-black text-emerald-800">業務自動化・講習</p>
         <h1
           id="automation-title"
           className="mt-2 max-w-4xl text-3xl font-black tracking-tight text-slate-950 sm:text-5xl"
@@ -130,21 +128,12 @@ export function AutomationServiceContent({
             利用者のメールアプリから送信します。
           </p>
         ) : null}
-        <FeatureMascotCompanion
-          variant="calendar-plan"
-          eyebrow="改善係チワワ"
-          title="面倒なひと手間を、ひとつずつ減らします。"
-          message="まだ仕様が固まっていなくても、今の作業をそのまま話してください。"
-          tone="green"
-          compact
-          className="mt-5 max-w-2xl"
-        />
       </section>
 
       <section
         id="pricing"
         aria-labelledby="pricing-title"
-        className="mt-10 scroll-mt-24"
+        className="mt-5 scroll-mt-24"
       >
         <h2 id="pricing-title" className="text-2xl font-black text-slate-950">
           料金

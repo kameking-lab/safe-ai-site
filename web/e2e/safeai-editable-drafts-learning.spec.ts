@@ -21,7 +21,7 @@ test.describe("editable questions, PPE consultation and published learning @smok
     const examples = page.getByRole("group", { name: "質問例", exact: true });
     const chips = examples.getByRole("button");
     await expect(chips).toHaveCount(3);
-    const questions = await chips.allTextContents();
+    const questions = (await chips.allTextContents()).map((topic) => `${topic.trim()}は？`);
     for (const question of questions) {
       const text = question.trim();
       await expect(async () => {
@@ -85,6 +85,7 @@ test.describe("editable questions, PPE consultation and published learning @smok
   test("064 公開教材だけを案内し、絞り込みと解除ができる", async ({ page }, testInfo) => {
     await page.goto("/training/safety-seminars");
     const published = page.locator('section[aria-labelledby="published-seminars-title"]');
+    await published.locator("summary").click();
     const cards = published.locator('[data-seminar-status="published"]');
     const pending = page.locator('[data-seminar-status="coming-soon"], section[aria-labelledby="coming-soon-title"]');
     await expect(cards).toHaveCount(3);
@@ -112,7 +113,7 @@ test.describe("editable questions, PPE consultation and published learning @smok
     await expectNoHorizontalOverflow(page);
     await capture(page, testInfo, "064-published-seminars-390");
     await published.getByRole("combobox", { name: "標準時間で絞り込む" }).selectOption("約15〜20分");
-    await cards.getByRole("link", { name: "今すぐ見る", exact: true }).click();
+    await cards.getByRole("link").click();
     await expect(page).toHaveURL(/\/training\/safety-seminars\/chemicals-sds-risk-assessment$/u);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("化学物質");
   });

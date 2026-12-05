@@ -619,7 +619,7 @@ export const FEATURE_PORTFOLIO = [
   },
   {
     id: "signage",
-    label: "安全サイネージ",
+    label: "現場の掲示画面",
     route: "/signage",
     relatedRoutes: ["/signage/map"],
     currentRole: "朝礼・常時掲示ダッシュボード",

@@ -13,7 +13,7 @@ const PRIMARY_LINKS = [
   { href: "/ky/paper", label: "KY用紙", status: "作成・印刷", icon: ClipboardList },
   { href: "/risk", label: "朝礼要点", status: "今日の確認", icon: FileText },
   { href: "/safety-diary", label: "工程打合せ書", status: "記録・共有", icon: FileText },
-  { href: "/signage", label: "サイネージ", status: "全画面", icon: MonitorUp },
+  { href: "/signage", label: "現場の掲示画面", status: "全画面", icon: MonitorUp },
   { href: "/materials/safety-images", label: "安全看板", status: "100点・編集", icon: Images },
   { href: "/goods", label: "安全グッズ", status: "用途別", icon: ShoppingBag },
   { href: "/notifications", label: "通知設定", status: "配信条件", icon: Bell },

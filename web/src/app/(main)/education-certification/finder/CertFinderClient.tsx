@@ -14,7 +14,6 @@ import {
   Scale,
   Zap,
 } from "lucide-react";
-import { TaskPageIntro } from "@/components/task-page-intro";
 import { ContextualNextActions } from "@/components/contextual-next-actions";
 import { TransientChatLink } from "@/components/home-safety-cockpit/transient-chat-link";
 import {
@@ -68,7 +67,7 @@ function CategoryChip({
       type="button"
       onClick={onToggle}
       aria-pressed={selected}
-      className={`min-h-[44px] rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+      className={`ui-press min-h-[44px] rounded-full border px-3 py-1.5 text-xs font-medium transition ${
         selected
           ? "border-blue-500 bg-blue-600 text-white"
           : "border-slate-300 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
@@ -93,7 +92,7 @@ function WorkTagChip({
       type="button"
       onClick={onToggle}
       aria-pressed={selected}
-      className={`min-h-[44px] rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+      className={`ui-press min-h-[44px] rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
         selected
           ? "border-amber-500 bg-amber-500 text-white"
           : "border-slate-200 bg-slate-50 text-slate-600 hover:border-amber-400 hover:bg-amber-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
@@ -409,19 +408,7 @@ export function CertFinderClient({
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
-        <TaskPageIntro
-          eyebrow="学ぶ・資格"
-          title="作業から資格を確認"
-          summary="作業を選び、不足条件へ答えて資格・教育の候補を確認します。"
-          status="候補表示・要確認"
-          primaryAction={{ href: "#cert-work", label: "作業内容を選ぶ" }}
-          secondaryActions={[
-            { href: "/education-certification", label: "制度一覧を見る" },
-            { href: "/about/usage-notes", label: "注意事項" },
-          ]}
-          compactOnMobile
-          visual="learning"
-        />
+        <h1 className="text-2xl font-black text-slate-950 dark:text-white sm:text-3xl">作業から資格を確認</h1>
       </div>
 
       <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
@@ -491,12 +478,9 @@ export function CertFinderClient({
               <div className="mb-3 flex items-center gap-2">
                 <Zap className="h-4 w-4 text-amber-600" aria-hidden />
                 <h2 className="text-sm font-bold text-amber-900 dark:text-amber-200">
-                  Step 1: 作業内容を選ぶ
+                  作業内容を選ぶ
                 </h2>
               </div>
-              <p className="mb-3 text-[11px] text-amber-700 dark:text-amber-300">
-                  よくある業務から関連資格の候補を表示します（適用条件は要確認）
-              </p>
               <div className="flex flex-wrap gap-1.5">
                 {WORK_SCENARIOS.map((s) => (
                   <button
@@ -504,7 +488,7 @@ export function CertFinderClient({
                     type="button"
                     onClick={() => toggleScenario(s.id)}
                     aria-pressed={selectedScenarios.includes(s.id)}
-                    className={`min-h-[44px] rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                    className={`ui-press min-h-[44px] rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                       selectedScenarios.includes(s.id)
                         ? "border-amber-500 bg-amber-500 text-white"
                         : "border-amber-300 bg-white text-amber-800 hover:border-amber-500 hover:bg-amber-100 dark:border-amber-700 dark:bg-slate-800 dark:text-amber-300"
@@ -726,6 +710,10 @@ export function CertFinderClient({
             ]}
           />
         </div>
+        <nav aria-label="資格候補検索の関連資料" className="mt-4 flex flex-wrap gap-4 text-sm underline">
+          <Link href="/education-certification" className="ui-press inline-flex min-h-11 items-center">制度一覧を見る</Link>
+          <Link href="/about/usage-notes" className="ui-press inline-flex min-h-11 items-center">注意事項</Link>
+        </nav>
       </div>
     </div>
   );

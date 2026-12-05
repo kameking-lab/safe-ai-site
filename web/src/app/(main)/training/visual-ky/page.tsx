@@ -136,22 +136,11 @@ export default function VisualKyHubPage() {
                 画像で学ぶ
                 <span className="block text-teal-300">危険予知</span>
               </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-200 sm:text-base">
-                現場イラストを見て、危険と対策を選びます。
-              </p>
-              <p
-                data-visual-ky-daily-meta=""
-                data-scenario-id={daily.scenario.id}
-                data-category-label={category.label}
-                data-estimated-minutes={daily.scenario.estimatedMinutes}
-                className="mt-2 text-xs font-bold text-teal-100"
-              >
-                {dateLabel} ・ {daily.scenario.estimatedMinutes}分 ・ {category.label}
-              </p>
             </div>
 
             <article
               aria-labelledby="daily-visual-ky-title"
+              data-primary-task
               className="overflow-hidden rounded-3xl border border-white/20 bg-white/10 shadow-2xl"
             >
               <div className="relative aspect-video overflow-hidden">
@@ -172,6 +161,15 @@ export default function VisualKyHubPage() {
                 <h2 id="daily-visual-ky-title" className="text-xl font-black text-white">
                   {daily.scenario.shortTitle}
                 </h2>
+              <p
+                data-visual-ky-daily-meta=""
+                data-scenario-id={daily.scenario.id}
+                data-category-label={category.label}
+                data-estimated-minutes={daily.scenario.estimatedMinutes}
+                className="mt-2 text-xs font-bold text-teal-100"
+              >
+                {dateLabel} ・ {daily.scenario.estimatedMinutes}分 ・ {category.label}
+              </p>
                 <p
                   data-visual-ky-opening-question=""
                   className="mt-2 text-sm font-bold leading-6 text-slate-100"
@@ -181,17 +179,10 @@ export default function VisualKyHubPage() {
                 <Link
                   href={`${HUB_PATH}/${daily.scenario.slug}`}
                   data-primary-action="true"
-                  className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-teal-400 px-5 py-3 font-black text-slate-950 hover:bg-teal-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white"
+                  className="ui-press mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-teal-400 px-5 py-3 font-black text-slate-950 hover:bg-teal-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white"
                 >
                   回答する
                   <ArrowRight className="h-5 w-5" aria-hidden="true" />
-                </Link>
-                <Link
-                  href="#categories"
-                  data-secondary-action="true"
-                  className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-teal-100 underline underline-offset-4"
-                >
-                  別の分野を選ぶ
                 </Link>
               </div>
             </article>

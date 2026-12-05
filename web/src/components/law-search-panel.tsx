@@ -53,6 +53,7 @@ export function LawSearchPanel({
       <Stack gap="lg">
       <form
         id="law-search-form"
+        data-primary-task
         onSubmit={keepSearchInMemory}
         className="scroll-mt-28"
       >
@@ -112,11 +113,6 @@ export function LawSearchPanel({
 
       {chatQuestion && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-          <span>
-            {isEn
-              ? "You can continue with this search in the legal assistant."
-              : "この検索内容を会話で確認できます。"}
-          </span>
           <TransientChatLink
             question={chatQuestion}
             data-law-search-chat-handoff=""

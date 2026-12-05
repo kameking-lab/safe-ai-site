@@ -2,7 +2,7 @@
 
 import { useLanguage } from "@/contexts/language-context";
 
-export function CircularsHeader({ total }: { total: number; shown?: number }) {
+export function CircularsHeader() {
   const { language } = useLanguage();
   const isEn = language === "en";
   return (
@@ -12,17 +12,6 @@ export function CircularsHeader({ total }: { total: number; shown?: number }) {
           ? "MHLW directives, notices, and guidelines"
           : "厚労省通達・告示・指針 一覧"}
       </h1>
-      <p className="mt-2 text-sm text-slate-600">
-        {isEn ? (
-          <>
-            Total entries: <strong>{total.toLocaleString("en-US")}</strong>. Search by keyword, year, and type below.
-          </>
-        ) : (
-          <>
-            収録件数: <strong>{total.toLocaleString("ja-JP")}件</strong>。下のキーワード・期間・種別で絞り込めます。
-          </>
-        )}
-      </p>
     </header>
   );
 }

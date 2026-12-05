@@ -57,6 +57,18 @@ describe("server-rendered AppShell mobile drawer keyboard boundary", () => {
     expect(document.activeElement).toBe(last);
   });
 
+  it("表示設定が閉じているときは見出しから最初のリンクへ戻る", () => {
+    installShell(
+      '<details data-mobile-site-menu open><summary>メニュー</summary><nav id="mobile-site-menu"><a href="/risk">今日の安全</a><details><summary>表示設定</summary><button type="button">文字大</button></details></nav></details>',
+    );
+    const settings = document.querySelector<HTMLElement>("#mobile-site-menu summary")!;
+    settings.focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement?.textContent).toBe("今日の安全");
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(settings);
+  });
+
   it("保存済みテーマをボタンの状態と読み上げ名へ同期する", () => {
     localStorage.setItem("anzen-theme", "dark");
     installShell(

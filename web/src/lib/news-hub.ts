@@ -13,6 +13,7 @@
 import { lawRevisionCores } from "@/data/mock/law-revisions";
 import { publicMhlwNotices as mhlwNotices } from "@/data/public-mhlw-notices";
 import { buildEnforcementBadge } from "@/lib/law-revision-status";
+import { CABINET_ORDER_196_SOURCE, lawRevisionAmendmentTitle, lawRevisionTargetTitle } from "@/lib/laws/revision-presentation";
 import { deriveIndustryTags } from "@/lib/law-revision-industry-tags";
 import { egovRevisionsMeta } from "@/data/law-revisions/egov-revisions-loaded";
 import { OFFICIAL_ACCIDENT_SNAPSHOT as snapshot } from "@/data/accidents/official-current";
@@ -49,6 +50,13 @@ function lawRevisionItems(limit: number): NewsHubItem[] {
         title: r.title,
         summary: r.summary,
         date: toYmd(r.enforcement_date) || toYmd(r.publishedAt),
+        revision: {
+          targetTitle: lawRevisionTargetTitle(r),
+          amendmentTitle: lawRevisionAmendmentTitle(r),
+          publicationDate: toYmd(r.publication_date) || toYmd(r.publishedAt),
+          enforcementDate: toYmd(r.enforcement_date) || null,
+          ...(r.id === CABINET_ORDER_196_SOURCE.revisionId && { amendmentUrl: CABINET_ORDER_196_SOURCE.url }),
+        },
         url,
         // CR2-H2: カテゴリハブ（/laws 先頭）ではなく当該改正カードのアンカーへ着地。
         // law-revision-list.tsx の各カードに id={`rev-<id>`} を付与済み。
@@ -123,7 +131,7 @@ function accidentSokuhouItem(): NewsHubItem {
 
 /** 重大災害事例（匿名・公表事実）の直近を新着ハブ/RSS用に整形。会社名等は扱わない。 */
 function seriousCaseItems(limit: number): NewsHubItem[] {
-  return filterSeriousCases({ limit }).map((c) => ({
+  return filterSeriousCases({ limit, order: "newest" }).map((c) => ({
     id: `news-serious-${c.id}`,
     category: "serious-case" as const,
     title: `${c.type ?? "重大災害"}（${c.industry ?? "業種不明"}）${c.year}年`,

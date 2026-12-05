@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, X } from "lucide-react";
+import { X } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -101,7 +101,7 @@ function FilterSelect({
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+        className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white ui-press px-2 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
       >
         <option value="">{allLabel}</option>
         {options.map((option) => (
@@ -116,6 +116,13 @@ function FilterSelect({
 
 function formatNumber(n: number): string {
   return n.toLocaleString("ja-JP");
+}
+
+function yearRangeLabel(years: number[]): string {
+  if (!years.length) return "該当期間なし";
+  const first = Math.min(...years);
+  const last = Math.max(...years);
+  return first === last ? first + "年" : first + "〜" + last + "年";
 }
 
 function KpiCard({
@@ -153,24 +160,17 @@ function KpiCard({
 
 function ChartCard({
   title,
-  description,
   children,
   height = 260,
 }: {
   title: string;
-  description?: string;
   children: React.ReactNode;
   height?: number;
 }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
       <h3 className="text-sm font-bold text-slate-900 sm:text-base">{title}</h3>
-      {description ? (
-        <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">
-          {description}
-        </p>
-      ) : null}
-      <LazyChart className="mt-3" style={{ width: "100%", height }}>
+      <LazyChart className="mt-3" style={{ width: "100%", height }} placeholderClassName="ui-skel">
         <ResponsiveContainer
           width="100%"
           height="100%"
@@ -184,10 +184,12 @@ function ChartCard({
 }
 
 function RiskVisualSummary({
+  filterKey,
   typeComposition,
   seasonality,
   yearTrend,
 }: {
+  filterKey: string;
   typeComposition: TypeComposition | null;
   seasonality: NameCount[];
   yearTrend: Array<{ year: string; count: number }>;
@@ -209,12 +211,9 @@ function RiskVisualSummary({
             id="risk-visual-summary-title"
             className="text-base font-bold text-slate-950 sm:text-lg"
           >
-            まず3つの図で確認
+            事故の傾向
           </h2>
         </div>
-        <p className="max-w-xl text-[11px] leading-5 text-slate-600 sm:text-xs">
-          同じ収録事例・絞り込み条件で集計。件数の構成であり、発生率ではありません。
-        </p>
       </div>
 
       <div className="mt-2 grid gap-2 lg:grid-cols-3">
@@ -224,7 +223,7 @@ function RiskVisualSummary({
               <p className="text-xs font-semibold text-slate-600">
                 {typeComposition.label}の構成比
               </p>
-              <div className="mt-1 flex items-baseline justify-between gap-2">
+              <div key={filterKey} className="ui-reveal mt-1 flex items-baseline justify-between gap-2">
                 <p className="text-3xl font-black tabular-nums text-rose-700">
                   {typeComposition.percent}%
                 </p>
@@ -246,21 +245,18 @@ function RiskVisualSummary({
                   style={{ width: `${clampedTypeShare}%` }}
                 />
               </div>
-              <p className="mt-1.5 text-[10px] leading-4 text-slate-500">
-                分母：同じ業種・年・データ源などで、事故型条件だけを除いた事例
-              </p>
             </>
           ) : (
             <div className="flex min-h-28 items-center justify-center rounded-md bg-amber-50 p-3 text-center text-xs font-semibold text-amber-950">
-              この条件に一致する事例がないため、構成比は算出しません。
+              構成比なし
             </div>
           )}
+          <p className="mt-1.5 text-[11px] text-slate-600">件数の割合。発生率ではありません。</p>
         </div>
 
         <div className="rounded-lg border border-orange-200 bg-white p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900">月別発生ヒートマップ</h3>
-            <p className="text-[10px] text-slate-500">月名・件数を併記</p>
+            <h3 className="text-sm font-bold text-slate-900">月別件数</h3>
           </div>
           <div className="mt-2 grid grid-cols-4 gap-1" role="list" aria-label="月別の事故件数">
             {seasonality.map((item) => {
@@ -278,7 +274,7 @@ function RiskVisualSummary({
                   }}
                 >
                   <div className="text-[10px] font-bold">{item.name}</div>
-                  <div className="mt-0.5 text-sm font-black tabular-nums">
+                  <div key={filterKey} className="ui-reveal mt-0.5 text-sm font-black tabular-nums">
                     {formatNumber(item.count)}
                   </div>
                 </div>
@@ -290,7 +286,7 @@ function RiskVisualSummary({
         <div className="rounded-lg border border-sky-200 bg-white p-3" data-testid="analytics-year-trend">
           <h3 className="text-sm font-bold text-slate-900">年別推移</h3>
           {yearTrend.length > 0 ? (
-            <LazyChart className="mt-1" style={{ width: "100%", height: 142 }}>
+            <LazyChart className="mt-1" style={{ width: "100%", height: 142 }} placeholderClassName="ui-skel">
               <LineChart
                 width={320}
                 height={142}
@@ -307,15 +303,15 @@ function RiskVisualSummary({
             </LazyChart>
           ) : (
             <div className="mt-2 flex min-h-28 items-center justify-center rounded-md bg-amber-50 p-3 text-center text-xs font-semibold text-amber-950">
-              表示できる年別データがありません。
+              年別データなし
             </div>
           )}
         </div>
       </div>
 
       <details className="mt-2 rounded-lg border border-slate-200 bg-white p-3">
-        <summary className="cursor-pointer text-xs font-bold text-slate-800">
-          グラフの数値を表で確認
+        <summary className="min-h-11 cursor-pointer content-center text-xs font-bold text-slate-800 ui-press">
+          数値表
         </summary>
         <div className="mt-3 overflow-x-auto" role="region" aria-label="視覚サマリーの代替データ表">
           <table className="min-w-full border-collapse text-xs">
@@ -378,6 +374,7 @@ export function AnalyticsDashboardImpl({
     source: aggregates.meta.filters.source,
   };
   const industryFilter = filterState.industry;
+  const filterKey = JSON.stringify(filterState);
   const typeFilter = filterState.type;
   const yearFilter = filterState.year;
   const caseSearch = buildCaseSearchLink(aggregates.meta.filters);
@@ -406,9 +403,6 @@ export function AnalyticsDashboardImpl({
     [aggregates.meta.filterOptions.types],
   );
   const yearOptions = aggregates.meta.filterOptions.years;
-  const hasFilters = Object.entries(filterState).some(
-    ([key, value]) => Boolean(value) && !(key === "source" && value === "official"),
-  );
   const activeFilters = [
     ["industry", "業種", filterState.industry],
     ["type", "事故型", filterState.type],
@@ -487,6 +481,12 @@ export function AnalyticsDashboardImpl({
         ? `${aggregates.meta.yearsCovered.from}年`
         : `${aggregates.meta.yearsCovered.from}〜${aggregates.meta.yearsCovered.to}年`
       : "該当期間なし";
+  const filterLabel = [
+    industryFilter || "全業種",
+    ...activeFilters.filter(([key]) => key !== "industry" && key !== "year").map(([, , value]) => value),
+    yearFilter ? String(yearFilter) + "年" : periodLabel,
+    formatNumber(aggregates.meta.filteredCases) + "件",
+  ].join("・");
   const resetFilters = () => {
     replaceFilters({
       industry: "",
@@ -514,39 +514,16 @@ export function AnalyticsDashboardImpl({
   return (
     <PageContainer width="full" paddingX="default" paddingY="tight">
       <Stack className="space-y-4 sm:space-y-6">
-        {/* ===== Page header ===== */}
-        <header
-          data-testid="analytics-headline"
-          className="flex flex-wrap items-baseline justify-between gap-2"
-        >
-          <p className="text-sm font-black text-slate-950">
-            対象 <span className="text-2xl tabular-nums text-rose-700">{formatNumber(aggregates.meta.filteredCases)}</span>件
-            <span className="ml-2 text-[11px] font-semibold text-slate-500">
-              全{formatNumber(aggregates.meta.datasetCases)}件中・{periodLabel}
-            </span>
-          </p>
-          <Link
-            href="/accidents"
-            className="text-xs font-bold text-sky-800 underline underline-offset-2"
-          >
-            事故事例検索へ
-          </Link>
-        </header>
-
         {/* ===== Filter bar ===== */}
         <section
           id="detail-charts"
           className="scroll-mt-4 rounded-lg border border-slate-200 bg-slate-50 p-2.5 sm:p-3"
         >
-          <div className="mb-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-black text-slate-950">業種・事故型・年を選ぶ</h2>
-              </div>
-              <span className="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800">
-                対象 {formatNumber(aggregates.meta.filteredCases)}件
-              </span>
-            </div>
+          <div className="mb-2 flex items-baseline justify-between gap-2">
+            <h2 className="shrink-0 text-sm font-black text-slate-950">絞り込み</h2>
+            <p data-testid="analytics-filter-summary" aria-live="polite" className="text-right text-xs font-bold tabular-nums text-rose-800">
+              <span key={filterKey} className="ui-reveal inline-block">{filterLabel}</span>
+            </p>
           </div>
           <div className="grid grid-cols-3 items-end gap-2">
             <div className="flex min-w-0 flex-col">
@@ -566,7 +543,7 @@ export function AnalyticsDashboardImpl({
                     year: yearFilter,
                   })
                 }
-                className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white px-1.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white ui-press px-1.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
               >
                 <option value="">全業種</option>
                 {industryOptions.map((opt) => (
@@ -593,7 +570,7 @@ export function AnalyticsDashboardImpl({
                     year: yearFilter,
                   })
                 }
-                className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white px-1.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white ui-press px-1.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
               >
                 <option value="">全種類</option>
                 {typeOptions.map((opt) => (
@@ -620,7 +597,7 @@ export function AnalyticsDashboardImpl({
                     year: e.target.value,
                   })
                 }
-                className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white px-1.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white ui-press px-1.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
               >
                 <option value="">全期間</option>
                 {yearOptions.map((year) => (
@@ -631,19 +608,11 @@ export function AnalyticsDashboardImpl({
               </select>
             </div>
           </div>
-        </section>
-
-        <RiskVisualSummary
-          typeComposition={typeComposition}
-          seasonality={seasonalityData}
-          yearTrend={yearTrendData}
-        />
-        <section className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-          <details className="w-full rounded-lg border border-slate-200 bg-white p-2.5">
-            <summary className="cursor-pointer text-sm font-bold text-slate-800">
-              詳細条件（月・地域・規模・原因など）
+          <details className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5">
+            <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-slate-800 ui-press">
+              詳細条件
             </summary>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid gap-3 pb-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               <FilterSelect id="month-filter" label="発生月" value={filterState.month} allLabel="全月" options={aggregates.meta.filterOptions.months.map((month) => ({ value: String(month), label: `${month}月` }))} onChange={(value) => replaceFilter("month", value)} />
               <FilterSelect id="industry-medium-filter" label="業種中分類" value={filterState.industryMedium} allLabel="全中分類" options={aggregates.meta.filterOptions.industryMediums.map((value) => ({ value, label: value }))} onChange={(value) => replaceFilter("industryMedium", value)} />
               <FilterSelect id="cause-filter" label="起因物" value={filterState.cause} allLabel="全起因物" options={aggregates.meta.filterOptions.causes.map((value) => ({ value, label: value }))} onChange={(value) => replaceFilter("cause", value)} />
@@ -655,58 +624,47 @@ export function AnalyticsDashboardImpl({
               <FilterSelect id="source-filter" label="データ源" value={filterState.source} allLabel="公式死亡個票（既定）" options={aggregates.meta.filterOptions.sources.map((value) => ({ value, label: SOURCE_LABELS[value] ?? value }))} onChange={(value) => replaceFilter("source", value || "official")} />
             </div>
           </details>
-          {activeFilters.length > 0 ? (
+          {activeFilters.length > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="適用中の条件">
-              <span className="text-[11px] font-bold text-slate-500">適用中</span>
               {activeFilters.map(([key, label, value]) => (
-                <button key={key} type="button" onClick={() => replaceFilter(key, key === "source" ? "official" : "")} className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100" aria-label={`${label} ${value} を解除`}>
-                  {label}: {value}<X className="h-3 w-3" aria-hidden="true" />
+                <button key={key} type="button" onClick={() => replaceFilter(key, key === "source" ? "official" : "")} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 ui-press" aria-label={label + " " + value + " を解除"}>
+                  {value}<X className="h-3 w-3" aria-hidden="true" />
                 </button>
               ))}
-              <button type="button" onClick={resetFilters} className="min-h-[32px] px-2 text-[11px] font-bold text-slate-600 underline">すべて解除</button>
+              <button type="button" onClick={resetFilters} className="min-h-11 px-2 text-xs font-bold text-slate-600 underline ui-press">すべて解除</button>
             </div>
-          ) : null}
-          <div className="mt-2" aria-live="polite" data-testid="analytics-filter-summary">
-            {aggregates.meta.filteredCases === 0 ? (
-              <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
-                この条件に一致する事例はありません。条件を1つ外すか、
-                <button type="button" onClick={resetFilters} className="ml-1 font-bold underline underline-offset-2">全条件をリセット</button>
-                してください。
-              </div>
-            ) : (
-              <p className="text-xs text-slate-600">図・代替表・CSVは対象{formatNumber(aggregates.meta.filteredCases)}件の同じ条件で集計しています。</p>
-            )}
-          </div>
-          <div className="mt-3 rounded-lg border border-sky-200 bg-white p-3 text-xs text-slate-700" data-testid="analytics-case-handoff">
-            <Link href={caseSearch.href} className="inline-flex min-h-11 items-center font-bold text-sky-800 underline underline-offset-2">
-              この条件に対応する事例を探す
-            </Link>
-            <p className="mt-1">事例検索は別のデータベースです。統計の対象件数と事例検索の件数は一致しません。</p>
-            <p className="mt-1">引き継ぐ条件: {caseSearch.transferred.length ? caseSearch.transferred.join(" / ") : "なし"}</p>
-            {caseSearch.omitted.length > 0 ? (
-              <p className="mt-1 text-amber-800">引き継げない条件: {caseSearch.omitted.join(" / ")}</p>
-            ) : null}
-          </div>
+          )}
         </section>
+        <RiskVisualSummary
+          filterKey={filterKey}
+          typeComposition={typeComposition}
+          seasonality={seasonalityData}
+          yearTrend={yearTrendData}
+        />
         <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
-          <p className="text-xs font-bold text-slate-800">この条件のデータを使う</p>
+          <div data-testid="analytics-case-handoff">
+            <Link href={caseSearch.href} className="inline-flex min-h-11 items-center text-sm font-bold text-sky-800 underline underline-offset-2 ui-press">
+              この条件で事例検索
+            </Link>
+          </div>
           <DataExportToolbar
             filename={ANALYTICS_CSV_FILENAME}
             csv={exportCsv}
             text={exportText}
             shareTitle="事故分析ダッシュボード"
+            showLead={false}
           />
         </div>
         <details className="rounded-lg border border-slate-200 bg-white p-3">
-          <summary className="cursor-pointer text-sm font-bold text-slate-800">詳しい分析・比較グラフ</summary>
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-slate-800 ui-press">詳細グラフ</summary>
           <div className="mt-4 space-y-6">
         {/* ===== KPI summary ===== */}
         <Section
-          title="サマリーKPI"
-          description="ダッシュボードの主要指標。"
+          title="集計指標"
+
           spacing="tight"
         >
-          <CardGrid cols={4} gap="md">
+          <CardGrid cols={2} gap="md">
             <KpiCard
               label={`${aggregates.kpi.recentYearLabel}の事故件数`}
               value={`${formatNumber(aggregates.kpi.recentYearCount)} 件`}
@@ -720,18 +678,6 @@ export function AnalyticsDashboardImpl({
                 yearFilter ? "月を特定できる事例の累計" : "月次推移から累計"
               }
               tone="amber"
-            />
-            <KpiCard
-              label={typeComposition ? `${typeComposition.label}の構成比` : "事故型の構成比"}
-              value={typeComposition ? `${typeComposition.percent}%` : "算出対象なし"}
-              note={typeComposition ? `${formatNumber(typeComposition.count)} / ${formatNumber(typeComposition.denominator)}件` : "0件条件では表示しません"}
-              tone="rose"
-            />
-            <KpiCard
-              label={hasFilters ? "対象総件数" : "収録総件数"}
-              value={`${formatNumber(aggregates.meta.filteredCases)} 件`}
-              note={`${SOURCE_LABELS[filterState.source] ?? "選択データ源"}の対象`}
-              tone="emerald"
             />
           </CardGrid>
           <CardGrid cols={2} gap="md" className="mt-3">
@@ -790,14 +736,14 @@ export function AnalyticsDashboardImpl({
 
         {/* ===== Section 1: Time-series ===== */}
         <Section
-          title="① 時系列分析"
-          description="年・月・四半期・曜日の単位で事故発生の傾向を把握する。"
+          title="時系列分析"
+
           spacing="tight"
         >
           <CardGrid cols={2} gap="md">
             <ChartCard
               title="年別 事故件数推移"
-              description={`${periodLabel}・現在の絞り込み対象`}
+
             >
               <LineChart
                 data={yearTrendData}
@@ -819,7 +765,7 @@ export function AnalyticsDashboardImpl({
 
             <ChartCard
               title="月別 事故件数推移（直近5年）"
-              description="月次の細かい変動を把握"
+
             >
               <LineChart
                 data={monthTrend}
@@ -845,7 +791,7 @@ export function AnalyticsDashboardImpl({
 
             <ChartCard
               title="月別 季節性（合算）"
-              description="全期間累計を1〜12月で割り当て"
+
             >
               <BarChart data={seasonalityData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
@@ -856,7 +802,7 @@ export function AnalyticsDashboardImpl({
               </BarChart>
             </ChartCard>
 
-            <ChartCard title="四半期別 集計" description="Q1〜Q4 の合算">
+            <ChartCard title="四半期別集計">
               <BarChart data={quarterData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="name" tick={{ fontSize: 11 }} />
@@ -870,7 +816,7 @@ export function AnalyticsDashboardImpl({
           {weekdayData.some((w) => w.count > 0) && (
             <ChartCard
               title="曜日別 分布"
-              description="curated 事例のみ（日付情報がある事例から集計）"
+
               height={220}
             >
               <BarChart data={weekdayData}>
@@ -886,8 +832,8 @@ export function AnalyticsDashboardImpl({
 
         {/* ===== Section 2: Industry ===== */}
         <Section
-          title="② 業種分析"
-          description="どの業種でどんな事故が起きているかを比較。"
+          title="業種分析"
+
           spacing="tight"
         >
           <CardGrid cols={2} gap="md">
@@ -911,8 +857,8 @@ export function AnalyticsDashboardImpl({
             </ChartCard>
 
             <ChartCard
-              title="業種別 収録事例中の死亡事例割合"
-              description="収録事例内の構成比です。全国の発生確率やリスクの高さを示す値ではありません。"
+              title="業種別の死亡事例割合"
+
               height={360}
             >
               <BarChart
@@ -949,17 +895,14 @@ export function AnalyticsDashboardImpl({
             <h3 className="text-sm font-bold text-slate-900 sm:text-base">
               業種 × 事故種類 クロス分析
             </h3>
-            <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">
-              TOP7 業種 × TOP8 事故種類。色が濃いほど件数が多い。
-            </p>
             <CrossHeatmap matrix={aggregates.industryTypeMatrix} />
           </div>
         </Section>
 
         {/* ===== Section 3: Accident type ===== */}
         <Section
-          title="③ 事故種類分析"
-          description="事故種類ごとの構成比と年次トレンド。"
+          title="事故種類分析"
+
           spacing="tight"
         >
           <CardGrid cols={2} gap="md">
@@ -1006,14 +949,14 @@ export function AnalyticsDashboardImpl({
 
         {/* ===== Section 4: Region / scale ===== */}
         <Section
-          title="④ 地域・事業規模分析"
-          description="都道府県別（2024年データ）・事業所規模別の分布。"
+          title="地域・事業規模分析"
+
           spacing="tight"
         >
           <CardGrid cols={2} gap="md">
             <ChartCard
               title="都道府県別 死亡災害 TOP15"
-              description="厚労省 2024年 死傷病報告（739件・都道府県情報あり）"
+
               height={360}
             >
               <BarChart
@@ -1036,7 +979,7 @@ export function AnalyticsDashboardImpl({
 
             <ChartCard
               title="事業所規模別 分布"
-              description="厚労省データの workplaceSize 区分"
+
               height={360}
             >
               <BarChart
@@ -1069,8 +1012,8 @@ export function AnalyticsDashboardImpl({
 
         {/* ===== Section 6: Comparison ===== */}
         <Section
-          title="⑥ 比較分析"
-          description="現在の業種・事故型における年度比較と、絞り込み対象外の長期参照軸。"
+          title="比較分析"
+
           spacing="tight"
         >
           <CardGrid cols={3} gap="md">
@@ -1096,7 +1039,7 @@ export function AnalyticsDashboardImpl({
           <CardGrid cols={2} gap="md">
             <ChartCard
               title="厚労省 全件DB 年別推移（参照軸）"
-              description={`2006〜2021・504,415件の全件統計（上の絞り込み対象外）`}
+
             >
               <LineChart data={fullDbYearTrend}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
@@ -1115,7 +1058,7 @@ export function AnalyticsDashboardImpl({
 
             <ChartCard
               title="厚労省 全件DB 業種別 TOP10（参照軸）"
-              description="長期スパンでの業種ランキング（上の絞り込み対象外）"
+
               height={320}
             >
               <BarChart
@@ -1141,8 +1084,22 @@ export function AnalyticsDashboardImpl({
           </div>
         </details>
         <details className="rounded-lg border border-slate-200 bg-white p-3">
-          <summary className="cursor-pointer text-sm font-bold text-slate-800">出典・欠損値と集計の制限</summary>
-          <p className="mt-3 text-xs"><a className="text-sky-800 underline" href="https://anzeninfo.mhlw.go.jp/anzen_pg/SIB_FND.html" target="_blank" rel="noopener noreferrer">厚生労働省・死亡災害データベース</a></p>
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-slate-800 ui-press">数え方と出典</summary>
+          <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700">
+            <li>母集団：{SOURCE_LABELS[aggregates.meta.filters.source]} {formatNumber(aggregates.meta.datasetCases)}件（{yearRangeLabel(yearOptions)}）。編集済み事例はデータ源で選んだ場合だけ含めます。</li>
+            <li>構成比の分母は、同じ業種・年・データ源などで事故型条件だけを除いた件数。死亡事例割合の分母は、業種ごとの収録件数です。</li>
+            <li>各図は該当項目の欠損値を除いて集計します。</li>
+            <li>都道府県・年齢は厚労省2024年データ（739件）の範囲で集計します。</li>
+            <li>曜日は日付詳細のある編集済み事例、重傷度は編集済み事例から集計します。厚労省の収録個票は死亡災害です。</li>
+            <li>長期参照は厚労省全件DB（2006〜2021年・{formatNumber(aggregates.meta.mhlwFullDbCount)}件）の事前集計で、絞り込み対象外です。</li>
+            <li>事例検索は別のデータベースです。統計の対象件数と事例検索の件数は一致しません。</li>
+            {caseSearch.transferred.length > 0 && <li>引き継ぐ条件：{caseSearch.transferred.join(" / ")}</li>}
+            {caseSearch.omitted.length > 0 && <li>引き継げない条件：{caseSearch.omitted.join(" / ")}</li>}
+          </ul>
+          <div className="flex flex-wrap gap-x-4 text-xs">
+            <a className="inline-flex min-h-11 items-center text-sky-800 underline ui-press" href="https://anzeninfo.mhlw.go.jp/anzen_pg/SIB_FND.html" target="_blank" rel="noopener noreferrer">厚生労働省・死亡災害データベース</a>
+            <Link className="inline-flex min-h-11 items-center text-sky-800 underline ui-press" href="/about/quality">出典・確認状態</Link>
+          </div>
           <table className="my-3 w-full text-xs">
             <caption className="text-left font-bold">現在の対象事例のデータ充足</caption>
             <thead><tr><th scope="col" className="text-left">項目</th><th scope="col">確認可能</th><th scope="col">欠損</th></tr></thead>
@@ -1154,39 +1111,6 @@ export function AnalyticsDashboardImpl({
               ["年齢", aggregates.meta.coverage.age],
             ] as const).map(([label, coverage]) => <tr key={label}><th scope="row" className="text-left">{label}</th><td className="text-center">{formatNumber(coverage.known)}件</td><td className="text-center">{formatNumber(coverage.missing)}件</td></tr>)}</tbody>
           </table>
-        {/* ===== Disclaimer footer ===== */}
-        <section className="rounded-md border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600 sm:text-xs">
-          <p className="font-semibold text-slate-800">
-            <BarChart3
-              className="mr-1 inline h-3.5 w-3.5 align-[-2px]"
-              aria-hidden="true"
-            />
-            データソースと制限
-          </p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5">
-            <li>
-              <strong>選択中の母集団</strong>は
-              {SOURCE_LABELS[aggregates.meta.filters.source] ?? "選択データ源"}の
-              {formatNumber(aggregates.meta.datasetCases)}件です。現在の絞り込み後は
-              {formatNumber(aggregates.meta.filteredCases)}件です。編集済み事例はデータ源で明示的に選んだ場合だけ含めます。
-            </li>
-            <li>
-              <strong>都道府県・年齢</strong>は厚労省
-              2024年データ（739件）のみで取得可能なため、その範囲での集計です。
-            </li>
-            <li>
-              <strong>曜日</strong>は編集済み事例をデータ源で選んだ場合だけ表示し、日付詳細がある事例を母数にします。
-            </li>
-            <li>
-              <strong>参照軸（⑥）</strong>は厚労省全件DB（
-              {formatNumber(aggregates.meta.mhlwFullDbCount)}{" "}
-              件・2006〜2021）の事前集計値を表示しています。
-            </li>
-            <li>
-              表示中の数値は、上記のデータ源・期間・現在の絞り込み条件に基づきます。
-            </li>
-          </ul>
-        </section>
         </details>
       </Stack>
     </PageContainer>
@@ -1207,14 +1131,14 @@ function DetailsSection({
   const [open, setOpen] = useState(false);
   return (
     <Section
-      title="⑤ 詳細分析"
-      description="起因物・時間帯・年齢・重傷度。詳細項目はクリックで展開できます。"
+      title="詳細分析"
+
       spacing="tight"
     >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        className="min-h-[44px] rounded-md border border-slate-300 bg-white ui-press px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
         aria-expanded={open}
       >
         {open ? "詳細項目を折りたたむ ▲" : "詳細項目を展開 ▼"}
@@ -1224,7 +1148,7 @@ function DetailsSection({
         <CardGrid cols={2} gap="md">
           <ChartCard
             title="起因物 TOP15"
-            description="厚労省 cause 区分"
+
             height={360}
           >
             <BarChart data={causeTop} layout="vertical" margin={{ left: 24 }}>
@@ -1243,7 +1167,7 @@ function DetailsSection({
 
           <ChartCard
             title="時間帯別 分布"
-            description="2時間刻みでの発生時刻"
+
             height={360}
           >
             <BarChart data={occurrenceTime}>
@@ -1258,7 +1182,7 @@ function DetailsSection({
           {ageDistribution.length > 0 && (
             <ChartCard
               title="年齢別 分布"
-              description="厚労省 2024年データ（739件・年齢情報あり）"
+
               height={300}
             >
               <BarChart data={ageDistribution}>
@@ -1274,7 +1198,7 @@ function DetailsSection({
           {severityBreakdown.length > 0 && (
             <ChartCard
               title="重傷度 内訳"
-              description="curated 事例から（厚労省データは全て死亡）"
+
               height={300}
             >
               <PieChart>

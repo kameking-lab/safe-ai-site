@@ -133,6 +133,7 @@ export type KyHandoffSource =
   | "heat"
   | "risk"
   | "accident"
+  | "photo-ky"
   | "visual-kyt"
   | "chemical-ra"
   | "meeting";

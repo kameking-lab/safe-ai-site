@@ -15,7 +15,7 @@ const _desc =
 export const metadata: Metadata = webProSalesReady()
   ? {
       title: "安全AI Pro｜月額980円",
-      description: "法令AIチャットを1日50回まで（無料は1日3回）。ウェブとアプリで共通の安全AI Pro。",
+      description: "写真からKY（記録を3年保管）、法令AIチャット、事故の原因と対策のAI、AIで整える音声入力。ウェブとアプリで共通の安全AI Pro。",
       alternates: { canonical: "/pricing" },
     }
   : PAID_MODE

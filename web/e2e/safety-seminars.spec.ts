@@ -15,7 +15,7 @@ test.describe("安全研修ライブラリ", () => {
     await expect(publishedCards).toHaveCount(3);
     expect(
       await publishedCards
-        .getByRole("link", { name: "今すぐ見る" })
+        .getByRole("link")
         .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
     ).toEqual([
       `${HUB}/safety-management-basics-osh-law`,

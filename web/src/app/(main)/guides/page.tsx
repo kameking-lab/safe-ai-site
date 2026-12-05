@@ -154,7 +154,7 @@ export default async function GuidesHubPage({ searchParams }: GuidesPageProps) {
             <RubyText text="検索意図別 機能解説ガイド" />
           </h1>
           <EasyJapaneseText as="p" className="mt-3 text-sm leading-7 text-slate-700 sm:text-base">
-            安衛法AIチャットボット、化学物質リスクアセスメント、KY用紙、安全サイネージの検索意図に対応したガイドです。各ガイドは、定義、対象者、できること・限界、使い方、入力・出力例、データの扱い、一次資料、関連機能を明示します。
+            安衛法AIチャットボット、化学物質リスクアセスメント、KY用紙、現場の掲示画面の検索意図に対応したガイドです。各ガイドは、定義、対象者、できること・限界、使い方、入力・出力例、データの扱い、一次資料、関連機能を明示します。
           </EasyJapaneseText>
           <p className="mt-3 text-[11px] leading-5 text-slate-500">
             編集：安全AIポータル編集部。各ガイドの出典・確認状態は本文に表示します。

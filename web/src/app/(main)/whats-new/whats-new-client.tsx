@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import {
   AlertTriangle,
+  ChevronDown,
+  ExternalLink,
   Factory,
   FileText,
   FlaskConical,
@@ -29,7 +31,6 @@ import {
   isNewSince,
   filterNewsHubItems,
 } from "@/lib/news-hub-types";
-import { computeWhatsNewConclusion } from "@/lib/news-conclusions";
 import { type IndustryTag, ALL_INDUSTRY_TAGS } from "@/lib/types/domain";
 import { ConclusionCard } from "@/components/ui/conclusion-card";
 
@@ -81,12 +82,79 @@ function isIndustryTag(v: string | null): v is IndustryTag {
   return !!v && (ALL_INDUSTRY_TAGS as readonly string[]).includes(v);
 }
 
+function NewsRow({ item }: { item: NewsHubItem }) {
+  const [open, setOpen] = useState(false);
+  const detailId = useId();
+  const title = item.revision?.targetTitle ?? item.title;
+  const sourceLabel = item.category === "media" ? "報道原文" : "公式原文";
+  const sourceUrl = item.revision?.amendmentUrl ?? item.url;
+  const date = item.revision ? item.revision.enforcementDate : item.date;
+
+  return (
+    <li className="rounded-xl border border-slate-200 bg-white hover:border-emerald-300">
+      <div className="flex items-center">
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-controls={detailId}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl p-3 text-left ui-press"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${CATEGORY_STYLE[item.category]}`}>
+                {NEWS_HUB_CATEGORY_LABEL[item.category]}
+              </span>
+              <span className="text-xs text-portal-muted">
+                {item.revision && "施行日 "}
+                {date ? <time dateTime={date}>{date}</time> : "未確認"}
+              </span>
+            </span>
+            <span className="mt-1 block text-sm font-bold text-slate-900">{title}</span>
+          </span>
+          <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 text-slate-500 motion-safe:transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+        {!open && (
+          <a
+            href={sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${title}の${sourceLabel}`}
+            className="mr-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-blue-700 ui-press hover:bg-blue-50"
+          >
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          </a>
+        )}
+      </div>
+      <div id={detailId} hidden={!open} className={`border-t border-slate-200 px-3 pt-2 text-xs text-slate-700 ${open ? "ui-reveal" : ""}`}>
+        {item.revision ? (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+            <dt>公布日</dt><dd>{item.revision.publicationDate}</dd>
+            <dt>施行日</dt><dd>{item.revision.enforcementDate ?? "未確認"}</dd>
+            <dt>改正法令</dt><dd>{item.revision.amendmentTitle ?? "未確認"}</dd>
+          </dl>
+        ) : item.summary && <p className="leading-relaxed">{item.summary}</p>}
+        <div className="flex flex-wrap gap-x-5">
+          <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-blue-700 ui-press hover:underline">
+            {sourceLabel}
+          </a>
+          {item.internalHref && (
+            <Link href={item.internalHref} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-emerald-700 ui-press hover:underline">
+              サイト内で詳しく
+            </Link>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+}
+
 export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
   const [selected, setSelected] = useState<NewsHubCategory | "all">("all");
   const [industry, setIndustry] = useState<IndustryTag | "all">("all");
   // 「新着のみ」＝前回閲覧以降（lastVisit 未取得時は30日以内）に絞る
   const [newOnly, setNewOnly] = useState(false);
-  // 前回閲覧日（localStorage）。これより新しい項目に「新着」バッジを付ける。
+  // 前回閲覧日（localStorage）。
   const [lastVisit, setLastVisit] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
 
@@ -131,11 +199,6 @@ export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
   const visible = showAll ? filtered : filtered.slice(0, INITIAL_COUNT);
   const hiddenCount = filtered.length - visible.length;
 
-  const conclusion = useMemo(
-    () => computeWhatsNewConclusion(items, lastVisit),
-    [items, lastVisit],
-  );
-
   const newCount = useMemo(
     () => items.filter((i) => isNewSince(i, lastVisit)).length,
     [items, lastVisit],
@@ -151,21 +214,7 @@ export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
 
   return (
     <div className="space-y-3">
-      {/* 柱0: 結論ファースト＝開いた瞬間「いまの状態」1メッセージ */}
-      <ConclusionCard
-        tone={conclusion.tone}
-        value={conclusion.value}
-        unit={conclusion.unit}
-        title={conclusion.title}
-        description={conclusion.description}
-        action={
-          conclusion.tone === "warning"
-            ? { href: "/laws", label: "改正を確認" }
-            : conclusion.tone === "info"
-              ? { href: "#news-list", label: "新着を見る" }
-              : undefined
-        }
-      />
+      {newCount > 0 && <ConclusionCard tone="info" value={newCount} unit="件" title="新着あり" />}
 
       {/* 毎朝の確認を速くする1タップ絞り込み（鮮度） */}
       <div className="flex flex-wrap items-center gap-2">
@@ -176,14 +225,13 @@ export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
             setShowAll(false);
           }}
           aria-pressed={newOnly}
-          className={`inline-flex min-h-[44px] items-center gap-1 rounded-full px-4 text-xs font-bold transition ${
+          className={`inline-flex min-h-[44px] items-center gap-1 rounded-full px-4 text-xs font-bold ui-press ${
             newOnly
               ? "bg-semantic-success-solid text-white shadow-sm"
               : "border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50"
           }`}
         >
-          🆕 新着のみ
-          <span className={newOnly ? "text-emerald-50" : "text-semantic-success"}>({newCount})</span>
+          新着のみ
         </button>
         {(newOnly || selected !== "all" || industry !== "all") && (
           <button
@@ -193,7 +241,7 @@ export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
               setSelected("all");
               selectIndustry("all");
             }}
-            className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-600 ui-press hover:bg-slate-100"
           >
             絞り込み解除
           </button>
@@ -218,7 +266,7 @@ export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
                 setShowAll(false);
               }}
               aria-pressed={active}
-              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition ${
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold ui-press ${
                 active ? `${f.selected} shadow-sm` : `${f.idle} hover:bg-slate-50`
               }`}
             >
@@ -236,12 +284,12 @@ export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
           role="group"
           aria-label="業種フィルタ"
         >
-          <span className="shrink-0 text-xs font-semibold text-portal-muted">業種:</span>
+          <span className="shrink-0 text-xs font-semibold text-portal-muted">業種</span>
           <button
             type="button"
             onClick={() => selectIndustry("all")}
             aria-pressed={industry === "all"}
-            className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-3.5 text-xs font-bold transition ${
+            className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-3.5 text-xs font-bold ui-press ${
               industry === "all"
                 ? "bg-indigo-600 text-white shadow-sm"
                 : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
@@ -259,7 +307,7 @@ export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
                 type="button"
                 onClick={() => selectIndustry(tag)}
                 aria-pressed={active}
-                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition ${
+                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold ui-press ${
                   active
                     ? "bg-indigo-600 text-white shadow-sm"
                     : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
@@ -273,60 +321,15 @@ export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
         </div>
       )}
 
-      {industry !== "all" && (
-        <p className="text-xs text-portal-muted">
-          「{INDUSTRY_META[industry].label}」に関係する法改正＋業種を問わない速報・通達を表示中（次回も記憶されます）。
-        </p>
-      )}
-
       {/* 時系列リスト */}
       <ul id="news-list" className="space-y-2">
-        {visible.map((item) => (
-          <li
-            key={item.id}
-            className="rounded-xl border border-slate-200 bg-white p-3 transition hover:border-emerald-300"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${CATEGORY_STYLE[item.category]}`}>
-                {NEWS_HUB_CATEGORY_LABEL[item.category]}
-              </span>
-              {item.badge && (
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
-                  {item.badge}
-                </span>
-              )}
-              {isNewSince(item, lastVisit) && (
-                <span className="rounded-full bg-semantic-success-solid px-2 py-0.5 text-[10px] font-bold text-white">
-                  新着
-                </span>
-              )}
-              <span className="text-[11px] text-portal-muted">{item.date}</span>
-            </div>
-            <h2 className="mt-1 text-sm font-bold text-slate-900">{item.title}</h2>
-            {item.summary && <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{item.summary}</p>}
-            <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-              <a
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-blue-700 hover:underline"
-              >
-                公式情報を見る →
-              </a>
-              {item.internalHref && (
-                <Link href={item.internalHref} className="font-semibold text-emerald-700 hover:underline">
-                  サイト内で詳しく →
-                </Link>
-              )}
-            </div>
-          </li>
-        ))}
+        {visible.map((item) => <NewsRow key={item.id} item={item} />)}
       </ul>
       {hiddenCount > 0 && (
         <button
           type="button"
           onClick={() => setShowAll(true)}
-          className="flex min-h-[48px] w-full items-center justify-center rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-700 shadow-sm transition hover:border-emerald-400 hover:bg-emerald-50"
+          className="ui-press flex min-h-[48px] w-full items-center justify-center rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-700 shadow-sm hover:border-emerald-400 hover:bg-emerald-50"
         >
           もっと見る（残り {hiddenCount} 件）
         </button>

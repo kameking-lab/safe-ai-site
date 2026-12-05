@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { LanguageProvider } from "@/contexts/language-context";
 import { FeaturesIndexClient } from "./features-index-client";
 import { FEATURE_PORTFOLIO } from "@/config/feature-portfolio";
@@ -22,7 +22,7 @@ describe("/features 機能一覧クライアント", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "目的と運用状態から機能を選ぶ",
+        name: "全機能",
       }),
     ).toBeDefined();
   });
@@ -40,7 +40,7 @@ describe("/features 機能一覧クライアント", () => {
   it("Tierフィルタが44pxタップ標的とpressed状態を持つ", () => {
     renderClient();
     const allBtn = screen.getByRole("button", {
-      name: `すべて（${VISIBLE_FEATURES.length}）`,
+      name: "すべて",
     });
     expect(allBtn.className).toContain("portal-button-secondary");
     expect(allBtn.className).toContain("items-center");
@@ -55,12 +55,16 @@ describe("/features 機能一覧クライアント", () => {
 
   it("主力・実務・サンプルを見分けられ、Safety Labsへ移動できる", () => {
     renderClient();
-    expect(screen.getByText("Tier 1：主力機能")).toBeTruthy();
-    expect(screen.getByText("Tier 2：実務支援")).toBeTruthy();
-    expect(screen.getByText("Tier 3：自動化サンプル")).toBeTruthy();
+    const group = within(screen.getByRole("group", { name: "機能区分" }));
+    expect(group.getAllByRole("button")).toHaveLength(4);
+    const primary = group.getByRole("button", { name: "主な機能" });
+    fireEvent.click(primary);
+    expect(primary.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getAllByText("機能を開く")).toHaveLength(VISIBLE_FEATURES.filter((item) => item.tier === 1).length);
+    expect(screen.queryByText("サンプルを確認")).toBeNull();
     expect(
       screen
-        .getByRole("link", { name: "Safety Labsを見る" })
+        .getByRole("link", { name: "自動化の例" })
         .getAttribute("href"),
     ).toBe("/automation-examples");
   });

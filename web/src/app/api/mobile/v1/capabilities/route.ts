@@ -10,7 +10,7 @@ export async function GET(request:Request){return withRequestTiming(async measur
     const [upgrade,law_chat,chemical_ra]=await Promise.all([measure('sales',()=>upgradeAvailable(request,'free')),measure('law_quota',()=>anonymousQuota(request,'law_chat')),measure('chemical_quota',()=>anonymousQuota(request,'chemical_ra'))]);
     return json({version:1,expiresAt:new Date(Date.now()+240000).toISOString(),plan:'free',session:'anonymous',csrfToken:'anonymous-server-enforced-quota-only',upgrade,
       safety:{originalEvidence:true,dangerousAssertionsBlocked:true,sharedMonthlyBudgetYen:50000,serverSideEnforced:true},
-      features:{law_chat:{available:true,quota:law_chat},chemical_ra:{available:false,quota:chemical_ra}}});
+      features:{law_chat:{available:true,quota:law_chat},chemical_ra:{available:false,quota:chemical_ra},ky_photo:{available:false,quota:{...law_chat,limit:0,used:0,reserved:0,remaining:0}},voice_fix:{available:false,quota:{...law_chat,limit:0,used:0,reserved:0,remaining:0}}}});
   }
   const userId=await measure('auth',()=>member(request));const rights=await measure('entitlement',()=>getEntitlement(userId,{snapshot:true,surface:entitlementSurface(request)}));const secret=process.env.AUTH_SECRET;
   if(!secret || !canUseMemberQuota(rights))throw new Error('ENTITLEMENT_SYNC_PENDING');
@@ -18,5 +18,5 @@ export async function GET(request:Request){return withRequestTiming(async measur
   const quotas=await measure('quota',()=>memberQuotas(userId,rights));
   return json({version:1,expiresAt:new Date(Date.now()+240000).toISOString(),plan:rights.plan,session:'member',csrfToken,
     safety:{originalEvidence:true,dangerousAssertionsBlocked:true,sharedMonthlyBudgetYen:50000,serverSideEnforced:true},
-    features:{law_chat:{available:true,quota:quotas.law_chat},chemical_ra:{available:false,quota:quotas.chemical_ra}}});
+    features:{law_chat:{available:true,quota:quotas.law_chat},chemical_ra:{available:false,quota:quotas.chemical_ra},ky_photo:{available:true,quota:quotas.ky_photo},voice_fix:{available:rights.plan==='pro',quota:quotas.voice_fix}}});
 }catch(e){return failure(e);}});}

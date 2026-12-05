@@ -864,11 +864,19 @@ test.describe("KY zero-friction builder", () => {
     await page.goto("/ky/paper");
     await page.addStyleTag({ content: "html { font-size: 400% !important; }" });
     await expect(page.locator("#ky-work-description")).toBeVisible();
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      ),
-    ).toBeLessThanOrEqual(2);
+    const overflow = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      const spill = document.documentElement.scrollWidth - width;
+      if (spill <= 2) return { spill, elements: [] };
+      const elements = [...document.querySelectorAll<HTMLElement>("body *")]
+        .filter((element) => element.checkVisibility() && !element.closest("details:not([open])"))
+        .filter((element) => element.getBoundingClientRect().right > width + 2 ||
+          element.getBoundingClientRect().left + element.scrollWidth > width + 2)
+        .slice(0, 12)
+        .map((element) => [element.tagName, element.id, element.className]);
+      return { spill, elements };
+    });
+    expect(overflow.spill, JSON.stringify(overflow.elements)).toBeLessThanOrEqual(2);
     await page.locator("#ky-work-description").fill("足場作業");
     await expect(page.getByRole("checkbox", { name: /危険候補/ }).first()).toBeVisible({
       timeout: 2_000,

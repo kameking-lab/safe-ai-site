@@ -79,7 +79,6 @@ export default function AccidentsPage() {
       >
         <header className="pt-3">
           <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">事故例を探す</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-700">キーワード、事故型、業種、期間から収録事例を検索します。</p>
         </header>
         <div
           id="accident-search"
@@ -109,7 +108,7 @@ export default function AccidentsPage() {
           data-accidents-advanced-actions
           className="mt-6 rounded-xl border border-slate-200 bg-white px-3"
         >
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-slate-800">
+          <summary className="ui-press flex min-h-11 cursor-pointer items-center text-sm font-bold text-slate-800">
             詳しい検索・出力
           </summary>
           <div className="border-t border-slate-200 pb-3">

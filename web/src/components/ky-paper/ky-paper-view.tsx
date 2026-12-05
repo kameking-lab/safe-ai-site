@@ -1368,7 +1368,7 @@ export function KyPaperView({
               className="mr-1 inline h-3.5 w-3.5 align-[-2px]"
               aria-hidden="true"
             />
-            朝礼サイネージへ →
+            朝礼の掲示画面を開く →
           </Link>
           <button
             type="button"
@@ -1884,12 +1884,12 @@ export function KyPaperView({
             </li>
             <li>
               <span className="font-bold">③ 「保存」→「印刷プレビュー」</span>
-              または<span className="font-bold">「サイネージへ」</span>
+              または<span className="font-bold">「朝礼の掲示画面を開く」</span>
               で朝礼の大画面に表示
             </li>
           </ol>
           <p className="mt-1.5">
-            紙の様式と違い、AIが危険予知を下書きし、そのまま朝礼サイネージに出せます。入力は自動保存されます。
+            紙の様式と違い、AIが危険予知を下書きし、そのまま朝礼の掲示画面に表示できます。入力は自動保存されます。
           </p>
         </CollapsibleDetail>
       </div>

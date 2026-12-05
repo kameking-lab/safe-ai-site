@@ -15,16 +15,13 @@ const VISUAL_ROUTES = [
   "/accidents-analytics",
 ] as const;
 
-const HOME_SERVICE_HREFS = [
-  "/chatbot", "/chemical-database", "/laws", "/accident-news",
-  "/accidents-analytics", "/tools/construction-calculators", "/goods",
-] as const;
+const HOME_SERVICE_HREFS = ["/chemical-database", "/law-search", "/accident-news", "/accidents-analytics", "/tools/construction-calculators", "/goods", "/training/safety-seminars", "/materials/safety-images"] as const;
 
 function routePrimaryAction(page: Page, route: string) {
   if (route === "/") {
     return page
       .locator("[data-home-lp]")
-      .locator('[data-lp-tool][href="/chatbot"]');
+      .locator('[data-home-strength="law-chat"][href="/chatbot"]');
   }
   if (route === "/contact/automation-email") {
     return page.getByRole("button", { name: "メールで相談する" });
@@ -50,7 +47,7 @@ test("1280pxを400%拡大した相当幅（320 CSS px）でも主要画面がリ
   }
 });
 
-test("ホームは7つの道具への入口と控えめなチワワで、熱中症キャンペーンを表示しない", async ({
+test("ホームは現場の道具への入口と控えめなチワワで、熱中症キャンペーンを表示しない", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -59,11 +56,11 @@ test("ホームは7つの道具への入口と控えめなチワワで、熱中�
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: /その書類、\s*AIに任せて、\s*現場に行こう。/u,
+      name: "現場の道具",
     }),
   ).toBeVisible();
   await expect(
-    page.locator("[data-pet-static]"),
+    page.locator("[data-home-strength=law-chat] img"),
   ).toBeVisible();
   await expect(
     page.locator("[data-home-lp]"),
@@ -93,7 +90,7 @@ test("追加画像には代替テキストがあり、主要画像の表示領�
   for (const { route, imageSelector } of [
     {
       route: "/",
-      imageSelector: 'img[data-pet-static]',
+      imageSelector: '[data-home-strength=law-chat] img',
     },
     {
       route: "/materials/safety-images",
@@ -117,24 +114,20 @@ test("追加画像には代替テキストがあり、主要画像の表示領�
         };
       });
     if (route === "/") {
-      await expect(
-        page.getByRole("img", { name: "緑のヘルメットをかぶった安全わんこ", exact: true }),
-      ).toHaveCount(1);
-      // The labelled sprite viewport owns the accessible name; its image is decorative.
       await expect(visibleImage).toHaveAttribute("alt", "");
     } else {
       expect(imageMetrics.alt?.trim().length ?? 0, route).toBeGreaterThan(0);
     }
-    expect(imageMetrics.width, route).toBeGreaterThan(100);
-    expect(imageMetrics.height, route).toBeGreaterThan(100);
+    expect(imageMetrics.width, route).toBeGreaterThanOrEqual(route === "/" ? 44 : 100);
+    expect(imageMetrics.height, route).toBeGreaterThanOrEqual(route === "/" ? 44 : 100);
   }
 
   await page.goto("/services/automation", { waitUntil: "domcontentloaded" });
   const automationMascot = page.locator(
     '[data-automation-service] [data-feature-mascot-companion="calendar-plan"] img',
   );
-  await expect(automationMascot).toHaveCount(1);
-  await expect(automationMascot).toBeVisible();
+  await expect(automationMascot).toHaveCount(0);
+  await expect(page.locator("#pricing [data-primary-pricing] > article")).toHaveCount(3);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByText(/税込33,000円から/)).toBeVisible();
   await expect(page.locator("#overview [data-primary-action]")).toBeVisible();
@@ -164,11 +157,11 @@ test("forced colorsでも見出しと主操作が残る", async ({
 
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(
-    page.getByRole("heading", { name: "今日の仕事に、すぐ使える。" }),
+    page.getByRole("heading", { name: "朝礼・作業前" }),
   ).toBeVisible();
   await expect(
     page.locator('#tools a[data-lp-tool]'),
-  ).toHaveCount(7);
+  ).toHaveCount(8);
   await expect(page.locator('[data-home-section="heat"]')).toHaveCount(0);
   await context.close();
 });
@@ -181,7 +174,7 @@ test("ホームの主要導線はキーボードで開ける", async ({
 
   const primary = page
     .locator("[data-home-lp]")
-    .locator('[data-lp-tool][href="/chatbot"]');
+    .locator('[data-home-strength="law-chat"][href="/chatbot"]');
   await primary.focus();
   await expect(primary).toBeFocused();
   await Promise.all([page.waitForURL("**/chatbot"), page.keyboard.press("Enter")]);
@@ -201,10 +194,10 @@ test("モバイルメニューは標準detailsで開き、Escapeと表示支援�
   await trigger.focus();
   await page.keyboard.press("Enter");
   await expect(details).toHaveAttribute("open", "");
-  await expect(page.getByRole("link", { name: "通知", exact: true })).toBeFocused();
+  await expect(details.getByRole("link", { name: "写真から危険予知を作る", exact: true })).toBeFocused();
 
   const menu = page.getByRole("region", {
-    name: "モバイルサイトメニュー。Escキーで閉じます",
+    name: "サイトメニュー。Escキーで閉じます",
   });
   const displaySettings = menu.getByText("表示設定", { exact: true });
   await displaySettings.click();

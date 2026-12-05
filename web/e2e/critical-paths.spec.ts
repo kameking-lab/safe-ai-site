@@ -20,6 +20,15 @@ for (const { path, label } of pages) {
   });
 }
 
+test("サイト概要の監修者名に続けて資格を表示する @smoke", async ({ page }) => {
+  await page.goto("/about");
+  const byline = page.locator("main header").getByRole("paragraph").filter({
+    has: page.getByRole("link", { name: /運営・開発・監修/ }),
+  });
+  await expect(byline).toContainText("労働安全コンサルタント");
+  await expect(byline.getByText("土木・登録番号4840／一級土木施工管理技士")).toBeVisible();
+});
+
 test("法令検索は初期フォームと第61条の正本確認導線をSSRで表示する @smoke", async ({
   page,
 }) => {

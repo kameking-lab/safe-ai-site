@@ -2,7 +2,7 @@ import { ConstructionCalculatorDirectory } from "@/components/construction-calcu
 import { CALCULATOR_TASKS } from "@/data/construction-calculators/input-guide-copy";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, History, Smartphone } from "lucide-react";
+import { ArrowRight, History } from "lucide-react";
 import { JsonLd } from "@/components/json-ld";
 import { PageContainer } from "@/components/layout";
 import {
@@ -68,9 +68,6 @@ export default function ConstructionCalculatorsPage() {
       />
 
       <header className="overflow-hidden rounded-[2rem] border-2 border-slate-900 bg-[#f4efe2] px-4 py-5 text-slate-950 shadow-[8px_8px_0_#047857] sm:px-8 lg:px-12 dark:border-slate-500 dark:bg-slate-900 dark:text-white">
-        <p className="text-sm font-black tracking-[.14em] text-emerald-800 dark:text-emerald-300">
-          CONSTRUCTION CALCULATORS
-        </p>
         <h1 className="mt-2 max-w-4xl text-3xl font-black tracking-tight sm:text-4xl">
           建設計算ツール
         </h1>
@@ -78,12 +75,6 @@ export default function ConstructionCalculatorsPage() {
           現場でよく使う数量・勾配・座標を、スマホですぐ計算します。
         </p>
         <div className="mt-6 flex flex-wrap gap-2 text-sm font-black">
-          <span className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-emerald-800 bg-white px-4 dark:bg-slate-950">
-            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />公開中 {constructionCalculatorRegistry.length}件
-          </span>
-          <span className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-slate-400 bg-white px-4 dark:bg-slate-950">
-            <Smartphone className="h-5 w-5" aria-hidden="true" />スマホ対応
-          </span>
           <span className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-slate-400 bg-white px-4 dark:bg-slate-950">
             <History className="h-5 w-5" aria-hidden="true" />履歴は端末内だけ
           </span>
@@ -95,9 +86,8 @@ export default function ConstructionCalculatorsPage() {
 
       <div>
         <section aria-labelledby="published-calculators" className="mt-6">
-          <p className="text-sm font-black text-emerald-800 dark:text-emerald-300">数字からすぐ計算</p>
           <h2 id="published-calculators" className="mt-1 text-3xl font-black text-slate-950 dark:text-white">
-            公開中 {constructionCalculatorRegistry.length}件
+            計算ツールを探す
           </h2>
           <ConstructionCalculatorDirectory items={constructionCalculatorRegistry.map(c=>({slug:c.slug,title:c.title,purpose:CALCULATOR_TASKS[c.slug]??c.purpose,category:c.category}))}/>
 

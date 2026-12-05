@@ -11,6 +11,7 @@ import {
   VENTILATION_LABEL,
   WORKING_HOURS_LABEL,
   formatNumber,
+  formatRiskDescription,
   volatilityLabel,
 } from "@/lib/create-simple/labels";
 import type { CsAssessmentInput, CsAssessmentResult, CsRiskLevel } from "@/lib/create-simple/types";
@@ -180,7 +181,7 @@ export function PrintReport({
           <h2 className="mt-3 font-bold">判定に応じた対応</h2>
           <ul className="mt-1 list-disc pl-5">
             {[...result.healthDescriptions, ...result.physicalDescriptions].map((t) => (
-              <li key={t}>{t}</li>
+              <li key={t}>{formatRiskDescription(t)}</li>
             ))}
           </ul>
         </>

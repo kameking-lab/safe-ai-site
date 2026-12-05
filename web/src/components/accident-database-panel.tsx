@@ -309,18 +309,13 @@ export function AccidentDatabasePanel({
     [router]
   );
 
-  const toggleIndustry = useCallback(
-    (key: IndustryKey) => {
-      setSelectedIndustriesState((prev) => {
-        const next = new Set(prev);
-        if (next.has(key)) next.delete(key); else next.add(key);
-        updateIndustriesUrl(next);
-        setPage(0);
-        return next;
-      });
-    },
-    [updateIndustriesUrl, setPage]
-  );
+  const toggleIndustry = (key: IndustryKey) => {
+    const next = new Set(selectedIndustries);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    setSelectedIndustriesState(next);
+    updateIndustriesUrl(next);
+    setPage(0);
+  };
 
   const resetIndustries = useCallback(() => {
     const empty = new Set<IndustryKey>();
@@ -365,24 +360,13 @@ export function AccidentDatabasePanel({
     return filteredByIndustry.slice(start, start + PAGE_SIZE);
   }, [filteredByIndustry, currentPage]);
 
-  const publishedCaseCount = allCases.filter((accident) => {
-    const provenance = resolveAccidentProvenance(accident);
-    return provenance === "mhlw" || provenance === "curated";
-  }).length;
-  const learningCaseCount = allCases.filter(
-    (accident) => resolveAccidentProvenance(accident) === "synthetic",
-  ).length;
-
   return (
     <section id="accident-results" className="scroll-mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 overflow-hidden">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-slate-900 sm:text-lg">事故事例検索（補助）</h2>
           <p className="mt-1 text-xs text-slate-600">
-            公式個票URLを持つ公表事例・公開情報からの編集再構成 {publishedCaseCount.toLocaleString("ja-JP")}件
-            {learningCaseCount > 0 &&
-              `、実事故ではない教材用の想定例 ${learningCaseCount.toLocaleString("ja-JP")}件`}
-            を出典区分付きで収録。業種・種別・作業カテゴリで絞り込めます。
+            業種や作業で絞り込み、事例ごとの出典を確認できます。
           </p>
         </div>
         <Mascot variant="detective" size="md" alt="" className="hidden shrink-0 sm:block" />

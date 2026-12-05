@@ -77,9 +77,9 @@ describe("KyHandoffLink", () => {
       label: "事故",
       handoff: {
         source: "accident" as const,
-        accidentId: "mhlw-2024-001",
-        accidentType: "chemical" as const,
-        workCategory: "chemical" as const,
+        accidentId: "2023-D-000024",
+        accidentType: "fall" as const,
+        workCategory: "construction" as const,
       },
     },
     {

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InputWithVoice, TextareaWithVoice, VoiceMicButton } from "./voice-input-field";
+import * as proPlan from "@/lib/use-pro-plan";
 
 class RecognitionMock {
   static latest: RecognitionMock | null = null;
@@ -47,6 +48,25 @@ describe("shared voice input", () => {
     expect(RecognitionMock.starts).toBe(1);
     expect(RecognitionMock.latest?.lang).toBe("ja-JP");
     expect(screen.getByRole("status").textContent).toContain("録音中");
+  });
+
+  it("shows Gemini processing by the recording controls and corrects the recognized text directly", async () => {
+    vi.spyOn(proPlan, "readProPlan").mockResolvedValue(true);
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json({ text: "足場からの墜落を防ぐ" }),
+    );
+    render(<VoiceMicButton targetLabel="作業内容" onFinalText={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "作業内容を音声入力" }));
+    const notice = await screen.findByRole("link", { name: "プライバシーポリシー" });
+    expect(notice.getAttribute("href")).toBe("/privacy");
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    act(() => RecognitionMock.latest?.finish("足場からの墜落防止"));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/voice/correct", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "足場からの墜落防止", consent: true }),
+    }));
   });
 
   it("shows a transcript candidate and commits it only after confirmation", () => {

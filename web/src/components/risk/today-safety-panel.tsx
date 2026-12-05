@@ -4,10 +4,11 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
-import { ClipboardCheck, RefreshCw, ThermometerSun } from "lucide-react";
+import { ClipboardCheck, LocateFixed, RefreshCw, ThermometerSun } from "lucide-react";
 import {
   getSignageLocationById,
 } from "@/data/signage-locations";
@@ -21,7 +22,7 @@ import type {
 import type { EvidenceRecord } from "@/lib/evidence/types";
 import { OfficialWbgtStatus } from "@/components/home-safety-cockpit/area-heat-status";
 import { KyHandoffLink } from "@/components/ky-handoff-link";
-import { officialAreaCandidateById } from "@/lib/area/official-area-resolver";
+import { officialAreaCandidateById, officialAreaCandidateByPrefectureIso } from "@/lib/area/official-area-resolver";
 import type { EnvironmentWbgtStatus } from "@/lib/heat-illness/environment-wbgt";
 import type { KyWeatherSnapshot } from "@/lib/ky/zero-friction-types";
 import { formatJmaWarning, jmaWarningName } from "@/lib/jma/warning-label";
@@ -30,6 +31,7 @@ import { UsageNotesLink } from "@/components/usage-notes-link";
 const WEATHER_STALE_AFTER_MS = 15 * 60 * 1000;
 const FUTURE_CLOCK_TOLERANCE_MS = 5 * 60 * 1000;
 const CLOCK_TICK_MS = 30 * 1000;
+const AREA_STORAGE_KEY = "safe-ai:coarse-area-id:v1";
 
 type WorkType = "高所作業" | "電気作業" | "足場作業" | "一般作業";
 type LoadState = "idle" | "loading" | "success" | "error";
@@ -162,7 +164,7 @@ export function shouldShowRiskResultActions(
   return Boolean(selectedAreaId && status === "success" && data);
 }
 
-export function shouldShowRiskKyHandoff(
+export function canHandoffRiskWeather(
   selectedAreaId: string | null,
   status: LoadState,
   data: SiteRiskWeather | null,
@@ -299,7 +301,7 @@ export function WbgtMeasurementStatus() {
             href="https://www.wbgt.env.go.jp/"
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-orange-700 bg-white px-4 py-2 text-sm font-bold text-orange-950 underline underline-offset-4 hover:bg-orange-100"
+            className="ui-press mt-3 inline-flex min-h-11 items-center rounded-lg border border-orange-700 bg-white px-4 py-2 text-sm font-bold text-orange-950 underline underline-offset-4 hover:bg-orange-100"
           >
             環境省 熱中症予防情報サイトで地域の暑さ指数を確認
           </a>
@@ -356,6 +358,9 @@ export function TodaySafetyPanel({
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [refreshSequence, setRefreshSequence] = useState(0);
+  const [locationMessage, setLocationMessage] = useState("");
+  const [locating, setLocating] = useState(false);
+  const locationRequest = useRef(0);
   const nowMs = useSyncExternalStore(
     subscribeClock,
     getClockSnapshot,
@@ -394,6 +399,9 @@ export function TodaySafetyPanel({
 
   const changeArea = useCallback((areaId: string) => {
     const location = getSignageLocationById(areaId);
+    locationRequest.current += 1;
+    setLocating(false);
+    setLocationMessage("");
     setData(null);
     setWbgtHandoff(null);
     setErrorMessage(null);
@@ -402,6 +410,12 @@ export function TodaySafetyPanel({
       setStatus("loading");
       setSelectedAreaId(location.id);
       setSelectedRegionName(location.regionName);
+      setRefreshSequence((value) => value + 1);
+      try {
+        window.localStorage.setItem(AREA_STORAGE_KEY, location.id);
+      } catch {
+        // Selection still works when browser storage is unavailable.
+      }
       window.history.replaceState(
         window.history.state,
         "",
@@ -413,6 +427,56 @@ export function TodaySafetyPanel({
       setStatus("idle");
     }
   }, []);
+
+  useEffect(() => {
+    if (initialLocation) return;
+    const request = locationRequest.current;
+    const timer = window.setTimeout(() => {
+      if (locationRequest.current !== request) return;
+      try {
+        const savedArea = window.localStorage.getItem(AREA_STORAGE_KEY);
+        if (savedArea && getSignageLocationById(savedArea)) changeArea(savedArea);
+      } catch {
+        // Keep the default selection when browser storage is unavailable.
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [changeArea, initialLocation]);
+
+  useEffect(() => () => { locationRequest.current += 1; }, []);
+
+  const showCurrentLocation = () => {
+    const unavailable = "現在地を確認できません。地域名で選んでください。";
+    if (!navigator.geolocation) {
+      setLocationMessage(unavailable);
+      return;
+    }
+    const request = ++locationRequest.current;
+    setLocating(true);
+    setLocationMessage("現在地を確認しています。");
+    const failed = (message: string) => {
+      if (locationRequest.current !== request) return;
+      setLocating(false);
+      setLocationMessage(message);
+    };
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        void import("@/lib/area/browser-prefecture-resolver")
+          .then(({ resolveBrowserPrefectureIso }) => resolveBrowserPrefectureIso(coords.longitude, coords.latitude))
+          .then((iso) => {
+            if (locationRequest.current !== request) return;
+            const area = iso && officialAreaCandidateByPrefectureIso(iso);
+            if (area) changeArea(area.id);
+            else failed(unavailable);
+          })
+          .catch(() => failed(unavailable));
+      },
+      (error) => failed(error.code === error.PERMISSION_DENIED
+        ? "位置情報が許可されていません。地域名で選んでください。"
+        : unavailable),
+      { timeout: 8_000, enableHighAccuracy: false, maximumAge: 300_000 },
+    );
+  };
 
   useEffect(() => {
     const refreshTimer = window.setInterval(refresh, 5 * 60_000);
@@ -459,15 +523,6 @@ export function TodaySafetyPanel({
     };
   }, [data, stale]);
 
-  const handoffHazardIds = [
-    ...(workType === "高所作業" || workType === "足場作業"
-      ? ["fall-scaffold"]
-      : []),
-    ...(workType === "電気作業" ? ["electric-shock"] : []),
-    ...((data?.temperatureCelsius ?? 0) >= 30 ? ["heat-illness"] : []),
-    ...((data?.windSpeedMs ?? 0) >= 10 ? ["wind-panel"] : []),
-    ...((data?.precipitationMm ?? 0) > 0 ? ["slip-wet"] : []),
-  ];
   const handoffWeather = selectedAreaId
     ? buildRiskKyWeatherSnapshot({
         areaId: selectedAreaId,
@@ -481,36 +536,43 @@ export function TodaySafetyPanel({
     status,
     displayData,
   );
-  const handoffReady =
-    shouldShowRiskKyHandoff(
-      selectedAreaId,
-      status,
-      displayData,
-      stale,
-    ) && isRiskKyWeatherHandoffReady(handoffWeather);
+  const checkedWeather = canHandoffRiskWeather(selectedAreaId, status, displayData, stale)
+    && isRiskKyWeatherHandoffReady(handoffWeather) ? handoffWeather : null;
+  const handoffHazardIds = [
+    ...(workType === "高所作業" || workType === "足場作業" ? ["fall-scaffold"] : []),
+    ...(workType === "電気作業" ? ["electric-shock"] : []),
+    ...((checkedWeather?.temperatureCelsius ?? 0) >= 30 ? ["heat-illness"] : []),
+    ...((checkedWeather?.windSpeedMs ?? 0) >= 10 ? ["wind-panel"] : []),
+    ...((checkedWeather?.precipitationMm ?? 0) > 0 ? ["slip-wet"] : []),
+  ];
 
   return (
     <section aria-labelledby="today-safety-title" className="space-y-4">
       <div>
         <h2 id="today-safety-title" className="sr-only">今日の安全を確認</h2>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-right">
-            <p className="text-sm font-bold text-slate-900">
-              {formatJstDateTime(nowMs === null ? null : new Date(nowMs))} JST
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={showCurrentLocation}
+          disabled={locating}
+          className="ui-press mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+        >
+          <LocateFixed className="h-4 w-4" aria-hidden="true" />
+          現在地で表示
+        </button>
         {selectedAreaId ? (
           <button
             type="button"
             onClick={refresh}
             disabled={status === "loading"}
-            className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
+            className="ui-press mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             {status === "loading" ? "再取得中" : "気象・警報を再取得"}
           </button>
         ) : null}
         </div>
+        {locationMessage && <p role="status" className="mt-2 text-sm">{locationMessage}</p>}
         {stale ? (
           <p
             className="mt-2 text-sm font-bold text-rose-900"
@@ -577,6 +639,33 @@ export function TodaySafetyPanel({
         onWorkTypeChange={setWorkType}
       />
 
+      {selectedAreaId && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3">
+          <KyHandoffLink
+            aria-describedby={checkedWeather ? undefined : "risk-ky-weather-unchecked"}
+            handoff={{
+              source: "risk",
+              areaId: selectedAreaId,
+              weather: checkedWeather,
+              workCategory: workType === "高所作業" || workType === "足場作業"
+                ? "construction"
+                : "unknown",
+              hazardIds: handoffHazardIds,
+              workDraft: workType,
+            }}
+            className="ui-press inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-900"
+          >
+            <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+            この条件でKYを作る
+          </KyHandoffLink>
+          {!checkedWeather && (
+            <p id="risk-ky-weather-unchecked" className="text-sm font-semibold text-amber-900">気象・WBGTは未確認</p>
+          )}
+        </div>
+      )}
+      <p className="text-right text-sm font-bold text-slate-900">
+        {formatJstDateTime(nowMs === null ? null : new Date(nowMs))} JST
+      </p>
       {selectedAreaId && status !== "idle" && status !== "loading" ? (
         <details className="rounded-xl border border-slate-200 bg-white px-3">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">出典と取得時刻</summary>
@@ -594,47 +683,9 @@ export function TodaySafetyPanel({
         </details>
       ) : null}
 
-      {resultReady && selectedAreaId ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <OfficialWbgtStatus
-            areaId={selectedAreaId}
-            onStatusChange={onWbgtStatusChange}
-          />
-
-          {handoffReady ? (
-          <section className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4">
-            <div className="flex items-start gap-3">
-              <ClipboardCheck
-                className="mt-0.5 h-6 w-6 shrink-0 text-emerald-800"
-                aria-hidden="true"
-              />
-              <div>
-                <h3 className="font-bold text-emerald-950">確認結果をKYへ引き継ぐ</h3>
-                <p className="mt-1 text-sm leading-6 text-emerald-950">
-                  選択した地域と作業を入力済みの状態で始めます。
-                </p>
-                <KyHandoffLink
-                  handoff={{
-                    source: "risk",
-                    areaId: selectedAreaId,
-                    ...(handoffWeather ? { weather: handoffWeather } : {}),
-                    workCategory:
-                      workType === "高所作業" || workType === "足場作業"
-                        ? "construction"
-                        : "unknown",
-                    hazardIds: handoffHazardIds,
-                    workDraft: workType,
-                  }}
-                  className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-emerald-800 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-900"
-                >
-                  この条件でKYを作る
-                </KyHandoffLink>
-              </div>
-            </div>
-          </section>
-          ) : null}
-        </div>
-      ) : null}
+      {resultReady && selectedAreaId && (
+        <OfficialWbgtStatus areaId={selectedAreaId} onStatusChange={onWbgtStatusChange} />
+      )}
 
       <UsageNotesLink className="text-brand-primary" />
     </section>

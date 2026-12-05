@@ -14,13 +14,9 @@ const SEARCH_FALLBACK_CATEGORIES = [
 export function SearchPageHeader() {
   return (
     <>
-      <p className="portal-section-kicker">SEARCH</p>
-      <h1 className="mt-2 text-2xl font-black text-brand-secondary dark:text-white sm:text-3xl">
+      <h1 className="text-2xl font-black text-brand-secondary dark:text-white sm:text-3xl">
         サイト内を横断検索
       </h1>
-      <p className="mt-1 text-sm text-portal-muted">
-        法令、事故、化学物質、資格、教育、KYT、ツール、サンプルをまとめて探します。
-      </p>
     </>
   );
 }
@@ -40,7 +36,7 @@ export function SearchFallback() {
             key={category.label}
             href={category.href}
             prefetch={false}
-            className="flex min-h-[44px] items-center justify-center rounded-portal border border-portal-border bg-portal-surface px-3 py-2 text-center text-sm font-bold text-brand-secondary transition hover:border-brand-primary hover:text-brand-primary dark:text-white"
+            className="ui-press flex min-h-[44px] items-center justify-center rounded-portal border border-portal-border bg-portal-surface px-3 py-2 text-center text-sm font-bold text-brand-secondary transition hover:border-brand-primary hover:text-brand-primary dark:text-white"
           >
             {category.label}
           </Link>

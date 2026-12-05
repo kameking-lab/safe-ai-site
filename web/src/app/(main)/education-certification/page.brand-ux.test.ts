@@ -35,7 +35,8 @@ describe("/education-certification compact task entry", () => {
     const header = source.slice(source.indexOf("<header>"), source.indexOf("</header>"));
     expect(header.match(/data-primary-action=/g)).toHaveLength(1);
     expect(header.match(/data-secondary-action=/g) ?? []).toHaveLength(0);
-    expect(header).toContain("data-page-description");
+    expect(header).toContain(">作業を選ぶ</Link>");
+    expect(header).not.toContain("data-page-description");
     expect(header).not.toMatch(/data-warning-card|role="alert"|bg-amber/);
   });
 

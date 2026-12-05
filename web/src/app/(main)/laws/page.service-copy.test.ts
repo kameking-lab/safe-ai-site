@@ -23,7 +23,13 @@ describe("/laws service-first copy", () => {
 
   it("shows the practical action before the official-source operation", () => {
     expect(pageSource).toContain('data-primary-result="true"');
-    expect(pageSource.indexOf(">今やること</h3>")).toBeLessThan(
+    expect(pageSource.indexOf("HOME_FEATURED_LAW_REFORM.action")).toBeLessThan(
+      pageSource.indexOf("<details"),
+    );
+    expect(pageSource.indexOf("HOME_FEATURED_LAW_REFORM.target")).toBeLessThan(
+      pageSource.indexOf("<details"),
+    );
+    expect(pageSource.indexOf("<details")).toBeLessThan(
       pageSource.indexOf('data-primary-action="true"'),
     );
   });
@@ -34,5 +40,16 @@ describe("/laws service-first copy", () => {
     expect(listSource).toContain("compactLawRevisionSummary(revision.summary)");
     expect(listSource).not.toContain("expandedDetailId");
     expect(listSource).not.toContain("出典情報を表示");
+  });
+
+  it("対象法令名と施行日を先に見せ、正式な改正法令名は詳細内に置く", () => {
+    expect(pageSource).not.toContain("FeatureMascotCompanion");
+    expect(listSource).toContain("{lawRevisionTargetTitle(revision)}");
+    expect(listSource.indexOf("<time dateTime={facts.effectiveDate}")).toBeLessThan(
+      listSource.indexOf("data-law-revision-actions"),
+    );
+    expect(listSource.indexOf("{amendmentTitle &&")).toBeGreaterThan(
+      listSource.indexOf("data-law-revision-actions"),
+    );
   });
 });

@@ -60,7 +60,7 @@ export function SignageOsNotifier({ warnings, regionLabel }: Props) {
         id: `signage-jma-${code}-${Date.now()}`,
         category: "weather",
         title: `${regionLabel}: ${hintForJmaCode(code)}（${w?.status ?? "発表"}）`,
-        body: "気象庁の警報・注意報が更新されました。サイネージ画面で詳細を確認してください。",
+        body: "気象庁の警報・注意報が更新されました。掲示画面で詳細を確認してください。",
         date: new Date().toISOString(),
         internalHref: "/signage",
         severity: "warning",

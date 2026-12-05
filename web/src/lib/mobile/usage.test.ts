@@ -36,7 +36,7 @@ vi.mock('@/lib/prisma',()=>{
       },
       findUnique:async({where}:{where:{id:string}})=>state.operations.find(o=>o.id===where.id)??null,
       findMany:async({where}:{where:{userId:string;feature:string;day:string;status:{in:string[]}}})=>state.operations.filter(o=>o.userId===where.userId&&o.feature===where.feature&&o.day===where.day&&where.status.in.includes(o.status)),
-      count:async({where}:{where:{userId:string;feature:string;createdAt:{gt:Date}}})=>state.operations.filter(o=>o.userId===where.userId&&o.feature===where.feature&&o.createdAt>where.createdAt.gt).length,
+      count:async({where}:{where:{userId:string;feature:string;day?:string;createdAt?:{gt:Date}}})=>state.operations.filter(o=>o.userId===where.userId&&o.feature===where.feature&&(!where.createdAt||o.createdAt>where.createdAt.gt)&&(!where.day||(o as {day?:string}).day===undefined||(o as {day?:string}).day===where.day)).length,
       create:async({data}:{data:typeof state.operations[number]})=>{const row={...data,status:'reserved',createdAt:new Date()};state.operations.push(row);return row;},
       updateMany:async({where,data}:{where:{id:string;status:string};data:{status:string;response?:unknown}})=>{const o=where.id?state.operations.find(o=>o.id===where.id&&o.status===where.status):undefined;if(!o)return{count:0};Object.assign(o,data);return{count:1};}
     }
@@ -79,6 +79,28 @@ describe('request rebuild across runtime realms',()=>{
   });
 });
 describe('shared daily AI accounting',()=>{
+  it('reserves a fixed image allowance without raising text or output ceilings',()=>{
+    const base={model:'photo-priced',inputBytes:100000,maxOutputTokens:2048};
+    const pricing={model:base.model,inputJpyPerMillion:1000000,outputJpyPerMillion:1000000,margin:2};
+    expect(maximumProviderCost({...base,imageTokens:1100},pricing)-maximumProviderCost(base,pricing)).toBe(2200);
+    expect(()=>maximumProviderCost({...base,imageTokens:1100,inputBytes:100001},pricing)).toThrow('AI_BUDGET_STOPPED');
+  });
+  it('charges one photo only after three candidates, then enforces the free daily limit',async()=>{
+    const photo=(n:number)=>withUsage(request(),'ky_photo',async()=>Response.json({hazards:Array(n).fill({})}));
+    expect((await photo(2)).status).toBe(200);
+    expect((await quota('mock_member','ky_photo')).used).toBe(0);
+    expect((await photo(3)).status).toBe(200);
+    expect((await quota('mock_member','ky_photo')).remaining).toBe(0);
+    expect((await photo(6)).status).toBe(429);
+  });
+  it('permits voice correction only within the plan and counts nonblank text',async()=>{
+    const correct=(text:string)=>withUsage(request(),'voice_fix',async()=>Response.json({text}));
+    expect((await correct('文')).status).toBe(429);
+    state.paid=true;
+    await correct('  ');await correct('文');
+    expect(await quota('mock_member','voice_fix')).toMatchObject({used:1,limit:300});
+    expect(await quota('mock_member','ky_photo')).toMatchObject({used:0,limit:10});
+  });
   it.each([false,true])('keeps Sandbox app requests off the production provider and budget (stale: %s)',async stale=>{
     vi.stubEnv('MOBILE_AI_PRICED_MODEL','gemini-3.8-flash');vi.stubEnv('MOBILE_AI_INPUT_JPY_PER_MILLION','160');vi.stubEnv('MOBILE_AI_OUTPUT_JPY_PER_MILLION','960');vi.stubEnv('MOBILE_AI_COST_MARGIN','1.5');
     sandbox.grant={checkedAt:new Date(Date.now()-(stale?86400001:0)),expiresAt:new Date(Date.now()+86400000)};
@@ -168,6 +190,7 @@ describe('shared daily AI accounting',()=>{
   });
   it('does not charge unavailable RA, validation failure or safety-only results',async()=>{const run=vi.fn(async()=>Response.json({assessmentStatus:'unavailable',source_type:'safety'}));for(let i=0;i<3;i++)expect((await withUsage(request(),'chemical_ra',run)).status).toBe(200);expect(state.operations.every(o=>o.status==='released')).toBe(true);});
   it('uses a sliding 60-second Pro burst limit including unsuccessful attempts',async()=>{state.paid=true;const run=vi.fn(async()=>Response.json({source_type:'safety'}));for(let i=0;i<10;i++)await withUsage(request(),'law_chat',run);const blocked=await withUsage(request(),'law_chat',run);expect(blocked.status).toBe(429);expect(blocked.headers.get('Retry-After')).toBe('60');expect(run).toHaveBeenCalledTimes(10);});
+  it('caps free failed attempts so released calls cannot pile up provider cost',async()=>{const run=vi.fn(async()=>Response.json({source_type:'safety'}));const statuses:number[]=[];for(let i=0;i<8;i++)statuses.push((await withUsage(request(),'chemical_ra',run)).status);expect(run).toHaveBeenCalledTimes(5);expect(statuses.slice(5).every(s=>s===429)).toBe(true);});
   it('uses JST midnight and never reserves above the shared cost ceiling',()=>{expect(jstKeys(new Date('2026-11-03T14:59:59Z')).day).toBe('2026-11-03');expect(jstKeys(new Date('2026-11-03T15:00:00Z')).day).toBe('2026-11-04');expect(()=>checkBudget(49950,0,50,'pro')).not.toThrow();expect(()=>checkBudget(49950,50,1,'pro')).toThrow('AI_BUDGET_STOPPED');expect(()=>checkBudget(44000,950,50,'free')).toThrow('AI_BUDGET_FREE_PAUSED');expect(()=>checkBudget(0,0,NaN,'pro')).toThrow('AI_BUDGET_STOPPED');});
   it('refuses unpriced model changes and unbounded inference before reserving money',()=>{const bound={model:'mock_model',inputBytes:2000,maxOutputTokens:2048};const prices={model:'mock_model',inputJpyPerMillion:100,outputJpyPerMillion:500,margin:1.25};expect(maximumProviderCost(bound,prices)).toBeGreaterThan(0);expect(()=>maximumProviderCost({...bound,model:'unpriced_model'},prices)).toThrow();expect(()=>maximumProviderCost({...bound,maxOutputTokens:2049},prices)).toThrow();expect(()=>maximumProviderCost(bound,{...prices,inputJpyPerMillion:NaN})).toThrow();});
 });
