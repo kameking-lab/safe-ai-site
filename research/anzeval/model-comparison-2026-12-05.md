@@ -2,6 +2,8 @@
 
 最終版の GitHub Actions 実測は未実施。先行版の Flash 計測は before と after ともに Gemini から認証を拒否され、採点は0問だった。実行結果と対象コミットは `before.json` と `after.json` に記録した。 [before の実行](https://github.com/kameking-lab/safe-ai-site/actions/runs/47467010925) [after の実行](https://github.com/kameking-lab/safe-ai-site/actions/runs/47467483581)
 
+下書き PR #1126 の対象は先行版 `0eb8ed12`。同版の CI は、評価用の計測コードと認証の受け渡しがモデル利用と送信の検査に抵触し、2件のテストで失敗した。最終版は計測コードを Actions 専用に移し、端末内の検査用ルートに限った認証の受け渡しをテストする。 [先行版の PR](https://github.com/kameking-lab/safe-ai-site/pull/1126)
+
 ## 設問の修正
 
 | 設問 | 原文に照らした修正 |
@@ -22,7 +24,7 @@ GQ21・22・50・51 は範囲外と判定され根拠がない場合、JSON と�
 | `gemini-4-hydrogen` LOW / 4096 | 51 | 未計測／0 | — | —／4 | — | — | — | — |
 | `gemini-4-hydrogen` LOW / 4096 | 元23 | 未計測／0 | — | —／2 | — | — | — | — |
 
-`chatbot-eval` の `compare` は、1モデルにつき1回、同じ版の `/api/chatbot` へ同じ51問を送り、元23問はIDで抽出する。2モデルのジョブは順に実行し、各ジョブは使い捨ての PostgreSQL を用いる。ワークフロー実行の再試行は2回目まで。Hydrogen への切り替えは Actions が読み込む `.github/scripts/chatbot-eval-trace.mjs` が行う。本番ルートからは Flash の `LOW`、2048 が引き続き送信されることを両ルートのテストで検査する。
+`chatbot-eval` の `compare` は、1モデルにつき1回、同じ版の `/api/chatbot` へ同じ51問を送り、元23問はIDで抽出する。2モデルのジョブは順に実行し、各ジョブは使い捨ての PostgreSQL を用いる。各モデルは同じワークフロー実行内で初回を含めて2回まで。Hydrogen への切り替えは Actions が読み込む `.github/scripts/chatbot-eval-trace.mjs` が行う。本番ルートからは Flash の `LOW`、2048 が引き続き送信されることを両ルートのテストで検査する。
 
 所要秒数はアプリへの送信から本文受信完了まで。途中切れは Gemini が `MAX_TOKENS` を返した設問数で、その他の終了理由と終了理由未取得は JSON に別記する。推計はトークン情報が揃った設問の平均。出力には思考トークンを含み、入力キャッシュ分は公開割引単価で計算する。2026-12-05 時点の標準 USD 単価は、百万トークン当たり Flash が入力0.75／キャッシュ0.075／出力3.75、Hydrogen が1.50／0.075／7.50。請求額、無償枠、実行時点の契約割引は含まない。 [Gemini Developer API の公開単価](https://ai.google.dev/gemini-api/docs/pricing)
 
