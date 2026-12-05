@@ -41,20 +41,20 @@ export const TUTORIAL: readonly TutorialChapter[] = [
       { title: "作業のようすを選ぶ", image: "ra-2", width: 860, height: 759, alt: "液体、少量、全体換気を選んだ画面" },
       { title: "リスクを見る", image: "ra-3", width: 860, height: 685, alt: "レベル4（大きい）と、吸入・経皮・危険性ごとの判定" },
       { title: "対策の前と後を比べる", image: "ra-4", width: 860, height: 389, alt: "局所排気装置にすると、吸入（短時間）がレベル3からレベル2に下がる表示", boxes: [[18.3, 33.4, 47.8, 21.6]] },
-      { title: "保存・印刷する", image: "ra-5", width: 860, height: 1067, alt: "保存・印刷・CSVのボタンと「端末に保存しました」の表示", boxes: [[2, 79.5, 96, 11]] },
+      { title: "保存・印刷する", image: "ra-5", width: 860, height: 512, alt: "記録の名前の欄と、保存・印刷・CSVのボタン", boxes: [[2, 57.8, 96, 19.5]] },
     ],
   },
   {
     id: "search",
     title: "事故の例をさがす",
-    name: "事故分析",
-    href: "/accidents-analytics",
+    name: "死亡事故の事例",
+    href: "/fatal-accidents",
     mascot: "/mascot/mascot-detective.webp",
     steps: [
-      { title: "業種を選ぶ", image: "acc-1", width: 860, height: 409, alt: "業種で建設業を選び、1,546件に絞った画面", boxes: [[3, 73, 32, 25]] },
-      { title: "多い事故を見る", image: "acc-2", width: 860, height: 355, alt: "墜落・転落が38.4%、1,546件のうち593件という表示", boxes: [[2, 27, 96, 49]] },
+      { title: "業種と作業の言葉で探す", image: "acc-4", width: 860, height: 567, alt: "死亡事故データベースで建設業・「塗装」と入れ、41件のうち墜落・転落が34件と出た画面", boxes: [[1.9, 11.3, 79.7, 16], [4.3, 81.7, 27, 9.5]] },
+      { title: "事例を読む", image: "acc-case", width: 860, height: 416, alt: "2023年12月、外壁・屋根塗装工事で足場の外側のシートを外していて墜落した事例" },
+      { title: "業種で多い事故を見る", image: "acc-2", width: 860, height: 355, alt: "墜落・転落が38.4%、1,546件のうち593件という表示", boxes: [[2, 27, 96, 49]] },
       { title: "多い月を見る", image: "acc-3", width: 860, height: 544, alt: "月別の死亡災害の件数" },
-      { title: "作業の言葉で事例を探す", image: "acc-4", width: 860, height: 567, alt: "死亡事故データベースで建設業・「塗装」と入れ、41件のうち墜落・転落が34件と出た画面", boxes: [[1.9, 11.3, 79.7, 16], [4.3, 81.7, 27, 9.5]] },
     ],
   },
   {
@@ -66,7 +66,7 @@ export const TUTORIAL: readonly TutorialChapter[] = [
     steps: [
       { title: "「法改正」を選ぶ", image: "law-1", width: 860, height: 933, alt: "新着一覧で法改正を選んだ画面", boxes: [[26.6, 22.4, 23, 10]] },
       { title: "開いて、施行日を見る", image: "law-2", width: 860, height: 512, alt: "有機溶剤中毒予防規則の公布日、施行日、改正法令", boxes: [[2, 44, 40, 11]] },
-      { title: "対象と対応を見る", image: "law-3", width: 860, height: 560, alt: "産業医の退任報告の施行日、対象、対応と公式原文のボタン", boxes: [[7, 38, 70, 17]] },
+      { title: "別の例：対象と対応を見る", image: "law-3", width: 860, height: 560, alt: "産業医の退任報告の施行日、対象、対応と公式原文のボタン", boxes: [[7, 38, 70, 17]] },
     ],
   },
 ];

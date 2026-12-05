@@ -474,8 +474,6 @@ export function SearchResults() {
           <>
             <p className="mb-2 text-xs text-slate-500 dark:text-slate-400" aria-live="polite">
               「{submittedQuery}」の検索結果 {resultCount}件
-              {rankedResults.length !== allResults.length &&
-                `（canonical重複 ${rankedResults.length - allResults.length}件を統合）`}
               {rankedResults.length >= RESULT_LIMIT && '（上位のみ表示）'}
             </p>
             {groupedResults.destinations.length > 0 ? (

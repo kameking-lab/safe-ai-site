@@ -6,9 +6,9 @@ import { TUTORIAL } from "@/components/tutorial/tutorial-data";
 import { TutorialDeck } from "@/components/tutorial/tutorial-deck";
 import { ogImageUrl } from "@/lib/og-url";
 
-const title = "使い方｜安衛法AI・化学物質RA・事故分析・法改正を画面で見る";
+const title = "使い方｜安衛法AI・化学物質RA・死亡事故の事例・法改正を画面で見る";
 const description =
-  "倉庫の中で塗料を塗る日を例に、安衛法AI、化学物質リスクアセスメント、事故分析、法改正・通達の使い方を実際の画面で示します。";
+  "倉庫の中で塗料を塗る日を例に、安衛法AI、化学物質リスクアセスメント、死亡事故の事例、法改正・通達の使い方を実際の画面で示します。";
 
 export const metadata: Metadata = {
   title,
