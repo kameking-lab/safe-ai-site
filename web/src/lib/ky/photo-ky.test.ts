@@ -7,6 +7,7 @@ import {
   decisionLine,
   editHazard,
   finalHazard,
+  fixHarnessAnchor,
   isLadderFall,
   markOf,
   ownAccidentType,
@@ -213,5 +214,21 @@ describe("書き換えたとき（危険か対策を変えると、関係する�
     expect(isLadderFall("床に散乱したコードにつまずいて転倒する")).toBe(false);
     // 人が書いた組（記録・下書き）は書き換えない。
     expect(parseHazard({ ...ladder, origin: "added" })).toMatchObject({ severity: 2 });
+  });
+  it("フルハーネスのフックを手すりに掛ける対策は、取付け設備に直す", () => {
+    expect(fixHarnessAnchor("フルハーネスを適切に手すりへ緊結する")).toBe("フルハーネスを適切に指定の取付設備へ緊結する");
+    expect(fixHarnessAnchor("フルハーネスのフックを手すり等に常時掛ける")).toBe("フルハーネスのフックを指定の取付設備に常時掛ける");
+    // 30字を超えるなら短い言い方。
+    const long = fixHarnessAnchor("身を乗り出さずフルハーネスのフックを手すりに掛けて作業する");
+    expect(long).toContain("取付設備に掛けて");
+    expect([...long].length).toBeLessThanOrEqual(30);
+    // 指定の取付け先と書いてあるもの・手すりを設ける対策は変えない。
+    expect(fixHarnessAnchor("メーカー指定の手すりにフックを掛ける")).toBe("メーカー指定の手すりにフックを掛ける");
+    expect(fixHarnessAnchor("床端に手すりと中桟を先に付ける")).toBe("床端に手すりと中桟を先に付ける");
+    const out = parsePhotoAnalysis({
+      work: "高所作業車での点検",
+      hazards: [{ ...h[0], measure: "フルハーネスを手すりに掛ける" }, h[1], h[2]],
+    });
+    expect(out?.hazards.map((x) => x.measure)).toContain("フルハーネスを指定の取付設備に掛ける");
   });
 });

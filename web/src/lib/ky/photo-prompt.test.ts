@@ -26,6 +26,8 @@ describe("写真からKYの指示", () => {
   it("対策は具体的に、用語は今の名前（フルハーネス）で", () => {
     expect(PHOTO_KY_INSTRUCTION).toContain("「注意する」「徹底する」「慎重に」で済ませない");
     expect(PHOTO_KY_INSTRUCTION).toContain("「安全帯」と書かない");
+    expect(PHOTO_KY_INSTRUCTION).toContain("フックは手すりに掛けさせず");
+    expect(PHOTO_KY_INSTRUCTION).toContain("高所作業車はバスケットの指定のフック掛け位置");
   });
   it("参考情報を後ろに付け、思考は少なく・上限は2048のまま", () => {
     expect(buildPhotoKyPrompt("晴れ")).toBe(

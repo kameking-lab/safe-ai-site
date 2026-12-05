@@ -122,6 +122,23 @@ function ladderSeverity(h: PhotoHazard): PhotoHazard {
     out.residualLikelihood = out.likelihood;
   return out;
 }
+/** 「フックを手すりに掛ける」の「手すり」。手すりは墜落制止用器具の取付け先として作られていない。 */
+const handrailAnchor =
+  /手すり(?:等)?(?=(?:に|へ)[^。、]{0,8}(?:掛け|掛ける|緊結|接続|取り付|取付))/u;
+/**
+ * フルハーネスのフックを手すりに掛ける対策は、取付け設備に掛ける文に直す。
+ * 30字を超えるときは短い言い方にする（2026-12 監修の判断）。
+ */
+export function fixHarnessAnchor(measure: string) {
+  if (!/フルハーネス|フック|ランヤード|墜落制止/u.test(measure) || /指定/u.test(measure))
+    return measure;
+  for (const word of ["指定の取付設備", "取付設備"]) {
+    const fixed = measure.replace(handrailAnchor, word);
+    if (fixed === measure) return measure;
+    if ([...fixed].length <= 30) return fixed;
+  }
+  return measure.replace(handrailAnchor, "取付設備");
+}
 /** AIの組は、文と点数がすべてそろったものだけ。 */
 function parseAiHazard(raw: unknown): PhotoHazard | null {
   const parsed = parseHazard(raw);
@@ -132,7 +149,7 @@ function parseAiHazard(raw: unknown): PhotoHazard | null {
     points(parsed.residualLikelihood, parsed.residualSeverity) === null
   )
     return null;
-  const h = ladderSeverity(parsed);
+  const h = ladderSeverity({ ...parsed, measure: fixHarnessAnchor(parsed.measure) });
   delete h.origin;
   return h;
 }
