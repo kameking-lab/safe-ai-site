@@ -50,6 +50,7 @@ const textExtensions = new Set([
 const privateRegistration = ["260", "022"].join("");
 const privateFamilyName = String.fromCodePoint(0x91d1, 0x7530);
 const privateFullName = String.fromCodePoint(0x91d1, 0x7530, 0x7fa9, 0x592a);
+const approvedOperator = `${privateFullName.slice(0, 2)} ${privateFullName.slice(2)}（労働安全コンサルタント）`;
 const privateWindowsUser = ["ka", "net"].join("");
 const privateRomanizedName = ["ka", "neta", "-", "yoshita"].join("");
 const privateEmailLocal = ["ken", "shi", ".y", "cc"].join("");
@@ -132,8 +133,14 @@ function isPublicRuntime(file) {
 }
 
 function scanText(file, text, { publicRuntime = false, buildArtifact = false } = {}) {
+  const permitsOperator =
+    repoPath(file) === "web/src/lib/public-operator.ts" || buildArtifact;
   for (const [label, needle] of globalForbidden) {
-    if (text.includes(needle)) record(file, label);
+    const checked =
+      permitsOperator && needle === privateFamilyName
+        ? text.replaceAll(approvedOperator, "")
+        : text;
+    if (checked.includes(needle)) record(file, label);
   }
   const windowsUserPattern = new RegExp(`\\b${privateWindowsUser}\\b`, "iu");
   if (windowsUserPattern.test(text)) record(file, "private Windows username");

@@ -1032,7 +1032,9 @@ it("bundles a period of records into one PDF or a CSV for Pro", async () => {
     createObjectURL: urls.createObjectURL,
     revokeObjectURL: urls.revokeObjectURL,
   };
-  onTestFinished(() => Object.assign(urls, original));
+  onTestFinished(() => {
+    Object.assign(urls, original);
+  });
   Object.assign(urls, {
     createObjectURL: (b: Blob) => {
       saved = b;

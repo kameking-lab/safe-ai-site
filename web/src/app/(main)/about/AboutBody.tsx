@@ -23,8 +23,13 @@ export function AboutResearchDeclaration() {
       </h2>
       <p className="mt-3 text-sm leading-6 text-slate-700">
         {isEn
-          ? "Operated and developed by Yoshita Kaneta, a certified Occupational Safety Consultant. Notices, accident cases, and chemical-substance information are published free of charge with primary sources, and we welcome feedback from field practitioners, researchers, and regulators."
-          : "労働安全コンサルタントの金田 義太が運営・開発し、通達・事故事例・化学物質情報を一次ソース付きで無料公開し、現場担当者・研究者・行政の皆さまから広くフィードバックを募っています。"}
+          ? "Operating costs are covered personally by the maintainer. Notices, accident cases, and chemical-substance information are published free of charge with primary sources, and we welcome feedback from field practitioners, researchers, and regulators."
+          : "安全AIポータル編集部が、通達・事故事例・化学物質情報を一次ソース付きで無料公開し、現場担当者・研究者・行政の皆さまから広くフィードバックを募っています。"}
+      </p>
+      <p className="mt-2 text-[11px] leading-5 text-slate-500">
+        {isEn
+          ? "* No paid feature is offered at this time. Pricing discussions in the M6 phase are at concept stage."
+          : "※ 本サイトは現時点で課金機能を提供していません。M6 期に検討される料金設計はあくまで構想段階です。"}
       </p>
     </section>
   );

@@ -2,6 +2,7 @@ import NextLink from "next/link";
 import { FooterNoteGuides } from "./footer-note-guides";
 import type { ComponentProps } from "react";
 import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
+import { PUBLIC_OPERATOR } from "@/lib/public-operator";
 import { FooterStyles } from "./footer-styles";
 import { AppStorePromo } from "./app-store/app-store-promo";
 
@@ -74,7 +75,7 @@ export function Footer() {
           <FooterNoteGuides />
 
           <AppStorePromo className="mt-3" />
-          <p className="footer-copyright">© 2026 安全AIポータル　運営・開発：金田 義太（労働安全コンサルタント）</p>
+          <p className="footer-copyright">© 2026 安全AIポータル　運営・開発：{PUBLIC_OPERATOR}</p>
         </div>
       </footer>
     </>
