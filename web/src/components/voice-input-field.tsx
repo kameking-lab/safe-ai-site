@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { readProPlan } from "@/lib/use-pro-plan";
 
@@ -211,6 +212,11 @@ export function VoiceMicButton({
   };
 
   const retry = begin;
+  const geminiNotice = (
+    <>
+      Google Geminiで処理します。 <Link href="/privacy" className="underline">プライバシーポリシー</Link>
+    </>
+  );
 
   return (
     <span className="relative inline-flex w-[44px] shrink-0 flex-col items-end gap-[4px]">
@@ -280,6 +286,7 @@ export function VoiceMicButton({
               className="mt-1 min-h-20 w-full rounded-lg border border-slate-300 p-2 text-base text-slate-950"
             />
           </label>
+          {pro && <span className="mt-1 block text-xs text-slate-600">{geminiNotice}</span>}
           <span className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
@@ -327,11 +334,9 @@ export function VoiceMicButton({
           {fixError && <span className="mt-1 block text-xs font-bold text-rose-700" role="status">{fixError}</span>}
         </span>
       )}
-      {showPrivacy && !transcript && !listening && (
-        <span className="absolute right-0 top-12 z-40 w-[min(16rem,calc(100vw-2rem))] rounded-lg border border-slate-200 bg-white p-2 text-[10px] leading-snug text-slate-600 shadow">
-          {pro
-            ? "ブラウザー・OSの音声認識の文字を、GoogleのAIで整えます。音声は送りません。"
-            : "ブラウザー・OSの音声認識を使用。音声はアプリに保存・送信しません。"}
+      {showPrivacy && !transcript && (pro || !listening) && (
+        <span className="absolute right-0 top-full z-40 mt-1 w-[min(16rem,calc(100vw-2rem))] rounded-lg border border-slate-200 bg-white p-2 text-[10px] leading-snug text-slate-600 shadow">
+          {pro ? geminiNotice : "ブラウザー・OSの音声認識を使用。音声はアプリに保存・送信しません。"}
         </span>
       )}
       {error && (
