@@ -74,7 +74,7 @@ export function Footer() {
           <FooterNoteGuides />
 
           <AppStorePromo className="mt-3" />
-          <p className="footer-copyright">© 2026 安全AIポータル</p>
+          <p className="footer-copyright">© 2026 安全AIポータル　運営・開発：金田 義太（労働安全コンサルタント）</p>
         </div>
       </footer>
     </>
