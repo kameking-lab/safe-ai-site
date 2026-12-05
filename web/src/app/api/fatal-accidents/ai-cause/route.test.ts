@@ -4,16 +4,18 @@ const store = new Map<string, { caseId: string; cause: string; measures: string[
 const generateContent = vi.fn();
 const member = { id: "user-1" as string | null, plan: "pro" };
 
-vi.mock("@/lib/prisma", () => ({
-  prisma: {
-    fatalCaseAiAnalysis: {
-      findUnique: vi.fn(async ({ where }: { where: { caseId: string } }) => store.get(where.caseId) ?? null),
-      upsert: vi.fn(async ({ create }: { create: { caseId: string; cause: string; measures: string[] } }) => {
-        store.set(create.caseId, create);
-        return create;
+vi.mock("@/lib/supabase/server", () => ({
+  getServiceSupabase: () => ({
+    from: () => ({
+      select: () => ({
+        eq: (_: string, caseId: string) => ({ maybeSingle: async () => ({ data: store.get(caseId) ?? null }) }),
       }),
-    },
-  },
+      upsert: async (row: { case_id: string; cause: string; measures: string[] }) => {
+        if (!store.has(row.case_id)) store.set(row.case_id, { caseId: row.case_id, cause: row.cause, measures: row.measures });
+        return { error: null };
+      },
+    }),
+  }),
 }));
 vi.mock("@/lib/mobile/http", () => ({ webMemberId: vi.fn(async () => member.id) }));
 vi.mock("@/lib/mobile/billing-service", () => ({ getEntitlement: vi.fn(async () => ({ plan: member.plan })) }));

@@ -12,9 +12,10 @@ import {
 import { getEntitlement } from "@/lib/mobile/billing-service";
 import { webMemberId } from "@/lib/mobile/http";
 import { withProviderBudget, type ProviderUsage } from "@/lib/mobile/usage";
-import { prisma } from "@/lib/prisma";
 import { getVerifiedFatalRecord } from "@/lib/seo/fatal-records";
 import { externalGenerativeAiAllowed } from "@/lib/server/deployment-safety";
+import { getServiceSupabase } from "@/lib/supabase/server";
+import { inspectAiOutbound } from "@/lib/ai-outbound-safety";
 
 export const dynamic = "force-dynamic";
 
@@ -34,9 +35,14 @@ async function isPro(): Promise<{ signedIn: boolean; pro: boolean }> {
   }
 }
 
+const TABLE = "fatal_case_ai_analysis";
+
 async function readSaved(caseId: string): Promise<AiCauseAnalysis | null> {
-  const row = await prisma?.fatalCaseAiAnalysis.findUnique({ where: { caseId } }).catch(() => null);
-  if (!row || !Array.isArray(row.measures) || row.measures.length !== 3) return null;
+  const db = getServiceSupabase();
+  if (!db) return null;
+  const { data } = await db.from(TABLE).select("cause, measures").eq("case_id", caseId).maybeSingle();
+  const row = data as { cause?: string; measures?: unknown } | null;
+  if (!row?.cause || !Array.isArray(row.measures) || row.measures.length !== 3) return null;
   return { cause: row.cause, measures: row.measures as [string, string, string] };
 }
 
@@ -68,11 +74,16 @@ export async function POST(request: Request) {
   if (saved) return json({ state: "ready", analysis: saved });
 
   const apiKey = process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY;
-  if (!apiKey || !externalGenerativeAiAllowed() || !prisma) {
+  const db = getServiceSupabase();
+  if (!apiKey || !externalGenerativeAiAllowed() || !db) {
     return json({ error: { code: "AI_UNAVAILABLE", message: "いまは使えません。時間をおいてお試しください。" } }, 503);
   }
   const fields = { id: record.id, description: record.description, industry: record.industry, type: record.type, cause: record.cause };
   const prompt = buildAiCausePrompt(fields);
+  // 送るのは厚労省が公表した事例の本文（サーバーの収録データ）だけで、利用者の入力は1文字も送らない。
+  // 本文には死因などの記述があるため、個人情報の検査の対象は利用者の文字（ここでは無し）に限る。
+  const outbound = inspectAiOutbound({ purpose: "fatal-case-ai", texts: [], consent: true, maxChars: 6000, contextPolicy: "approved-server-corpus" });
+  if (!outbound.allowed) return json({ error: { code: "SAFETY_BLOCKED", message: outbound.message } }, outbound.status);
   const genAI = new GoogleGenAI({ apiKey, httpOptions: { timeout: 30_000 } });
 
   // 検査に通らなければ1回だけ作り直す。2回とも通らなければ保存せずに返す。
@@ -117,12 +128,7 @@ export async function POST(request: Request) {
   }
   if (!analysis) return json({ error: { code: "AI_REJECTED", message: "うまく考えられませんでした。時間をおいてお試しください。" } }, 502);
 
-  await prisma.fatalCaseAiAnalysis
-    .upsert({
-      where: { caseId: record.id },
-      create: { caseId: record.id, cause: analysis.cause, measures: analysis.measures, model: GEMINI_FLASH_MODEL },
-      update: {},
-    })
-    .catch(() => null);
+  // 先に保存した人がいればそちらを残す（同じ事例で答えを変えない）。
+  await db.from(TABLE).upsert({ case_id: record.id, cause: analysis.cause, measures: analysis.measures, model: GEMINI_FLASH_MODEL }, { onConflict: "case_id", ignoreDuplicates: true });
   return json({ state: "ready", analysis });
 }

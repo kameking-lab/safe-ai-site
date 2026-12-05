@@ -131,7 +131,7 @@ function accidentSokuhouItem(): NewsHubItem {
 
 /** 重大災害事例（匿名・公表事実）の直近を新着ハブ/RSS用に整形。会社名等は扱わない。 */
 function seriousCaseItems(limit: number): NewsHubItem[] {
-  return filterSeriousCases({ limit }).map((c) => ({
+  return filterSeriousCases({ limit, order: "newest" }).map((c) => ({
     id: `news-serious-${c.id}`,
     category: "serious-case" as const,
     title: `${c.type ?? "重大災害"}（${c.industry ?? "業種不明"}）${c.year}年`,

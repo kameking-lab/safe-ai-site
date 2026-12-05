@@ -909,12 +909,3 @@ model AutomationConsultTicket {
   @@index([retentionUntil])
   @@index([organizationId, status])
 }
-
-/// 死亡事故の事例ごとに、AIが考えた「原因」と「対策3つ」。検査を通ったものだけ保存し、同じ事例では使い回す。
-model FatalCaseAiAnalysis {
-  caseId    String   @id
-  cause     String
-  measures  Json
-  model     String
-  createdAt DateTime @default(now())
-}
