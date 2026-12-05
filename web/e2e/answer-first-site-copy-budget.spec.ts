@@ -314,7 +314,7 @@ test("site-wide primary task copy stays short and operational", async ({
         snapshot.nonCandidateActionCount,
         `${route}: first-view task actions (${snapshot.nonCandidateActionLabels.join(" / ")})`,
       )
-      .toBeLessThanOrEqual(route === "/" ? 6 : 3);
+      .toBeLessThanOrEqual(route === "/" ? 8 : 3); // 主要4機能と朝礼・作業前の4操作
     expect
       .soft(snapshot.warningCount, `${route}: normal warning cards`)
       .toBe(0);

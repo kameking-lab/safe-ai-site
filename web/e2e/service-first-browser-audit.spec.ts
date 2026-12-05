@@ -34,7 +34,7 @@ type BrowserCopyBudgetSnapshot = ServiceCopyBudgetSnapshot & {
 const COPY_BUDGET_LIMIT_OVERRIDES: Partial<
   Record<string, Partial<ServiceCopyBudgetLimits>>
 > = {
-  "/": { introDescriptionLength: 70, mascotCount: 10, firstViewportActionCount: 6 },
+  "/": { introDescriptionLength: 70, mascotCount: 10, firstViewportActionCount: 8 },
   "/chemical-ra": { visibleCharactersBeforePrimaryAction: 130 },
   "/laws": { visibleCharactersBeforePrimaryAction: 130 },
 };
