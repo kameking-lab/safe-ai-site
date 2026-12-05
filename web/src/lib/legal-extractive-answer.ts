@@ -490,7 +490,7 @@ function isDefinitelyAtLeast(
   );
 }
 
-const heatNoticeScope = /(?:熱中症|612条の2|WBGT|基発0520第6号).*(?:対象作業|対象の目安|作業時間|時間の条件|気温の条件)|(?:対象作業|作業時間).*(?:熱中症|612条の2|WBGT|基発0520第6号)/i;
+const heatNoticeScope = /(?:熱中症|612条の2|WBGT|基発0520第6号).*(?:対象作業|対象の目安|適用条件)|(?:対象作業|適用条件).*(?:熱中症|612条の2|WBGT|基発0520第6号)|(?:612条の2|基発0520第6号).*(?:作業時間|時間の条件|気温の条件)/i;
 
 export function isHeatNoticeScopeQuestion(query: string): boolean {
   return heatNoticeScope.test(compact(query));
@@ -641,7 +641,7 @@ export function expandVerifiedLegalEvidenceArticles(
     required.push(["安衛則", "第612条の2"]);
     required.push(["熱中症ガイドライン", "第2・第3"]);
   }
-  if (heatNoticeScope.test(normalized)) {
+  if (isHeatNoticeScopeQuestion(query)) {
     required.unshift(["安衛則", "第612条の2"], [heatNotice.documentNumber, heatNotice.locator]);
   }
   if (stressCheckScope.test(normalized)) {
@@ -2913,7 +2913,7 @@ function knownConclusion(
   const find = (lawShort: string, articleNum: string, check: RegExp) =>
     articleIndex(articles, (article) => article.lawShort === lawShort && article.articleNum === articleNum && check.test(article.text));
 
-  if (heatNoticeScope.test(normalized)) {
+  if (isHeatNoticeScopeQuestion(query)) {
     const rule = find("安衛則", "第612条の2", /報告をさせる体制[\s\S]*実施に関する手順/u);
     const notice = find(heatNotice.documentNumber, heatNotice.locator, /WBGT[\s\S]*28度以上[\s\S]*31度以上[\s\S]*１時間以上[\s\S]*４時間を超えて/u);
     if (rule >= 0 && notice >= 0) {

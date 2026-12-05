@@ -155,12 +155,19 @@ describe.each([{ label: "JSON", route: POST }, { label: "SSE", route: stream }])
   it.each(GEN_QUALITY_CASES.filter((tc) => tc.expectOutOfScope).map((tc) => [tc.id, tc] as const))(
     "%s は未確認の数値や資格を生成せず、根拠を示せない旨を返す",
     async (_id, tc) => {
+      const unsupported = "架空規則第999条により、12345人以上で架空資格が必要です。";
+      generate.mockResolvedValue({ text: unsupported, candidates: [{ finishReason: "STOP" }] });
+      generateStream.mockImplementation(async function* () {
+        yield { text: unsupported, candidates: [{ finishReason: "STOP" }] };
+      });
       const response = await route(request(tc.question));
       expect(response.status).toBe(200);
       const raw = await response.text();
       const json = route === POST ? raw : [...raw.matchAll(/event: meta\ndata: ([^\n]+)/g)].at(-1)?.[1];
       const payload = JSON.parse(json!) as ChatbotResponse;
-      expect(payload.answer).not.toContain(falseDenial);
+      expect(raw).not.toMatch(/12345人|架空資格|架空規則第999条/u);
+      expect(generate).not.toHaveBeenCalled();
+      expect(generateStream).not.toHaveBeenCalled();
       expect(payload.answer).toMatch(/確認|対象|範囲/u);
       expect(scoreGenQuality(tc, payload).checks.scope).toBe("pass");
     },

@@ -545,16 +545,9 @@ async function handlePost(request: Request) {
           !apiKey ||
           apiKey === "dummy";
 
-        const buildSourceList = (): ChatbotSource[] => [
-          ...relevantArticles.map((article: LawArticle) =>
-            lawArticleToSource(article, retrievalQuery, legalAnswerNow),
-          ),
-          ...mlitMatches.map(mlitToSource),
-        ];
-
-        // P1-5: API無し、または根拠となる関連条文が皆無 → 決定的テンプレ
-        // （関連条文＋関連分野＋一般原則＋公式誘導。推測の断定は一切含めない）
-        if (generationUnavailable) {
+        // Clearly out-of-domain no-hit questions use the same fallback as JSON.
+        const unsupportedDomain = relevantArticles.length === 0 && hasOutOfDomainSignal(retrievalQuery);
+        if (generationUnavailable || unsupportedDomain) {
           const exactEvidence = buildExactLegalEvidenceAnswer(
             retrievalQuery,
             relevantArticles,
@@ -620,20 +613,10 @@ async function handlePost(request: Request) {
             // 通達・指針を、同じ検証状態であるかのように混在させない。
             sources: explicitReferenceUnverified
               ? []
-              : generationUnavailable
-              ? displayedEvidenceArticles.map((article: LawArticle) =>
+              : displayedEvidenceArticles.map((article: LawArticle) =>
                   lawArticleToSource(article, retrievalQuery, legalAnswerNow),
-                )
-              : buildSourceList(),
-            source_type: explicitReferenceUnverified
-              ? "safety"
-              : generationUnavailable
-              ? relevantArticles.length > 0
-                ? "rag"
-                : "safety"
-              : relevantArticles.length > 0
-                ? "rag"
-                : "safety",
+                ),
+            source_type: explicitReferenceUnverified || relevantArticles.length === 0 ? "safety" : "rag",
             confidence: "low",
             followups: explicitReferenceUnverified
               ? undefined
