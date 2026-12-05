@@ -35,7 +35,7 @@ const tools = [
 const wrap = "mx-auto max-w-[1280px] px-5 lg:px-10";
 const focus = "focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-[#638332]";
 const quietLink = `ui-press inline-flex min-h-11 min-w-11 items-center gap-2 underline underline-offset-4 ${focus}`;
-const toolLink = `ui-press flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-[#c8cec1] bg-[#fffdf5] px-3 py-2 text-sm font-bold hover:bg-white ${focus}`;
+const toolLink = `${styles.tool} ui-press flex min-h-11 min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-bold ${focus}`;
 const dateFormatter = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" });
 
 export function HomeLP({ availability, latestNews }: { availability: AutomationConsultAvailability; latestNews: HomeLatestAccidentNews }) {
@@ -61,7 +61,7 @@ export function HomeLP({ availability, latestNews }: { availability: AutomationC
                 prefetch={false}
                 data-home-strength={id}
                 data-primary-action={index === 0 ? "true" : undefined}
-                className={`ui-press flex min-h-16 items-center gap-3 rounded-xl border border-[#c6ad70] bg-[#fffdf5] px-3 py-1 text-[#172c25] hover:bg-white lg:min-h-20 lg:px-4 ${focus}`}
+                className={`${styles.primary} ui-press flex min-h-16 items-center gap-3 rounded-xl border px-3 py-1 lg:min-h-20 lg:px-4 ${focus}`}
               >
                 <Image src={mascot} alt="" width={56} height={56} className="size-12 shrink-0 object-contain lg:size-14" />
                 <strong className="flex-1 text-base lg:text-xl">{title}</strong>
@@ -90,7 +90,7 @@ export function HomeLP({ availability, latestNews }: { availability: AutomationC
         </nav>
         <SafetyGuideLinks />
       </section>
-      <section id="consult" aria-labelledby="home-consult-heading" className={`${wrap} border-y border-[#c6ad70]/40 py-4 lg:py-6`}>
+      <section id="consult" aria-labelledby="home-consult-heading" className={`${wrap} ${styles.consult} border-y py-4 lg:py-6`}>
         <h2 id="home-consult-heading">業務自動化の相談</h2>
         <p className="mt-2 text-sm" data-consult-mode={availability.contactMode ?? "unavailable"}>
           {availability.label}{availability.contactMode === "mail_client" ? "（メールアプリを使います）" : ""}
@@ -104,7 +104,7 @@ export function HomeLP({ availability, latestNews }: { availability: AutomationC
       <section aria-labelledby="home-news-heading" className={`${wrap} py-4 lg:py-6`}>
         <h2 id="home-news-heading" className="text-2xl font-bold">最新情報</h2>
         <div className="mt-3 grid gap-5 md:grid-cols-2">
-          <article data-lp-news="law" className="border-t border-[#19251F]/30 pt-5">
+          <article data-lp-news="law" className={`${styles.news} border-t pt-5`}>
             <p className="text-sm">法改正 · 施行日 <time dateTime={reform.effectiveAt}>{reform.effectiveAt}</time></p>
             <h3 className="mt-3 text-lg font-bold leading-relaxed"><Link href={`/laws#${reform.id}`} className={quietLink}>{reform.title}</Link></h3>
             <p className="mt-3 text-sm leading-7">{reform.target}</p>
@@ -112,7 +112,7 @@ export function HomeLP({ availability, latestNews }: { availability: AutomationC
             <a href={reform.sourceUrl} className={`${quietLink} text-sm`}>{reform.sourceLabel}</a>
             <div><Link href="/laws" className={`${quietLink} text-sm`}>法改正の一覧を見る</Link></div>
           </article>
-          <article data-lp-news="accident" className="border-t border-[#19251F]/30 pt-5">
+          <article data-lp-news="accident" className={`${styles.news} border-t pt-5`}>
             <p className="text-sm">労災事故速報 · 報道見出し・原因未確認</p>
             {report ? <><h3 className="mt-3 text-lg font-bold leading-relaxed"><a href={report.href} className={quietLink}>{report.title}</a></h3><p className="mt-3 text-sm leading-7"><time dateTime={report.publishedAt}>{dateFormatter.format(new Date(report.publishedAt))}</time> · {report.publisher}</p></> : <p className="mt-3 leading-7">直近の報道は現在取得できません。事故がなかったことを示すものではありません。</p>}
             <p className="mt-3 text-sm leading-7">出典：{latestNews.sourceLabel} · {latestNews.checkedAt ? <>確認日 <time dateTime={latestNews.checkedAt}>{dateFormatter.format(new Date(latestNews.checkedAt))}</time></> : "確認日未取得"}</p>

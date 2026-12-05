@@ -1,6 +1,14 @@
 .root { background:#f4f1e8; color:#172c25; }
 .root section[id] { scroll-margin-top:6rem; }
 .hero { background:#10261f; color:#f4f1e8; }
+.primary,.tool { background:#fffdf5; }
+.primary { border-color:#c6ad70; color:#172c25; }
+.tool { border-color:#c8cec1; }
+.consult { border-color:#c6ad7066; }
+.news { border-color:rgb(25 37 31 / 30%); }
+@media (hover:hover) {
+  .primary:hover,.tool:hover { background:white; }
+}
 .root h2 { font-size:1.125rem; font-weight:700; line-height:1.5; }
 .root nav + h2 { margin-top:1rem; }
 .quality { max-width:1280px; margin:auto; padding:1rem clamp(20px,4vw,64px); border-top:1px solid #c6ad7070; font-size:.875rem; line-height:1.9; }
