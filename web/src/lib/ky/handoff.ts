@@ -162,6 +162,11 @@ function validPublicId(value: unknown): value is string {
   );
 }
 
+function validAccidentId(value: unknown): value is string {
+  return validPublicId(value)
+    || (typeof value === "string" && /^\d{4}-D-\d{6}$/u.test(value));
+}
+
 function validCas(value: unknown): value is string {
   return typeof value === "string" && /^\d{2,7}-\d{2}-\d$/u.test(value);
 }
@@ -299,7 +304,7 @@ export function validateKyHandoffPayload(
     ...(weatherUnchecked ? { weather: null } : weather ? { weather } : {}),
     ...(workDate ? { workDate } : {}),
     ...(participantNames.length ? { participantNames } : {}),
-    ...(validPublicId(value.accidentId)
+    ...(validAccidentId(value.accidentId)
       ? { accidentId: value.accidentId }
       : {}),
     ...(accidentType ? { accidentType } : {}),
@@ -494,7 +499,7 @@ export function parseKyHandoffFromLocation(
   const accidentIdParam = params.get("fromAccident") ?? params.get("accidentId");
   const accidentId =
     session?.accidentId ??
-    (validPublicId(accidentIdParam) ? accidentIdParam : undefined);
+    (validAccidentId(accidentIdParam) ? accidentIdParam : undefined);
   const chemicalParam = params.get("chemical");
   const chemicalId =
     session?.chemicalId ??
@@ -569,7 +574,7 @@ export function safeKyHandoffHref(input: {
   if (input.areaId && isCanonicalAreaId(input.areaId)) {
     params.set("area", input.areaId);
   }
-  if (input.accidentId && validPublicId(input.accidentId)) {
+  if (input.accidentId && validAccidentId(input.accidentId)) {
     params.set("fromAccident", input.accidentId);
   }
   if (input.accidentType && ACCIDENT_TYPES.includes(input.accidentType)) {
