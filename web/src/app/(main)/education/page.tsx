@@ -38,22 +38,22 @@ export default function EducationPage() {
         />
         <header>
           <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">安全衛生教育</h1>
-          <p data-page-description className="mt-2 text-sm leading-6 text-slate-700">5分KYT、資格検索、厚生労働省の教育情報を利用できます。</p>
         </header>
-        <nav aria-label="教育コンテンツ" className="mt-5 flex flex-wrap gap-3">
-          <Link href="/training/visual-ky" prefetch={false} data-primary-action="true" className="inline-flex min-h-11 items-center rounded-xl bg-emerald-800 px-5 py-3 text-sm font-black text-white">5分KYTを始める</Link>
-          <Link href="/education-certification/finder" prefetch={false} data-secondary-action="true" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4">必要な資格・教育を探す</Link>
+        <nav aria-label="教育コンテンツ" className="mt-2 flex flex-wrap gap-3">
+          <Link href="/training/visual-ky" prefetch={false} data-primary-action="true" className="ui-press inline-flex min-h-11 items-center rounded-xl bg-emerald-800 px-5 py-3 text-sm font-black text-white">5分KYTを始める</Link>
+          <Link href="/education-certification/finder" prefetch={false} data-secondary-action="true" className="ui-press inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4">必要な資格・教育を探す</Link>
           <a
             href="https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/anzen/anzeneisei05.html"
             target="_blank"
             rel="noopener noreferrer"
             data-secondary-action="true"
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-brand-primary underline underline-offset-4"
+            className="ui-press inline-flex min-h-11 items-center gap-2 text-sm font-bold text-brand-primary underline underline-offset-4"
           >
             厚生労働省の安全衛生教育情報
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </a>
         </nav>
+          <p data-page-description className="mt-2 text-sm leading-6 text-slate-700">5分KYT、資格検索、厚生労働省の教育情報を利用できます。</p>
         <UsageNotesLink className="mt-2 text-brand-primary" />
       </PageContainer>
       <AutomationServicePromo

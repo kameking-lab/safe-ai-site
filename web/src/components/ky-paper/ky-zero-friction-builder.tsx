@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "@/lib/toast";
+
 import {
   useCallback,
   useEffect,
@@ -1229,6 +1231,7 @@ export function KyZeroFrictionBuilder({
           }).draft,
       );
       setPdfStatus("done");
+      toast("PDFを保存しました");
       setPdfMessage(
         changedDuringBuild
           ? `${result.filename}を保存しました。作成中の変更は未出力のため、もう一度PDF保存してください。`
@@ -1236,6 +1239,7 @@ export function KyZeroFrictionBuilder({
       );
     } catch {
       setPdfStatus("error");
+      toast("PDFを生成できませんでした", "error");
       setPdfMessage("PDFを生成できませんでした。印刷画面からPDF保存を利用できます。");
     }
   };
@@ -1258,9 +1262,6 @@ export function KyZeroFrictionBuilder({
               <h1 className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">
                 KYを作る
               </h1>
-              <p className="mt-0.5 text-sm text-slate-700">
-                作業を入れると、危険と対策の候補が出ます。
-              </p>
             </div>
             <div className="flex flex-wrap justify-end gap-1">
               <span className="rounded-full border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700">
@@ -1270,7 +1271,7 @@ export function KyZeroFrictionBuilder({
                 <button
                   type="button"
                   onClick={() => resumeDraft(recentDrafts[0])}
-                  className="min-h-11 rounded-full border border-emerald-600 bg-white px-3 py-2 text-xs font-bold text-emerald-900"
+                  className="ui-press min-h-11 rounded-full border border-emerald-600 bg-white px-3 py-2 text-xs font-bold text-emerald-900"
                 >
                   前回の続き
                 </button>
@@ -1314,6 +1315,7 @@ export function KyZeroFrictionBuilder({
             <TextareaWithVoice
               id="ky-work-description"
               aria-label="作業内容"
+              aria-describedby="ky-work-hint"
               voiceLabel="作業内容"
               onVoiceFinalText={setSuggestionWork}
               rows={3}
@@ -1330,6 +1332,7 @@ export function KyZeroFrictionBuilder({
               placeholder="例：足場上で外壁パネルを取り付ける"
               className="min-h-24 resize-y"
             />
+            <p id="ky-work-hint" className="mt-1 text-xs text-slate-600">4文字以上で候補を表示</p>
           </div>
 
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)] gap-2 sm:max-w-xl">
@@ -1474,7 +1477,7 @@ export function KyZeroFrictionBuilder({
                   type="button"
                   aria-expanded={showAllMembers}
                   onClick={() => setShowAllMembers((current) => !current)}
-                  className="min-h-11 rounded-full border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"
+                  className="ui-press min-h-11 rounded-full border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"
                 >
                   {showAllMembers
                     ? "最近の10名に戻す"
@@ -1493,7 +1496,7 @@ export function KyZeroFrictionBuilder({
                       refreshSelectedMemberRetention(previousMembers);
                     }
                   }
-                  className="min-h-11 rounded-full border border-sky-400 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-900"
+                  className="ui-press min-h-11 rounded-full border border-sky-400 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-900"
                 >
                   前回のメンバー
                 </button>
@@ -1504,7 +1507,7 @@ export function KyZeroFrictionBuilder({
                   onClick={() =>
                     updateDraft((current) => ({ ...current, selectedMembers: [] }))
                   }
-                  className="min-h-11 rounded-full px-3 py-2 text-xs font-bold text-slate-700 underline"
+                  className="ui-press min-h-11 rounded-full px-3 py-2 text-xs font-bold text-slate-700 underline"
                 >
                   全員解除
                 </button>
@@ -1513,7 +1516,7 @@ export function KyZeroFrictionBuilder({
                 <button
                   type="button"
                   onClick={importLegacyWorkers}
-                  className="min-h-11 rounded-full border border-violet-400 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-900"
+                  className="ui-press min-h-11 rounded-full border border-violet-400 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-900"
                 >
                   作業員マスターから取り込む（{legacyWorkerCount}名）
                 </button>
@@ -1781,11 +1784,7 @@ export function KyZeroFrictionBuilder({
               関連候補を特定できません。現場で確認した危険を手入力してください。
             </p>
           )
-        ) : (
-          <p className="mt-3 text-sm text-slate-600">
-            作業内容を4文字以上入力すると、ここへ候補が自動表示されます。
-          </p>
-        )}
+        ) : null}
         {hazardCandidates.length > 6 ? (
           <button
             type="button"

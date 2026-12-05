@@ -47,9 +47,6 @@ export default function SafetyImageLibraryPage() {
           <h1 className="text-2xl font-black tracking-tight text-slate-950 sm:text-4xl dark:text-white">
             現場安全看板ライブラリ
           </h1>
-          <p className="mt-2 text-sm font-bold leading-6 text-slate-700 sm:text-base dark:text-slate-200">
-            100点から探して、文字・5言語・縦横を編集できます。
-          </p>
         </div>
       </header>
 

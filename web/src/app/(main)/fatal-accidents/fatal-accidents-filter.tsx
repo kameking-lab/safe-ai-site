@@ -59,6 +59,25 @@ export function FatalAccidentsFilter({
           onKeywordSearch();
         }}
       >
+      <label
+        className="flex min-w-36 flex-1 flex-col text-xs font-semibold text-slate-600"
+        data-fatal-accidents-keyword=""
+      >
+        キーワード
+        <input
+          value={keyword}
+          onChange={(event) => onKeywordChange(event.target.value)}
+          placeholder="作業・起因物・事故型など（例: 足場、はさまれ）"
+          className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 py-1 text-sm text-slate-800"
+        />
+      </label>
+      <button
+        type="submit"
+        data-primary-action="true"
+        className="ui-press min-h-[44px] rounded-lg bg-emerald-700 px-4 py-1 text-sm font-bold text-white hover:bg-emerald-800"
+      >
+        {pending ? "検索中" : "検索"}
+      </button>
       <label className="flex flex-col text-xs font-semibold text-slate-600">
         業種
         <select
@@ -107,25 +126,6 @@ export function FatalAccidentsFilter({
           ))}
         </select>
       </label>
-      <label
-        className="flex flex-1 flex-col text-xs font-semibold text-slate-600"
-        data-fatal-accidents-keyword=""
-      >
-        キーワード
-        <input
-          value={keyword}
-          onChange={(event) => onKeywordChange(event.target.value)}
-          placeholder="作業・起因物・事故型など（例: 足場、はさまれ）"
-          className="mt-1 min-h-[44px] min-w-[12rem] rounded-lg border border-slate-300 bg-white px-3 py-1 text-sm text-slate-800"
-        />
-      </label>
-      <button
-        type="submit"
-        data-primary-action="true"
-        className="min-h-[44px] rounded-lg bg-emerald-700 px-4 py-1 text-sm font-bold text-white hover:bg-emerald-800"
-      >
-        {pending ? "検索中" : "検索"}
-      </button>
       {(selected.industry || selected.type || selected.year || keyword) && (
         <button
           type="button"
@@ -134,7 +134,7 @@ export function FatalAccidentsFilter({
             onClear();
             router.push("/fatal-accidents");
           }}
-          className="min-h-[44px] rounded-lg border border-slate-300 px-3 py-1 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+          className="ui-press min-h-[44px] rounded-lg border border-slate-300 px-3 py-1 text-sm font-semibold text-slate-600 hover:bg-slate-50"
         >
           条件クリア
         </button>

@@ -70,7 +70,7 @@ test.afterAll(() => {
   );
 });
 
-test("ホームは6幅で7つの道具と控えめなチワワから主要タスクへ進める", async ({ page }) => {
+test("ホームは6幅で現場の道具と控えめなチワワから主要タスクへ進める", async ({ page }) => {
   collectErrors(page);
   for (const width of [320, 360, 390, 768, 1024, 1440]) {
     await page.setViewportSize({
@@ -82,7 +82,7 @@ test("ホームは6幅で7つの道具と控えめなチワワから主要タス
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /その書類、\s*AIに任せて、\s*現場に行こう。/u,
+        name: "現場の道具",
       }),
     ).toBeVisible();
     const mascotTools = page.locator("[data-home-lp]");
@@ -91,11 +91,10 @@ test("ホームは6幅で7つの道具と控えめなチワワから主要タス
     expect(await mainEntrances.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.getAttribute("href")),
     )).toEqual(["/chatbot", "/chemical-ra"]);
-    await expect(mainEntrances.getByRole("link", { name: /化学物質リスクアセスメント/u })).toHaveAttribute("href", "/chemical-ra");
-    await expect(mascotTools.getByRole("navigation", { name: "ほかの現場支援ツール" })
-      .getByRole("link", { name: "化学物質RA", exact: true })).toHaveAttribute("href", "/chemical-ra");
-    await expect(mascotTools.locator('[data-lp-tool][href="/chatbot"]')).toHaveAttribute("href", "/chatbot");
-    await expect(page.getByRole("link", { name: "すべての機能を見る", exact: true })).toHaveAttribute("href", "/features");
+    await expect(mainEntrances.getByRole("link", { name: "化学物質RA" })).toHaveAttribute("href", "/chemical-ra");
+    await expect(mascotTools.getByRole("navigation", { name: "朝礼・作業前" })
+      .getByRole("link", { name: "KY用紙", exact: true })).toHaveAttribute("href", "/ky/paper");
+    await expect(page.getByRole("link", { name: "全機能を見る", exact: true })).toHaveAttribute("href", "/features");
     await expect(page.locator('[data-home-section="heat"]')).toHaveCount(0);
     await expect(page.getByRole("tab")).toHaveCount(0);
     await expect(
@@ -109,7 +108,7 @@ test("ホームは6幅で7つの道具と控えめなチワワから主要タス
     ).toHaveAttribute("href", "/laws");
     await expect(
       page.locator("#tools a[data-lp-tool]"),
-    ).toHaveCount(7);
+    ).toHaveCount(9);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
@@ -135,7 +134,7 @@ test("モバイル下部ナビは主要な5操作をキーボードで移動で�
     name: "モバイル ボトムナビゲーション",
   });
   await expect(mobileNav.getByRole("link")).toHaveCount(5);
-  for (const label of ["ホーム", "化学RA", "法令AI", "学ぶ", "メニュー"]) {
+  for (const label of ["ホーム", "化学RA", "法令AI", "学ぶ", "全機能"]) {
     await expect(mobileNav.getByRole("link", { name: label })).toBeVisible();
   }
   const chemical = mobileNav.getByRole("link", { name: "化学RA" });
@@ -308,8 +307,8 @@ test("安全AIブランドLPは200%文字拡大・reduced motionでも主価値�
     }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "今すぐ使う" }).first(),
-  ).toHaveAttribute("href", "/");
+    page.getByRole("link", { name: "WBGTを見る" }),
+  ).toHaveAttribute("href", "/risk");
   await expect(page.getByRole("heading", { level: 2, name: "必要な機能を、その場で開く" })).toBeVisible();
   await expect(page.getByRole("link", { name: "注意事項" })).toHaveAttribute(
     "href",
@@ -446,7 +445,7 @@ test("別地域のJMA障害でも選択地点の取得済み警報を主要表�
   await settingsButton.focus();
   await page.keyboard.press("Enter");
   const settingsDialog = page.getByRole("dialog", {
-    name: "サイネージ設定・詳細",
+    name: "設定・詳細",
   });
   await expect(settingsDialog).toBeVisible();
   await expect(

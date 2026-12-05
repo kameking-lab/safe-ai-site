@@ -457,7 +457,7 @@ export function SearchResults() {
         ) : loading ? (
           <ul className="space-y-2" aria-hidden="true">
             {Array.from({ length: 6 }).map((_, i) => (
-              <li key={i} className="h-16 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800" />
+              <li key={i} className="h-16 ui-skel rounded-lg bg-slate-100 dark:bg-slate-800" />
             ))}
           </ul>
         ) : results.length === 0 ? (

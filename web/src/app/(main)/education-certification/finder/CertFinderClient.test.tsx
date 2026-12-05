@@ -85,14 +85,10 @@ describe("CertFinderClient query hand-off", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "作業から資格を確認" }),
     ).toBeTruthy();
-    expect(
-      screen
-        .getByRole("link", { name: "作業内容を選ぶ" })
-        .getAttribute("href"),
-    ).toBe("#cert-work");
-    expect(
-      container.querySelectorAll("[data-primary-action]"),
-    ).toHaveLength(1);
+    const panel = container.querySelector("#cert-work");
+    expect(panel?.querySelector("h2")?.textContent?.trim()).toBe("作業内容を選ぶ");
+    expect(panel?.querySelector("button")).not.toBeNull();
+    expect(screen.queryByRole("link", { name: "作業内容を選ぶ" })).toBeNull();
     expect(screen.queryByText("重要な注意：")).toBeNull();
     expect(
       screen.getByRole("link", { name: "注意事項" }).getAttribute("href"),

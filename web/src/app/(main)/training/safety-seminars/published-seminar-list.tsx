@@ -49,7 +49,7 @@ export function PublishedSeminarList({ seminars }: { seminars: readonly Publishe
           <button
             type="button"
             onClick={() => { setDuration(""); setAudience(""); setFormat(""); }}
-            className="inline-flex min-h-11 items-center rounded-lg border border-slate-400 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-700/30"
+            className="ui-press inline-flex min-h-11 items-center rounded-lg border border-slate-400 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-700/30"
           >
             絞り込みを解除
           </button>

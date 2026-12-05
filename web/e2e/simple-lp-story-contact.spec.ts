@@ -118,7 +118,7 @@ test.describe("simple LP, story, and mail contact", () => {
       waitUntil: "domcontentloaded",
     });
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("link", { name: "今すぐ使う" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "WBGTを見る" }).first()).toBeVisible();
 
     await page.goto(new URL("/contact/automation-email", baseURL).toString(), {
       waitUntil: "domcontentloaded",

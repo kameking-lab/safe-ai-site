@@ -61,7 +61,6 @@ export default async function LawNaviHubPage() {
           { name: "法令ナビ", url: `${SITE_BASE}/law-navi` },
         ])}
       />
-      <LawHubNav current="law-navi" />
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <header className="mb-6 flex items-start justify-between gap-4 rounded-2xl bg-gradient-to-br from-emerald-50/80 via-white to-transparent p-4 dark:from-emerald-950/25 dark:via-slate-900 sm:p-5">
           <div>
@@ -69,17 +68,19 @@ export default async function LawNaviHubPage() {
               <Compass className="h-6 w-6 text-emerald-600" aria-hidden="true" />
               法令ナビ
             </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-              安衛法の体系（法律→政令→省令→通達）を、<strong>分野</strong>からも<strong>現場の言葉</strong>からも
-              <strong>条番号</strong>からも引けるナビです。どの入口からでも原文に最短で着地し、読みづらければ
-              一次資料の抜粋・用語解説が確認を補助します（e-Govの原文が正本です）。
-            </p>
           </div>
           <Mascot variant="law-reading" size="lg" alt="" className="hidden shrink-0 sm:block" />
         </header>
 
         <LawNaviSearch />
+      <LawHubNav current="law-navi" />
 
+
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+              安衛法の体系（法律→政令→省令→通達）を、<strong>分野</strong>からも<strong>現場の言葉</strong>からも
+              <strong>条番号</strong>からも引けるナビです。どの入口からでも原文に最短で着地し、読みづらければ
+              一次資料の抜粋・用語解説が確認を補助します（e-Govの原文が正本です）。
+            </p>
         {/* 分野インデックス */}
         <section aria-label="分野から引く" className="mb-8">
           <h2 className="mb-3 text-lg font-bold text-slate-900">分野から引く</h2>

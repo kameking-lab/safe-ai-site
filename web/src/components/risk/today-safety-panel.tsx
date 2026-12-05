@@ -299,7 +299,7 @@ export function WbgtMeasurementStatus() {
             href="https://www.wbgt.env.go.jp/"
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-orange-700 bg-white px-4 py-2 text-sm font-bold text-orange-950 underline underline-offset-4 hover:bg-orange-100"
+            className="ui-press mt-3 inline-flex min-h-11 items-center rounded-lg border border-orange-700 bg-white px-4 py-2 text-sm font-bold text-orange-950 underline underline-offset-4 hover:bg-orange-100"
           >
             環境省 熱中症予防情報サイトで地域の暑さ指数を確認
           </a>
@@ -494,17 +494,12 @@ export function TodaySafetyPanel({
       <div>
         <h2 id="today-safety-title" className="sr-only">今日の安全を確認</h2>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-right">
-            <p className="text-sm font-bold text-slate-900">
-              {formatJstDateTime(nowMs === null ? null : new Date(nowMs))} JST
-            </p>
-          </div>
         {selectedAreaId ? (
           <button
             type="button"
             onClick={refresh}
             disabled={status === "loading"}
-            className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
+            className="ui-press mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             {status === "loading" ? "再取得中" : "気象・警報を再取得"}
@@ -577,6 +572,11 @@ export function TodaySafetyPanel({
         onWorkTypeChange={setWorkType}
       />
 
+          <div className="text-right">
+            <p className="text-sm font-bold text-slate-900">
+              {formatJstDateTime(nowMs === null ? null : new Date(nowMs))} JST
+            </p>
+          </div>
       {selectedAreaId && status !== "idle" && status !== "loading" ? (
         <details className="rounded-xl border border-slate-200 bg-white px-3">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">出典と取得時刻</summary>
@@ -625,7 +625,7 @@ export function TodaySafetyPanel({
                     hazardIds: handoffHazardIds,
                     workDraft: workType,
                   }}
-                  className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-emerald-800 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-900"
+                  className="ui-press mt-3 inline-flex min-h-11 items-center rounded-lg bg-emerald-800 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-900"
                 >
                   この条件でKYを作る
                 </KyHandoffLink>

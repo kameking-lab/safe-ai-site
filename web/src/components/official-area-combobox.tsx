@@ -162,7 +162,7 @@ export function OfficialAreaCombobox({
               id={listId}
               role="listbox"
               aria-label="地域候補"
-              className="absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border-2 border-slate-500 bg-white p-1 text-slate-950 shadow-xl"
+              className="ui-reveal absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border-2 border-slate-500 bg-white p-1 text-slate-950 shadow-xl"
             >
               {candidates.map((candidate, index) => (
                 <li

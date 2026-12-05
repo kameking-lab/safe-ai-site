@@ -83,17 +83,11 @@ describe("AutomationServiceContent", () => {
     expect(container.querySelector('[role="alert"]')).toBeNull();
   });
 
-  it("案内チワワをLCP候補にせず遅延読込する", () => {
-    const { container } = render(
-      <AutomationServiceContent availability={AVAILABLE} />,
-    );
-    const images = container.querySelectorAll(
-      '[data-feature-mascot-companion="calendar-plan"] img',
-    );
-    expect(images).toHaveLength(1);
-    expect(images[0]?.getAttribute("loading")).toBe("lazy");
-    expect(images[0]?.getAttribute("fetchpriority")).not.toBe("high");
-    expect(container.querySelector("[data-feature-mascot-companion]")).not.toBeNull();
+  it("受付状態と料金を続けて確認できる", () => {
+    const { container } = render(<AutomationServiceContent availability={AVAILABLE} />);
+    expect(container.querySelector("#overview")?.nextElementSibling?.id).toBe("pricing");
+    expect(within(container.querySelector<HTMLElement>("#overview")!).getByRole("status")).toBeTruthy();
+    expect(container.querySelector("[data-feature-mascot-companion]")).toBeNull();
   });
 
   it("料金3件と想定例3件だけを常時描画する", () => {

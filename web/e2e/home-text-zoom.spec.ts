@@ -17,12 +17,12 @@ test("ホームは400%ズーム相当幅でも横スクロールなく主導線�
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: /その書類、\s*AIに任せて、\s*現場に行こう。/u,
+      name: "現場の道具",
     }),
   ).toBeVisible();
   const services = page.locator("#tools");
   const cards = services.locator("a[data-lp-tool]");
-  await expect(cards).toHaveCount(7);
+  await expect(cards).toHaveCount(9);
   for (const link of await cards.all()) {
     await link.scrollIntoViewIfNeeded();
     await link.focus();
@@ -31,7 +31,6 @@ test("ホームは400%ズーム相当幅でも横スクロールなく主導線�
   }
   for (const selector of [
     'section[aria-labelledby="home-news-heading"]',
-    'section[aria-labelledby="home-origin-heading"]',
     '#tools',
     '#consult',
   ]) {

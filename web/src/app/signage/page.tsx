@@ -615,7 +615,6 @@ export default function SignagePage() {
 
             <div className="grid grid-cols-2 gap-1.5">
               <div className="rounded-lg border border-slate-600 bg-slate-950/70 px-3 py-2">
-                <p className="text-[10px] font-bold text-slate-400">現在の状態</p>
                 <p className="mt-0.5 text-xs font-black text-white">{conclusion.label}</p>
               </div>
               <div className="rounded-lg border border-slate-600 bg-slate-950/70 px-3 py-2">
@@ -1234,7 +1233,7 @@ export default function SignagePage() {
           returnFocusSelector="[data-signage-settings-trigger]"
         >
           <h2 id="presentation-settings-title" className="pr-24 text-2xl font-black text-white">
-            サイネージ設定・詳細
+            設定・詳細
           </h2>
           <p className="mt-2 text-sm leading-6 text-slate-300">
             表示中の地点、手動運用状態、全国の警報地図、編集・管理画面をここで確認します。

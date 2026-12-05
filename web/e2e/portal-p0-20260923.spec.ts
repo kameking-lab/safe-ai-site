@@ -1,9 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { consentToChatbot } from "./support/chatbot-consent";
 
-const toolPaths = ["/chatbot", "/chemical-database", "/laws", "/accident-news", "/accidents-analytics", "/tools/construction-calculators", "/goods"];
+const toolPaths = ["/chemical-database", "/law-search", "/laws", "/accident-news", "/accidents-analytics", "/tools/construction-calculators", "/goods", "/training/safety-seminars", "/materials/safety-images"];
 const tools = (page: Page) => page.locator('#tools a[data-lp-tool]');
-const toolLink = (page: Page, href: string) => page.locator(`#tools a[data-lp-tool][href="${href}"], #tools nav[aria-label="ほかの現場支援ツール"] a[href="${href}"]`);
+const toolLink = (page: Page, href: string) => page.locator(`[data-home-strength][href="${href}"], #tools a[href="${href}"]`);
 const overflowX = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 async function minimumTarget(control: Locator) {
@@ -47,12 +47,12 @@ test.beforeEach(async ({ page, baseURL }) => {
   });
 });
 
-test("LPの7機能から専用入力画面と全機能を利用でき、JavaScriptなしでも入口とdetailsが使える", async ({ page, browser, baseURL }) => {
+test("LPの現場の道具から専用入力画面と全機能を利用でき、JavaScriptなしでも入口とdetailsが使える", async ({ page, browser, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.locator("#mascot-tools")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "今日の仕事に、すぐ使える。" })).toBeVisible();
-  await expect(tools(page)).toHaveCount(7);
+  await expect(page.getByRole("region", { name: "朝礼・作業前" })).toBeVisible();
+  await expect(tools(page)).toHaveCount(9);
   expect(await tools(page).evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual(toolPaths);
   await expect(tools(page).locator("a, button, input, textarea")).toHaveCount(0);
   for (let index = 0; index < toolPaths.length; index += 1) await minimumTarget(tools(page).nth(index));
@@ -64,7 +64,7 @@ test("LPの7機能から専用入力画面と全機能を利用でき、JavaScri
   await expect(page.getByRole("searchbox", { name: "物質名またはCAS番号" })).toBeVisible();
   await page.goBack();
   await page.locator('#tools a[href="/features"]').click();
-  await expect(page.getByRole("heading", { name: "目的と運用状態から機能を選ぶ" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "全機能" })).toBeVisible();
   const directory = page.locator('section[aria-labelledby="feature-list-heading"]');
   await expect(directory.locator('a[href="/accident-news"]')).toHaveCount(1);
   await expect(directory.locator('a[href="/laws"]')).toHaveCount(1);
@@ -76,7 +76,7 @@ test("LPの7機能から専用入力画面と全機能を利用でき、JavaScri
     const plain = await noScript.newPage();
     await plain.route("**/*", (route) => new URL(route.request().url()).origin === new URL(baseURL!).origin && route.request().method() === "GET" ? route.continue() : route.abort());
     await plain.goto("/");
-    await expect(tools(plain)).toHaveCount(7);
+    await expect(tools(plain)).toHaveCount(9);
     await toolLink(plain, "/chatbot").click();
     await expect(plain.locator("#chatbot-no-script-message")).toBeVisible();
     await minimumTarget(plain.getByRole("button", { name: "送信", exact: true }));

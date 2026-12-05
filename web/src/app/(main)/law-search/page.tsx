@@ -47,10 +47,8 @@ export default async function LawSearchPage({
     <>
       <PageJsonLd name="法令収録条文検索" description="サイトに収録した労働安全衛生法・関連政令・省令の条文索引を検索し、e-Gov正本へ案内します。" path="/law-search" />
       <PageContainer>
-        <header className="pb-4 pt-6 sm:pt-9">
-          <p className="text-xs font-black tracking-[.14em] text-emerald-800">法令・資格</p>
+        <header className="pb-2 pt-4 sm:pt-6">
           <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">法令・条文を検索</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-700">キーワード、条番号、法令名で検索できます。</p>
         </header>
       </PageContainer>
       <noscript>

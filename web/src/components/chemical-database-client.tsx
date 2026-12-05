@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { PageContainer } from "@/components/layout";
 import { ConclusionCard } from "@/components/ui/conclusion-card";
@@ -66,7 +66,7 @@ function regulationTagsForChemical(c: MergedChemical): RegulationTag[] {
   ]))];
 }
 
-export function ChemicalDatabaseClient() {
+export function ChemicalDatabaseClient({ children }: { children?: ReactNode } = {}) {
   const mhlwChemicals = useMemo(() => getAllMergedChemicals(), []);
   const mhlwCount = mhlwChemicals.length;
   const [mode, setMode] = useState<"curated" | "mhlw">("mhlw");
@@ -215,10 +215,6 @@ export function ChemicalDatabaseClient() {
         <h1 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">
           化学物質データベース（MHLW {mhlwCount.toLocaleString()}物質 ＋ 専門解説50物質）
         </h1>
-        <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-          <AlertTriangle className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />最終判断は必ず厚生労働省 <Link href="https://anzeninfo.mhlw.go.jp/" className="font-semibold underline" target="_blank" rel="noopener noreferrer">職場のあんぜんサイト</Link>
-          と各物質の SDS をご確認ください。本データベースは管理補助を目的としています。
-        </div>
       </header>
 
       <div className="mb-4 flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 w-fit">
@@ -232,7 +228,7 @@ export function ChemicalDatabaseClient() {
             key={tab.id}
             type="button"
             onClick={() => setMode(tab.id)}
-            className={`inline-flex min-h-[44px] items-center justify-center rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${
+            className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${
               mode === tab.id
                 ? "bg-white text-slate-900 shadow-sm"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100"
@@ -278,6 +274,11 @@ export function ChemicalDatabaseClient() {
         </section>
       )}
 
+      {children}
+        <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <AlertTriangle className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />最終判断は必ず厚生労働省 <Link href="https://anzeninfo.mhlw.go.jp/" className="font-semibold underline" target="_blank" rel="noopener noreferrer">職場のあんぜんサイト</Link>
+          と各物質の SDS をご確認ください。本データベースは管理補助を目的としています。
+        </div>
       <div className="mb-4">
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-700">
           厚生労働省の公開 4 リスト（皮膚等障害・SDS交付義務・がん原性・濃度基準値）を CAS 番号で統合した
@@ -327,7 +328,7 @@ export function ChemicalDatabaseClient() {
                       key={m}
                       type="button"
                       onClick={() => setTagMatchMode(m)}
-                      className={`inline-flex min-h-[44px] items-center justify-center px-2.5 py-1 ${
+                      className={`ui-press inline-flex min-h-[44px] items-center justify-center px-2.5 py-1 ${
                         tagMatchMode === m
                           ? "bg-slate-800 text-white"
                           : "bg-white text-slate-600 hover:bg-slate-50"
@@ -363,7 +364,7 @@ export function ChemicalDatabaseClient() {
                           key={t}
                           type="button"
                           onClick={() => toggleTag(t)}
-                          className={`inline-flex min-h-[44px] items-center rounded border text-xs px-2 py-0.5 font-medium whitespace-nowrap ${info.badgeClass} ${
+                          className={`ui-press inline-flex min-h-[44px] items-center rounded border text-xs px-2 py-0.5 font-medium whitespace-nowrap ${info.badgeClass} ${
                             selected ? "ring-2 ring-offset-1 ring-slate-700" : "opacity-70 hover:opacity-100"
                           }`}
                           title={info.fullLabel}

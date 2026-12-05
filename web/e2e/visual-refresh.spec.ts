@@ -15,10 +15,7 @@ const VISUAL_ROUTES = [
   "/accidents-analytics",
 ] as const;
 
-const HOME_SERVICE_HREFS = [
-  "/chatbot", "/chemical-database", "/laws", "/accident-news",
-  "/accidents-analytics", "/tools/construction-calculators", "/goods",
-] as const;
+const HOME_SERVICE_HREFS = ["/chemical-database", "/law-search", "/laws", "/accident-news", "/accidents-analytics", "/tools/construction-calculators", "/goods", "/training/safety-seminars", "/materials/safety-images"] as const;
 
 function routePrimaryAction(page: Page, route: string) {
   if (route === "/") {
@@ -50,7 +47,7 @@ test("1280pxを400%拡大した相当幅（320 CSS px）でも主要画面がリ
   }
 });
 
-test("ホームは7つの道具への入口と控えめなチワワで、熱中症キャンペーンを表示しない", async ({
+test("ホームは現場の道具への入口と控えめなチワワで、熱中症キャンペーンを表示しない", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -63,7 +60,7 @@ test("ホームは7つの道具への入口と控えめなチワワで、熱中�
     }),
   ).toBeVisible();
   await expect(
-    page.locator("[data-pet-static]"),
+    page.locator("[data-home-strength=law-chat] img"),
   ).toBeVisible();
   await expect(
     page.locator("[data-home-lp]"),
@@ -93,7 +90,7 @@ test("追加画像には代替テキストがあり、主要画像の表示領�
   for (const { route, imageSelector } of [
     {
       route: "/",
-      imageSelector: 'img[data-pet-static]',
+      imageSelector: '[data-home-strength=law-chat] img',
     },
     {
       route: "/materials/safety-images",
@@ -117,10 +114,6 @@ test("追加画像には代替テキストがあり、主要画像の表示領�
         };
       });
     if (route === "/") {
-      await expect(
-        page.getByRole("img", { name: "緑のヘルメットをかぶった安全わんこ", exact: true }),
-      ).toHaveCount(1);
-      // The labelled sprite viewport owns the accessible name; its image is decorative.
       await expect(visibleImage).toHaveAttribute("alt", "");
     } else {
       expect(imageMetrics.alt?.trim().length ?? 0, route).toBeGreaterThan(0);
@@ -164,7 +157,7 @@ test("forced colorsでも見出しと主操作が残る", async ({
 
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(
-    page.getByRole("heading", { name: "今日の仕事に、すぐ使える。" }),
+    page.getByRole("heading", { name: "朝礼・作業前" }),
   ).toBeVisible();
   await expect(
     page.locator('#tools a[data-lp-tool]'),

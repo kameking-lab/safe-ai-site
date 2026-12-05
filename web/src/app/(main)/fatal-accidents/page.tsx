@@ -53,7 +53,6 @@ export default async function FatalAccidentsPage({
 
   return (
     <>
-      <AccidentHubNav current="fatal-accidents" />
       <PageContainer width="wide">
         <PageJsonLd
           name="死亡事故データベース"
@@ -73,11 +72,6 @@ export default async function FatalAccidentsPage({
             で確認できます。
           </p>
         </header>
-        <nav aria-label="原典照合済み事例の発生年別一覧" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm underline">
-          {VERIFIED_FATAL_RECORD_YEARS.map((year) => (
-            <Link key={year} href={`/fatal-accidents/archive/${year}`} prefetch={false}>{year}年の事例</Link>
-          ))}
-        </nav>
         {results}
       </PageContainer>
     </>
@@ -147,6 +141,12 @@ async function FatalAccidentResults({
         corpusTotal={SERIOUS_CASES_META.total}
         corpusYearRange={SERIOUS_CASES_META.yearRange}
       >
+        <nav aria-label="原典照合済み事例の発生年別一覧" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm underline">
+          {VERIFIED_FATAL_RECORD_YEARS.map((year) => (
+            <Link key={year} href={`/fatal-accidents/archive/${year}`} prefetch={false}>{year}年の事例</Link>
+          ))}
+        </nav>
+        <AccidentHubNav current="fatal-accidents" />
         <nav aria-label="死亡事故データの関連情報" className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
           {SERIOUS_CASES_META.sources.map((source) => (
             <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer"

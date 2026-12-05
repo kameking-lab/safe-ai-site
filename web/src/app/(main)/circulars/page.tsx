@@ -35,11 +35,11 @@ export default function CircularsIndexPage() {
 
   return (
     <>
-    <LawHubNav current="circulars" />
     <PageContainer width="wide">
       <PageJsonLd name="厚労省通達・告示・指針 一覧" description={`個別原文・文書番号・発出日の確認済みレコード${mhlwNotices.length}件を表示。二次索引候補${secondaryNoticeIndex.length}件と未確認判例は隔離しています。`} path="/circulars" />
-      <CircularsHeader total={mhlwNotices.length} shown={sorted.length} />
+      <CircularsHeader />
 
+      <CircularsFilterableList all={sorted}>
       <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
         現在、個別原文まで確認済みの公開レコードは{mhlwNotices.length}件です。
         二次索引候補{secondaryNoticeIndex.length}件は、本文・文書番号・発出日・後継文書の確認が終わるまで検索結果へ出しません。
@@ -55,7 +55,8 @@ export default function CircularsIndexPage() {
         で確認してください。
       </div>
 
-      <CircularsFilterableList all={sorted} />
+    <LawHubNav current="circulars" />
+      </CircularsFilterableList>
 
       <CourtPrecedentsList precedents={[]} />
 

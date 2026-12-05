@@ -121,7 +121,6 @@ export function HomeLP({ availability, latestNews }: { availability: AutomationC
         </div>
       </section>
 
-
       <aside className={styles.quality}><p>AIは調べ物や整理を補助します。大切な判断は、一次資料と現場条件を確認して行ってください。</p><nav aria-label="利用と品質について" className="mt-2 flex flex-wrap gap-x-6"><Link href="/about/project-story" className={quietLink}>このサイトについて</Link><Link href="/about/quality" className={quietLink}>品質について</Link><Link href="/about/data-sources" className={quietLink}>出典について</Link><Link href="/about/usage-notes" className={quietLink}>利用上の注意</Link></nav></aside>
     </div>
   );

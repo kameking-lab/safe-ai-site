@@ -50,42 +50,13 @@ export default async function AccidentNewsPage({
 
   return (
     <>
-      <AccidentHubNav current="accident-news" />
       <PageContainer width="wide">
         <PageJsonLd name="国内の死亡事故速報" description={DESCRIPTION} path="/accident-news" />
 
         <header className="pt-6 sm:pt-9">
-          <p className="text-xs font-black tracking-[.16em] text-rose-700">RECENT REPORTS</p>
           <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
                 国内の死亡事故速報
           </h1>
-          <a
-            href="#latest-report-heading"
-            data-primary-action="true"
-            className="mt-4 inline-flex min-h-11 items-center gap-1 rounded-xl bg-rose-700 px-4 py-2 text-sm font-black text-white hover:bg-rose-600"
-          >
-            直近の報道を見る
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </a>
-          <p data-page-description className="mt-3 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">
-            直近14日の日本国内の労働中の死亡事故報道を、新しい順に掲載します。見出しにない原因や法的評価は補いません。
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-bold text-slate-600">
-            <span className="inline-flex items-center gap-1.5">
-              <CalendarDays className="h-4 w-4 text-rose-600" aria-hidden="true" />
-              取得確認 {dateTimeFormatter.format(new Date(latestNews.checkedAt))} JST
-            </span>
-            <a
-              href={latestNews.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-compact-text="true"
-              className="inline-flex min-h-11 items-center gap-1 text-sky-800 underline underline-offset-4"
-            >
-              {latestNews.sourceLabel}
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
-          </div>
         </header>
 
         <section
@@ -179,6 +150,29 @@ export default async function AccidentNewsPage({
             </div>
           )}
         </section>
+
+        <div className="mb-6">
+          <p data-page-description className="mt-3 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">
+            直近14日の日本国内の労働中の死亡事故報道を、新しい順に掲載します。見出しにない原因や法的評価は補いません。
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-bold text-slate-600">
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarDays className="h-4 w-4 text-rose-600" aria-hidden="true" />
+              取得確認 {dateTimeFormatter.format(new Date(latestNews.checkedAt))} JST
+            </span>
+            <a
+              href={latestNews.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-compact-text="true"
+              className="inline-flex min-h-11 items-center gap-1 text-sky-800 underline underline-offset-4"
+            >
+              {latestNews.sourceLabel}
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          </div>
+      <AccidentHubNav current="accident-news" />
+        </div>
 
         <section aria-labelledby="verified-case-heading" className="mb-8">
           <h2 id="verified-case-heading" className="text-xl font-black text-slate-950">一次資料で確認した過去事例</h2>

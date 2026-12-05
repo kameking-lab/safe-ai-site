@@ -75,9 +75,6 @@ export default function HeatIllnessPreventionPage() {
         <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
           職場の熱中症対策
         </h1>
-        <p className="mt-2 text-base leading-7 text-slate-700">
-          地域を選び、WBGTと行動を確認します。
-        </p>
       </header>
 
       <section
@@ -87,6 +84,13 @@ export default function HeatIllnessPreventionPage() {
         <h2 id="heat-current-title" className="text-lg font-black text-slate-950">
           現在値
         </h2>
+          <Link
+            href="/risk"
+            data-primary-action=""
+            className={`ui-press mt-2 ${primaryButton}`}
+          >
+            地域を選ぶ
+          </Link>
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
           <div>
             <dt className="text-xs font-bold text-slate-600">地域</dt>
@@ -106,13 +110,6 @@ export default function HeatIllnessPreventionPage() {
           </div>
         </dl>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <Link
-            href="/risk"
-            data-primary-action=""
-            className={primaryButton}
-          >
-            地域を選んで確認
-          </Link>
           <Link
             href="/ky/paper?topic=heat-illness"
             className={secondaryButton}

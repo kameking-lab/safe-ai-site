@@ -39,23 +39,9 @@ export function KyExamplesBrowser() {
           </h1>
           <p className="mt-1 text-sm text-slate-600">
             建設・製造・運輸・医療福祉・サービスの5業種×10作業別に整理した
-            {KY_EXAMPLES.length}件のサイト独自モデルケースです。
+            {KY_EXAMPLES.length}件の架空の学習例です。
           </p>
-          <div className="mt-3">
-            <WorkplaceShare
-              kind="ky"
-              title="KY事例データベース"
-              summary={"業種・作業種別で探せるKYモデルケース（架空の学習例）\n出典：安全AIポータル"}
-              url={workplaceShareUrl("/ky-examples")}
-            />
-          </div>
         </header>
-
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
-          <span className="font-bold">架空の学習例</span>
-          <span aria-hidden="true"> ・ </span>
-          現場条件に合わせて編集してください。
-        </p>
 
         <Filters
           industry={industry}
@@ -64,6 +50,18 @@ export function KyExamplesBrowser() {
           onWorkType={setWorkType}
         />
 
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          現場条件に合わせて編集してください。
+        </p>
+
+          <div className="mt-3">
+            <WorkplaceShare
+              kind="ky"
+              title="KY事例データベース"
+              summary={"業種・作業種別で探せるKYモデルケース（架空の学習例）\n出典：安全AIポータル"}
+              url={workplaceShareUrl("/ky-examples")}
+            />
+          </div>
         {/* 結論カード（柱0）: 該当事例の件数を3秒で。0件は絞り込み変更へ誘導。 */}
         <div className="mt-4">
           {filtered.length === 0 ? (
@@ -204,7 +202,7 @@ function Chip(props: {
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`min-h-[44px] rounded-full border px-4 py-2 text-xs font-semibold transition ${
+      className={`ui-press min-h-[44px] rounded-full border px-4 py-2 text-xs font-semibold transition ${
         selected
           ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
           : "border-slate-300 bg-white text-slate-700 hover:border-emerald-400 hover:bg-emerald-50"

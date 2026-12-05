@@ -137,6 +137,18 @@ export function FatalAccidentsBrowser({
 
   return (
     <>
+      <div id="fatal-accidents-search" className="mt-3 scroll-mt-24">
+        <FatalAccidentsFilter
+          options={options}
+          selected={selected}
+          keyword={keyword}
+          onKeywordChange={setKeyword}
+          onKeywordSearch={() => void search(1)}
+          onClear={clear}
+          keywordPending={isPending}
+        />
+      </div>
+
       {hasFilter ? (
         result.total > 0 ? (
           <ConclusionCard
@@ -163,18 +175,6 @@ export function FatalAccidentsBrowser({
         />
       )}
 
-      <div id="fatal-accidents-search" className="mt-3 scroll-mt-24">
-        <FatalAccidentsFilter
-          options={options}
-          selected={selected}
-          keyword={keyword}
-          onKeywordChange={setKeyword}
-          onKeywordSearch={() => void search(1)}
-          onClear={clear}
-          keywordPending={isPending}
-        />
-      </div>
-
       {children}
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -184,8 +184,15 @@ export function FatalAccidentsBrowser({
         </p>
       </div>
 
+      {isPending && (
+        <div aria-hidden="true" className="mt-2 grid gap-2 sm:grid-cols-2">
+          <div className="ui-skel h-24 rounded-xl" />
+          <div className="ui-skel h-24 rounded-xl" />
+        </div>
+      )}
       <ul
         className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3"
+        aria-busy={isPending}
         data-fatal-accidents-results
         data-result-count={result.cases.length}
         data-result-total={result.total}

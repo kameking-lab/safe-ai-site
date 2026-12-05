@@ -43,21 +43,21 @@ export default function CourtCasesPage() {
             労災・労働判例要旨は出典再検証のため公開停止中です
           </h1>
         </div>
-        <p className="mt-4 text-sm leading-7 text-slate-700">
-          出典との対応に誤りが見つかったため、判例要旨の公開を停止しています。
-          判決原文は裁判所の裁判例検索で確認してください。
-        </p>
       </header>
 
       <a
         href="https://www.courts.go.jp/app/hanrei_jp/search1"
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-lg bg-slate-900 px-5 py-3 text-sm font-bold text-white hover:bg-slate-700"
+        className="mt-6 ui-press inline-flex min-h-12 items-center gap-2 rounded-lg bg-slate-900 px-5 py-3 text-sm font-bold text-white hover:bg-slate-700"
       >
         <ExternalLink className="h-4 w-4" aria-hidden="true" />
         裁判所の裁判例検索を開く
       </a>
+        <p className="mt-4 text-sm leading-7 text-slate-700">
+          出典との対応に誤りが見つかったため、判例要旨の公開を停止しています。
+          判決原文は裁判所の裁判例検索で確認してください。
+        </p>
       <p className="mt-4 max-w-4xl text-xs leading-6 text-slate-600">
         個別案件は弁護士等の専門家へ相談してください。
       </p>
