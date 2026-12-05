@@ -20,7 +20,7 @@ export function FooterNoteGuides() {
       aria-labelledby="footer-note-guides-title"
       className="footer-guides"
     >
-      <h2 id="footer-note-guides-title" className="text-base font-black">
+      <h2 id="footer-note-guides-title" className="text-base font-black [overflow-wrap:anywhere]">
         高所作業の実務ガイド（note）
       </h2>
       <nav
