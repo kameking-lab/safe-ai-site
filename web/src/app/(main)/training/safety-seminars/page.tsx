@@ -100,7 +100,7 @@ export default function SafetySeminarLibraryPage() {
               <Link
                 href="/services/automation?consultationType=training-materials#consult-form"
                 prefetch={false}
-                className="ui-press inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-700/30 dark:bg-emerald-700 dark:text-slate-950 dark:hover:bg-emerald-600"
+                className="ui-press inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-700/30 dark:bg-emerald-300 dark:text-slate-950 dark:hover:bg-emerald-200"
               >
                 カスタマイズ相談
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

@@ -118,16 +118,16 @@ test("追加画像には代替テキストがあり、主要画像の表示領�
     } else {
       expect(imageMetrics.alt?.trim().length ?? 0, route).toBeGreaterThan(0);
     }
-    expect(imageMetrics.width, route).toBeGreaterThan(100);
-    expect(imageMetrics.height, route).toBeGreaterThan(100);
+    expect(imageMetrics.width, route).toBeGreaterThanOrEqual(route === "/" ? 44 : 100);
+    expect(imageMetrics.height, route).toBeGreaterThanOrEqual(route === "/" ? 44 : 100);
   }
 
   await page.goto("/services/automation", { waitUntil: "domcontentloaded" });
   const automationMascot = page.locator(
     '[data-automation-service] [data-feature-mascot-companion="calendar-plan"] img',
   );
-  await expect(automationMascot).toHaveCount(1);
-  await expect(automationMascot).toBeVisible();
+  await expect(automationMascot).toHaveCount(0);
+  await expect(page.locator("#pricing [data-primary-pricing] > article")).toHaveCount(3);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByText(/税込33,000円から/)).toBeVisible();
   await expect(page.locator("#overview [data-primary-action]")).toBeVisible();

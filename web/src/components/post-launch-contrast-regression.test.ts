@@ -104,9 +104,9 @@ describe("post-launch contrast regressions", () => {
   });
 
   it("uses the accessible brand tokens in the audited shared surfaces", () => {
-    expect(footerSource).toContain('className="footer-eyebrow"');
+    expect(footerSource).toContain('className="ui-press footer-consult-link"');
     expect(footerStylesSource).toMatch(
-      /\.footer-eyebrow\s*\{[^}]*color:\s*var\(--accent-cool-on-dark\)/u,
+      /\.footer-shell\s*\{[^}]*background:var\(--secondary-solid\);color:white/u,
     );
     expect(whatsNewSource).toContain("bg-semantic-success-solid");
     expect(whatsNewSource).not.toContain("bg-emerald-600 text-white");
@@ -129,7 +129,7 @@ describe("post-launch contrast regressions", () => {
       "html.dark :where(.bg-white):not([class*=\"dark:bg-\"])",
     );
     expect(safetyAiSource).toContain(
-      "border-2 border-sky-800 bg-sky-50 text-sky-950",
+      "border-emerald-800 bg-white text-emerald-900",
     );
     expect(heatSafetySpecialSource).toContain(
       "portal-light-ink border-orange-400 bg-orange-500",

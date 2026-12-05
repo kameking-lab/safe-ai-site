@@ -62,7 +62,7 @@ export function SafetyGoodsWizard({ initialCategory, onReturnToDirectory }: { in
     </div>}
     {!result ? <>
      <h2 id="goods-wizard-title" ref={heading} tabIndex={-1} className="scroll-mt-24 text-lg font-black text-slate-950 focus:outline-none">{title}</h2>
-     {category && !task && <p className="mt-2 text-sm leading-6 text-slate-700">作業条件の記録と製品仕様書を用意してください。化学物質は最新SDS、濃度・騒音は測定記録も使います。</p>}
+     {!task && <p className="mt-2 text-sm leading-6 text-slate-700">作業条件の記録と製品仕様書を用意してください。化学物質は最新SDS、濃度・騒音は測定記録も使います。</p>}
      {category?.id === 'fall' && task?.id === 'ladder' && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold leading-6 text-amber-950">まず、作業台・足場に置き換えられないか確認してください。</p>}
      {question && <p className="mt-2 text-sm leading-6 text-slate-700">{question.detail}</p>}
      {question?.prohibition && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold leading-6 text-amber-950">{question.prohibition}</p>}

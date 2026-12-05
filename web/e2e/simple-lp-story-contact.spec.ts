@@ -29,10 +29,9 @@ test.describe("simple LP, story, and mail contact", () => {
       await expect(page.locator('[data-lp-section="available"]')).toHaveCount(1);
       await expect(page.locator('[data-lp-section="customize"]')).toHaveCount(1);
       await expect(page.locator('[data-lp-section="learn"]')).toHaveCount(1);
-      await expect(page.locator("[data-hero-primary]")).toHaveCount(1);
-      await expect(page.locator("[data-hero-secondary]")).toHaveCount(2);
+      await expect(page.locator('[data-lp-section="hero"] nav a')).toHaveCount(3);
       await expect(page.locator('article[data-simple-safety-ai-lp] [role="alert"]')).toHaveCount(0);
-      await expect(page.locator("[data-hero-primary] a")).toBeVisible();
+      await expect(page.getByRole("link", { name: "WBGTを見る", exact: true })).toBeVisible();
       await expectNoHorizontalOverflow(page);
     }
   });
@@ -41,7 +40,7 @@ test.describe("simple LP, story, and mail contact", () => {
     await page.setViewportSize({ width: 844, height: 390 });
     await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
     await page.goto("/safety-ai", { waitUntil: "domcontentloaded" });
-    const primary = page.locator("[data-hero-primary] a");
+    const primary = page.getByRole("link", { name: "WBGTを見る", exact: true });
     await primary.focus();
     await expect(primary).toBeFocused();
     await expect(primary).toBeVisible();
@@ -134,6 +133,6 @@ test.describe("simple LP, story, and mail contact", () => {
     await expect(
       page.getByRole("img", { name: "次に使う機能を案内するチワワ" }),
     ).toBeAttached();
-    await expect(page.locator("[data-hero-primary] a")).toBeVisible();
+    await expect(page.getByRole("link", { name: "WBGTを見る", exact: true })).toBeVisible();
   });
 });

@@ -128,6 +128,7 @@ function CtaLink({
       href={href}
       prefetch={false}
       data-lp-cta=""
+      data-primary-action={href === "/risk" ? "true" : undefined}
       className={`inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-center font-black [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-700/30 ${className}`}
     >
       {children}
@@ -187,9 +188,9 @@ export default function SafetyAiLandingPage() {
                 安全情報を、現場で使える行動へ。
               </h1>
               <p className="mt-5 max-w-3xl text-base font-semibold leading-7 text-slate-700 dark:text-slate-200 sm:text-lg">WBGT、法令、化学物質、事故、教育を一つの場所で確認できます。</p>
-              <nav aria-label="主な機能" className="mt-3 flex flex-wrap gap-2">
+              <nav aria-label="主な機能" data-primary-task className="mt-3 flex flex-wrap gap-2">
                 {CAPABILITIES.slice(0, 3).map((item) => (
-                  <CtaLink key={item.href} href={item.href} className="ui-press border border-emerald-800 bg-white text-emerald-900 hover:bg-emerald-50">
+                  <CtaLink key={item.href} href={item.href} className="ui-press border border-emerald-800 bg-white text-emerald-900 hover:bg-emerald-50 dark:bg-emerald-100 dark:text-emerald-950">
                     {item.cta}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </CtaLink>
@@ -214,18 +215,6 @@ export default function SafetyAiLandingPage() {
             <h2 id="available-title" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
               必要な機能を、その場で開く
             </h2>
-            <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-700 dark:text-slate-200">
-              確認したい機能を直接開けます。数量・勾配・座標の概算は
-              <Link href="/tools/construction-calculators" className="mx-1 font-black text-emerald-800 underline underline-offset-4 dark:text-emerald-300">
-                建設計算ツール
-              </Link>
-              を利用できます。
-              現場掲示や資料用の画像は
-              <Link href="/materials/safety-images" className="mx-1 font-black text-emerald-800 underline underline-offset-4 dark:text-emerald-300">
-                現場安全看板ライブラリ
-              </Link>
-              から編集・ダウンロードできます。
-            </p>
             <ul className="mt-7 grid border-y-2 border-slate-900 sm:grid-cols-2 lg:grid-cols-3 dark:border-slate-500">
               {CAPABILITIES.slice(0, 3).map((item, index) => {
                 const Icon = item.icon;
@@ -238,6 +227,18 @@ export default function SafetyAiLandingPage() {
                 );
               })}
             </ul>
+            <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-700 dark:text-slate-200">
+              確認したい機能を直接開けます。数量・勾配・座標の概算は
+              <Link href="/tools/construction-calculators" className="mx-1 font-black text-emerald-800 underline underline-offset-4 dark:text-emerald-300">
+                建設計算ツール
+              </Link>
+              を利用できます。
+              現場掲示や資料用の画像は
+              <Link href="/materials/safety-images" className="mx-1 font-black text-emerald-800 underline underline-offset-4 dark:text-emerald-300">
+                現場安全看板ライブラリ
+              </Link>
+              から編集・ダウンロードできます。
+            </p>
           </div>
         </section>
 

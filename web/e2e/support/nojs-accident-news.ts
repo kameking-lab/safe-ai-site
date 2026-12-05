@@ -44,7 +44,7 @@ export async function assertNoJsAccidentNews(
       await expect(report.locator("time[datetime]")).toHaveCount(1, { timeout: timeoutMs });
       await expect(report.locator(":scope > p").first()).toContainText("記事公表", { timeout: timeoutMs });
       await expect(report.getByText(/^報道媒体：\S+/)).toBeVisible({ timeout: timeoutMs });
-      await expect(report.getByRole("link", { name: "元記事で確認する" })).toHaveAttribute("href", /^https?:\/\//, { timeout: timeoutMs });
+      await expect(report.getByRole("link")).toHaveCount(1, { timeout: timeoutMs });
       await expect(report.getByText(/報道・内容未確認/)).toHaveCount(0, { timeout: timeoutMs });
     }
     return { state: "reports", recordedArticles: count };

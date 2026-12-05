@@ -16,7 +16,7 @@ describe("MobileBottomNav", () => {
       "化学RA",
       "法令AI",
       "学ぶ",
-      "メニュー",
+      "全機能",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
@@ -40,11 +40,11 @@ describe("MobileBottomNav", () => {
       "化学RA",
       "法令AI",
       "学ぶ",
-      "メニュー",
+      "全機能",
     ]);
     expect(winter[1]?.href).toBe("/chemical-ra");
     render(<MobileBottomNav date={new Date("2026-12-01T03:00:00Z")} />);
-    expect(screen.getByRole("link", { name: "メニュー" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "全機能" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "熱中症" })).toBeNull();
   });
 });

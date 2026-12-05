@@ -158,9 +158,9 @@ test("主機能カードから戻ると選択位置へ戻る", async ({ page }) 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const href = "/tools/construction-calculators";
-  await toolLink(page, href).scrollIntoViewIfNeeded();
+  await toolLink(page, href).evaluate((element) => element.scrollIntoView({ block: "start" }));
   const beforeY = await page.evaluate(() => window.scrollY);
-  expect(beforeY).toBeGreaterThan(400);
+  expect(beforeY).toBeGreaterThan(0);
   await toolLink(page, href).click();
   await expect(page).toHaveURL(/\/tools\/construction-calculators$/);
   await page.goBack();

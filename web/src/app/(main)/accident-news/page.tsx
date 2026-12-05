@@ -63,6 +63,7 @@ export default async function AccidentNewsPage({
           aria-labelledby="latest-report-heading"
           className="mt-7 pb-10"
           data-primary-task
+          data-primary-result="true"
         >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
@@ -109,7 +110,7 @@ export default async function AccidentNewsPage({
                       href={report.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="decoration-slate-300 underline-offset-4 hover:underline"
+                      className="ui-press inline-flex min-h-11 items-center decoration-slate-300 underline-offset-4 hover:underline"
                     >
                       {report.title}
                       <span className="sr-only">（外部サイト）</span>
@@ -122,18 +123,9 @@ export default async function AccidentNewsPage({
                   </div>
                   <div className="mt-auto pt-3">
                     <details className="rounded-xl bg-emerald-50 px-3 py-2 text-xs leading-5 text-emerald-950">
-                      <summary className="min-h-8 cursor-pointer font-bold">一般的な関連対策</summary>
+                      <summary className="ui-press min-h-11 cursor-pointer py-2 font-bold">一般的な関連対策</summary>
                       <p className="pb-1">{report.measure}</p>
                     </details>
-                    <a
-                      href={report.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-black text-sky-800 underline underline-offset-4"
-                    >
-                      元記事で確認する
-                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                    </a>
                     <WorkplaceShare
                       kind="accident_news"
                       title={report.title}

@@ -183,13 +183,6 @@ export default function VisualKyHubPage() {
                   回答する
                   <ArrowRight className="h-5 w-5" aria-hidden="true" />
                 </Link>
-                <Link
-                  href="#categories"
-                  data-secondary-action="true"
-                  className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-teal-100 underline underline-offset-4"
-                >
-                  別の分野を選ぶ
-                </Link>
               </div>
             </article>
           </div>

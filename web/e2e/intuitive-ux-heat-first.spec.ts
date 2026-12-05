@@ -38,7 +38,7 @@ const MOBILE_NAV = [
 const MAIN_SERVICES = [
   ["化学物質検索", "/chemical-database"], ["法令検索", "/law-search"],
   ["法改正", "/laws"], ["労災事故速報", "/accident-news"],
-  ["事故統計", "/accidents-analytics"], ["現場計算ツール", "/tools/construction-calculators"],
+  ["事故統計", "/accidents-analytics"], ["建設計算ツール", "/tools/construction-calculators"],
   ["保護具の選び方", "/goods"], ["安全研修スライド", "/training/safety-seminars"],
   ["現場安全看板", "/materials/safety-images"],
 ] as const;
@@ -146,7 +146,7 @@ test("モバイルは現場の道具と最新情報を区別し、重複のな�
   await expect(menuButton).toBeFocused();
 });
 
-test("JavaScript無効でも7道具・事故の確認状態・通常リンクをSSR HTMLに保持する", async ({ browser, baseURL }) => {
+test("JavaScript無効でも現場の道具・事故の確認状態・通常リンクをSSR HTMLに保持する", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, reducedMotion: "reduce", viewport: { width: 390, height: 844 }, locale: "ja-JP" });
   try {
     const page = await context.newPage();

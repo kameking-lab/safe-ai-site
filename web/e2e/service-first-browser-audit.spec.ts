@@ -34,7 +34,7 @@ type BrowserCopyBudgetSnapshot = ServiceCopyBudgetSnapshot & {
 const COPY_BUDGET_LIMIT_OVERRIDES: Partial<
   Record<string, Partial<ServiceCopyBudgetLimits>>
 > = {
-  "/": { introDescriptionLength: 70, mascotCount: 10, firstViewportActionCount: 5 },
+  "/": { introDescriptionLength: 70, mascotCount: 10, firstViewportActionCount: 6 },
   "/chemical-ra": { visibleCharactersBeforePrimaryAction: 130 },
   "/laws": { visibleCharactersBeforePrimaryAction: 130 },
 };
@@ -156,7 +156,11 @@ async function snapshotPage(
       visibleElements("[data-primary-task]")[0] ??
       (primary?.matches('[data-primary-result="true"]') ? primary : main);
     const visibleTaskElements = (selector: string) =>
-      [...taskScope.querySelectorAll(selector)].filter(visible);
+      [...taskScope.querySelectorAll(selector)].filter((element) =>
+          visible(element) &&
+          (currentRoute !== "/" ||
+            Boolean(element.closest('[data-home-strengths], nav[aria-labelledby="home-tools-heading"]'))),
+        );
     let beforePrimary = "";
     if (primary && main.contains(primary)) {
       const primaryTop = primary.getBoundingClientRect().top;

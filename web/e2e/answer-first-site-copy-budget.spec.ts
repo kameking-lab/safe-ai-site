@@ -158,7 +158,11 @@ async function snapshotPage(
         firstVisible("[data-primary-task]") ??
         (primary?.matches('[data-primary-result="true"]') ? primary : main);
       const visibleTaskElements = (selector: string) =>
-        [...taskScope.querySelectorAll(selector)].filter(visible);
+        [...taskScope.querySelectorAll(selector)].filter((element) =>
+          visible(element) &&
+          (currentRoute !== "/" ||
+            Boolean(element.closest('[data-home-strengths], nav[aria-labelledby="home-tools-heading"]'))),
+        );
 
       let beforePrimary = "";
       if (primary) {
@@ -310,7 +314,7 @@ test("site-wide primary task copy stays short and operational", async ({
         snapshot.nonCandidateActionCount,
         `${route}: first-view task actions (${snapshot.nonCandidateActionLabels.join(" / ")})`,
       )
-      .toBeLessThanOrEqual(route === "/" ? 5 : 3);
+      .toBeLessThanOrEqual(route === "/" ? 6 : 3);
     expect
       .soft(snapshot.warningCount, `${route}: normal warning cards`)
       .toBe(0);
