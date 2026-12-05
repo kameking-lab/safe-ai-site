@@ -2,6 +2,7 @@ import type { LawArticle } from "@/data/laws";
 import { hasRotatingToolGloveIntent } from "@/lib/rotating-tool-work-model";
 import { verifiedLawArticles } from "@/data/laws/verified-corpus";
 import { verifiedPrimaryNoticeArticles } from "@/data/laws/verified-primary-notices";
+import { shikakuBeppyoArticles } from "@/data/laws/shikaku-beppyo.generated";
 import { verifiedFrameScaffoldArticle } from "@/data/laws/verified-primary-scaffold";
 import { getProvisionEffectiveDate } from "@/data/law-metadata";
 import {
@@ -1056,6 +1057,18 @@ export function expandVerifiedLegalEvidenceArticles(
       ["安衛令", "第10条"],
     );
   }
+  // 型（フルハーネス型・胴ベルト型）と高さの決まりは安衛則に無く、規格（告示）とガイドラインにある。
+  // 「2m以上ならフルハーネス必須」と言い切らないよう、厚労省リーフレットの選定要件を必ず添える。
+  if (
+    hasHarnessDomainSignal(normalized) &&
+    /(?:高さ|何(?:m|メートル)|胴ベルト|フルハーネス型|6\.?75|どちら|どっち|使わな(?:い|け)|必須|義務)/.test(normalized)
+  ) {
+    required.push(
+      ["安衛則", "第518条"],
+      ["安衛則", "第519条"],
+      ["墜落制止用器具リーフレット", "選定要件"],
+    );
+  }
   if (hasHarnessDomainSignal(normalized)) {
     if (hasHarnessEducationContext(normalized)) {
       required.push(["安衛法", "第59条"], ["安衛則", "第36条"]);
@@ -1158,7 +1171,7 @@ export function expandVerifiedLegalEvidenceArticles(
     );
     return found ? [found] : [];
   });
-  return [...additions, ...candidates].filter(
+  return [...additions, ...candidates, ...qualificationTableArticles(query)].filter(
     (article, index, values) =>
       values.findIndex(
         (candidate) =>
@@ -1166,6 +1179,39 @@ export function expandVerifiedLegalEvidenceArticles(
           candidate.articleNum === article.articleNum,
       ) === index,
   );
+}
+
+const QUALIFICATION_INTENT = /(?:資格|免許|技能講習|講習|就業制限|運転|玉掛)/;
+const GENERIC_TABLE_KEYWORDS = new Set(["就業制限", "資格", "技能講習", "免許", "別表第三"]);
+/**
+ * 就業制限の資格を聞かれたとき、安衛則 別表第三の該当行（技能講習・免許の正式名）を添える。
+ * 安衛法61条の総称だけでは「免許」「技能講習」の別や講習名を答えられなかった（2026-12、本物のAIで確認）。
+ * 抽出の番号をずらさないよう、候補の後ろに足す。建設機械なら安衛令 別表第七（機械の区分）も添える。
+ */
+export function qualificationTableArticles(query: string): LawArticle[] {
+  const normalized = compact(query);
+  if (!QUALIFICATION_INTENT.test(normalized)) return [];
+  const hits = (article: LawArticle) =>
+    article.keywords.filter(
+      (word) => !GENERIC_TABLE_KEYWORDS.has(word) && normalized.includes(compact(word)),
+    );
+  const matched = new Set(
+    shikakuBeppyoArticles.filter((a) => a.articleNum.startsWith("別表第三")).flatMap(hits),
+  );
+  // 「移動式クレーン」と聞かれたら、短い「クレーン」だけで当たる行（天井クレーン等）は外す。
+  const specific = [...matched].filter(
+    (word) => ![...matched].some((other) => other !== word && other.includes(word)),
+  );
+  const rows = shikakuBeppyoArticles.filter(
+    (article) =>
+      article.articleNum.startsWith("別表第三") &&
+      hits(article).some((word) => specific.includes(word)),
+  );
+  if (rows.length === 0 || rows.length > 4) return [];
+  const machines = rows.some((row) => row.articleNum.includes("令別表第七"))
+    ? shikakuBeppyoArticles.filter((article) => article.articleNum === "別表第七")
+    : [];
+  return [...rows, ...machines];
 }
 
 function marker(index: number): string {
@@ -6131,6 +6177,16 @@ function knownConclusion(
       /^第?520条$/.test(article.articleNum) &&
       /使用を命じられたとき/.test(article.text),
   );
+  const harnessSelection = articleIndex(
+    articles,
+    (article) =>
+      article.lawShort === "墜落制止用器具リーフレット" &&
+      /6\.75ｍ以下/.test(article.text),
+  );
+  const harnessSelectionNote =
+    harnessSelection >= 0
+      ? ` 器具はフルハーネス型が原則で、着用者が地面に到達するおそれのある場合（高さ6.75m以下）は胴ベルト型（一本つり）も使えます。一般的な建設作業では5mを超える箇所でフルハーネス型が推奨されます。${marker(harnessSelection)}`
+      : "";
   if (
     hasHarnessDomainSignal(normalized) &&
     hasHarnessEducationContext(normalized) &&
@@ -6159,14 +6215,19 @@ function knownConclusion(
       ],
     };
   }
+  // 「2m以上ならフルハーネスは必須？」は教育ではなく使用・型の質問として答える。
+  const harnessUseQuestion =
+    harnessSelection >= 0 &&
+    /(?:必須|義務|使わな(?:い|け)|胴ベルト|フルハーネス型|どちら|どっち)/.test(normalized) &&
+    !/(?:資格|免許|教育|講習)/.test(normalized);
   if (
     hasHarnessDomainSignal(normalized) &&
-    !hasHarnessEducationContext(normalized) &&
+    (!hasHarnessEducationContext(normalized) || harnessUseQuestion) &&
     fallArrestWorkFloor >= 0 &&
     fallArrestOpening >= 0
   ) {
     return {
-      conclusion: `高さ2m以上でも、一律にフルハーネス型と決まるわけではありません。作業床を設けにくい場所や、作業床の端・開口部で囲い等を設けにくい場合は、要求性能墜落制止用器具を使用させる等の措置が必要です。${markers(fallArrestWorkFloor, fallArrestOpening)}`,
+      conclusion: `高さ2m以上でも、一律にフルハーネス型と決まるわけではありません。作業床を設けにくい場所や、作業床の端・開口部で囲い等を設けにくい場合は、要求性能墜落制止用器具を使用させる等の措置が必要です。${markers(fallArrestWorkFloor, fallArrestOpening)}${harnessSelectionNote}`,
       conditions: [
         `作業床を設けられる場合は、まず作業床を設けます。${marker(fallArrestWorkFloor)}`,
         `囲い等を一時的に外す場合も、墜落防止措置が必要です。${marker(fallArrestOpening)}`,

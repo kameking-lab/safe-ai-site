@@ -60,6 +60,12 @@ export default function ArticlesIndexPage() {
               key={a.slug}
               className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-emerald-300"
             >
+              <Link
+                href={`/articles/${a.slug}`}
+                className="ui-press inline-flex min-h-11 items-center text-base font-bold text-slate-900 hover:text-emerald-700"
+              >
+                {a.title}
+              </Link>
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
                 <span className="rounded bg-slate-100 px-1.5 py-0.5 font-bold text-slate-700">
                   {cat ? (
@@ -80,12 +86,6 @@ export default function ArticlesIndexPage() {
                   <span>・人手内容確認 {a.humanReviewedAt}</span>
                 ) : null}
               </div>
-              <Link
-                href={`/articles/${a.slug}`}
-                className="mt-1 block text-base font-bold text-slate-900 hover:text-emerald-700"
-              >
-                {a.title}
-              </Link>
               <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">
                 {a.description}
               </p>

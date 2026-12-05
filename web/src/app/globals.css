@@ -1,5 +1,6 @@
 @import "tailwindcss" source(none);
 @import "./tailwind-route-source-exclusions.css";
+@import "./ui-motion.css";
 
 /* Generate utilities from shipped application sources only. Test files and
    snapshots must not grow the production stylesheet. */

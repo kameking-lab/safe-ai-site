@@ -89,6 +89,9 @@
 !/web/scripts/
 !/web/scripts/vercel-ignore-build.sh
 !/web/scripts/storage-deployment-guard.mjs
+!/web/scripts/copy-mediapipe.mjs
+!/web/scripts/production-deploy-guard.mjs
+!/web/scripts/vercel-migrate.mjs
 !/web/scripts/audit
 /web/scripts/audit/*
 !/web/scripts/audit/public-identity-guard.mjs
@@ -98,6 +101,9 @@
 /scripts/*
 !/scripts/vercel-ignore-build.sh
 !/scripts/storage-deployment-guard.mjs
+!/scripts/copy-mediapipe.mjs
+!/scripts/production-deploy-guard.mjs
+!/scripts/vercel-migrate.mjs
 !/scripts/audit
 /scripts/audit/*
 !/scripts/audit/public-identity-guard.mjs
@@ -125,6 +131,7 @@ Desktop.ini
 !/web/public/**/
 # Vercel CLI's recursive walker checks directory paths without a trailing slash.
 # Keep reviewed public directories traversable while the file extension allowlist stays fail-closed.
+!/web/public/ky-photo
 !/web/public/geo
 !/web/public/icons
 !/web/public/images

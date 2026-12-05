@@ -308,6 +308,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.85,
       changeFrequency: "monthly",
     },
+    { url: "/ky/photo", lastModified: "2026-12-05", priority: 0.85, changeFrequency: "monthly" },
     // KY入力の正規ページ（robots index:true・自己canonical・HowTo JSON-LD付の実在ツール）。
     // /pdf の permanentRedirect 先だが本体URLは /ky/paper。孤立していたため収載する
     //（リダイレクト元 /pdf 自体は下記コメントの通り非収載）。
@@ -835,6 +836,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: "/subsidies/calculator",
       lastModified: "2026-04-01",
       priority: 0.6,
+      changeFrequency: "monthly",
+    },
+    {
+      url: "/tutorial",
+      lastModified: "2026-12-05",
+      priority: 0.7,
       changeFrequency: "monthly",
     },
     {

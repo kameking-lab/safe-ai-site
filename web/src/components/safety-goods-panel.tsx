@@ -297,15 +297,11 @@ export function SafetyGoodsPanel() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 lg:px-8">
+    <div className="mx-auto max-w-7xl space-y-3 px-4 py-4 lg:px-8">
       <header>
-        <p className="text-sm font-semibold text-emerald-700">作業から、必要な保護具を整理</p>
         <h1 className="mt-1 text-2xl font-bold text-slate-950 sm:text-3xl">
           保護具の選び方
         </h1>
-        <p className="mt-3 max-w-4xl text-sm leading-7 text-slate-700">
-          作業の絵を選ぶと、必要な条件をひとつずつ確認できます。
-        </p>
       </header>
 
       {!selectedCategory || guidedCategory ? <SafetyGoodsWizard key={guidedCategory ?? "start"} initialCategory={guidedCategory} onReturnToDirectory={guidedCategory ? returnToCategories : undefined} /> : null}

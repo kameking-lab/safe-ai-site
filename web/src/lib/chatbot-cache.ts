@@ -51,7 +51,8 @@ export function normalizeChatbotQuery(raw: string): string {
     .replace(/[？?！!。、.,\s]+$/u, "");
 }
 
-export const CHATBOT_CACHE_SCHEMA_VERSION = "legal-answer-v4";
+// v5: 確認済みの結論をプロンプトに入れ、墜落制止用器具の選定要件を足した（2026-12）。
+export const CHATBOT_CACHE_SCHEMA_VERSION = "legal-answer-v5";
 
 /** The answer's calendar date in Japan. JST has no daylight-saving shift. */
 export function chatbotAnswerDateJst(now: Date): string {

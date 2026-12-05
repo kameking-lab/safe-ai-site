@@ -22,10 +22,10 @@ export function FatalAccidentsResultsFallback({
         data-fatal-accidents-loading-shell={instrumented ? "true" : undefined}
         className="motion-reduce:[&_*]:animate-none"
       >
-        <div className="mt-4 h-28 animate-pulse rounded-xl bg-slate-100" />
-        <div className="mt-3 h-11 animate-pulse rounded-xl bg-slate-100" />
-        <div className="mt-3 h-16 animate-pulse rounded-xl bg-slate-100" />
-        <div className="mt-3 h-11 animate-pulse rounded-xl bg-slate-100" />
+        <div className="mt-4 h-28 ui-skel rounded-xl bg-slate-100" />
+        <div className="mt-3 h-11 ui-skel rounded-xl bg-slate-100" />
+        <div className="mt-3 h-16 ui-skel rounded-xl bg-slate-100" />
+        <div className="mt-3 h-11 ui-skel rounded-xl bg-slate-100" />
         <ul
           className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3"
           data-fatal-accidents-loading-grid={instrumented ? "true" : undefined}
@@ -33,7 +33,7 @@ export function FatalAccidentsResultsFallback({
           {Array.from({ length: 3 }, (_, index) => (
             <li
               key={index}
-              className="h-48 animate-pulse rounded-xl border border-slate-200 bg-slate-100"
+              className="h-48 ui-skel rounded-xl border border-slate-200 bg-slate-100"
             />
           ))}
         </ul>

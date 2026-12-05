@@ -192,8 +192,7 @@ export default function EducationCertificationPage() {
               <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl dark:text-white">作業から資格を確認</h1>
               <span data-status-badge className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-bold text-sky-950">{total}種</span>
             </div>
-            <p data-page-description className="mt-2 text-sm leading-6 text-slate-700 dark:text-slate-200">作業条件から特別教育・技能講習・免許の候補を絞ります。</p>
-            <Link href="/education-certification/finder" prefetch={false} data-primary-action="true" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-5 py-3 text-sm font-black text-white">資格候補を確認する</Link>
+            <Link href="/education-certification/finder" prefetch={false} data-primary-action="true" className="ui-press mt-4 inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-5 py-3 text-sm font-black text-white">作業を選ぶ</Link>
           </header>
 
           {/* 区分ピクトグラムから各一覧へ直接移動する。 */}

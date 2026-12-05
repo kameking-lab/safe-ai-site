@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { PageContainer } from "@/components/layout";
 import { PageJsonLd } from "@/components/page-json-ld";
+import { SupervisorByline } from "@/components/SupervisorByline";
 import { WorkSupportSection } from "@/components/work-support-section";
 import { LEGAL_SEARCH_MODE_SUMMARY } from "@/lib/chatbot-generation-policy";
 
@@ -58,6 +59,12 @@ export default function AboutPage() {
         <p className="mt-4 text-base leading-8 text-slate-700 dark:text-slate-200">
           公的機関の一次情報を置き換えるサイトではありません。現場の言葉から必要な情報へ到達し、
           今日の安全行動、KY、法令、事故、化学物質、気象を一連の作業として扱いやすくするための補助ポータルです。
+        </p>
+        <p className="mt-3 text-sm text-slate-700 dark:text-slate-200">
+          <SupervisorByline className="underline underline-offset-4" />
+          <span className="block sm:ml-2 sm:inline">
+            土木・登録番号4840／一級土木施工管理技士
+          </span>
         </p>
       </header>
 

@@ -157,7 +157,7 @@ export default function QualityPage() {
                 <li>今日の現場リスク、警報・気象・WBGTの確認</li>
                 <li>法令・事故検索、安衛法チャットボット</li>
                 <li>化学物質の公的情報と作業条件の整理（リスク値は未算出）</li>
-                <li>KY用紙、工程書、資格finder、安全サイネージ</li>
+                <li>KY用紙、工程書、資格finder、現場の掲示画面</li>
                 <li>安全AIの使い方・限界・一次資料への案内</li>
               </ul>
               <p className="mt-2 text-xs leading-5 text-slate-600">

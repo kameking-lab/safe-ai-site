@@ -20,12 +20,9 @@ export function FooterNoteGuides() {
       aria-labelledby="footer-note-guides-title"
       className="footer-guides"
     >
-      <h2 id="footer-note-guides-title" className="text-base font-black">
-        高所作業の実務ガイドをnoteで読む
+      <h2 id="footer-note-guides-title" className="text-base font-black [overflow-wrap:anywhere]">
+        高所作業の実務ガイド（note）
       </h2>
-      <p className="footer-description">
-        2m以上の作業で確認する順番と、現場で複製して使える記録様式を用途別に案内します。
-      </p>
       <nav
         aria-label="安全AI編集部のnote記事"
         className="footer-guide-links"
@@ -36,7 +33,7 @@ export function FooterNoteGuides() {
             href={item.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="footer-guide-link"
+            className="ui-press footer-guide-link"
           >
             <span>{item.label}</span>
             <span aria-hidden="true">

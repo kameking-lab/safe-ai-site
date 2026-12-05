@@ -35,6 +35,16 @@ const PUBLIC_RUNTIME_EXACT_PATHS = new Set([
   "web/public/screenshots/manifest.json",
   "web/public/geo/japan-prefectures-ne10m.json",
 ]);
+// prebuild stages these runtime assets after source checkout.
+const generatedVisionFiles = new Set([
+  "web/public/mediapipe/blaze_face_short_range.tflite",
+  "web/public/mediapipe/photo-face-worker.mjs",
+  "web/public/mediapipe/LICENSE",
+  "web/public/mediapipe/vision_bundle.mjs",
+  "web/public/mediapipe/vision_wasm_module_internal.js",
+  "web/public/mediapipe/vision_wasm_module_internal.wasm",
+  "web/public/mediapipe/NOTICE",
+]);
 const REVIEWED_FALL_PREVENTION_PREFIX =
   "web/public/training/safety-seminars/fall-prevention/";
 const REVIEWED_SAFETY_MANAGEMENT_BASICS_PREFIX =
@@ -112,6 +122,7 @@ function isPublicRuntimeAllowed(filePath) {
     && REVIEWED_TRAINING_DOWNLOAD_SUFFIXES.has(suffix);
   return PUBLIC_RUNTIME_MEDIA_SUFFIXES.has(suffix)
     || PUBLIC_RUNTIME_EXACT_PATHS.has(filePath)
+    || (workspaceMode && generatedVisionFiles.has(filePath))
     || directSeminarPptx
     || directFallPreventionAudio
     || directFallPreventionDownload

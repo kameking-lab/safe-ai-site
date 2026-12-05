@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { Share2 } from "lucide-react";
 import { hasOptionalTrackingConsent, hasPrivacySignalOptOut } from "@/lib/analytics-privacy";
 import { trackEvent } from "@/lib/track-events";
+import { toast } from "@/lib/toast";
 import type { WorkplaceShareKind, WorkplaceShareMethod } from "@/lib/workplace-share";
 
 const actionClass =
@@ -41,6 +42,8 @@ export function WorkplaceShare({
   const trigger = useRef<HTMLButtonElement>(null);
   const [opened, setOpened] = useState(false);
   const [feedback, setFeedback] = useState<"copied" | "manual-copy" | "share-failed" | null>(null);
+  const chemicalResult = kind === "chemical_ra";
+  const buttonClass = chemicalResult ? `ui-press ${actionClass}` : actionClass;
   const message = `${url}\n\n${title}\n${summary}`;
 
   async function share() {
@@ -67,10 +70,12 @@ export function WorkplaceShare({
   async function copy() {
     try {
       await navigator.clipboard.writeText(message);
-      setFeedback("copied");
+      setFeedback(chemicalResult ? null : "copied");
+      if (chemicalResult) toast("コピーしました");
       trackShare(kind, "copy");
     } catch {
       setFeedback("manual-copy");
+      if (chemicalResult) toast("コピーできませんでした", "error");
     }
   }
 
@@ -90,19 +95,19 @@ export function WorkplaceShare({
         type="button"
         aria-expanded={opened}
         aria-controls={optionsId}
-        className={actionClass}
+        className={buttonClass}
         onClick={share}
       >
         <Share2 className="h-4 w-4" aria-hidden="true" />
-        {kind === "chemical_ra" ? "結果の要約を共有" : "職場に共有"}
+        {chemicalResult ? "結果の要約を共有" : "職場に共有"}
       </button>
       <div id={optionsId} hidden={!opened}>
         {opened && (
           <>
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" className={actionClass} onClick={copy}>要点とリンクをコピー</button>
+              <button type="button" className={buttonClass} onClick={copy}>要点とリンクをコピー</button>
               <a
-                className={actionClass}
+                className={buttonClass}
                 href={`https://line.me/R/share?text=${encodeURIComponent(message)}`}
                 target="_blank"
                 rel="noopener noreferrer"

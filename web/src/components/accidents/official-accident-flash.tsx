@@ -52,20 +52,7 @@ export function OfficialAccidentFlash() {
   return (
     <section aria-labelledby="official-flash-title" className="mt-5 overflow-hidden rounded-3xl border border-slate-200 bg-slate-50">
       <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-rose-950 p-5 text-white sm:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-black tracking-[.16em] text-rose-300">厚生労働省・全国速報</p>
-            <h2 id="official-flash-title" className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">
-              {snapshot.label}を、現場の重点確認へ
-            </h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-200">
-              2026年1月1日〜{Number(snapshot.occurredThrough.slice(5, 7))}月{Number(snapshot.occurredThrough.slice(8))}日に発生・{Number(snapshot.reportAsOf.slice(5, 7))}月{Number(snapshot.reportAsOf.slice(8))}日までの報告累計。
-            </p>
-          </div>
-          <span className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-black">
-            一次資料確認 {snapshot.verifiedAt}
-          </span>
-        </div>
+        <h2 id="official-flash-title" className="text-2xl font-black tracking-tight sm:text-3xl">{snapshot.label}</h2>
 
         <dl className="mt-5 grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-white/15 bg-white/10 p-4">
@@ -80,14 +67,6 @@ export function OfficialAccidentFlash() {
           </div>
         </dl>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          <a href={snapshot.sourcePdfUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-black text-slate-950">
-            {snapshot.publishedMonth}速報PDFで検算 <ExternalLink className="h-4 w-4" aria-hidden="true" />
-          </a>
-          <a href={snapshot.sourcePageUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/40 px-4 text-sm font-black text-white">
-            厚労省の最新月を確認 <ExternalLink className="h-4 w-4" aria-hidden="true" />
-          </a>
-        </div>
       </div>
 
       <div className="grid gap-3 p-4 lg:grid-cols-3 sm:p-5">
@@ -96,22 +75,27 @@ export function OfficialAccidentFlash() {
         <Ranking title="死傷災害が多い事故の型" rows={snapshot.injuryAccidentTypes} />
       </div>
 
-      <div className="border-t border-slate-200 bg-white px-4 py-4 sm:px-5">
-        <p className="text-sm font-black text-slate-950">今日の重点</p>
-        <p className="mt-1 text-sm leading-6 text-slate-700">
-          死亡災害は「建設業」「墜落・転落」、死傷災害は「転倒」の確認を優先。件数の増減だけで安全を判断せず、現場条件に合わせてKYへ落とし込んでください。
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link href="/ky/paper" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-black text-white">
-            KY用紙に反映 <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-          <Link href="/accidents-analytics" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-black text-slate-800">
-            事故統計を分析 <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
-        <ul className="mt-4 space-y-1 text-[11px] leading-5 text-slate-500">
-          {snapshot.notes.map((note) => <li key={note}>※ {note}</li>)}
-        </ul>
+      <div className="space-y-3 border-t border-slate-200 bg-white px-4 py-4 sm:px-5">
+        <Link href="/ky/paper" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-black text-white ui-press">
+          KY用紙 <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+        <details className="rounded-lg border border-slate-200 px-3">
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-slate-800 ui-press">数え方と出典</summary>
+          <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700">
+            <li>発生期間：{snapshot.occurredThrough.slice(0, 4)}年1月1日〜{snapshot.occurredThrough} ／ 報告締切：{snapshot.reportAsOf}</li>
+            <li>全国速報は収録事例の年別推移に含めていません。</li>
+            <li>一次資料確認日：{snapshot.verifiedAt}</li>
+            {snapshot.notes.map((note) => <li key={note}>{note}</li>)}
+          </ul>
+          <div className="flex flex-wrap gap-x-4 text-xs">
+            <a href={snapshot.sourcePdfUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-sky-800 underline ui-press">
+              {snapshot.publishedMonth}速報PDF <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <a href={snapshot.sourcePageUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-sky-800 underline ui-press">
+              厚労省の全国速報 <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            </a>
+          </div>
+        </details>
       </div>
     </section>
   );

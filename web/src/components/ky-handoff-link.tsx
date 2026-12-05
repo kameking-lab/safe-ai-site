@@ -21,6 +21,7 @@ type Props = {
   className?: string;
   prefetch?: ComponentProps<typeof Link>["prefetch"];
   onClick?: ComponentProps<typeof Link>["onClick"];
+  "aria-describedby"?: string;
   "data-primary-action"?: string;
 };
 

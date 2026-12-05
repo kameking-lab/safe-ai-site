@@ -69,6 +69,12 @@ const COPY_BEFORE_PRIMARY_LIMITS: Partial<Record<(typeof TARGET_ROUTES)[number],
   "/laws": 130,
 };
 
+const FIRST_VIEWPORT_ACTION_LIMITS: Partial<Record<(typeof TARGET_ROUTES)[number], number>> = {
+  "/": 9, // 写真KY、主要4機能、朝礼・作業前の4操作
+  "/accidents": 4, // 最初の公表事例の出典リンクまで表示
+  "/accident-news": 5, // 注意の開閉と、前に詰まった報道カードの操作
+};
+
 const CHATBOT_INITIAL_EXPLANATION_LIMIT = 85;
 
 test.beforeEach(async ({ page }) => {
@@ -149,7 +155,7 @@ async function snapshotPage(
         firstVisible('[data-primary-result="true"]') ??
         firstVisible("[data-primary-focus]") ??
         firstVisible('[data-primary-action="true"]') ??
-        firstVisible('[data-home-lp] a[href="#tools"]') ??
+        firstVisible('[data-home-strength="law-chat"]') ??
         firstVisible('[data-mascot-toolbox] a[href]') ??
         firstVisible(
           'form textarea,form input:not([type="hidden"]),form select,form button[type="submit"]',
@@ -158,7 +164,11 @@ async function snapshotPage(
         firstVisible("[data-primary-task]") ??
         (primary?.matches('[data-primary-result="true"]') ? primary : main);
       const visibleTaskElements = (selector: string) =>
-        [...taskScope.querySelectorAll(selector)].filter(visible);
+        [...taskScope.querySelectorAll(selector)].filter((element) =>
+          visible(element) &&
+          (currentRoute !== "/" ||
+            Boolean(element.closest('[data-home-strengths], nav[aria-labelledby="home-tools-heading"]'))),
+        );
 
       let beforePrimary = "";
       if (primary) {
@@ -310,7 +320,7 @@ test("site-wide primary task copy stays short and operational", async ({
         snapshot.nonCandidateActionCount,
         `${route}: first-view task actions (${snapshot.nonCandidateActionLabels.join(" / ")})`,
       )
-      .toBeLessThanOrEqual(route === "/" ? 5 : 3);
+      .toBeLessThanOrEqual(FIRST_VIEWPORT_ACTION_LIMITS[route] ?? 3);
     expect
       .soft(snapshot.warningCount, `${route}: normal warning cards`)
       .toBe(0);

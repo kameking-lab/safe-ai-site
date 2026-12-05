@@ -276,7 +276,7 @@ test.describe("relevance-guarded task completion", () => {
     await expect(
       page.locator('#mobile-site-menu a[href="/features"]:visible'),
     ).toHaveCount(0);
-    await expect(page.locator('[data-home-menu-features]')).toBeHidden();
+    await expect(details.getByRole("link", { name: "全機能一覧", exact: true })).toBeHidden();
     await expect(
       page.locator(
         'nav[data-mobile-nav="bottom"] a[href="/features"]',
@@ -290,23 +290,12 @@ test.describe("relevance-guarded task completion", () => {
       )
       .toBe(true);
 
-    await page.evaluate(() => {
-      const menu = document.getElementById("mobile-site-menu")!;
-      const focusable = [...menu.querySelectorAll<HTMLElement>("a,button")].filter(
-        (element) => element.offsetParent !== null,
-      );
-      focusable.at(-1)?.focus();
-    });
+    const menu = page.locator("#mobile-site-menu");
+    const settings = menu.locator("details > summary");
+    await settings.focus();
+    await expect(settings).toBeFocused();
     await page.keyboard.press("Tab");
-    expect(
-      await page.evaluate(() => {
-        const menu = document.getElementById("mobile-site-menu")!;
-        const first = [...menu.querySelectorAll<HTMLElement>("a,button")].find(
-          (element) => element.offsetParent !== null,
-        );
-        return document.activeElement === first;
-      }),
-    ).toBe(true);
+    await expect(menu.getByRole("link", { name: "写真から危険予知を作る", exact: true })).toBeFocused();
 
     await page.keyboard.press("Escape");
     await expect(details).not.toHaveAttribute("open", "");
@@ -348,7 +337,7 @@ test.describe("relevance-guarded task completion", () => {
     await menuSummary.click();
     await page
       .getByRole("region", {
-        name: "モバイルサイトメニュー。Escキーで閉じます",
+        name: "サイトメニュー。Escキーで閉じます",
       })
       .getByRole("link", { name: "法令検索", exact: true })
       .click();

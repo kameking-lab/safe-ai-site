@@ -25,10 +25,11 @@ test.describe("業務自動化・講習・資料作成サービス", () => {
     if (await newHome.count()) {
       await expect(newHome).toHaveCount(1);
       await expect(legacyHome).toHaveCount(0);
-      homeCta = newHome.locator("#consult").getByRole("link", {
-        name: "自動化について相談する", exact: true,
-      });
       const mode = await newHome.locator("[data-consult-mode]").getAttribute("data-consult-mode");
+      homeCta = newHome.locator("#consult").getByRole("link", {
+        name: mode === "unavailable" ? "料金・受付状況を見る" : "自動化について相談する",
+        exact: true,
+      });
       consultationMode = mode ?? "unknown";
       if (mode === "mail_client") {
         await expect(homeCta).toHaveAttribute("href", "/contact/automation-email");
@@ -87,7 +88,7 @@ test.describe("業務自動化・講習・資料作成サービス", () => {
       : consultationMode === "web_form" ? "自社向けに相談する" : "自動化例・料金を見る";
     const safetyHref = consultationMode === "mail_client" ? "/contact/automation-email"
       : consultationMode === "web_form" ? "/services/automation#consult-form" : "/services/automation";
-    const safetyCta = page.locator('[data-lp-section="hero"]').getByRole("link", {
+    const safetyCta = page.locator("#customize").getByRole("link", {
       name: safetyLabel, exact: true,
     });
     await expect(safetyCta).toBeVisible();

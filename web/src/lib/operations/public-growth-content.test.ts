@@ -91,8 +91,9 @@ describe("five canonical SEO clusters", () => {
     const content = source("src/app/(main)/safety-ai/page.tsx");
     expect(content).toContain("現場で使える労働安全ツール");
     expect(content).toContain("職長、一人親方、安全衛生担当者");
-    expect(content).toContain('data-hero-primary=""');
-    expect(content.match(/data-hero-secondary=""/g)).toHaveLength(2);
+    expect(content).toContain('<nav aria-label="主な機能"');
+    expect(content).toContain('CAPABILITIES.slice(0, 3)');
+    expect(content).toContain('href={item.href}');
     expect(content).toContain("必要な機能を、その場で開く");
     expect(content).toContain("<UsageNotesLink");
     expect(content).not.toContain("公式一次資料を正本にする");

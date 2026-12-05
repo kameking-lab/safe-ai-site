@@ -59,6 +59,7 @@ export default function KyPaperPage() {
         name={TITLE}
         description={DESC}
         path="/ky/paper"
+        hideVisibleBreadcrumb
         keywords={[
           "KY用紙 作成",
           "危険予知 対策",

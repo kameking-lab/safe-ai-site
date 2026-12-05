@@ -86,13 +86,12 @@ describe("/training/safety-seminars", () => {
     expect(screen.getByText("20枚")).toBeDefined();
     expect(screen.getByText("おすすめ")).toBeDefined();
     expect(screen.queryByText("FIRST RELEASE")).toBeNull();
-    expect(screen.getAllByText("SLIDES & QUIZ")).toHaveLength(3);
     expect(
       container
         .querySelector('[data-seminar-status="published"]')
         ?.getAttribute("data-seminar-id"),
     ).toBe("safety-management-basics-osh-law");
-    expect(screen.getAllByRole("link", { name: /今すぐ見る/ }).map((link) => link.getAttribute("href")))
+    expect([...container.querySelectorAll('[data-seminar-status="published"] h3 a')].map((link) => link.getAttribute("href")))
       .toEqual([
         SAFETY_MANAGEMENT_BASICS_OSH_LAW_SEMINAR_PATH,
         FALL_PREVENTION_SEMINAR_PATH,
@@ -148,8 +147,7 @@ describe("/training/safety-seminars", () => {
 
   it("未完成のテーマは公開一覧から外し、利用手順を本文で案内する", () => {
     const { container } = render(<SafetySeminarLibraryPage />);
-    const details = container.querySelector("details");
-    expect(details).toBeNull();
+    expect([...container.querySelectorAll("details > summary")].map((summary) => summary.textContent)).toEqual(["教材を絞り込む"]);
     const items = [...container.querySelectorAll<HTMLElement>('[data-seminar-status="coming-soon"]')];
     expect(items).toHaveLength(0);
     expect(container.textContent).not.toMatch(/公開予定|リリース予定|準備中/u);

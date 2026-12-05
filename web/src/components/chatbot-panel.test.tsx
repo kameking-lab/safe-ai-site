@@ -22,6 +22,7 @@ it('shows the Chihuahua before fetch resolves and shows idea together with the f
  render(<ChatbotPanel initialQuestion="足場の手すりは？" />);
  fireEvent.click(screen.getByRole('button',{name:'送信'}));
  const thinking=screen.getByRole('status',{name:'回答を作成中'});
+ expect(document.querySelectorAll('[aria-hidden="true"] > .ui-skel')).toHaveLength(3);
  expect(thinking.querySelector('img')?.getAttribute('src')).toBe('/mascot/chat-thinking.gif');
  expect(thinking.querySelector('source')?.getAttribute('media')).toBe('(prefers-reduced-motion: reduce)');
  await act(async()=>{release(new Response(new ReadableStream({start(c){controller=c;}}),{headers:{'Content-Type':'text/event-stream'}}));});
@@ -29,10 +30,30 @@ it('shows the Chihuahua before fetch resolves and shows idea together with the f
  await act(async()=>{controller.enqueue(new TextEncoder().encode('event: text\ndata: {"chunk":"確認します","provisional":true}\n\n'));});
  await waitFor(()=>expect(screen.queryByRole('status',{name:'回答を作成中'})).toBeNull());
  expect(screen.getByText('確認します')).toBeTruthy();
+ expect(document.querySelectorAll('.ui-skel')).toHaveLength(0);
+ expect(document.querySelector('[data-chatbot-live-region]')?.textContent).toBe('');
  expect(screen.getByRole('status',{name:'回答を表示中'}).getAttribute('data-chat-mascot')).toBe('idea');
  fireEvent.click(screen.getByRole('button',{name:'生成を停止'}));
  expect(document.querySelector('[data-chat-mascot]')).toBeNull();
  await act(async()=>controller.close());
+});
+
+it("空欄と長すぎる質問は入力欄に示し、送信しない", () => {
+  const send = vi.fn();
+  vi.stubGlobal("fetch", send);
+  render(<ChatbotPanel />);
+  const composer = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "質問入力" });
+  const submit = screen.getByRole("button", { name: "送信" });
+  fireEvent.click(submit);
+  expect(composer.classList.contains("ui-shake")).toBe(true);
+  expect(composer.getAttribute("aria-invalid")).toBe("true");
+  const longQuestion = "あ".repeat(4_001);
+  fireEvent.change(composer, { target: { value: longQuestion } });
+  fireEvent.click(submit);
+  expect(composer.value).toBe(longQuestion);
+  expect(composer.getAttribute("aria-invalid")).toBe("true");
+  expect(screen.getByRole("alert").textContent).toContain("入力が長すぎます");
+  expect(send).not.toHaveBeenCalled();
 });
 
 it.each([null, "accepted", "revoked"])("保存済みの同意=%sでも送信操作だけで一度送り、再表示しても確認しない", async (stored) => {
@@ -265,9 +286,11 @@ describe("ChatbotPanel 暫定本文と引用検証", () => {
     const stream = controlledStream();
     render(<ChatbotPanel />);
     submitExample("足場の手すりは？");
-    await act(async () => { stream.send("text", { chunk: "安衛則第99999条という暫定の引用です。", provisional: true }); });
+    await act(async () => { stream.send("text", { chunk: "**安衛則第99999条**という暫定の引用です。", provisional: true }); });
     expect(screen.getByText("生成中・引用は未確認です")).toBeTruthy();
-    expect(screen.getByText(/第99999条という暫定/)).toBeTruthy();
+    const provisional = screen.getByText("安衛則第99999条");
+    expect(provisional.tagName).toBe("STRONG");
+    expect(provisional.parentElement?.textContent).toBe("安衛則第99999条という暫定の引用です。");
     expect(screen.queryByText(/確認に使える出典/)).toBeNull();
     expect(screen.getByRole("region", { name: "安衛法AIとの会話" }).getAttribute("aria-busy")).toBe("true");
     await act(async () => {
@@ -278,7 +301,7 @@ describe("ChatbotPanel 暫定本文と引用検証", () => {
       });
       stream.close();
     });
-    expect(screen.queryByText(/第99999条という暫定/)).toBeNull();
+    expect(screen.queryByText("安衛則第99999条")).toBeNull();
     expect(screen.queryByText("生成中・引用は未確認です")).toBeNull();
     expect(screen.getByText("収録した条文の案内へ切り替えました。")).toBeTruthy();
     expect(screen.getByText("引用の根拠を確認できませんでした。")).toBeTruthy();
@@ -772,6 +795,32 @@ describe("ChatbotPanel conversation UI", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it.each([false, true])("構造化=%s の回答は太字を強調し、閉じていない記号を残す", async (structured) => {
+    const answer = "必要です。\n\n・**例外規定**：臨時の業務\n・**閉じていない記号";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        chatbotStream({
+          answer,
+          directAnswer: structured ? answer : undefined,
+          citations: [],
+          sources: [],
+          source_type: "rag",
+          confidence: "medium",
+          requiresHumanReview: true,
+        }),
+      ),
+    );
+    render(<ChatbotPanel />);
+
+    submitExample("電気作業の資格は？");
+
+    const bold = await screen.findByText("例外規定");
+    expect(bold.tagName).toBe("STRONG");
+    expect(bold.closest("p")?.textContent).toContain("・例外規定：臨時の業務");
+    expect(bold.closest("p")?.textContent).toContain("・**閉じていない記号");
+  });
+
   it("回答フィードバックは外部送信せず、違うで文脈を保ってcomposerへ戻す", async () => {
     const fetchMock = vi
       .fn()
@@ -1115,6 +1164,8 @@ describe("ChatbotPanel conversation UI", () => {
       screen.queryByRole("heading", { name: "次の質問", level: 3 }),
     ).toBeNull();
     expect(screen.getAllByText("足場の種類は？")).toHaveLength(1);
+    expect(screen.getByText("足場の種類は？").classList).toContain("border-blue-500");
+    expect(screen.getByText("足場の種類は？").classList).toContain("font-semibold");
     expect(
       document.querySelectorAll("[data-chatbot-quick-reply]"),
     ).toHaveLength(3);
@@ -1138,9 +1189,11 @@ describe("ChatbotPanel conversation UI", () => {
         text: "低圧の充電電路の点検、修理等に関する条文。",
         // 本文に項号があっても、locatorとして明示されていない限り推測しない。
         snippet: "第2項では労働者の義務を定める。",
+        lawNumber: "昭和47年労働省令第32号",
         applicationStatus: "current" as const,
         asOf: "2026-08-09",
         url: officialUrl,
+        sourceFetchedAt: "2026-08-09",
       },
       {
         law: "労働安全衛生規則",
@@ -1181,6 +1234,12 @@ describe("ChatbotPanel conversation UI", () => {
         applicationStatus: "current" as const,
         asOf: "2026-08-09",
         url: officialUrl,
+      },
+      {
+        law: "作業資料",
+        article: "2ページ",
+        text: "作業時の確認手順。",
+        applicationStatus: "unknown" as const,
       },
     ];
     const citations = [
@@ -1233,30 +1292,32 @@ describe("ChatbotPanel conversation UI", () => {
     const entries = details[0]!.querySelectorAll(
       "[data-chatbot-source-entry]",
     );
-    expect(entries).toHaveLength(5);
+    expect(entries).toHaveLength(6);
     const expectedLocators = [
-      ["労働安全衛生規則", "条:第346条", "項:指定なし", "号:指定なし"],
-      ["労働安全衛生規則", "条:第347条", "項:第2項", "号:指定なし"],
-      ["労働安全衛生規則", "条:第341条", "項:第1項", "号:第2号"],
-      ["電気工事士法", "条:第3条", "項:第2項", "号:指定なし"],
-      ["電気事業法", "条:第43条", "項:第4項", "号:指定なし"],
+      "労働安全衛生規則 第346条",
+      "労働安全衛生規則 第347条 第2項",
+      "労働安全衛生規則 第341条 第1項 第2号",
+      "電気工事士法 第3条 第2項",
+      "電気事業法 第43条 第4項",
+      "作業資料 資料内位置: 2ページ",
     ];
     entries.forEach((entry, index) => {
-      const locator = entry.querySelector("[data-chatbot-source-locator]");
-      expect(locator).not.toBeNull();
-      for (const expected of expectedLocators[index]!) {
-        expect(locator?.textContent).toContain(expected);
-      }
-      expect(entry.textContent).toContain("施行状態: 現在施行中");
-      expect(entry.textContent).toContain("該当箇所:");
-      expect(entry.querySelector("a")?.textContent).toContain("公式原文");
+      const locator = entry.children[1];
+      expect(locator?.hasAttribute("data-chatbot-source-locator")).toBe(true);
+      expect(locator?.textContent).toBe(expectedLocators[index]);
+      expect(locator?.classList).toContain("font-bold");
+      expect(entry.textContent).not.toContain("指定なし");
     });
-    // 第346条のsnippetにある「第2項」をlocatorとして推測しない。
-    expect(
-      entries[0]!
-        .querySelector("[data-chatbot-source-locator]")
-        ?.textContent,
-    ).not.toContain("第2項");
+    const first = entries[0]!;
+    expect(first.children[2]?.textContent).toBe("公式原文");
+    expect(first.children[2]?.getAttribute("href")).toBe(officialUrl);
+    expect(first.children[3]?.textContent).toBe("該当箇所: 第2項では労働者の義務を定める。");
+    expect(first.children[4]?.textContent).toBe("法令番号: 昭和47年労働省令第32号");
+    expect(first.children[5]?.textContent).toBe("施行状態: 現在施行中・対象 2026-08-09");
+    expect(first.children[6]?.textContent).toContain("原典情報");
+    expect(entries[5]?.querySelector("a")).toBeNull();
+    expect(entries[5]?.children[2]?.textContent).toBe("該当箇所: 作業時の確認手順。");
+    expect(entries[5]?.children[3]?.textContent).toBe("施行状態: 確認不能・対象 2026-08-09");
   });
 
   it("クレーン則22条の床上操作式技能講習の許可句を根拠foldで末尾まで表示する", async () => {
@@ -1428,10 +1489,11 @@ describe("ChatbotPanel conversation UI", () => {
     ) as HTMLDetailsElement | null;
     expect(details).not.toBeNull();
     expect(details?.querySelector("summary")?.textContent).toContain("根拠 5件");
-    expect(details?.textContent).toContain("号:第4号");
-    expect(details?.textContent).toContain("項:第1項");
-    expect(details?.textContent).toContain("項:第5項");
-    expect(details?.textContent).toContain("項:第1項・第2項・第3項");
+    const locatorText = Array.from(details?.querySelectorAll("[data-chatbot-source-locator]") ?? [])
+      .map((element) => element.textContent);
+    for (const unit of ["第4号", "第1項", "第5項", "第1項・第2項・第3項"]) {
+      expect(locatorText.some((text) => text?.split(" ").includes(unit))).toBe(true);
+    }
     expect(details?.textContent).toContain("身体の部分以外の部分が当該充電電路に接触するおそれのないときは、この限りでない");
     expect(details?.textContent).toContain("十五時間以上");
     expect(details?.textContent).toContain("七時間以上");
@@ -1442,7 +1504,7 @@ describe("ChatbotPanel conversation UI", () => {
   it("長文回答と根拠が同時にある場合も初期表示の操作を3件以下にする", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       chatbotStream({
-        answer: `結論\n${"足場の条件を確認して手すりを設けます。［1］".repeat(45)}\n\n根拠\n・安衛則第563条［1］`,
+        answer: `結論\n${"足場の条件を確認して手すりを設けます。［1］".repeat(45).slice(0, 595)}**足場の例外規定**を確認します。\n\n根拠\n・安衛則第563条［1］`,
         sources: [
           {
             law: "労働安全衛生規則（安衛則）",
@@ -1466,9 +1528,14 @@ describe("ChatbotPanel conversation UI", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "送信" }));
 
-    await screen.findByText("詳しく読む");
+    const readMore = await screen.findByText("詳しく読む");
+    fireEvent.click(readMore);
+    const bold = screen.getByText("足場の例外規定");
+    expect(bold.tagName).toBe("STRONG");
+    expect(bold.closest("details")).toBe(readMore.closest("details"));
     const answer = document.querySelector("[data-chatbot-answer]");
     expect(answer).not.toBeNull();
+    expect(answer?.textContent).not.toContain("**");
     expect(answer?.textContent).toContain("根拠 1件");
     expect(answer?.textContent).not.toContain("条件を追加");
     expect(

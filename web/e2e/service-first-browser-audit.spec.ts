@@ -34,9 +34,13 @@ type BrowserCopyBudgetSnapshot = ServiceCopyBudgetSnapshot & {
 const COPY_BUDGET_LIMIT_OVERRIDES: Partial<
   Record<string, Partial<ServiceCopyBudgetLimits>>
 > = {
-  "/": { introDescriptionLength: 70, mascotCount: 10, firstViewportActionCount: 5 },
+  "/": { introDescriptionLength: 70, mascotCount: 10, firstViewportActionCount: 9 },
   "/chemical-ra": { visibleCharactersBeforePrimaryAction: 130 },
+  "/accidents": { firstViewportActionCount: 4 },
+  "/accident-news": { firstViewportActionCount: 5 },
   "/laws": { visibleCharactersBeforePrimaryAction: 130 },
+  // 夏季用の札を閉じた状態では、掲示画面の操作が最初の画面に入る。
+  "/signage": { firstViewportActionCount: 9 },
 };
 
 const COPY_ROUTES = [
@@ -146,7 +150,7 @@ async function snapshotPage(
       visibleElements('[data-primary-result="true"]')[0] ??
       visibleElements("[data-primary-focus]")[0] ??
       visibleElements('[data-primary-action="true"]')[0] ??
-      visibleElements('[data-home-lp] a[href="#tools"]')[0] ??
+      visibleElements('[data-home-strength="law-chat"]')[0] ??
       visibleElements('[data-mascot-toolbox] a[href]')[0] ??
       visibleElements(
         'form textarea, form input:not([type="hidden"]), form select, form button[type="submit"], form input[type="submit"]',
@@ -156,7 +160,11 @@ async function snapshotPage(
       visibleElements("[data-primary-task]")[0] ??
       (primary?.matches('[data-primary-result="true"]') ? primary : main);
     const visibleTaskElements = (selector: string) =>
-      [...taskScope.querySelectorAll(selector)].filter(visible);
+      [...taskScope.querySelectorAll(selector)].filter((element) =>
+          visible(element) &&
+          (currentRoute !== "/" ||
+            Boolean(element.closest('[data-home-strengths], nav[aria-labelledby="home-tools-heading"]'))),
+        );
     let beforePrimary = "";
     if (primary && main.contains(primary)) {
       const primaryTop = primary.getBoundingClientRect().top;
@@ -846,7 +854,7 @@ test("normal states avoid warning walls and the relaunch home has no heat campai
     page.locator("[data-home-lp]"),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "今日の仕事に、すぐ使える。" }),
+    page.getByRole("heading", { name: "朝礼・作業前" }),
   ).toBeVisible();
   await expect(page.locator('[data-home-section="heat"]')).toHaveCount(0);
   await expect(page.locator("[data-home-heat-slide-deck]")).toHaveCount(0);

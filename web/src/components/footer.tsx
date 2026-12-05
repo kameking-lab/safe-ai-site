@@ -2,6 +2,7 @@ import NextLink from "next/link";
 import { FooterNoteGuides } from "./footer-note-guides";
 import type { ComponentProps } from "react";
 import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
+import { PUBLIC_OPERATOR } from "@/lib/public-operator";
 import { FooterStyles } from "./footer-styles";
 import { AppStorePromo } from "./app-store/app-store-promo";
 
@@ -10,6 +11,8 @@ function Link(props: ComponentProps<typeof NextLink>) {
 }
 
 const TRUST_LINKS = [
+  { href: "/privacy", label: "プライバシー" },
+  { href: "/terms", label: "利用規約" },
   { href: "/safety-ai", label: "安全AIポータル" },
   { href: "/training/safety-seminars", label: "安全研修ライブラリ" },
   { href: "/training/ai-seminars", label: "AI実務研修" },
@@ -21,8 +24,6 @@ const TRUST_LINKS = [
   { href: "/about", label: "サイトについて" },
   { href: "/about/project-story", label: "プロジェクトについて" },
   { href: "/contact", label: "お問い合わせ" },
-  { href: "/privacy", label: "プライバシー" },
-  { href: "/terms", label: "利用規約" },
 ] as const;
 
 export function Footer() {
@@ -36,33 +37,33 @@ export function Footer() {
       <FooterStyles />
       <footer data-site-footer className="footer-shell">
         <div className="footer-inner">
+          <nav
+            aria-label="運営・規約"
+            className="mb-3 flex flex-wrap gap-x-5 gap-y-1"
+          >
+            {TRUST_LINKS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="ui-press footer-legal-link min-w-[44px] max-w-full [overflow-wrap:anywhere]"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
           <section
             aria-labelledby="footer-automation-title"
             className="footer-consult"
           >
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="footer-eyebrow">自動化相談</p>
-                <span className="footer-availability">
-                  {availability.label}
-                </span>
-              </div>
-              <h2
-                id="footer-automation-title"
-                className="mt-2 text-xl font-black"
-              >
-                安全業務の「毎回同じ」を整理する
-              </h2>
-              <p className="footer-description">
-                {availability.accepting
-                  ? "対応範囲と料金を確認し、小さな業務から相談できます。"
-                  : "対応範囲・料金目安・自動化サンプルを確認できます。"}
-              </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id="footer-automation-title" className="text-base font-bold">自動化相談</h2>
+              <span className="footer-availability">{availability.label}</span>
             </div>
             <Link
               href={consultationHref}
               data-automation-cta-position="footer"
-              className="footer-consult-link"
+              className="ui-press footer-consult-link"
             >
               {availability.contactMode === "mail_client"
                 ? "メールで相談する"
@@ -73,22 +74,8 @@ export function Footer() {
 
           <FooterNoteGuides />
 
-          <nav
-            aria-label="運営・規約"
-            className="footer-legal flex flex-wrap gap-x-5 gap-y-1"
-          >
-            {TRUST_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="footer-legal-link"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
           <AppStorePromo className="mt-3" />
-          <p className="footer-copyright">© 2026 安全AIポータル</p>
+          <p className="footer-copyright">© 2026 安全AIポータル　運営・開発：{PUBLIC_OPERATOR}</p>
         </div>
       </footer>
     </>

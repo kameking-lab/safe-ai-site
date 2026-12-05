@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "@/lib/toast";
+
 import {
   useCallback,
   useEffect,
@@ -58,6 +60,7 @@ import {
   cloneKyDraftForNewWork,
   createEmptyKyDraft,
   createLocalId,
+  jstDateTimeParts,
   deriveKyDraftState,
   invalidateKyConfirmation,
   isKyDraftContentConfirmable,
@@ -79,6 +82,7 @@ type KyZeroFrictionBuilderProps = {
 
 type SaveStatus = "idle" | "saving" | "saved" | "memory" | "quota";
 type WeatherStatus =
+  | "unchecked"
   | "idle"
   | "loading"
   | "loaded"
@@ -301,9 +305,9 @@ function CandidateOption({
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-1.5">
             <span className="font-black text-slate-950">{candidate.title}</span>
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700">
+            {candidate.accidentType !== "引継ぎ候補" && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700">
               {candidate.accidentType}
-            </span>
+            </span>}
             {handoff ? (
               <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[11px] font-bold text-sky-900">
                 引継ぎ候補
@@ -348,7 +352,9 @@ function WeatherSummary({
   }
   if (!weather) {
     const message =
-      status === "forecast-out-of-range"
+      status === "unchecked"
+        ? "気象・WBGTは未確認"
+        : status === "forecast-out-of-range"
         ? "予報範囲外のため取得できません。現在値では代用しません。"
         : status === "unavailable"
           ? "気象・WBGTを取得できません。"
@@ -529,6 +535,10 @@ export function KyZeroFrictionBuilder({
   const loadWeather = useCallback(
     async (areaId: string, workDate: string) => {
       weatherAbortRef.current?.abort();
+      if (draftRef.current.handoff?.source === "photo-ky" && workDate !== jstDateTimeParts().date) {
+        setWeatherStatus("unchecked");
+        return;
+      }
       const controller = new AbortController();
       weatherAbortRef.current = controller;
       setWeatherStatus("loading");
@@ -619,6 +629,14 @@ export function KyZeroFrictionBuilder({
           handoffMeasureIds: parsed.measureIds,
           handoffMeasureDrafts: parsed.measureDrafts,
           ...(parsed.workDraft ? { workDescription: parsed.workDraft } : {}),
+          ...(parsed.workDate ? { workDate: parsed.workDate } : {}),
+          ...(parsed.participantNames?.length ? {
+            selectedMembers: parsed.participantNames.map((displayName, index) => ({
+              id: `photo-participant-${index + 1}`,
+              displayName,
+              role: "参加者",
+            })),
+          } : {}),
           ...(area
             ? {
                 areaId: area.id,
@@ -628,9 +646,11 @@ export function KyZeroFrictionBuilder({
               }
             : {}),
         }));
-        if (area && !parsed.weather) {
+        if (parsed.weatherUnchecked) {
+          setWeatherStatus("unchecked");
+        } else if (area && !parsed.weather) {
           window.setTimeout(() => {
-            void loadWeather(area.id, draftRef.current.workDate);
+            void loadWeather(area.id, parsed.workDate ?? draftRef.current.workDate);
           }, 0);
         } else if (parsed.weather) {
           setWeatherStatus(
@@ -739,7 +759,6 @@ export function KyZeroFrictionBuilder({
               {
                 ...candidate,
                 relevance: 140,
-                reason: `引継ぎ候補：${candidate.reason}`,
               },
             ]
           : [];
@@ -748,12 +767,13 @@ export function KyZeroFrictionBuilder({
         id: hazardDraft.id,
         title: hazardDraft.title,
         accidentType: "引継ぎ候補",
-        reason:
-          draft.handoff?.source === "visual-kyt"
-            ? "Visual KYTで利用者が選択した危険"
+        reason: draft.handoff?.source === "chemical-ra"
+          ? "化学物質RAの判定から"
+          : draft.handoff?.source === "visual-kyt" || draft.handoff?.source === "photo-ky"
+            ? "選択した危険"
             : draft.handoff?.source === "meeting"
-              ? "工程打合せ書で入力された予想災害"
-              : "引継ぎ元で利用者が選択した危険",
+              ? "工程打合せ書に記入した予想災害"
+              : "引継ぎ元の危険候補",
         origin: "handoff" as const,
         sourceLabel: draft.handoff?.label ?? "同一端末の引継ぎ元",
         sourceRef: `session:${hazardDraft.id}`,
@@ -1229,6 +1249,7 @@ export function KyZeroFrictionBuilder({
           }).draft,
       );
       setPdfStatus("done");
+      toast("PDFを保存しました");
       setPdfMessage(
         changedDuringBuild
           ? `${result.filename}を保存しました。作成中の変更は未出力のため、もう一度PDF保存してください。`
@@ -1236,6 +1257,7 @@ export function KyZeroFrictionBuilder({
       );
     } catch {
       setPdfStatus("error");
+      toast("PDFを生成できませんでした", "error");
       setPdfMessage("PDFを生成できませんでした。印刷画面からPDF保存を利用できます。");
     }
   };
@@ -1243,7 +1265,7 @@ export function KyZeroFrictionBuilder({
   return (
     <div
       id="ky-paper-start"
-      className="ky-zero-friction mx-auto w-full max-w-6xl px-[min(0.75rem,12px)] pb-28 pt-[min(0.75rem,12px)] sm:px-6 sm:pt-5 lg:px-8"
+      className="ky-zero-friction mx-auto w-full max-w-6xl [overflow-wrap:anywhere] px-[min(0.75rem,12px)] pb-28 pt-[min(0.75rem,12px)] sm:px-6 sm:pt-5 lg:px-8"
     >
       <a
         href="#ky-work-description"
@@ -1258,9 +1280,6 @@ export function KyZeroFrictionBuilder({
               <h1 className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">
                 KYを作る
               </h1>
-              <p className="mt-0.5 text-sm text-slate-700">
-                作業を入れると、危険と対策の候補が出ます。
-              </p>
             </div>
             <div className="flex flex-wrap justify-end gap-1">
               <span className="rounded-full border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700">
@@ -1270,7 +1289,7 @@ export function KyZeroFrictionBuilder({
                 <button
                   type="button"
                   onClick={() => resumeDraft(recentDrafts[0])}
-                  className="min-h-11 rounded-full border border-emerald-600 bg-white px-3 py-2 text-xs font-bold text-emerald-900"
+                  className="ui-press min-h-11 rounded-full border border-emerald-600 bg-white px-3 py-2 text-xs font-bold text-emerald-900"
                 >
                   前回の続き
                 </button>
@@ -1286,7 +1305,11 @@ export function KyZeroFrictionBuilder({
                 : {})}
               className="mt-2 rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-950"
             >
-              {draft.handoff.label} 候補を確認してください。
+              {draft.handoff.label}
+              {draft.handoff.source === "accident" && draft.handoff.sourceId
+                ? ` 事例ID ${draft.handoff.sourceId}。`
+                : null}
+              {" "}候補を確認してください。
             </p>
           ) : null}
           {!online ? (
@@ -1314,6 +1337,7 @@ export function KyZeroFrictionBuilder({
             <TextareaWithVoice
               id="ky-work-description"
               aria-label="作業内容"
+              aria-describedby={draft.workDescription.trim().length < 4 ? "ky-work-hint" : undefined}
               voiceLabel="作業内容"
               onVoiceFinalText={setSuggestionWork}
               rows={3}
@@ -1330,6 +1354,7 @@ export function KyZeroFrictionBuilder({
               placeholder="例：足場上で外壁パネルを取り付ける"
               className="min-h-24 resize-y"
             />
+            {draft.workDescription.trim().length < 4 && <p id="ky-work-hint" className="mt-1 text-xs text-slate-600">4文字以上で候補を表示</p>}
           </div>
 
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)] gap-2 sm:max-w-xl">
@@ -1449,6 +1474,20 @@ export function KyZeroFrictionBuilder({
               <span className="text-[11px] text-slate-500">この端末だけ・最終利用から31日</span>
             </div>
             <div className="mt-1 flex flex-wrap gap-1.5">
+              {draft.selectedMembers.filter((member) => member.id.startsWith("photo-participant-")).map((member) => (
+                <button
+                  key={member.id}
+                  type="button"
+                  aria-label={`${member.displayName}の選択を解除`}
+                  onClick={() => updateDraft((current) => ({
+                    ...current,
+                    selectedMembers: current.selectedMembers.filter((item) => item.id !== member.id),
+                  }))}
+                  className="min-h-11 rounded-full border border-emerald-700 bg-emerald-100 px-3 py-2 text-xs font-bold text-emerald-950"
+                >
+                  ✓ {member.displayName}
+                </button>
+              ))}
               {(showAllMembers ? members : members.slice(0, 10)).map((member) => {
                 const selected = draft.selectedMembers.some(
                   (item) => item.id === member.id,
@@ -1474,7 +1513,7 @@ export function KyZeroFrictionBuilder({
                   type="button"
                   aria-expanded={showAllMembers}
                   onClick={() => setShowAllMembers((current) => !current)}
-                  className="min-h-11 rounded-full border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"
+                  className="ui-press min-h-11 rounded-full border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"
                 >
                   {showAllMembers
                     ? "最近の10名に戻す"
@@ -1493,7 +1532,7 @@ export function KyZeroFrictionBuilder({
                       refreshSelectedMemberRetention(previousMembers);
                     }
                   }
-                  className="min-h-11 rounded-full border border-sky-400 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-900"
+                  className="ui-press min-h-11 rounded-full border border-sky-400 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-900"
                 >
                   前回のメンバー
                 </button>
@@ -1504,7 +1543,7 @@ export function KyZeroFrictionBuilder({
                   onClick={() =>
                     updateDraft((current) => ({ ...current, selectedMembers: [] }))
                   }
-                  className="min-h-11 rounded-full px-3 py-2 text-xs font-bold text-slate-700 underline"
+                  className="ui-press min-h-11 rounded-full px-3 py-2 text-xs font-bold text-slate-700 underline"
                 >
                   全員解除
                 </button>
@@ -1513,7 +1552,7 @@ export function KyZeroFrictionBuilder({
                 <button
                   type="button"
                   onClick={importLegacyWorkers}
-                  className="min-h-11 rounded-full border border-violet-400 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-900"
+                  className="ui-press min-h-11 rounded-full border border-violet-400 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-900"
                 >
                   作業員マスターから取り込む（{legacyWorkerCount}名）
                 </button>
@@ -1781,11 +1820,7 @@ export function KyZeroFrictionBuilder({
               関連候補を特定できません。現場で確認した危険を手入力してください。
             </p>
           )
-        ) : (
-          <p className="mt-3 text-sm text-slate-600">
-            作業内容を4文字以上入力すると、ここへ候補が自動表示されます。
-          </p>
-        )}
+        ) : null}
         {hazardCandidates.length > 6 ? (
           <button
             type="button"
@@ -1842,7 +1877,7 @@ export function KyZeroFrictionBuilder({
         </div>
         {draft.hazards.length === 0 ? (
           <p className="mt-3 text-sm text-slate-600">
-            危険を選ぶと、その危険に対応する具体的な対策候補がすぐ表示されます。
+            危険を選ぶと対策候補が表示されます。
           </p>
         ) : (
           <div className="mt-3 space-y-3">
@@ -2163,7 +2198,7 @@ export function KyZeroFrictionBuilder({
                     confirmDraft(`${member.displayName}／${member.role}`)
                   }
                   disabled={!canConfirmContent}
-                  className="min-h-12 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  className="ui-press min-h-12 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {member.displayName}として確認
                 </button>
@@ -2173,7 +2208,7 @@ export function KyZeroFrictionBuilder({
             type="button"
             onClick={() => confirmDraft()}
             disabled={!canConfirm}
-            className="min-h-12 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="ui-press min-h-12 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             内容を確認して確定
           </button>
@@ -2181,14 +2216,14 @@ export function KyZeroFrictionBuilder({
             type="button"
             onClick={() => void exportPdf()}
             disabled={pdfStatus === "building"}
-            className="min-h-12 rounded-xl border-2 border-emerald-800 bg-white px-5 py-3 text-sm font-black text-emerald-900 disabled:opacity-50"
+            className="ui-press min-h-12 rounded-xl border-2 border-emerald-800 bg-white px-5 py-3 text-sm font-black text-emerald-900 disabled:opacity-50"
           >
             {pdfStatus === "building" ? "PDF作成中…" : "PDFで保存"}
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="min-h-12 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800"
+            className="ui-press min-h-12 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800"
           >
             印刷画面を開く
           </button>

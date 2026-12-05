@@ -48,7 +48,7 @@ const ACTIONS: readonly RoleAction[] = [
   },
   {
     href: "/signage?industry=construction",
-    label: "朝礼サイネージを開く",
+    label: "現場の掲示画面を開く",
     description:
       "取得時刻とデータ状態を確認し、表示障害時は公式警報と現場連絡へ切り替えます。",
   },

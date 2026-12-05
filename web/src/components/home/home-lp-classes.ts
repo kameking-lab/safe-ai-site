@@ -26,6 +26,7 @@ export const homeLpClasses = {
   "majorTool": "hlp_majorTool",
   "mobileEntry": "hlp_mobileEntry",
   "mobileSummary": "hlp_mobileSummary",
+  "news": "hlp_news",
   "mascot": "hlp_mascot",
   "mascotGreeting": "hlp_mascotGreeting",
   "mascotPosition": "hlp_mascotPosition",

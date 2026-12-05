@@ -19,15 +19,13 @@ export function QuickAccidentSearch() {
 
   return (
     <section className="mt-3 rounded-2xl border border-rose-200 bg-rose-50/50 p-4 shadow-sm">
-      <h2 className="text-sm font-bold text-rose-900">
+      <label htmlFor="quick-accident-keyword" className="block text-sm font-bold text-rose-900">
         <Search className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />
-        事例をすぐ検索
-      </h2>
-      <p className="mt-0.5 text-[11px] text-rose-800/80">
-        キーワードか事故の型を選ぶと、収録事例の絞り込み結果へ直行します。
-      </p>
+        キーワード
+      </label>
       <form onSubmit={onSubmit} className="mt-2 flex gap-2">
         <input
+          id="quick-accident-keyword"
           type="search"
           inputMode="search"
           enterKeyHint="search"
@@ -39,7 +37,7 @@ export function QuickAccidentSearch() {
         />
         <button
           type="submit"
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-lg bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-700"
+          className="ui-press inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-lg bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-700"
         >
           検索
         </button>

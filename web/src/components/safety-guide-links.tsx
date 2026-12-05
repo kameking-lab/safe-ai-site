@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 const guides = [
   { href: "/guides/ky-sheet", label: "KY用紙の記入例" },
   { href: "/guides/chemical-ra-create-simple", label: "化学物質RAの進め方" },
-  { href: "/guides/safety-signage", label: "サイネージの使い方" },
+  { href: "/guides/safety-signage", label: "現場の掲示画面の使い方" },
 ];
 
 export function SafetyGuideLinks() {

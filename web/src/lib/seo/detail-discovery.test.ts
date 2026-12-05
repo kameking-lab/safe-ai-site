@@ -2,11 +2,16 @@ import { describe, expect, it } from "vitest";
 import compact from "@/data/deaths-mhlw/compact.json";
 import { VERIFIED_FATAL_RECORDS, getVerifiedFatalRecord, fatalRecordSource } from "./fatal-records";
 import { GET as fatalSitemap } from "@/app/sitemap-fatal-accidents.xml/route";
-import { generateMetadata as fatalMetadata } from "@/app/(main)/fatal-accidents/[id]/page";
+import { dynamic as fatalRendering, generateMetadata as fatalMetadata, generateStaticParams as fatalParams } from "@/app/(main)/fatal-accidents/[id]/page";
 import { generateStaticParams as archiveParams } from "@/app/(main)/fatal-accidents/archive/[year]/page";
 import { SITE_URL } from "@/lib/seo-metadata";
 
 describe("source-verified detail discovery", () => {
+  it("enumerates the verified case paths while keeping request-time CSP rendering", () => {
+    expect(fatalRendering).toBe("force-dynamic");
+    expect(fatalParams().map(({ id }) => id)).toEqual(VERIFIED_FATAL_RECORDS.map(({ id }) => id));
+  });
+
   it("gives same-narrative official records distinct metadata and a year archive", async () => {
     const titles = new Set<string>();
     const descriptions = new Set<string>();

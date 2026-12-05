@@ -612,6 +612,7 @@ record(
 // public, indexable feature reached through /features; it is intentionally not
 // part of the compact one-click navigation contract.
 const compactNavigationPaths = [
+  "/ky/photo",
   "/risk",
   "/heat-illness-prevention",
   "/ky/paper",
@@ -625,6 +626,7 @@ const compactNavigationPaths = [
   "/accident-news",
   "/fatal-accidents",
   "/accidents-analytics",
+  "/tutorial",
   "/articles",
   "/training/visual-ky",
   "/education-certification",
@@ -637,11 +639,11 @@ const compactNavigationPaths = [
 ];
 record(
   "home:compact-navigation-contract",
-  compactNavigationPaths.length === 22 &&
-    new Set(compactNavigationPaths).size === 22 &&
+  compactNavigationPaths.length === 24 &&
+    new Set(compactNavigationPaths).size === 24 &&
     !compactNavigationPaths.includes("/resources"),
   {
-    expectedCount: 22,
+    expectedCount: 24,
     actualCount: compactNavigationPaths.length,
     uniqueCount: new Set(compactNavigationPaths).size,
     resourcesIncluded: compactNavigationPaths.includes("/resources"),

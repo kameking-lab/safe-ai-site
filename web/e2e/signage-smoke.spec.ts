@@ -5,7 +5,7 @@ test.describe("signage smoke", () => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto("/signage", { waitUntil: "networkidle" });
 
-    await expect(page.getByText("安全AIポータル サイネージ")).toBeVisible();
+    await expect(page.getByText("安全AIポータル 現場の掲示画面")).toBeVisible();
     await expect(page.getByRole("heading", { name: "今日の現場リスクと安全要点" })).toBeVisible();
 
     const presentation = page.locator('[data-signage-presentation="1024"]');

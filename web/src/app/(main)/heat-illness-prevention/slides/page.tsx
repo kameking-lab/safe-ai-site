@@ -94,7 +94,7 @@ export default function HeatIllnessSlidesPage() {
               href: "/ky/paper?topic=heat-illness",
               label: "熱中症KYを作る",
             },
-            { href: "/signage", label: "サイネージに表示する" },
+            { href: "/signage", label: "現場の掲示画面を開く" },
             {
               href: "/heat-illness-prevention",
               label: "熱中症対策へ戻る",

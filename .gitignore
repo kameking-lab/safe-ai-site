@@ -187,3 +187,7 @@ Desktop.ini
 
 # Local presentation render/finalization evidence
 /web/.codex-finalizer/
+
+# Individual captures stay local. The owner comparison is tracked in owner.png.
+/research/anzui/*.jpg
+/research/anzui/home-before-after.png

@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Search, X, FileText, Landmark, BookOpen, ListFilter, ChevronDown } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -24,7 +24,7 @@ const DOC_TYPES: { value: MhlwNoticeDocType | "all"; label: string; Icon: Lucide
 const INITIAL_RENDER = 24;
 const PAGE_STEP = 24;
 
-export function CircularsFilterableList({ all }: { all: MhlwNotice[] }) {
+export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; children?: ReactNode }) {
   const [q, setQ] = useState("");
   const [docType, setDocType] = useState<MhlwNoticeDocType | "all">("all");
   const [yearFrom, setYearFrom] = useState<string>("");
@@ -88,25 +88,6 @@ export function CircularsFilterableList({ all }: { all: MhlwNotice[] }) {
 
   return (
     <div className="space-y-4">
-      {/* 結論カード: いまの状態=該当件数をデカ数字で（柱0ビジュアルファースト） */}
-      {hits > 0 ? (
-        <ConclusionCard
-          tone="info"
-          value={hits.toLocaleString("ja-JP")}
-          unit="件"
-          title="該当"
-          description={`全${all.length.toLocaleString("ja-JP")}件から${hasFilter ? "絞り込み" : "全件表示"}中${
-            latestIssuedDate ? `／収録最新発出: ${latestIssuedDate}` : ""
-          }`}
-        />
-      ) : (
-        <ConclusionCard
-          tone="warning"
-          title="該当なし"
-          description="キーワード・期間・種別を緩めてお試しください。"
-        />
-      )}
-
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-col gap-3">
           <div className="relative">
@@ -120,14 +101,14 @@ export function CircularsFilterableList({ all }: { all: MhlwNotice[] }) {
               onChange={(e) => setQ(e.target.value)}
               placeholder="キーワードで検索（例: 石綿、化学物質、墜落、安衛則）"
               aria-label="通達・告示・指針のキーワード検索"
-              className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-9 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+              className="min-h-11 w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-14 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
             />
             {q && (
               <button
                 type="button"
                 onClick={() => setQ("")}
                 aria-label="検索キーワードをクリア"
-                className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="absolute right-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -141,7 +122,7 @@ export function CircularsFilterableList({ all }: { all: MhlwNotice[] }) {
                 type="button"
                 onClick={() => setDocType(t.value)}
                 aria-pressed={docType === t.value}
-                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
+                className={`ui-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
                   docType === t.value
                     ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
                     : "border-slate-300 bg-white text-slate-700 hover:border-emerald-400 hover:bg-emerald-50"
@@ -185,7 +166,7 @@ export function CircularsFilterableList({ all }: { all: MhlwNotice[] }) {
               <button
                 type="button"
                 onClick={reset}
-                className="ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="ui-press ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
                 条件をクリア
@@ -195,6 +176,26 @@ export function CircularsFilterableList({ all }: { all: MhlwNotice[] }) {
         </div>
       </div>
 
+      {/* 結論カード: いまの状態=該当件数をデカ数字で（柱0ビジュアルファースト） */}
+      {hits > 0 ? (
+        <ConclusionCard
+          tone="info"
+          value={hits.toLocaleString("ja-JP")}
+          unit="件"
+          title="該当"
+          description={`全${all.length.toLocaleString("ja-JP")}件から${hasFilter ? "絞り込み" : "全件表示"}中${
+            latestIssuedDate ? `／収録最新発出: ${latestIssuedDate}` : ""
+          }`}
+        />
+      ) : (
+        <ConclusionCard
+          tone="warning"
+          title="該当なし"
+          description="キーワード・期間・種別を緩めてお試しください。"
+        />
+      )}
+
+      {children}
       <ul className="space-y-2">
         {shown.length === 0 ? (
           <li className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
@@ -249,7 +250,7 @@ export function CircularsFilterableList({ all }: { all: MhlwNotice[] }) {
           <button
             type="button"
             onClick={() => setVisibleCount((c) => c + PAGE_STEP)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-emerald-300 bg-white px-6 py-2.5 text-sm font-bold text-emerald-800 shadow-sm hover:bg-emerald-50"
+            className="ui-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-emerald-300 bg-white px-6 py-2.5 text-sm font-bold text-emerald-800 shadow-sm hover:bg-emerald-50"
           >
             <ChevronDown className="h-4 w-4" aria-hidden="true" />
             さらに表示（残り {(filtered.length - visibleCount).toLocaleString("ja-JP")}件）

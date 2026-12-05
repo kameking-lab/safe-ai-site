@@ -1,4 +1,5 @@
-import type { AccidentCase } from "@/lib/types/domain";
+import { resolveAccidentProvenance } from "@/lib/accident-source";
+import type { AccidentCase, AccidentProvenance } from "@/lib/types/domain";
 import { foldKana, normalizeSearchText } from "@/lib/fuzzy-search";
 
 export type AccidentMatchField =
@@ -30,6 +31,18 @@ const FIELD_WEIGHT: Array<[AccidentMatchField, number]> = [
   ["事故の型", 4],
   ["作業カテゴリ", 3],
 ];
+
+const PROVENANCE_PRIORITY: Record<AccidentProvenance, number> = {
+  mhlw: 0,
+  curated: 1,
+  preliminary: 2,
+  synthetic: 3,
+};
+
+function compareProvenance(left: AccidentCase, right: AccidentCase): number {
+  return PROVENANCE_PRIORITY[resolveAccidentProvenance(left)] -
+    PROVENANCE_PRIORITY[resolveAccidentProvenance(right)];
+}
 
 function normalize(value: string): string {
   return foldKana(normalizeSearchText(value));
@@ -76,11 +89,13 @@ function snippet(value: string, token: string): string {
 export function rankAccidents(cases: AccidentCase[], query: string): AccidentSearchResult[] {
   const tokens = queryTokens(query);
   if (tokens.length === 0) {
-    return cases.map((accident) => ({ accident, score: 0, matchFields: [], matchSnippets: [] }));
+    return [...cases]
+      .sort(compareProvenance)
+      .map((accident) => ({ accident, score: 0, matchFields: [], matchSnippets: [] }));
   }
 
   return cases
-    .map((accident, originalIndex) => {
+    .map((accident) => {
       const values = fieldValues(accident);
       const normalizedFields = new Map(
         Object.entries(values).map(([field, value]) => [field as AccidentMatchField, normalize(value)])
@@ -99,11 +114,10 @@ export function rankAccidents(cases: AccidentCase[], query: string): AccidentSea
         matchSnippets.push(`${field}: ${snippet(values[field], matchedTokens[0])}`);
       }
       if (normalize(accident.title) === normalize(query.trim())) score += 20;
-      return { accident, score, matchFields, matchSnippets, originalIndex };
+      return { accident, score, matchFields, matchSnippets };
     })
-    .filter((result): result is AccidentSearchResult & { originalIndex: number } => result !== null)
-    .sort((left, right) => right.score - left.score || left.originalIndex - right.originalIndex)
-    .map(({ originalIndex: _originalIndex, ...result }) => result);
+    .filter((result): result is AccidentSearchResult => result !== null)
+    .sort((left, right) => compareProvenance(left.accident, right.accident) || right.score - left.score);
 }
 
 export function precisionAt(results: AccidentSearchResult[], relevantIds: Set<string>, k = 10): number {

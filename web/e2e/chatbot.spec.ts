@@ -90,10 +90,10 @@ test.describe("チャットボット", () => {
 
     await consentToChatbot(page);
     const example = page.locator("[data-chatbot-question-chip]").first();
-    const exampleQuestion = await example.innerText();
+    await expect(example).toHaveText("電気作業の資格");
     await example.click();
     await expect(page.locator("[data-chatbot-composer] textarea")).toHaveValue(
-      exampleQuestion,
+      "電気作業の資格は？",
     );
     expect(requestCount).toBe(0);
     await page.locator('[data-chatbot-composer] button[type="submit"]').click();

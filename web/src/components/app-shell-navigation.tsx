@@ -108,6 +108,13 @@ export const NAV_CATEGORIES: AppShellNavCategory[] = [
         description: "初めての方向けの短い案内",
       },
       {
+        id: "tutorial",
+        label: "使い方",
+        href: "/tutorial",
+        icon: HelpCircle,
+        description: "4つの機能を実際の画面で見る",
+      },
+      {
         id: "whats-new",
         label: "新着情報",
         href: "/whats-new",
@@ -165,7 +172,7 @@ export const NAV_CATEGORIES: AppShellNavCategory[] = [
     items: [
       {
         id: "ky-sheet",
-        label: "KY用紙",
+        label: "危険予知（KY）用紙",
         href: "/ky/paper",
         icon: ClipboardList,
         description: "用紙ファースト・音声入力・AI危険提案で3分起票",
@@ -179,7 +186,7 @@ export const NAV_CATEGORIES: AppShellNavCategory[] = [
       },
       {
         id: "signage",
-        label: "サイネージ",
+        label: "現場の掲示画面",
         href: "/signage",
         icon: Monitor,
         description: "現場掲示用フルスクリーン・自動更新",
@@ -202,7 +209,7 @@ export const NAV_CATEGORIES: AppShellNavCategory[] = [
       },
       {
         id: "chemical-ra",
-        label: "化学物質RA",
+        label: "化学物質の危険を調べる",
         href: "/chemical-ra",
         icon: TestTube2,
         description: "公式情報を照合し、リスク評価に必要な根拠を確認",
@@ -535,6 +542,7 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
   {
     label: "今日と現場",
     items: [
+      { id: "photo-ky", label: "写真から危険予知を作る", href: "/ky/photo", icon: Images },
       {
         id: "weather-risk",
         label: "今日の安全",
@@ -549,13 +557,13 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
       },
       {
         id: "ky-sheet",
-        label: "KY用紙",
+        label: "危険予知（KY）用紙",
         href: "/ky/paper",
         icon: ClipboardList,
       },
       {
         id: "signage",
-        label: "サイネージ",
+        label: "現場の掲示画面",
         href: "/signage",
         icon: Monitor,
       },
@@ -578,7 +586,7 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
     items: [
       {
         id: "chatbot",
-        label: "安衛法AI",
+        label: "法律をAIに聞く",
         href: "/chatbot",
         icon: MessageSquare,
       },
@@ -590,7 +598,7 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
       },
       {
         id: "chemical-ra",
-        label: "化学物質RA",
+        label: "化学物質の危険を調べる",
         href: "/chemical-ra",
         icon: FlaskConical,
       },
@@ -608,13 +616,13 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
       },
       {
         id: "fatal-accidents",
-        label: "死亡事故DB",
+        label: "死亡事故の事例",
         href: "/fatal-accidents",
         icon: HardHat,
       },
       {
         id: "accidents-analytics",
-        label: "事故分析",
+        label: "事故の統計",
         href: "/accidents-analytics",
         icon: BarChart3,
       },
@@ -624,6 +632,12 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
     label: "学ぶ・相談する",
     items: [
       {
+        id: "tutorial",
+        label: "使い方",
+        href: "/tutorial",
+        icon: HelpCircle,
+      },
+      {
         id: "articles",
         label: "安全の解説記事",
         href: "/articles",
@@ -631,7 +645,7 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
       },
       {
         id: "visual-ky",
-        label: "5分ビジュアルKYT",
+        label: "写真で危険予知",
         href: "/training/visual-ky",
         icon: Sparkles,
       },
@@ -681,20 +695,18 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
   },
 ];
 
-const DESKTOP_PRIMARY_HREFS = new Set<string>();
-const MOBILE_HEADER_PRIMARY_HREFS = ["/search"] as const;
+type NavigationPosition = "desktop" | "mobile" | "header";
+
+function bottomHrefs(date: Date) {
+  return new Set<string>(getMobilePrimaryItems(date).map((item) => item.href));
+}
 
 export function getAppShellNavigationCategories(
-  position: "desktop" | "mobile",
+  position: NavigationPosition,
   date: Date = new Date(),
 ): AppShellNavCategory[] {
-  const repeatedPrimaryHrefs =
-    position === "desktop"
-      ? DESKTOP_PRIMARY_HREFS
-      : new Set([
-          ...getMobilePrimaryItems(date).map((item) => item.href),
-          ...MOBILE_HEADER_PRIMARY_HREFS,
-        ]);
+  const repeatedPrimaryHrefs = position === "mobile" ? bottomHrefs(date) : new Set<string>();
+  if (position !== "desktop") repeatedPrimaryHrefs.add("/search");
   return COMPACT_NAV_CATEGORIES.map((category) => ({
     ...category,
     items: category.items.filter(
@@ -705,9 +717,9 @@ export function getAppShellNavigationCategories(
   })).filter((category) => category.items.length > 0);
 }
 
-function navLinkClass(showBadge: boolean): string {
-  const base =
-    "group flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 text-left text-sm";
+function navLinkClass(showBadge: boolean, desktopOnly: boolean): string {
+  const display = desktopOnly ? "hidden lg:flex" : "flex";
+  const base = `ui-press group ${display} min-h-11 w-full items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 text-left text-sm`;
   return showBadge
     ? `${base} font-semibold text-brand-secondary hover:bg-portal-surface-emphasis dark:text-slate-100`
     : `${base} font-medium text-slate-700 hover:bg-portal-surface-emphasis dark:text-slate-200`;
@@ -717,10 +729,12 @@ export function AppShellNavigation({
   position,
   automationHref = "/services/automation",
 }: {
-  position: "desktop" | "mobile";
+  position: NavigationPosition;
   automationHref?: "/services/automation" | "/contact/automation-email";
 }) {
-  const categories = getAppShellNavigationCategories(position).map(
+  const date = new Date();
+  const mobileBottomHrefs = bottomHrefs(date);
+  const categories = getAppShellNavigationCategories(position, date).map(
     (category) => ({
       ...category,
       items: category.items.map((item) =>
@@ -736,9 +750,9 @@ export function AppShellNavigation({
       aria-label={
         position === "desktop"
           ? "サイト全体ナビゲーション"
-          : "サイト全体ナビゲーション（モバイル）"
+          : "メニューの機能"
       }
-      className={position === "desktop" ? "flex-1 space-y-4" : "space-y-3"}
+      className={position === "desktop" ? "flex-1 space-y-4" : "grid gap-3 lg:grid-cols-3"}
     >
       {categories.map((category) => (
         <div key={category.label || "__top__"}>
@@ -750,6 +764,7 @@ export function AppShellNavigation({
           <div className="space-y-0.5">
             {category.items.map((item) => {
               const showBadge = isBadgeActive(item);
+              const desktopOnly = position === "header" && mobileBottomHrefs.has(item.href);
               const content = (
                 <>
                   <span className="flex-1 truncate">
@@ -776,7 +791,7 @@ export function AppShellNavigation({
                     data-automation-cta-position={
                       position === "desktop" ? "global_nav" : "mobile_nav"
                     }
-                    className={navLinkClass(showBadge)}
+                    className={navLinkClass(showBadge, desktopOnly)}
                     title={item.description ? `${item.label} — ${item.description}` : undefined}
                   >
                     {content}
@@ -788,7 +803,7 @@ export function AppShellNavigation({
                   key={item.id}
                   href={item.href}
                   prefetch={false}
-                  className={navLinkClass(showBadge)}
+                  className={navLinkClass(showBadge, desktopOnly)}
                   title={item.description ? `${item.label} — ${item.description}` : undefined}
                 >
                   {content}

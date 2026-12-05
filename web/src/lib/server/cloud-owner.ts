@@ -1,18 +1,20 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { cloudOwnerFor } from "@/lib/server/cloud-owner-key";
+
+export { cloudOwnerFor };
 
 const DEFAULT_MAX_BODY_BYTES = 256 * 1024;
+
 
 export async function getCloudOwnerId(): Promise<string | null> {
   try {
     const session = await auth();
     const userId = (session?.user as { id?: unknown } | undefined)?.id;
     if (typeof userId !== "string" || userId.trim().length === 0) return null;
-    const digest = createHash("sha256").update(userId.trim(), "utf8").digest("base64url");
-    return `user_${digest}`;
+    return cloudOwnerFor(userId);
   } catch {
     return null;
   }

@@ -166,6 +166,10 @@ export const SKIP_REASON_LABEL: Record<CsSkipReason, string> = {
   "solubility-unit-unknown": "水溶解度の単位が読めません。SDSの値と単位を入れ直すと判定できます。",
 };
 
+export function formatRiskDescription(text: string): string {
+  return text.replace("対策を実施を実施しましょう。", "対策を実施しましょう。");
+}
+
 export function formatNumber(value: number): string {
   // VBA の文字列化と同じく有効数字15桁で丸めて表示する
   return String(Number(value.toPrecision(15)));

@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { ArrowLeft, ArrowRight, Check, CircleHelp, ExternalLink, RotateCcw, ShieldCheck, TriangleAlert } from 'lucide-react';
-import { Mascot } from '@/components/mascot';
+import { ProgressRing } from '@/components/progress-ring';
 import { generateAmazonAffiliateUrl, generateRakutenSearchUrl } from '@/lib/affiliate-url';
 import { trackEvent } from '@/components/Analytics';
 import { CATEGORIES, TASKS, CONDITIONS, PPE_WORK_IMAGES, PPE_WORK_LABELS, getPpeQuestions, getPpeResult, normalizePpeAnswers } from '@/lib/ppe-guided-selection';
@@ -54,35 +54,31 @@ export function SafetyGoodsWizard({ initialCategory, onReturnToDirectory }: { in
  const back = () => { if (answers.length <= 1) { reset(); return; } navigate(answers.slice(0, -1)); };
  return (
   <section id="goods-guided-selection" tabIndex={-1} aria-labelledby="goods-wizard-title" className="scroll-mt-24 overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-sm">
-   <div className="flex items-center justify-between gap-3 bg-emerald-900 px-4 py-4 text-white sm:px-6">
-    <div><p className="text-xs font-bold text-emerald-100">作業 → 条件 → 確認結果</p><h2 id="goods-wizard-title" className="mt-1 text-xl font-black sm:text-2xl">絵から選んで、ひとつずつ確認</h2><p className="mt-1 text-sm text-emerald-50">分からない項目は、そのまま進めて大丈夫。</p></div>
-    <Mascot variant="ppe-check" size="lg" alt="" className="hidden shrink-0 sm:block" />
-   </div>
    <div className="p-4 sm:p-6">
-    <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-600" aria-label="選択した作業">
+    {category && <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-600" aria-label="選択した作業">
      <span className="rounded-full bg-emerald-50 px-3 py-2 text-emerald-900">{category ? PPE_WORK_LABELS[category.id] : '作業を選ぶ'}</span>
      {task && <><ArrowRight className="h-3 w-3" aria-hidden="true" /><span>{task.label}</span></>}
-     {task && !result && <span className="ml-auto">条件 {Math.min(answers.length - 1, questions.length + 1)} / {questions.length + 1}</span>}
-    </div>
+     {task && !result && <ProgressRing value={answers.length - 1} max={questions.length + 1} label="条件の確認" />}
+    </div>}
     {!result ? <>
-     <h3 ref={heading} tabIndex={-1} className="scroll-mt-24 text-lg font-black text-slate-950 focus:outline-none">{title}</h3>
+     <h2 id="goods-wizard-title" ref={heading} tabIndex={-1} className="scroll-mt-24 text-lg font-black text-slate-950 focus:outline-none">{title}</h2>
      {!task && <p className="mt-2 text-sm leading-6 text-slate-700">作業条件の記録と製品仕様書を用意してください。化学物質は最新SDS、濃度・騒音は測定記録も使います。</p>}
      {category?.id === 'fall' && task?.id === 'ladder' && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold leading-6 text-amber-950">まず、作業台・足場に置き換えられないか確認してください。</p>}
      {question && <p className="mt-2 text-sm leading-6 text-slate-700">{question.detail}</p>}
      {question?.prohibition && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold leading-6 text-amber-950">{question.prohibition}</p>}
-     <div className={category ? 'mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3' : 'mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3'}>
-      {options?.map(option => <button key={option.id} type="button" onClick={() => navigate([...answers, option.id])} className="group flex min-h-24 flex-col rounded-2xl border-2 border-slate-200 bg-white p-3 text-left hover:border-emerald-700 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:p-4">
+     <div key={title} className={category ? 'ui-reveal mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3' : 'mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3'}>
+      {options?.map(option => <button key={option.id} type="button" onClick={() => navigate([...answers, option.id])} className="ui-press group flex min-h-24 flex-col rounded-2xl border-2 border-slate-200 bg-white p-3 text-left hover:border-emerald-700 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:p-4">
        {!category && <span className="relative mb-2 block h-24 w-full sm:h-28"><Image src={PPE_WORK_IMAGES[option.id]} alt="" fill sizes="(max-width: 640px) 150px, 240px" className="object-contain" /></span>}
        <span className="text-sm font-black leading-6 text-slate-950 sm:text-base">{!category ? PPE_WORK_LABELS[option.id] : option.label}</span>
        {category && !question && <span className="mt-1 text-xs leading-5 text-slate-600">{option.detail}</span>}
        {question && <span className="mt-1 text-xs leading-5 text-slate-600">{option.detail}</span>}
       </button>)}
      </div>
-     {question && <details className="mt-3 rounded-xl border border-slate-200 p-3"><summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-slate-700"><CircleHelp className="h-4 w-4" aria-hidden="true" />確認方法を見る</summary><p className="mt-2 text-sm leading-7 text-slate-700">{question.check}</p></details>}
+     {question && <details className="mt-3 rounded-xl border border-slate-200 p-3"><summary className="ui-press flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-slate-700"><CircleHelp className="h-4 w-4" aria-hidden="true" />確認方法を見る</summary><p className="mt-2 text-sm leading-7 text-slate-700">{question.check}</p></details>}
      {task && <button type="button" onClick={() => navigate([...answers, 'result'])} className="mt-3 min-h-11 text-sm font-semibold text-emerald-800 underline">未確認のまま確認事項を見る</button>}
     </> : <div aria-live="polite">
      <p className={result.blocked ? 'inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-2 text-sm font-bold text-amber-950' : 'inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-2 text-sm font-bold text-emerald-950'}>{result.blocked ? <TriangleAlert className="h-4 w-4" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}{result.blocked ? '選定を保留・確認が必要' : '条件の整理が完了・適合の確認は別途必要'}</p>
-     <h3 ref={heading} tabIndex={-1} className="mt-3 scroll-mt-24 text-xl font-black text-slate-950 focus:outline-none">{result.title}</h3>
+     <h2 id="goods-wizard-title" ref={heading} tabIndex={-1} className="mt-3 scroll-mt-24 text-xl font-black text-slate-950 focus:outline-none">{result.title}</h2>
      <p className="mt-2 text-sm leading-6 text-slate-700">これは保護具の種類と確認事項の整理です。製品の適合や作業の安全を証明しません。</p>
      {result.prohibition && <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-bold leading-6 text-amber-950">{result.prohibition}</p>}
      {result.blocked && <div className="mt-4 rounded-xl border border-amber-200 p-4"><h4 className="font-black text-slate-950">選べない理由・次に確認すること</h4><ul className="mt-2 space-y-2">{result.missing.map((check, i) => <li key={i} className="text-sm leading-6 text-slate-800">・{check}</li>)}</ul><p role="status" className="mt-3 text-sm font-bold text-amber-950">不足条件が確認できるまで、商品候補は表示しません。</p></div>}
@@ -92,10 +88,10 @@ export function SafetyGoodsWizard({ initialCategory, onReturnToDirectory }: { in
      <a href={result.officialHref} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-xl border border-emerald-700 px-4 text-sm font-bold text-emerald-900">{result.officialLabel}<ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="sr-only">（新しいタブで開く）</span></a>
      {result.category.id === 'fall' && <a href="https://www.mhlw.go.jp/web/t_doc?dataId=74ab6770&dataType=0&pageNo=1" target="_blank" rel="noopener noreferrer" className="ml-3 inline-flex min-h-11 items-center text-sm font-bold text-emerald-800 underline">器具の規格を確認<span className="sr-only">（新しいタブで開く）</span></a>}
      {result.category.id === 'chemical' && <a href="https://www.mhlw.go.jp/content/11300000/001670143.pdf" target="_blank" rel="noopener noreferrer" className="ml-3 inline-flex min-h-11 items-center text-sm font-bold text-emerald-800 underline">第3版選定マニュアル<span className="sr-only">（PDFを新しいタブで開く）</span></a>}
-     {!result.blocked && result.query && <details className="mt-4 rounded-xl border border-slate-200 p-4"><summary className="min-h-11 cursor-pointer text-sm font-bold text-slate-800">種類に近い商品を一般検索する</summary><p className="mt-2 text-xs leading-6 text-slate-600">検索は規格適合の確認や当サイトの推薦ではありません。最新の製品仕様をメーカー資料で照合してください。</p><div className="mt-3 flex flex-wrap gap-2">{(['amazon', 'rakuten'] as const).map(platform => <a key={platform} href={platform === 'amazon' ? generateAmazonAffiliateUrl(result.query!) : generateRakutenSearchUrl(result.query!)} target="_blank" rel="noopener noreferrer sponsored" onClick={() => trackEvent('affiliate_click', { platform, product_id: 'wizard-' + result.categoryId, product_name: result.title, page_location: 'goods_selection_wizard' })} className="inline-flex min-h-12 items-center rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white">{platform === 'amazon' ? 'Amazon' : '楽天'}で一般検索<span className="sr-only">（新しいタブで開く）</span></a>)}</div></details>}
+     {!result.blocked && result.query && <details className="mt-4 rounded-xl border border-slate-200 p-4"><summary className="min-h-11 cursor-pointer text-sm font-bold text-slate-800">種類に近い商品を一般検索する</summary><p className="mt-2 text-xs leading-6 text-slate-600">検索は規格適合の確認や当サイトの推薦ではありません。最新の製品仕様をメーカー資料で照合してください。</p><div className="mt-3 flex flex-wrap gap-2">{(['amazon', 'rakuten'] as const).map(platform => <a key={platform} href={platform === 'amazon' ? generateAmazonAffiliateUrl(result.query!) : generateRakutenSearchUrl(result.query!)} target="_blank" rel="noopener noreferrer sponsored" onClick={() => trackEvent('affiliate_click', { platform, product_id: 'wizard-' + result.categoryId, product_name: result.title, page_location: 'goods_selection_wizard' })} className="ui-press inline-flex min-h-12 items-center rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white">{platform === 'amazon' ? 'Amazon' : '楽天'}で一般検索<span className="sr-only">（新しいタブで開く）</span></a>)}</div></details>}
      {result.blocked && <button type="button" onClick={() => { preparePpeConsultDraft(answers); router.push('/contact/automation-email?subject=ppe-selection'); }} className="mt-3 inline-flex min-h-12 items-center rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white">選定を相談する</button>}
     </div>}
-    {category && <div className="mt-5 flex flex-wrap justify-between gap-3 border-t border-slate-200 pt-3"><button type="button" onClick={back} className="inline-flex min-h-12 items-center gap-2 text-sm font-bold text-emerald-800"><ArrowLeft className="h-4 w-4" aria-hidden="true" />ひとつ戻る</button><button type="button" onClick={reset} className="inline-flex min-h-12 items-center gap-2 text-sm font-bold text-slate-700"><RotateCcw className="h-4 w-4" aria-hidden="true" />作業を選び直す</button></div>}
+    {category && <div className="mt-5 flex flex-wrap justify-between gap-3 border-t border-slate-200 pt-3"><button type="button" onClick={back} className="ui-press inline-flex min-h-12 items-center gap-2 text-sm font-bold text-emerald-800"><ArrowLeft className="h-4 w-4" aria-hidden="true" />ひとつ戻る</button><button type="button" onClick={reset} className="ui-press inline-flex min-h-12 items-center gap-2 text-sm font-bold text-slate-700"><RotateCcw className="h-4 w-4" aria-hidden="true" />作業を選び直す</button></div>}
     {onReturnToDirectory && <button type="button" onClick={onReturnToDirectory} className="mt-2 min-h-11 text-sm font-bold text-slate-700 underline">用品一覧に戻る</button>}
    </div>
   </section>

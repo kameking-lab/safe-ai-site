@@ -57,7 +57,7 @@ export function SummaryPanel({
         />
         <a
           href="/law-search"
-          className="mt-3 inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+          className="ui-press mt-3 inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
         >
           法令検索で一次資料を確認する →
         </a>
@@ -127,7 +127,7 @@ export function SummaryPanel({
         <p>一次資料の照合日: {summaryContent.verification.checkedOn}</p>
         <p>確認範囲: {summaryContent.verification.scope}</p>
         <p>対象は業種名だけでは決まりません。上の作業場・測定条件を確認してください。</p>
-        <ul className="space-y-2">{summaryContent.verification.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer" className="text-emerald-800 underline">{source.label}</a></li>)}</ul>
+        <ul className="space-y-2">{summaryContent.verification.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer" className="ui-press inline-block text-emerald-800 underline">{source.label}</a></li>)}</ul>
       </div> : <p className="mt-4 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
         収録した改正情報の抜粋です。変更箇所・適用条件・対応事項の解説は未収録です。カードの公式原文から対象の条文と改正資料を確認してください。
       </p>}
