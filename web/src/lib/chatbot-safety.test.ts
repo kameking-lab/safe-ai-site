@@ -756,6 +756,9 @@ describe("evaluateChatbotSafety", () => {
     expect(detectChatbotSensitiveData("職長教育の対象者は？")).toEqual([]);
     expect(detectChatbotSensitiveData("作業主任者の職務は？")).toEqual([]);
     expect(detectChatbotSensitiveData("安全衛生責任者教育とは？")).toEqual([]);
+    expect(detectChatbotSensitiveData("特定化学物質を取り扱う作業では作業主任者の選任が必要ですか？")).toEqual([]);
+    expect(evaluateChatbotSafety("特定化学物質を扱います。作業主任者は小野太郎です。")?.kind).toBe("privacy");
+    expect(evaluateChatbotSafety("特定化学物質を扱う作業です。北川一真に担当してもらいます。")?.kind).toBe("privacy");
     for (const question of [
       "電気主任技術者がいれば作業できる？",
       "電気主任技術者と電気工事士の違い",

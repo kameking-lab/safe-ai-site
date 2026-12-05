@@ -34,15 +34,33 @@ describe("external generative-AI route inventory", () => {
       path.join(repositoryRoot, "scripts"),
       path.join(repositoryRoot, ".github", "workflows"),
     ];
-    const providerMarker =
-      /generativelanguage\.googleapis\.com|@google\/genai|GoogleGenAI|GEMINI_API_KEY|GOOGLE_API_KEY/;
+    const providerMarker = /generativelanguage\.googleapis\.com|@google\/genai|GoogleGenAI/;
+    const credentialMarker = /GEMINI_API_KEY|GOOGLE_API_KEY/;
+    const evalWorkflow = path.join(repositoryRoot, ".github", "workflows", "chatbot-eval.yml");
     const violations = roots.flatMap((root) =>
       filesBelow(root)
         .filter((file) => /\.(?:mjs|cjs|js|ts|tsx|ya?ml)$/.test(file))
-        .filter((file) => providerMarker.test(fs.readFileSync(file, "utf8")))
+        .filter((file) => {
+          const source = fs.readFileSync(file, "utf8");
+          return providerMarker.test(source) || (file !== evalWorkflow && credentialMarker.test(source));
+        })
         .map((file) => path.relative(repositoryRoot, file)),
     );
     expect(violations).toEqual([]);
+  });
+
+  it("confines the chatbot evaluation credential to the loopback measurement step", () => {
+    const workflow = fs.readFileSync(path.resolve(process.cwd(), "../.github/workflows/chatbot-eval.yml"), "utf8");
+    const lines = workflow.split(/\r?\n/);
+    expect(lines.filter((line) => /secrets\./.test(line))).toEqual([
+      "          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}",
+    ]);
+    const measurement = workflow.match(/- name: Measure the loopback route\r?\n([\s\S]*?)(?=\r?\n      - name:)/)?.[1] ?? "";
+    expect(measurement).toContain("GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}");
+    expect(measurement).toContain("CHATBOT_EVAL_BASE_URL: http://127.0.0.1:3100");
+    expect(measurement).toContain('next start --hostname 127.0.0.1 --port 3100');
+    expect(measurement).toContain('env -u GEMINI_API_KEY npx --no-install vitest');
+    expect(measurement).toContain('fs.readFileSync(p,"utf8").includes(process.env.GEMINI_API_KEY)');
   });
 
   it("active KY generation performs preflight before approved-corpus retrieval and the sole provider helper", () => {

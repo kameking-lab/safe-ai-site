@@ -42,6 +42,7 @@ import { cacheKey, getCachedResponse, setCachedResponse } from "@/lib/chatbot-ca
 import {
   buildAllowedCitations,
   buildPromptWithWhitelist,
+  startsWithVerifiedLegalLead,
 } from "@/lib/chatbot-prompt-builder";
 import { validateCitations } from "@/lib/chatbot-citation-validator";
 import {
@@ -71,6 +72,7 @@ import {
 } from "@/lib/legal-conversation-public-context";
 import {
   buildServiceFirstLegalAnswer,
+  buildPreferredVerifiedLegalAnswer,
   buildServiceFirstNoHitAnswer,
   buildServiceFirstUnverifiedReferenceAnswer,
   citedLegalAnswerArticles,
@@ -628,6 +630,7 @@ async function handlePost(request: Request) {
 
   // Phase 2 Layer 1: RAG ヒット articles からホワイトリストを構築
   const allowedCitations = buildAllowedCitations(relevantArticles);
+  const verified = buildPreferredVerifiedLegalAnswer(retrievalQuery, relevantArticles, legalAnswerNow);
   // Phase 2 Layer 3: fallback tier 判定
   const fallbackDecision = buildFallbackDecision({
     query: retrievalQuery,
@@ -648,9 +651,10 @@ async function handlePost(request: Request) {
   // Layer 2 の警告は answer 本文へ追記せず scopeWarnings（UIの警告枠）で返す
   // （ごちゃごちゃブロック根絶 2026-07-11: 本文=回答、警告・出典=構造化フィールドに分離）
   let citationWarningNote = "";
+  let verifiedLeadMismatch = false;
   let generationMeta = { finishReason: null as string | null, promptTokens: null as number | null, outputTokens: null as number | null };
   const safeCitationFallback = () =>
-    buildServiceFirstLegalAnswer({
+    verified?.answer ?? buildServiceFirstLegalAnswer({
       query: retrievalQuery,
       articles: relevantArticles,
       now: legalAnswerNow,
@@ -671,6 +675,7 @@ async function handlePost(request: Request) {
             context,
             mlitContext: buildMlitContext(mlitMatches),
             allowed: allowedCitations,
+            verifiedLead: verified?.lead,
           });
           const result = await withProviderBudget(() => genAI.models.generateContent({
             model: GEMINI_FLASH_MODEL,
@@ -696,7 +701,8 @@ async function handlePost(request: Request) {
     // その他の引用警告は本文と分けて示し、信頼度を降格する。
     const validation = validateCitations(generatedCandidate, allowedCitations);
     const truncated = generationMeta.finishReason !== null && generationMeta.finishReason !== "STOP";
-    if (!generatedCandidate.trim() || truncated || validation.retryRecommended) {
+    verifiedLeadMismatch = Boolean(verified && !startsWithVerifiedLegalLead(generatedCandidate, verified.lead));
+    if (!generatedCandidate.trim() || truncated || validation.retryRecommended || verifiedLeadMismatch) {
       answer = safeCitationFallback();
       citationWarningNote = validation.retryRecommended ? validation.warningNote : truncated ? `AIの回答が途中で終わったため（${generationMeta.finishReason}）、収録条文の案内を表示しています。` : "";
       citationLayer2Status = "evidence-only";
@@ -718,11 +724,7 @@ async function handlePost(request: Request) {
     else if (lower.includes("timeout")) reasonLabel = "AIサービスの応答がタイムアウトしました";
 
     void reasonLabel;
-    const degradedAnswer = buildServiceFirstLegalAnswer({
-      query: retrievalQuery,
-      articles: relevantArticles,
-      now: legalAnswerNow,
-    });
+    const degradedAnswer = safeCitationFallback();
 
     const degradedSources: ChatbotSource[] = [
       ...relevantArticles.map((article: LawArticle) =>
@@ -870,6 +872,7 @@ async function handlePost(request: Request) {
       "X-Cache-Hit": "false",
       "X-Citation-Layer1-Status": allowedCitations.length > 0 ? "applied" : "empty",
       "X-Citation-Layer2-Status": citationLayer2Status,
+      ...(verifiedLeadMismatch ? { "X-Legal-Lead-Status": "replaced" } : {}),
       "X-Citation-Layer3-Tier": fallbackDecision.tier,
       "X-Notice-Layer4-Count": String(attached.notices.length),
       "X-Leaflet-Layer4-Count": String(attached.leaflets.length),

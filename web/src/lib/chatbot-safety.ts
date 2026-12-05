@@ -304,14 +304,11 @@ export function detectChatbotSensitiveData(
   ) {
     kinds.add("name");
   }
-  const contextualUnlabeledName = spaced.match(
-    /(?:^|[\s、。])([一-龠々〆ヶ]{3,8})(?:が|は|に|を|へ|と|、)(?=.{0,24}(?:作業|担当|従事|入場|運転|操作|支給|案内|資格|免許|技能講習|特別教育|フォークリフト|クレーン|足場|脚立|高所作業車|フルハーネス))/,
+  const contextualUnlabeledNames = spaced.matchAll(
+    /(?:^|[\s、。])([一-龠々〆ヶ]{3,8})(?:が|は|に|を|へ|と|、)(?=.{0,24}(?:作業|担当|従事|入場|運転|操作|支給|案内|資格|免許|技能講習|特別教育|フォークリフト|クレーン|足場|脚立|高所作業車|フルハーネス))/g,
   );
-  if (
-    contextualUnlabeledName?.[1] &&
-    !nonNameWorkValue.test(contextualUnlabeledName[1])
-  ) {
-    kinds.add("name");
+  for (const [, name] of contextualUnlabeledNames) {
+    if (name && name !== "特定化学物質" && !nonNameWorkValue.test(name)) kinds.add("name");
   }
   const contextualKatakanaName = spaced.match(
     /(?:^|[\s、。])((?:サトウ|スズキ|タカハシ|タナカ|イトウ|ワタナベ|ヤマモト|ナカムラ|コバヤシ|カトウ|ヨシダ|ヤマダ|ササキ|ヤマグチ|マツモト|イノウエ|キムラ|サイトウ|シミズ)[ァ-ヶー]{2,10})(?:が|は|の|を|へ|と|、)(?=.{0,24}(?:作業|担当|従事|入場|運転|操作|資格|免許|技能講習|特別教育))/,

@@ -1,11 +1,13 @@
 import type { LawArticle } from "@/data/laws";
 import { hasRotatingToolGloveIntent } from "@/lib/rotating-tool-work-model";
 import { verifiedLawArticles } from "@/data/laws/verified-corpus";
-import { verifiedPrimaryNoticeArticles } from "@/data/laws/verified-primary-notices";
+import { STRESS_CHECK_EXPANSION_DATE, verifiedPrimaryNoticeArticles } from "@/data/laws/verified-primary-notices";
+import { MHLW_HEAT_NOTICE_0520_6_SNAPSHOT as heatNotice } from "@/data/source-snapshots/mhlw-heat-notice-0520-6";
 import { verifiedFrameScaffoldArticle } from "@/data/laws/verified-primary-scaffold";
 import { getProvisionEffectiveDate } from "@/data/law-metadata";
 import {
   classifyLegalQuestionTime,
+  legalAnswerAsOf,
   legalDateTextToGregorian,
   requestedLegalPeriod,
   type LegalRequestedPeriod,
@@ -488,6 +490,15 @@ function isDefinitelyAtLeast(
   );
 }
 
+const heatNoticeScope = /(?:熱中症|612条の2|WBGT|基発0520第6号).*(?:対象作業|対象の目安|適用条件)|(?:対象作業|適用条件).*(?:熱中症|612条の2|WBGT|基発0520第6号)|(?:612条の2|基発0520第6号).*(?:作業時間|時間の条件|気温の条件)/i;
+
+export function isHeatNoticeScopeQuestion(query: string): boolean {
+  return heatNoticeScope.test(compact(query));
+}
+const stressCheckScope = /ストレスチェック.*(?:何人|人数|事業場の規模)|(?:何人|人数|事業場の規模).*ストレスチェック/;
+const jointCommitteeScope = /安全衛生委員会.*(?:どんな事業場|どの事業場|設置(?:が|の)?(?:義務|必要|要件|基準|対象)|設ける(?:義務|必要))|(?:どんな事業場|どの事業場|何人以上).*安全衛生委員会/;
+const chemicalSupervisorScope = /(?:特定化学物質|特化則|特化物).*(?:作業主任者.*(?:選任|必要|資格|技能講習)|選任.*作業主任者)|作業主任者.*(?:特定化学物質|特化則|特化物)/;
+
 /** Add only verified provisions that directly define a retrieved threshold. */
 export function expandVerifiedLegalEvidenceArticles(
   query: string,
@@ -630,6 +641,18 @@ export function expandVerifiedLegalEvidenceArticles(
     required.push(["安衛則", "第612条の2"]);
     required.push(["熱中症ガイドライン", "第2・第3"]);
   }
+  if (isHeatNoticeScopeQuestion(query)) {
+    required.unshift(["安衛則", "第612条の2"], [heatNotice.documentNumber, heatNotice.locator]);
+  }
+  if (stressCheckScope.test(normalized)) {
+    required.unshift(["安衛法", "第66条の10"], ["厚労省ストレスチェック制度", "ストレスチェック制度について"], ["安衛則", "第52条の9"]);
+  }
+  if (jointCommitteeScope.test(normalized)) {
+    required.unshift(["安衛法", "第19条"], ["安衛令", "第8条"], ["安衛令", "第9条"]);
+  }
+  if (chemicalSupervisorScope.test(normalized)) {
+    required.unshift(["特化則", "第27条"], ["安衛令", "第6条"]);
+  }
   if (hasTankEntrySafetyIntent(normalized)) {
     required.push(
       ["安衛法", "第59条"],
@@ -758,8 +781,6 @@ export function expandVerifiedLegalEvidenceArticles(
       );
     }
   }
-  const frameScaffoldHandrail =
-    selectsFrameScaffoldHandrail(query) && Boolean(verifiedFrameScaffoldArticle);
   if (
     /(?:足場|第?563条)/.test(normalized) &&
     /(?:手すり|中さん|中桟|高さ|何センチ|何cm)/i.test(normalized)
@@ -777,6 +798,9 @@ export function expandVerifiedLegalEvidenceArticles(
     /(?:手すり|囲い|覆い|養生|墜落防止|どうする|必要)/.test(normalized)
   ) {
     required.push(["安衛則", "第519条"]);
+  }
+  if (/(?:昇降設備|昇降するための設備)/.test(normalized)) {
+    required.push(["安衛則", "第526条"]);
   }
   if (
     conversationContext.topicDomain === "electrical" ||
@@ -1145,9 +1169,7 @@ export function expandVerifiedLegalEvidenceArticles(
   const primarySources = [
     // わく組足場の細目（第1項第3号イ(1)(2)）は公式XMLから補完した563条だけが持つ。
     // 同じ条番号の重複は下の filter で先勝ちとなり、snapshot版は外れる。
-    ...(frameScaffoldHandrail && verifiedFrameScaffoldArticle
-      ? [verifiedFrameScaffoldArticle]
-      : []),
+    ...(verifiedFrameScaffoldArticle ? [verifiedFrameScaffoldArticle] : []),
     ...verifiedLawArticles,
     ...verifiedPrimaryNoticeArticles,
   ];
@@ -1158,7 +1180,15 @@ export function expandVerifiedLegalEvidenceArticles(
     );
     return found ? [found] : [];
   });
-  return [...additions, ...candidates].filter(
+  const completeCandidates = candidates.map((article) =>
+    verifiedFrameScaffoldArticle &&
+    article.lawShort === verifiedFrameScaffoldArticle.lawShort &&
+    article.articleNum === verifiedFrameScaffoldArticle.articleNum &&
+    article.sourceRevisionId === verifiedFrameScaffoldArticle.sourceRevisionId
+      ? verifiedFrameScaffoldArticle
+      : article,
+  );
+  return [...additions, ...completeCandidates].filter(
     (article, index, values) =>
       values.findIndex(
         (candidate) =>
@@ -2878,8 +2908,69 @@ function knownConclusion(
   query: string,
   articles: LawArticle[],
   now: Date,
-): { conclusion: string; conditions: string[] } | null {
+): { conclusion: string; conditions: string[]; preferVerifiedLead?: true } | null {
   const normalized = compact(query);
+  const find = (lawShort: string, articleNum: string, check: RegExp) =>
+    articleIndex(articles, (article) => article.lawShort === lawShort && article.articleNum === articleNum && check.test(article.text));
+
+  if (isHeatNoticeScopeQuestion(query)) {
+    const rule = find("安衛則", "第612条の2", /報告をさせる体制[\s\S]*実施に関する手順/u);
+    const notice = find(heatNotice.documentNumber, heatNotice.locator, /WBGT[\s\S]*28度以上[\s\S]*31度以上[\s\S]*１時間以上[\s\S]*４時間を超えて/u);
+    if (rule >= 0 && notice >= 0) {
+      return {
+        conclusion: `対象作業の目安は、WBGTが28度以上または気温が31度以上の場所で、連続1時間以上または1日当たり4時間を超えて行う見込みの作業です（施行通達・基発0520第6号）。${marker(notice)}`,
+        conditions: [`安衛則第612条の2は、報告体制と症状の悪化防止手順をあらかじめ整え、作業従事者へ周知するよう求めています。${marker(rule)}`],
+        preferVerifiedLead: true,
+      };
+    }
+  }
+  if (stressCheckScope.test(normalized) && !/報告|提出|保存/.test(normalized)) {
+    const law = find("安衛法", "第66条の10", /心理的な負担の程度を把握するための検査/u);
+    const ministry = find("厚労省ストレスチェック制度", "ストレスチェック制度について", /努力義務[\s\S]*50人未満[\s\S]*令和10年4月1日施行/u);
+    const frequency = find("安衛則", "第52条の9", /一年以内ごとに一回/u);
+    if (law >= 0 && ministry >= 0 && frequency >= 0) {
+      const expanded = legalAnswerAsOf(now) >= STRESS_CHECK_EXPANSION_DATE;
+      return {
+        conclusion: expanded
+          ? `ストレスチェックの実施義務は、2028年4月1日から常時使用する労働者が50人未満の事業場にも適用されます。${markers(law, ministry)}`
+          : `ストレスチェックの実施は、常時使用する労働者が50人以上の事業場で義務で、50人未満は努力義務ですが、2028年4月1日から義務の対象に加わります。${markers(law, ministry)}`,
+        conditions: [
+          `実施頻度は1年以内ごとに1回です（安衛則第52条の9）。${marker(frequency)}`,
+        ],
+        preferVerifiedLead: true,
+      };
+    }
+  }
+  if (jointCommitteeScope.test(normalized)) {
+    const combined = find("安衛法", "第19条", /それぞれの委員会の設置に代えて、安全衛生委員会を設置することができる/u);
+    const safety = find("安衛令", "第8条", /五十人[\s\S]*百人/u);
+    const health = find("安衛令", "第9条", /常時五十人以上/u);
+    if (combined >= 0 && safety >= 0 && health >= 0) {
+      return {
+        conclusion: `常時50人以上で衛生委員会が必要で、業種別の常時50人以上または100人以上の基準で安全委員会も必要な事業場は、両委員会に代えて安全衛生委員会を設置できます（安衛法第19条、安衛令第8条・第9条）。${markers(combined, safety, health)}`,
+        conditions: [
+          `衛生委員会は全業種で常時50人以上を使用する事業場に必要です（安衛令第9条）。${marker(health)}`,
+          `安全委員会は、建設業など安衛令第8条第1号の業種では常時50人以上、同条第2号の業種では常時100人以上の事業場に必要です。${marker(safety)}`,
+        ],
+        preferVerifiedLead: true,
+      };
+    }
+  }
+  if (chemicalSupervisorScope.test(normalized) && !/職務|任期|更新/.test(normalized)) {
+    const designated = find("安衛令", "第6条", /十八[\s\S]*別表第三/u);
+    const selection = find("特化則", "第27条", /特定化学物質及び四アルキル鉛等作業主任者技能講習[\s\S]*作業主任者を選任しなければならない/u);
+    if (designated >= 0 && selection >= 0) {
+      return {
+        conclusion: `安衛令第6条第18号の対象作業では、原則として特定化学物質及び四アルキル鉛等作業主任者技能講習を修了した者から、特定化学物質作業主任者を選任する必要があります（特化則第27条）。${markers(designated, selection)}`,
+        conditions: [
+          `安衛令第6条第18号は別表第三の特定化学物質の製造・取扱い作業を対象とし、試験研究のための取扱いと、特化則第27条第3項が定める所定の業務を除きます。${markers(designated, selection)}`,
+          `特別有機溶剤業務に係る作業では、有機溶剤作業主任者技能講習の修了者から選任します。${marker(selection)}`,
+          `金属アーク溶接等作業では、限定技能講習の修了者から金属アーク溶接等作業主任者を選任することもできます。${marker(selection)}`,
+        ],
+        preferVerifiedLead: true,
+      };
+    }
+  }
   if (hasRotatingToolGloveIntent(query)) {
     const gloves = articleIndex(articles, (article) =>
       article.lawShort === "安衛則" && /^第?111条$/.test(article.articleNum) &&
@@ -4403,8 +4494,14 @@ function knownConclusion(
     electricianRestriction >= 0 &&
     electricSpecialEducationWork >= 0
   ) {
+    const asksQualification = /(?:資格|免許|教育)/.test(normalized) &&
+      !/(?:作業主任者|点検|操作|低圧|高圧|配線|活線|充電)/.test(normalized) &&
+      electricSpecialEducationDuty >= 0;
+    const qualificationLead = `電気工事士法の従事制限がかかる工事には区分に応じた電気工事士免状や認定証が必要で、法令で定める充電電路等の業務には別に特別教育が必要です。${markers(electricWorkDefinition, electricianRestriction, electricSpecialEducationDuty, electricSpecialEducationWork)}`;
+    const workExamples = `低圧設備を盤の外から見て、表示・異音・異臭を確認するだけなら、その点検だけで一律の国家資格が必要とは限りません。一方、盤を開けて測定する、配線を外す・つなぐ、充電部やその近くで作業する場合は、電気工事士、電気取扱業務の特別教育、感電防止措置がそれぞれ関係します。${markers(electricWorkDefinition, electricianRestriction, electricSpecialEducationWork, lowVoltageLiveWork, lowVoltageProximityWork)}`;
     return {
-      conclusion: `低圧設備を盤の外から見て、表示・異音・異臭を確認するだけなら、その点検だけで一律の国家資格が必要とは限りません。一方、盤を開けて測定する、配線を外す・つなぐ、充電部やその近くで作業する場合は、電気工事士、電気取扱業務の特別教育、感電防止措置がそれぞれ関係します。${markers(electricWorkDefinition, electricianRestriction, electricSpecialEducationWork, lowVoltageLiveWork, lowVoltageProximityWork)}`,
+      preferVerifiedLead: asksQualification ? true : undefined,
+      conclusion: asksQualification ? `${qualificationLead} ${workExamples}` : workExamples,
       conditions: [
         `高圧・特別高圧では、充電電路または支持物の敷設・点検・修理・操作が特別教育の対象です。低圧では、対地電圧50V以下及び電信・電話用等で感電危害のおそれがない回路を除く充電電路の敷設・修理と、同じ除外条件のある区画場所の露出充電部付き開閉器操作が対象で、全ての低圧点検が一律対象ではありません。${marker(electricSpecialEducationWork)}${lowVoltageChapterExclusion >= 0 ? ` 対地電圧50V以下の電気機械器具・配線・移動電線には、安衛則354条により電気による危険防止の章を適用しません。${marker(lowVoltageChapterExclusion)}` : ""}`,
         `電気工事士は設備の設置・変更工事を行う資格、特別教育は危険業務へ就かせる事業者の安全教育で、別制度です。双方が必要になる場合もあります。${markers(electricWorkDefinition, electricianRestriction, electricSpecialEducationDuty, electricSpecialEducationWork)}`,
@@ -4413,24 +4510,6 @@ function knownConclusion(
               `電気主任技術者は事業用電気工作物の保安監督をする制度で、個々の作業者の電気工事士資格や特別教育の代わりではありません。${markers(chiefElectricalEngineer, electricianRestriction, electricSpecialEducationDuty, electricSpecialEducationWork)}`,
             ]
           : []),
-      ],
-    };
-  }
-  if (
-    electricWork &&
-    /(?:資格|免許|教育)/.test(normalized) &&
-    !/作業主任者/.test(normalized) &&
-    electricWorkDefinition >= 0 &&
-    electricianRestriction >= 0 &&
-    electricSpecialEducationDuty >= 0 &&
-    electricSpecialEducationWork >= 0
-  ) {
-    return {
-      conclusion: `電気工事士法上の「電気工事」は、一般用電気工作物等または自家用電気工作物を設置・変更する工事です。${marker(electricWorkDefinition)} 電気工事士法3条は、設備・工事区分に応じて、電気工事士免状または認定証等を持つ者に従事を限っています。${marker(electricianRestriction)} 安衛法59条3項は、省令で定める危険・有害業務に就かせるとき、特別教育を行うよう定めています。${marker(electricSpecialEducationDuty)} 電気では、安衛則36条4号に充電電路の敷設・点検・修理・操作等が掲げられています。${marker(electricSpecialEducationWork)}`,
-      conditions: [
-        `電気工事士法3条の区分は、自家用・一般用・特殊・簡易の各電気工事で異なります。${marker(electricianRestriction)}`,
-        `安衛則36条4号は、高圧・特別高圧では充電電路または支持物の敷設・点検・修理・操作を掲げています。${marker(electricSpecialEducationWork)}`,
-        `低圧では、対地電圧50V以下及び電信・電話用等で感電危害のおそれがない回路を除く充電電路の敷設・修理と、同じ除外条件のある充電部分が露出した開閉器の操作が同号に掲げられています。${marker(electricSpecialEducationWork)}`,
       ],
     };
   }
@@ -4831,6 +4910,7 @@ function knownConclusion(
     scaffold >= 0
   ) {
     return {
+      preferVerifiedLead: true,
       conclusion: `つり足場を除く足場の作業床は、幅40cm以上が必要です。${marker(scaffold)}`,
       conditions: [
         `床材間の隙間は3cm以下です。${marker(scaffold)}`,
@@ -4870,29 +4950,35 @@ function knownConclusion(
       article.text.includes("手すりわく") &&
       article.text.includes("わく組足場以外の足場　手すり等及び中桟等"),
   );
+  const frameRequirement = "一側足場を除く足場の、高さ2m以上の作業場所で、墜落により危険を及ぼすおそれのある箇所のうち、わく組足場（妻面に係る部分を除く）の部分には、交さ筋かいに加えて高さ15cm以上40cm以下の桟もしくは高さ15cm以上の幅木（またはこれらと同等以上の機能を有する設備）を設けるか、手すりわくを設けます。";
   if (selectsFrameScaffoldHandrail(query) && frameScaffold >= 0) {
     return {
-      conclusion: `一側足場を除く足場の、高さ2m以上の作業場所で、墜落により危険を及ぼすおそれのある箇所のうち、わく組足場（妻面に係る部分を除く）の部分には、交さ筋かいに加えて高さ15cm以上40cm以下の桟もしくは高さ15cm以上の幅木（またはこれらと同等以上の機能を有する設備）を設けるか、手すりわくを設けます。${marker(frameScaffold)}`,
+      preferVerifiedLead: true,
+      conclusion: `${frameRequirement}${marker(frameScaffold)}`,
       conditions: [
         `わく組足場の妻面に係る部分は「わく組足場以外の足場」として、手すり等及び中桟等が必要です。${marker(frameScaffold)}`,
       ],
     };
   }
   if (
-    /手すり|中さん|中桟/.test(normalized) &&
+    /手すり|手摺|中さん|中桟/.test(normalized) &&
     scaffold >= 0 &&
     scaffoldDefinition >= 0
   ) {
     const handrailHeight = normalized.match(/(\d+(?:\.\d+)?)cm/)?.[1];
     const measuredHeight = handrailHeight ? Number(handrailHeight) : null;
     return {
+      preferVerifiedLead: true,
       conclusion:
         measuredHeight !== null &&
         Number.isFinite(measuredHeight) &&
         measuredHeight < 85
           ? `高さ2m以上の一側足場を除く足場で、墜落により危険を及ぼすおそれのある箇所のうち、わく組足場以外の部分には手すり等と中桟等が必要です。${marker(scaffold)} 「手すり等」は高さ85cm以上、「中桟等」は高さ35〜50cmなので、${measuredHeight}cmの手すりは基準を満たしません。${marker(scaffoldDefinition)}`
-          : `高さ2m以上の一側足場を除く足場で、墜落により危険を及ぼすおそれのある箇所のうち、わく組足場以外の部分には手すり等と中桟等が必要です。${marker(scaffold)} 「手すり等」は高さ85cm以上、「中桟等」は高さ35〜50cmです。${marker(scaffoldDefinition)}`,
-      conditions: [],
+          : `一側足場を除く足場の高さ2m以上の作業場所で、墜落により危険を及ぼすおそれのある箇所のうち、わく組足場以外の部分には手すり等と中桟等が必要で、手すり等は高さ85cm以上、中桟等は高さ35〜50cmです。${markers(scaffold, scaffoldDefinition)}`,
+      conditions: frameScaffold >= 0 &&
+        !/(?:わく組足場以外|単管足場)/.test(normalized) &&
+        !conversationContext.confirmedChoices?.includes("わく組足場以外の足場")
+        ? [`${frameRequirement}${marker(frameScaffold)}`] : [],
     };
   }
 
@@ -5010,7 +5096,8 @@ function knownConclusion(
       restrictedWorkDuty >= 0
     ) {
       return {
-        conclusion: `安衛則36条5号は、最大荷重1トン未満のフォークリフト運転を掲げています。${marker(forkliftTraining)} 安衛法59条3項により、省令で定める危険・有害業務に就かせるときは特別教育が必要です。${marker(safetyEducationDuty)} 最大荷重1トン以上のフォークリフト運転は、安衛令20条11号の就業制限業務です。${marker(forkliftDecree)} 安衛法61条は、その業務を技能講習修了者等の所定資格を持つ者に限っています。${marker(restrictedWorkDuty)}`,
+        preferVerifiedLead: true,
+        conclusion: `フォークリフトの運転（道路走行を除く）は、最大荷重1トン未満なら特別教育、最大荷重1トン以上なら技能講習修了等が必要です。${markers(forkliftTraining, safetyEducationDuty, forkliftDecree, restrictedWorkDuty)}`,
         conditions: [
           `「最大荷重」は、車両の構造・材料に応じて基準荷重中心に負荷できる最大の荷重です。${marker(forkliftDecree)}`,
           `最大荷重1トンちょうどは、安衛令20条11号の就業制限側です。${marker(forkliftDecree)}`,
@@ -6791,6 +6878,28 @@ export function buildServiceFirstLegalAnswer(input: {
   return answer.length <= maxLength
     ? answer
     : `${answer.slice(0, maxLength - 4).trimEnd()}…`;
+}
+
+/** A vetted conclusion is available only from the same articles and time as the response. */
+export function buildPreferredVerifiedLegalAnswer(
+  query: string,
+  articles: LawArticle[],
+  now: Date,
+): { lead: string; answer: string } | null {
+  const candidates = articles.slice(0, 12);
+  const known = knownConclusion(query, candidates, now);
+  if (!known?.preferVerifiedLead) return null;
+  const indexes = [...known.conclusion.matchAll(/［(\d+)］/g)];
+  if (!indexes.length || !indexes.every((match) => {
+    const source = candidates[Number(match[1]) - 1];
+    return source?.verificationStatus === "snapshot-hash-verified" ||
+      source?.verificationStatus === "primary-source-verified";
+  })) return null;
+
+  const answer = buildServiceFirstLegalAnswer({ query, articles, now });
+  if (!answer.startsWith(`結論\n${known.conclusion}\n`)) return null;
+  const lead = (known.conclusion.replace(/［\d+］/g, "").match(/^.+?。/u)?.[0] ?? known.conclusion).trim();
+  return { lead, answer };
 }
 
 export function buildServiceFirstNoHitAnswer(

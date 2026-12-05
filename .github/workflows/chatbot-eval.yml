@@ -1,0 +1,156 @@
+name: chatbot-eval
+
+on:
+  push:
+    branches:
+      - "qa/chatbot-eval-*"
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "before は修正前、after は選択したブランチ、compare は同じ版で2モデルを測定"
+        type: choice
+        required: true
+        default: before
+        options: [before, after, compare]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chatbot-eval
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    if: >-
+      github.repository == 'kameking-lab/safe-ai-site' &&
+      fromJSON(github.run_attempt) <= 2 &&
+      (startsWith(github.ref, 'refs/heads/qa/chatbot-eval-') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        model: ${{ fromJSON((inputs.phase == 'compare' || (github.event_name == 'push' && endsWith(github.ref, '-compare'))) && '["gemini-3.8-flash","gemini-4-hydrogen"]' || '["gemini-3.8-flash"]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 55437:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      EVAL_PHASE: ${{ inputs.phase || (endsWith(github.ref, '-before') && 'before' || endsWith(github.ref, '-compare') && 'compare' || 'after') }}
+      EVAL_TARGET: ${{ (inputs.phase == 'before' || (github.event_name == 'push' && endsWith(github.ref, '-before'))) && 'e6f358f91ee8f82f62a98703e19a7c68efb2c1db' || github.sha }}
+      DATABASE_URL: postgresql://postgres@127.0.0.1:55437/postgres?schema=chatbot_eval
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Keep the same harness for both revisions
+        run: |
+          cp web/src/lib/chatbot-genquality-live.test.ts "$RUNNER_TEMP/"
+          cp .github/scripts/chatbot-eval-trace.mjs "$RUNNER_TEMP/"
+          cp docs/chatbot-genquality-recheck-2026-07-03-night.json "$RUNNER_TEMP/"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.EVAL_TARGET }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.13.1"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install and build the evaluated revision
+        working-directory: web
+        run: |
+          npm ci
+          npx --no-install prisma db push --skip-generate
+          npx --no-install next build
+      - name: Measure the loopback route
+        working-directory: web
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          LEGAL_CHAT_AI_ENABLED: "true"
+          MOBILE_LEDGER_ENABLED: "true"
+          MOBILE_AI_PRICED_MODEL: gemini-3.8-flash
+          MOBILE_AI_INPUT_JPY_PER_MILLION: ${{ vars.MOBILE_AI_INPUT_JPY_PER_MILLION || '160' }}
+          MOBILE_AI_OUTPUT_JPY_PER_MILLION: ${{ vars.MOBILE_AI_OUTPUT_JPY_PER_MILLION || '960' }}
+          MOBILE_AI_COST_MARGIN: ${{ vars.MOBILE_AI_COST_MARGIN || '1.5' }}
+          CHATBOT_GENQUALITY_LIVE: "1"
+          CHATBOT_EVAL_MODEL: ${{ matrix.model }}
+          CHATBOT_EVAL_BASE_URL: http://127.0.0.1:3100
+          CHATBOT_EVAL_INTERVAL_MS: "16000"
+        run: |
+          export CHATBOT_EVAL_REPORT_DIR="$RUNNER_TEMP/genquality/research/anzeval"
+          report_name="$EVAL_PHASE"
+          if [[ "$EVAL_PHASE" == "compare" ]]; then
+            report_name="$EVAL_PHASE-$CHATBOT_EVAL_MODEL"
+          fi
+          export CHATBOT_GENQUALITY_OUT="$CHATBOT_EVAL_REPORT_DIR/$report_name.json"
+          export CHATBOT_EVAL_TRACE="$RUNNER_TEMP/chatbot-trace.jsonl"
+          export CHATBOT_EVAL_ORIGINAL="$RUNNER_TEMP/chatbot-genquality-recheck-2026-07-03-night.json"
+          mkdir -p "$CHATBOT_EVAL_REPORT_DIR"
+          cp "$RUNNER_TEMP/chatbot-genquality-live.test.ts" src/lib/
+          if [[ -z "$GEMINI_API_KEY" ]]; then
+            node -e 'const fs=require("node:fs"); fs.writeFileSync(process.env.CHATBOT_GENQUALITY_OUT, JSON.stringify({status:"gemini-key-missing", model:process.env.CHATBOT_EVAL_MODEL, revision:process.env.EVAL_TARGET, generated_at:new Date().toISOString(), results:[]}, null, 2)+"\n")'
+            echo '::notice::Gemini evaluation unavailable: repository secret is missing.'
+            if [[ "$EVAL_PHASE" == "compare" ]]; then exit 1; fi
+            exit 0
+          fi
+          if [[ "$CHATBOT_EVAL_MODEL" == "gemini-4-hydrogen" ]]; then
+            # The app reserves against 2048 tokens. For this isolated job, use
+            # a conservative double output rate to cover the 4096-token wire cap.
+            export MOBILE_AI_INPUT_JPY_PER_MILLION=300
+            export MOBILE_AI_OUTPUT_JPY_PER_MILLION=3000
+          fi
+          export SHARED_STATE_HMAC_SECRET="$(openssl rand -hex 32)"
+          node --import "$RUNNER_TEMP/chatbot-eval-trace.mjs" node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100 >/dev/null 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+          curl --noproxy '*' --silent --show-error --retry 60 --retry-connrefused --retry-delay 1 --max-time 5 --output /dev/null "$CHATBOT_EVAL_BASE_URL/api/chatbot"
+          set +e
+          env -u GEMINI_API_KEY npx --no-install vitest run src/lib/chatbot-genquality-live.test.ts --maxWorkers=1
+          status=$?
+          set -e
+          # A report can be uploaded only if it contains no copy of the secret.
+          node -e 'const fs=require("node:fs"), p=process.env.CHATBOT_GENQUALITY_OUT; if(fs.existsSync(p) && fs.readFileSync(p,"utf8").includes(process.env.GEMINI_API_KEY)){fs.unlinkSync(p);process.exit(1)}'
+          exit "$status"
+      - name: Summarize the comparison
+        if: ${{ always() && env.EVAL_PHASE == 'compare' }}
+        run: |
+          node --input-type=module <<'NODE' >> "$GITHUB_STEP_SUMMARY"
+          import { existsSync, readFileSync } from 'node:fs';
+          const path = `${process.env.RUNNER_TEMP}/genquality/research/anzeval/compare-${process.env.EVAL_MODEL}.json`;
+          if (!existsSync(path)) {
+            console.log('計測結果を取得できませんでした。');
+            process.exit(0);
+          }
+          const { model, revision, status, measurement } = JSON.parse(readFileSync(path, 'utf8'));
+          console.log(`### ${model} · ${status}\n\n対象コミット \`${revision}\`\n`);
+          if (status === 'gemini-key-missing' || status === 'gemini-key-rejected' || !measurement) process.exit(0);
+          console.log('| 設問 | 正答／採点 | 部分正答 | 範囲外 成功／対象 | 途中切れ | 秒 中央／最大 | 入力／出力トークン | 推計USD／問 |');
+          console.log('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+          const value = (n, digits = 2) => n?.toFixed(digits) ?? '—';
+          for (const [label, row] of [['全51問', measurement.golden], ['元23問', measurement.original]]) {
+            console.log(`| ${label} | ${row.correct}/${row.scorable} | ${row.partial} | ${row.outOfScope.handled}/${row.outOfScope.total} | ${row.truncatedQuestions} | ${value(row.medianSeconds)}/${value(row.maxSeconds)} | ${value(row.meanInputTokens, 1)}/${value(row.meanOutputTokens, 1)} (${row.usageMeasuredQuestions}問) | ${value(row.meanStandardCostUsd, 6)} |`);
+          }
+          NODE
+        env:
+          EVAL_MODEL: ${{ matrix.model }}
+      - name: Upload only the measurement report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatbot-eval-${{ env.EVAL_PHASE }}${{ env.EVAL_PHASE == 'compare' && format('-{0}-attempt-{1}', matrix.model, github.run_attempt) || '' }}
+          path: ${{ runner.temp }}/genquality/
+          retention-days: 7
+          if-no-files-found: error

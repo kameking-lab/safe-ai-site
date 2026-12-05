@@ -82,9 +82,9 @@ afterEach(() => {
 
 describe("法令AIチャットは必ず何かしら答える", () => {
   it("条文が当たる質問には生成した回答をそのまま返す", async () => {
-    provider.text = "高さ2m以上の作業床の端には手すり等の囲いが必要です（安衛則第519条）。";
+    provider.text = "一側足場を除く足場の高さ2m以上の作業場所で、墜落により危険を及ぼすおそれのある箇所のうち、わく組足場以外の部分には手すり等と中桟等が必要で、手すり等は高さ85cm以上、中桟等は高さ35〜50cmです。根拠は安衛則第563条と第552条です。";
     const payload = await ask("足場の手すりの高さは？");
-    expect(payload.answer).toContain("手すり等の囲いが必要です");
+    expect(payload.answer).toContain("根拠は安衛則第563条と第552条です");
     expect(payload.answer).not.toContain(NO_EVIDENCE_NOTE);
     const log = logs.find((l) => l.includes("legal_chat_generation"));
     expect(log && JSON.parse(log)).toMatchObject({ route: "stream", finishReason: "STOP", usedGeneratedText: true, promptTokens: 900, outputTokens: 300 });

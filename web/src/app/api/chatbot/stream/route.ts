@@ -48,6 +48,7 @@ import { stripAnswerTailBlocks } from "@/lib/chatbot-answer-format";
 import {
   buildAllowedCitations,
   buildPromptWithWhitelist,
+  startsWithVerifiedLegalLead,
 } from "@/lib/chatbot-prompt-builder";
 import { validateCitations } from "@/lib/chatbot-citation-validator";
 import { buildFallbackDecision } from "@/lib/chatbot-fallback-logic";
@@ -92,6 +93,7 @@ import {
 } from "@/lib/legal-conversation-public-context";
 import {
   buildServiceFirstLegalAnswer,
+  buildPreferredVerifiedLegalAnswer,
   buildServiceFirstNoHitAnswer,
   buildServiceFirstUnverifiedReferenceAnswer,
   citedLegalAnswerArticles,
@@ -543,16 +545,9 @@ async function handlePost(request: Request) {
           !apiKey ||
           apiKey === "dummy";
 
-        const buildSourceList = (): ChatbotSource[] => [
-          ...relevantArticles.map((article: LawArticle) =>
-            lawArticleToSource(article, retrievalQuery, legalAnswerNow),
-          ),
-          ...mlitMatches.map(mlitToSource),
-        ];
-
-        // P1-5: API無し、または根拠となる関連条文が皆無 → 決定的テンプレ
-        // （関連条文＋関連分野＋一般原則＋公式誘導。推測の断定は一切含めない）
-        if (generationUnavailable) {
+        // Clearly out-of-domain no-hit questions use the same fallback as JSON.
+        const unsupportedDomain = relevantArticles.length === 0 && hasOutOfDomainSignal(retrievalQuery);
+        if (generationUnavailable || unsupportedDomain) {
           const exactEvidence = buildExactLegalEvidenceAnswer(
             retrievalQuery,
             relevantArticles,
@@ -618,20 +613,10 @@ async function handlePost(request: Request) {
             // 通達・指針を、同じ検証状態であるかのように混在させない。
             sources: explicitReferenceUnverified
               ? []
-              : generationUnavailable
-              ? displayedEvidenceArticles.map((article: LawArticle) =>
+              : displayedEvidenceArticles.map((article: LawArticle) =>
                   lawArticleToSource(article, retrievalQuery, legalAnswerNow),
-                )
-              : buildSourceList(),
-            source_type: explicitReferenceUnverified
-              ? "safety"
-              : generationUnavailable
-              ? relevantArticles.length > 0
-                ? "rag"
-                : "safety"
-              : relevantArticles.length > 0
-                ? "rag"
-                : "safety",
+                ),
+            source_type: explicitReferenceUnverified || relevantArticles.length === 0 ? "safety" : "rag",
             confidence: "low",
             followups: explicitReferenceUnverified
               ? undefined
@@ -676,6 +661,7 @@ async function handlePost(request: Request) {
           hadPins,
         });
 
+        const verified = buildPreferredVerifiedLegalAnswer(retrievalQuery, relevantArticles, legalAnswerNow);
         send("progress", { step: "ai", message: "AIが回答を生成しています…" });
 
         // Gemini streaming
@@ -702,7 +688,7 @@ async function handlePost(request: Request) {
               const question = conversationTurns.length > 0 ? message : retrievalQuery;
               const userPrompt = conversationBlock + (relevantArticles.length === 0
                 ? buildGeneralAdvicePrompt(question)
-                : noHitMode
+                : noHitMode && !verified
                 ? buildNoHitGeminiPrompt({
                     question,
                     context,
@@ -713,6 +699,7 @@ async function handlePost(request: Request) {
                     context,
                     mlitContext: buildMlitContext(mlitMatches),
                     allowed: allowedCitations,
+                    verifiedLead: verified?.lead,
                   }));
               // 予約から逐次受信・精算までを同じawait内に置く。
               // AsyncIteratorの取得だけで費用処理を完了させない。
@@ -737,8 +724,10 @@ async function handlePost(request: Request) {
                   const chunkText = chunkResponse.text;
                   if (chunkText) {
                     answer += chunkText;
-                    sentProvisionalText = true;
-                    send("text", { chunk: chunkText, provisional: true });
+                    if (!verified) {
+                      sentProvisionalText = true;
+                      send("text", { chunk: chunkText, provisional: true });
+                    }
                   }
                 }
               }, {
@@ -759,12 +748,13 @@ async function handlePost(request: Request) {
           // 未確認引用は警告欄だけに残し、確定本文は収録原文の案内へ戻す。
           const validation = validateCitations(answer, allowedCitations);
           const truncated = generationMeta.finishReason !== "STOP";
-          if (!answer.trim() || truncated || validation.findings.length > 0) {
+          const verifiedLeadMismatch = Boolean(verified && !startsWithVerifiedLegalLead(answer, verified.lead));
+          if (!answer.trim() || truncated || validation.findings.length > 0 || verifiedLeadMismatch) {
             citationWarningNote = validation.findings.length > 0 ? validation.warningNote : truncated ? `AIの回答が途中で終わったため（${generationMeta.finishReason ?? "終了理由未取得"}）、収録条文の案内を表示しています。` : "";
             citationLayer2Status = "evidence-only";
-            answer = relevantArticles.length > 0
+            answer = verified?.answer ?? (relevantArticles.length > 0
               ? buildServiceFirstLegalAnswer({ query: retrievalQuery, articles: relevantArticles, now: legalAnswerNow })
-              : noEvidenceAdviceAnswer(buildServiceFirstNoHitAnswer(retrievalQuery, legalAnswerNow));
+              : noEvidenceAdviceAnswer(buildServiceFirstNoHitAnswer(retrievalQuery, legalAnswerNow)));
           } else {
             citationLayer2Status = "passed";
           }

@@ -1,11 +1,42 @@
 import type { LawArticle } from "./law-types";
 import { verifiedPrimaryElectricalArticles } from "./verified-primary-electrical";
+import { MHLW_HEAT_NOTICE_0520_6_SNAPSHOT as heatNotice } from "@/data/source-snapshots/mhlw-heat-notice-0520-6";
+
+export const STRESS_CHECK_EXPANSION_DATE = "2028-04-01";
 
 /**
  * 公式一次資料の取得本文。取得日と、その後の本文再照合日は別に保持する。
  * chatbotで資格名まで答えるための最小範囲だけを保持し、URL・取得日・本文hashを固定する。
  */
 export const verifiedPrimaryNoticeArticles: readonly LawArticle[] = [
+  {
+    law: heatNotice.title,
+    lawShort: heatNotice.documentNumber,
+    articleNum: heatNotice.locator,
+    articleTitle: "対象作業の目安",
+    text: heatNotice.excerpt,
+    keywords: ["熱中症", "WBGT", "対象作業", "作業時間"],
+    sourceKind: "mhlw-official-primary",
+    sourceUrl: heatNotice.url,
+    sourceFetchedAt: heatNotice.retrievedAt,
+    sourceHash: heatNotice.pdfSha256,
+    verificationStatus: "primary-source-verified",
+    humanReviewStatus: "not-reviewed",
+  },
+  {
+    law: "ストレスチェック制度について（労働者数50人未満の事業場）",
+    lawShort: "厚労省ストレスチェック制度",
+    articleNum: "ストレスチェック制度について",
+    articleTitle: "小規模事業場への義務化",
+    text: "令和７年の労働安全衛生法の改正により、これまで努力義務とされていた労働者数 50人未満の事業場（「 小規模事業場」）におけるストレスチェックの実施が義務とされました。（令和10年4月1日施行）",
+    keywords: ["ストレスチェック", "50人未満", "義務化"],
+    sourceKind: "mhlw-official-primary",
+    sourceUrl: "https://kokoro.mhlw.go.jp/etc/small-sc/",
+    sourceFetchedAt: "2026-12-05",
+    sourceHash: "7dc5852e15aa367d9caf6617aca1fe9969c8970d49291cc6c3a37fd660467bc1",
+    verificationStatus: "primary-source-verified",
+    humanReviewStatus: "not-reviewed",
+  },
   {
     law: "職場における熱中症防止のためのガイドライン",
     lawShort: "熱中症ガイドライン",

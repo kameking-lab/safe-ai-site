@@ -4,6 +4,7 @@ import { getLawMetadata as getCitationLawMetadata } from "@/data/laws/law-metada
 import type { MlitResource } from "@/data/mlit-resources";
 import type { ChatbotSource, FollowupSuggestion } from "@/lib/chatbot-contract";
 import { LEGAL_GENERATION_ENABLED } from "@/lib/chatbot-generation-policy";
+import { MHLW_HEAT_NOTICE_0520_6_SNAPSHOT as heatNotice } from "@/data/source-snapshots/mhlw-heat-notice-0520-6";
 import {
   classifyLegalQuestionTime,
   legalDateTextToGregorian,
@@ -14,6 +15,7 @@ import {
   explicitlyRequestedItemLabels,
   explicitlyRequestedItemRangeLabel,
   explicitlyRequestedItemSelectionLabel,
+  isHeatNoticeScopeQuestion,
   isOxygenEducationSubjectsThreeAndFourCommonIntent,
   legalProvisionUnitForQuery,
   verifiedCurrentSnapshotDate,
@@ -34,7 +36,7 @@ export const SYSTEM_PROMPT = `あなたは労働安全衛生法の専門家AIア
 1. 必ず提供された法令条文のみに基づいて回答すること
 2. 回答に引用する法令名・条文番号は、必ず【参照法令条文】に記載された法令名・条番号のみを使用すること。その他の架空・不確かな法令名（例：「化学物質管理関連通達第60条」のような存在しない法令）は絶対に作らないこと
 3. 条文中の号番号（第○号、一・二・三・…・十一 等）は、参照条文に記載されている表記をそのまま用いること。号番号を独自に変換・推測・並べ替えしてはならない（例：条文に「六」とあるものを「第6号」「第11号」等に書き換えない）。条文に号番号の記載がない場合は号番号を付与しないこと
-4. ハルシネーション（根拠のない情報の創作）は絶対に行わないこと。提供された法令条文・所管省庁資料に記載のない事実は推測で書かず、「提供データには明記なし」と明示すること
+4. ハルシネーション（根拠のない情報の創作）は絶対に行わないこと。質問された数値・資格が提供された法令条文・所管省庁資料で確認できる場合は適用条件とともに冒頭の1文で言い切り、その論点に範囲外・明記なしの断りを加えず、質問された論点の根拠を確認できない場合は推測せず「提供データには明記なし」と明示すること
 5. 日本語で丁寧に回答すること
 6. 専門用語には補足説明を加えること
 7. これまでの会話履歴がある場合は、文脈を踏まえて回答すること（「先ほどの〜について」等の指示語を解釈する）
@@ -491,13 +493,13 @@ export function lawArticleToSource(
     fumigationMonitorItems.every(({ text }) => text.includes("監視人"))
       ? "第5号ただし書「燻蒸の効果を確認する場合」「呼吸用保護具を使用」「監視人を置いたとき」／第12号ただし書「濃度を基準値以下とすることが著しく困難」「当該場所の排気」「呼吸用保護具を使用」「監視人を置いたとき」"
       : undefined;
-  const matchedItem = provisionUnit.item
-    ? (extractLegalItems(scopedArticle).find(
+  const extractedItem = provisionUnit.item
+    ? extractLegalItems(scopedArticle).find(
         (candidate) => candidate.item === provisionUnit.item,
-      ) ?? matchedItemNumber(article, query))
-    : paragraph
-      ? null
-      : matchedItemNumber(article, query);
+      )
+    : undefined;
+  const matchedItem = extractedItem ??
+    (provisionUnit.item || !paragraph ? matchedItemNumber(article, query) : null);
   const matchedUnitText = matchedItem?.snippet
     ? matchedItem.snippet.replace(/^第[^　]+[　\s]+/, "")
     : (matchedParagraphText ?? article.text);
@@ -509,29 +511,11 @@ export function lawArticleToSource(
           /^(.*?高さ二メートル以上.*?作業床を設けなければならない。)/,
         )?.[1]
       : undefined;
-  const scaffoldHandrailItem = scaffoldChapeau
-    ? matchedItem?.snippet
-    : undefined;
-  // わく組足場の細目は公式XMLから補完した563条（verified-primary-scaffold）だけが
-  // 持つ。その本文を引用したときは、ロではなくイ(1)(2)を逐語で示す。
-  const frameScaffoldCitationExcerpt =
-    article.lawShort === "安衛則" &&
-    /^第?563条$/.test(article.articleNum) &&
-    /(?:手すり|中さん|中桟)/.test(query) &&
-    article.text.includes(
-      "イ　わく組足場（妻面に係る部分を除く。ロにおいて同じ。）　次のいずれかの設備　（１）　交さ筋かい及び高さ十五センチメートル以上四十センチメートル以下の桟若しくは高さ十五センチメートル以上の幅木又はこれらと同等以上の機能を有する設備　（２）　手すりわく　ロ　わく組足場以外の足場　手すり等及び中桟等",
-    )
-      ? "第三号イ「わく組足場（妻面に係る部分を除く。ロにおいて同じ。）　次のいずれかの設備」（１）「交さ筋かい及び高さ十五センチメートル以上四十センチメートル以下の桟若しくは高さ十五センチメートル以上の幅木又はこれらと同等以上の機能を有する設備」（２）「手すりわく」／ロ「わく組足場以外の足場　手すり等及び中桟等」"
-      : undefined;
+  // Keep the application condition and the whole item, including both
+  // subitem branches. The display-limited matchedItem.snippet can lose ロ.
   const scaffoldCitationExcerpt =
-    frameScaffoldCitationExcerpt ??
-    (article.lawShort === "安衛則" &&
-    /^第?563条$/.test(article.articleNum) &&
-    provisionUnit.item === "第3号" &&
-    article.text.includes("一側足場を除く。第三号において同じ。") &&
-    article.text.includes("墜落により労働者に危険を及ぼすおそれのある箇所") &&
-    article.text.includes("わく組足場以外の足場")
-      ? "「足場（一側足場を除く。第三号において同じ。）」／「高さ二メートル以上の作業場所」／第三号「墜落により労働者に危険を及ぼすおそれのある箇所」／ロ「わく組足場以外の足場　手すり等及び中桟等」"
+    scaffoldChapeau && extractedItem?.item === "第3号"
+      ? `${scaffoldChapeau} … ${extractedItem.item}　${extractedItem.text}`
       : article.lawShort === "安衛則" &&
           /^第?552条$/.test(article.articleNum) &&
           provisionUnit.item === "第4号" &&
@@ -541,7 +525,7 @@ export function lawArticleToSource(
             "高さ三十五センチメートル以上五十センチメートル以下",
           )
         ? "第四号「墜落の危険のある箇所」／イ「高さ八十五センチメートル以上の手すり」／ロ「高さ三十五センチメートル以上五十センチメートル以下の桟」"
-        : undefined);
+        : undefined;
   const scaffoldWorkFloorExcerpt =
     article.lawShort === "安衛則" &&
     /^第?563条$/.test(article.articleNum) &&
@@ -957,9 +941,7 @@ export function lawArticleToSource(
     asbestosSurveyDutyExcerpt ??
     asbestosQualificationExcerpt ??
     asbestosNoticeEvidence?.excerpt ??
-    (scaffoldChapeau && scaffoldHandrailItem
-      ? `${scaffoldChapeau} … ${scaffoldHandrailItem}`
-      : matchedUnitText);
+    matchedUnitText;
   const parentLaw =
     /^(?:安衛令|安衛則|クレーン則|有機則|特化則|酸欠則|石綿則|粉じん則|鉛則|電離則|ボイラー則)$/.test(
       article.lawShort,
@@ -1020,11 +1002,9 @@ export function lawArticleToSource(
     asbestosSurveyDutyExcerpt ??
     asbestosQualificationExcerpt ??
     asbestosNoticeEvidence?.excerpt ??
-    (scaffoldChapeau && scaffoldHandrailItem
-      ? `${scaffoldChapeau} … ${scaffoldHandrailItem}`
-      : (matchedItem?.snippet ??
+    (matchedItem?.snippet ??
         matchedParagraphSnippet ??
-        buildSnippet(article.text, query)));
+        buildSnippet(article.text, query));
   const needsLongSourceSnippet = Boolean(
     electricalEducationExcerpt ||
       electricalDeEnergizedExcerpt ||
@@ -1134,13 +1114,18 @@ export function lawArticleToSource(
     asOf: questionTime.requestedDate ?? questionTime.asOf,
     applicationStatus,
     text:
-      supportedUnitText.length > 200
+      !scaffoldCitationExcerpt && supportedUnitText.length > 200
         ? `${supportedUnitText.slice(0, 200)}…`
         : supportedUnitText,
     snippet:
-      sourceSnippet.length > sourceSnippetLimit
+      !scaffoldCitationExcerpt && sourceSnippet.length > sourceSnippetLimit
         ? `${sourceSnippet.slice(0, sourceSnippetLimit)}…`
         : sourceSnippet,
+    ...(isHeatNoticeScopeQuestion(query) &&
+      ((heatProcedureExcerpt && article.verificationStatus === "snapshot-hash-verified") ||
+        (article.sourceUrl === heatNotice.url && article.sourceHash === heatNotice.pdfSha256))
+      ? { fullText: article.text }
+      : {}),
     url: article.sourceUrl ?? metadata?.eGovUrl,
     verificationStatus: article.verificationStatus,
     sourceKind: article.sourceKind,

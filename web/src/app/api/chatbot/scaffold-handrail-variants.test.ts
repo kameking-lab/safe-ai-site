@@ -82,7 +82,8 @@ describe.each(MODES)("scaffold handrail follow-ups via $label", ({ post, mode })
     expectPublicContextOnly(second);
     const source563 = second.sources.find((source) => /563/.test(source.article));
     expect(source563?.url).toBe("https://laws.e-gov.go.jp/law/347M50002000032");
-    expect(source563?.text).toContain("（２）「手すりわく」");
+    expect(source563?.text).toContain("（２）　手すりわく");
+    expect(source563?.text).toContain("ロ　わく組足場以外の足場　手すり等及び中桟等");
   });
 
   it.each([
