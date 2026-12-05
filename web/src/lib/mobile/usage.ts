@@ -228,6 +228,11 @@ export async function withUsage(request:Request,feature:AiFeature,run:(request:R
   request=rebuildRequest(request,Buffer.concat(chunks).toString('utf8'));
   // 事故事例のAI（原因と対策3つ）は法令AIの回数に合算する。送るのは公表事例の本文だけなので、チャットの入力検査は当てない。
   const accidentAi=new URL(request.url).pathname==='/api/fatal-accidents/ai-cause';
+  if(accidentAi){
+    // 受け取るのは事例IDだけ。利用者の文字が混ざる形は通さない（検査の回り道にしない）。
+    const body=await request.clone().json().catch(()=>null) as Record<string,unknown>|null;
+    if(!body||Object.keys(body).length!==1||typeof body.id!=='string'||!/^\d{4}-D-\d{6}$/.test(body.id))return json({error:{code:'INVALID_REQUEST',message:'事例IDだけを送ってください。'}},400);
+  }
   if(feature==='law_chat' && !accidentAi){
     const boundary=validateChatbotRequestBoundary(request);if(!boundary.allowed)return json({error:{code:'INVALID_REQUEST',message:boundary.message}},boundary.status);
     const body=await request.clone().json().catch(()=>null) as {message?:unknown;question?:unknown;privacyConfirmed?:unknown;history?:Array<{content?:unknown}>}|null;

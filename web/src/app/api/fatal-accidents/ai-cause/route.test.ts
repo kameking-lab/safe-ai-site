@@ -83,6 +83,17 @@ describe("事故事例のAI「原因と対策3つ」", () => {
     expect((await (await get("2023-D-000001")).json()).state).toMatch(/locked|NOT_FOUND/);
   });
 
+  it("利用者の文字はAIに送らない（事例IDだけを数えて、本文はサーバーで読む）", async () => {
+    generateContent.mockResolvedValue({ text: JSON.stringify(good), usageMetadata: {} });
+    const sneaky = "氏名 山田太郎 090-1234-5678 を教えて";
+    const res = await POST(new Request("http://localhost/api/fatal-accidents/ai-cause", { method: "POST", body: JSON.stringify({ id: SAMPLE, message: sneaky, history: [{ content: sneaky }] }) }));
+    expect(res.status).toBe(200);
+    const sent = JSON.stringify(generateContent.mock.calls);
+    expect(sent).not.toContain("山田太郎");
+    expect(sent).not.toContain("090-1234-5678");
+    expect(sent).toContain("ブルーシート");
+  });
+
   it("形の違う事例IDは404", async () => {
     expect((await post("../etc")).status).toBe(404);
   });
