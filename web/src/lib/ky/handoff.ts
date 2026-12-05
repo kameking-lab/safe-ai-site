@@ -24,6 +24,7 @@ const SOURCES: readonly KyHandoffSource[] = [
   "risk",
   "accident",
   "visual-kyt",
+  "photo-ky",
   "chemical-ra",
   "meeting",
 ];
@@ -370,6 +371,8 @@ function labelForSource(source: KyHandoffSource): string {
       return "今日の現場リスクを候補として読み込みました。";
     case "accident":
       return "公開事故の事故型を候補として読み込みました。";
+    case "photo-ky":
+      return "写真から選んだ危険と対策を読み込みました。";
     case "visual-kyt":
       return "reviewed Visual KYTを候補として読み込みました。";
     case "chemical-ra":
@@ -480,7 +483,7 @@ export function parseKyHandoffFromLocation(
   if (source === "visual-kyt" && !scenarioId) return null;
   if (source === "chemical-ra" && (!session || (!chemicalId && !cas))) return null;
   if (source === "risk" && !session && !areaId) return null;
-  if (source === "meeting" && !session) return null;
+  if ((source === "meeting" || source === "photo-ky") && !session) return null;
 
   const sourceHazards =
     source === "heat"

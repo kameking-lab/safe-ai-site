@@ -27,6 +27,9 @@ const PUBLIC_RUNTIME_MEDIA_SUFFIXES = new Set([
   ".avif", ".mp4", ".webm", ".woff", ".woff2", ".ttf",
 ]);
 const PUBLIC_RUNTIME_EXACT_PATHS = new Set([
+  "web/public/mediapipe/blaze_face_short_range.tflite",
+  "web/public/mediapipe/photo-face-worker.mjs",
+  "web/public/mediapipe/LICENSE",
   "web/public/ads.txt",
   "web/public/offline.html",
   "web/public/print.css",
@@ -34,6 +37,13 @@ const PUBLIC_RUNTIME_EXACT_PATHS = new Set([
   "web/public/manifest.json",
   "web/public/screenshots/manifest.json",
   "web/public/geo/japan-prefectures-ne10m.json",
+]);
+// prebuild creates these npm files after the source upload has been filtered.
+const generatedVisionFiles = new Set([
+  "web/public/mediapipe/vision_bundle.mjs",
+  "web/public/mediapipe/vision_wasm_module_internal.js",
+  "web/public/mediapipe/vision_wasm_module_internal.wasm",
+  "web/public/mediapipe/NOTICE",
 ]);
 const REVIEWED_FALL_PREVENTION_PREFIX =
   "web/public/training/safety-seminars/fall-prevention/";
@@ -112,6 +122,7 @@ function isPublicRuntimeAllowed(filePath) {
     && REVIEWED_TRAINING_DOWNLOAD_SUFFIXES.has(suffix);
   return PUBLIC_RUNTIME_MEDIA_SUFFIXES.has(suffix)
     || PUBLIC_RUNTIME_EXACT_PATHS.has(filePath)
+    || (workspaceMode && generatedVisionFiles.has(filePath))
     || directSeminarPptx
     || directFallPreventionAudio
     || directFallPreventionDownload

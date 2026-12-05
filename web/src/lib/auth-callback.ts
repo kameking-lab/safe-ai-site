@@ -10,7 +10,7 @@ export const PRO_START_CALLBACK =
 
 export function allowedSignInCallback(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  return NATIVE_SIGNIN_CALLBACK.test(value) || PRO_START_CALLBACK.test(value) ? value : null;
+  return value === "/ky/photo" || NATIVE_SIGNIN_CALLBACK.test(value) || PRO_START_CALLBACK.test(value) ? value : null;
 }
 
 /** Auth.js のエラーコードのうち、画面に理由を出すもの（個人情報を含まない固定の語だけ）。 */

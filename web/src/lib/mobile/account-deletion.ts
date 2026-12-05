@@ -1,3 +1,5 @@
+import { cloudOwnerFor } from '@/lib/server/cloud-owner-key';
+import { eraseAllPhotoRecordsFor } from '@/lib/server/photo-ky-records';
 import { randomBytes,timingSafeEqual } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { billingDb,lockMember } from './billing-service';
@@ -57,6 +59,8 @@ export async function processAccountDeletion(id:string){
   try { await billingDb().$transaction(async tx=>{
     const job=await tx.mobileAccountDeletion.findUnique({where:{id}});if(!job?.userId||job.status!=='pending')return;
     const userId=job.userId;await lockMember(tx,userId);
+    // 写真KYの記録（顔写真・サインを含む）は Supabase にあるので、表の削除の前に消す。失敗したら退会を進めない。
+    await eraseAllPhotoRecordsFor(cloudOwnerFor(userId));
     const current=await tx.mobileAccountDeletion.findUnique({where:{id}});if(current?.status!=='pending')return;
     await stopDeletedAccountRenewal(tx,userId);
     const accounts=await tx.account.findMany({where:{userId,provider:'apple'}});

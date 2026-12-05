@@ -24,7 +24,10 @@ describe("portal source and route consistency", () => {
     expect(SERIOUS_CASES_META.sources[1]?.url).toContain("anst00_r06.html");
     expect(SERIOUS_CASES_META.coverageNote).toContain("集計の仕組みが異なる");
     expect(filterSeriousCasesPage({ year: 2024 }).total).toBe(739);
-    expect(search.cases[0]?.description).toBe("この収録データに発生状況の本文はありません。");
+    // 一覧は本文のある事例が先、本文の無い2024年分は後ろ。新着の扱いでは新しい順のまま。
+    expect(search.cases[0]?.description).not.toBe("この収録データに発生状況の本文はありません。");
+    expect(search.cases.at(-1)?.description).toBe("この収録データに発生状況の本文はありません。");
+    expect(filterSeriousCasesPage({ limit: 1, order: "newest" }).cases[0]?.year).toBe(2024);
   });
   it("keeps homepage counts, source and verification date on the same monthly edition", () => {
     const preview = buildHomeAccidentPreview().featured;

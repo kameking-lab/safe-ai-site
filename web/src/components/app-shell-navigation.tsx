@@ -542,6 +542,7 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
   {
     label: "今日と現場",
     items: [
+      { id: "photo-ky", label: "写真から危険予知を作る", href: "/ky/photo", icon: Images },
       {
         id: "weather-risk",
         label: "今日の安全",

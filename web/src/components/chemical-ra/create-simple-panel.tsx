@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, FileDown, Loader2, Plus, Printer, Save, Search, Trash2, X } from "lucide-react";
 import { useOptionalTransientQueryBridge } from "@/components/home-safety-cockpit/transient-query-bridge";
 import { KyHandoffLink } from "@/components/ky-handoff-link";
+import { chemicalRaHazardDrafts } from "@/lib/ky/chemical-ra-handoff";
 import { ProgressRing } from "@/components/progress-ring";
 import { WorkplaceShare } from "@/components/workplace-share";
 import { inspectChemicalNavigationQuery } from "@/lib/chemical/query-safety";
@@ -821,8 +822,9 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
                         cas: input.components[0].substance.cas,
                         workCategory: "chemical",
                         hazardIds: ["chemical-exposure", "chemical-splash"],
+                        ...(result ? { hazardDrafts: chemicalRaHazardDrafts(input, result) } : {}),
                         measureIds: ["chemical-substitute", "chemical-local-exhaust", "chemical-sds"],
-                        ...(title.trim() ? { workDraft: title.trim() } : {}),
+                        workDraft: title.trim() || `${input.components[0].substance.name}（${input.components[0].contentPercent}%）を使う作業`,
                       }}
                       className="ui-press inline-flex min-h-11 items-center text-sm font-bold text-emerald-800 underline underline-offset-4 dark:text-emerald-300"
                     >

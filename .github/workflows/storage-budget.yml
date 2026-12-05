@@ -212,6 +212,9 @@ jobs:
               ".avif", ".mp4", ".webm", ".woff", ".woff2", ".ttf",
           }
           PUBLIC_RUNTIME_EXACT_PATHS = {
+              "web/public/mediapipe/blaze_face_short_range.tflite",
+              "web/public/mediapipe/photo-face-worker.mjs",
+              "web/public/mediapipe/LICENSE",
               "web/public/ads.txt",
               "web/public/offline.html",
               "web/public/print.css",

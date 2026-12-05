@@ -9,8 +9,8 @@ import { TutorialDeck } from "./tutorial-deck";
 afterEach(cleanup);
 
 describe("使い方", () => {
-  it("4つの機能があり、画面の画像がすべて実在し、枠は画像の中に収まる", () => {
-    expect(TUTORIAL.map(({ href }) => href)).toEqual(["/chatbot", "/chemical-ra", "/accidents-analytics", "/whats-new"]);
+  it("5つの機能があり、画面の画像がすべて実在し、枠は画像の中に収まる", () => {
+    expect(TUTORIAL.map(({ href }) => href)).toEqual(["/ky/photo", "/chatbot", "/chemical-ra", "/fatal-accidents", "/whats-new"]);
     for (const step of TUTORIAL.flatMap(({ steps }) => steps)) {
       expect(existsSync(resolve(process.cwd(), `public/tutorial/${step.image}.webp`)), step.image).toBe(true);
       for (const [left, top, width, height] of step.boxes ?? []) {

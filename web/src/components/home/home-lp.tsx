@@ -55,14 +55,18 @@ export function HomeLP({ availability, latestNews }: { availability: AutomationC
         <div className={`${wrap} relative`}>
           <h1 id="home-lp-title" className="mb-3 text-2xl font-bold lg:text-3xl">現場の道具</h1>
           <nav aria-label="主な機能" data-home-strengths className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4">
-            {strengths.map(({ id, href, words, mascot }, index) => (
+            <Link href="/ky/photo" prefetch={false} data-home-strength="photo-ky" data-primary-action="true" className={`ui-press col-span-full flex min-h-20 items-center gap-4 rounded-xl bg-emerald-900 px-5 py-3 text-white ${focus}`}>
+              <ClipboardList aria-hidden="true" />
+              <span><strong className="block text-lg">写真から危険予知を作る</strong><span className="text-sm">無料は1日1回・ログインが必要</span></span>
+              <ArrowUpRight className="ml-auto" aria-hidden="true" />
+            </Link>
+            {strengths.map(({ id, href, words, mascot }) => (
               <Link
                 key={id}
                 href={href}
                 prefetch={false}
                 aria-label={words.join("")}
                 data-home-strength={id}
-                data-primary-action={index === 0 ? "true" : undefined}
                 className={`${styles.primary} ui-press flex min-h-28 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-center ${focus}`}
               >
                 <Image src={mascot} alt="" width={56} height={56} className="size-12 shrink-0 object-contain" />

@@ -1044,6 +1044,23 @@ export function ChatbotPanel({
                 </article>
               );
             })}
+            {/* 次の一手（確認の選択肢・続けて聞く候補）が無い答えのあとだけ、質問例をもう一度出す */}
+            {!isSending && messages.at(-1)?.role === "assistant" && !messages.at(-1)?.clarification && !messages.at(-1)?.quickReplies?.length && !messages.at(-1)?.followups?.length && (
+              <div className="flex flex-wrap gap-2" role="group" aria-label="ほかの質問例">
+                {EXAMPLE_TOPICS.map((topic) => (
+                  <button
+                    key={topic}
+                    type="button"
+                    data-chatbot-question-chip-again=""
+                    aria-label={`${topic}は？`}
+                    onClick={() => prefillExampleQuestion(`${topic}は？`)}
+                    className="ui-press min-h-11 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium leading-4 text-slate-700 hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    {topic}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         {upsell && (

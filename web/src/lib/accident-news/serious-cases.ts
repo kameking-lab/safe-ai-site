@@ -13,6 +13,8 @@ import { withoutEmergencyNumberSentences } from "@/lib/accident-news/public-reco
 import { load2024Records } from "@/lib/accidents-analytics/loader";
 import { getVerifiedFatalRecord } from "@/lib/seo/fatal-records";
 
+const NO_NARRATIVE = "この収録データに発生状況の本文はありません。";
+
 export type DeathRecord = {
   id: string;
   dataset?: "death-db" | "death-opendata";
@@ -44,7 +46,7 @@ const additionalRecords: DeathRecord[] = load2024Records().map((record) => ({
   dataset: "death-opendata",
   year: record.year,
   month: record.month,
-  description: record.description ?? "この収録データに発生状況の本文はありません。",
+  description: record.description ?? NO_NARRATIVE,
   industry: record.industry?.majorName ?? null,
   industryMedium: record.industry?.mediumName ?? null,
   cause: record.cause?.majorName ?? null,
@@ -134,6 +136,8 @@ export type SeriousCaseQuery = {
   year?: number;
   q?: string;
   limit?: number;
+  /** 既定は本文のある事例を先に（一覧で空の事例が先頭に来ないように）。新着の扱いでは "newest"。 */
+  order?: "text-first" | "newest";
   offset?: number;
 };
 
@@ -238,7 +242,7 @@ export type SeriousCasePage = {
 export function filterSeriousCasesPage(
   query: SeriousCaseQuery = {},
 ): SeriousCasePage {
-  const { industry, type, year, q, limit = 120, offset = 0 } = query;
+  const { industry, type, year, q, limit = 120, offset = 0, order = "text-first" } = query;
   const qTrim = (q ?? "").trim();
   const filtered = (compact.entries ?? []).filter((r) => {
     if (industry && r.industry !== industry) return false;
@@ -247,7 +251,9 @@ export function filterSeriousCasesPage(
     if (qTrim && !matchesQuery(r, qTrim)) return false;
     return true;
   });
-  filtered.sort((a, b) => b.year - a.year || (b.month ?? 0) - (a.month ?? 0));
+  // 本文のある事例を先に出す（2024年分は本文が無いため、新しい順だけだと空の事例が先頭に並ぶ）。
+  const hasText = (r: (typeof filtered)[number]) => (order === "newest" || r.description !== NO_NARRATIVE ? 1 : 0);
+  filtered.sort((a, b) => hasText(b) - hasText(a) || b.year - a.year || (b.month ?? 0) - (a.month ?? 0));
   const safeOffset = Math.max(0, Math.trunc(offset));
   const safeLimit = Math.max(0, Math.trunc(limit));
   return {

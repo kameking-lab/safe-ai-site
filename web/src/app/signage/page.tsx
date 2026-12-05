@@ -652,10 +652,13 @@ export default function SignagePage() {
         currentHumidityPct={bundle?.hourly?.[0]?.humidityPct}
       />
 
-      <SignageHeatSpecial
-        state={heatDisplayState}
-        emphasis={isHeatCampaignSeason ? "seasonal" : "standard"}
-      />
+      {/* 夏季（5/1〜9/30）以外は、手動で緊急にしたときだけ出す。冬に熱中症の札が大きく出ないようにする。 */}
+      {(isHeatCampaignSeason || heatDisplayState === "emergency") && (
+        <SignageHeatSpecial
+          state={heatDisplayState}
+          emphasis={isHeatCampaignSeason ? "seasonal" : "standard"}
+        />
+      )}
 
       {!isKiosk && (
         <fieldset className="rounded-lg border border-slate-600 bg-slate-950/60 px-3 py-2 text-xs text-slate-100">
