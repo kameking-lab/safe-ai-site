@@ -51,6 +51,10 @@ const privateRegistration = ["260", "022"].join("");
 const privateFamilyName = String.fromCodePoint(0x91d1, 0x7530);
 const privateFullName = String.fromCodePoint(0x91d1, 0x7530, 0x7fa9, 0x592a);
 const approvedOperator = `${privateFullName.slice(0, 2)} ${privateFullName.slice(2)}（労働安全コンサルタント）`;
+// 2026-12-06 オーナー承認: 情報セキュリティ基本方針の署名（社名・代表者）。
+const approvedCompany = `株式会社${privateFamilyName}`;
+const approvedRepresentative = `代表取締役 ${privateFullName.slice(0, 2)} ${privateFullName.slice(2)}`;
+const approvedIdentities = [approvedOperator, approvedCompany, approvedRepresentative];
 const privateWindowsUser = ["ka", "net"].join("");
 const privateRomanizedName = ["ka", "neta", "-", "yoshita"].join("");
 const privateEmailLocal = ["ken", "shi", ".y", "cc"].join("");
@@ -138,7 +142,7 @@ function scanText(file, text, { publicRuntime = false, buildArtifact = false } =
   for (const [label, needle] of globalForbidden) {
     const checked =
       permitsOperator && needle === privateFamilyName
-        ? text.replaceAll(approvedOperator, "")
+        ? approvedIdentities.reduce((rest, approved) => rest.replaceAll(approved, ""), text)
         : text;
     if (checked.includes(needle)) record(file, label);
   }

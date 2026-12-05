@@ -13,6 +13,7 @@ function Link(props: ComponentProps<typeof NextLink>) {
 const TRUST_LINKS = [
   { href: "/privacy", label: "プライバシー" },
   { href: "/terms", label: "利用規約" },
+  { href: "/security-policy", label: "情報セキュリティ基本方針" },
   { href: "/safety-ai", label: "安全AIポータル" },
   { href: "/training/safety-seminars", label: "安全研修ライブラリ" },
   { href: "/training/ai-seminars", label: "AI実務研修" },

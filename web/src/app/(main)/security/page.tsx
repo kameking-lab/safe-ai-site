@@ -37,6 +37,13 @@ export default function SecurityPage() {
             安全AIポータルは個人事業として運営されています。大企業と同じ認証は持っていませんが、
             利用可能な技術的措置を誠実に実施し、現状と計画を公開します。
           </p>
+          <p className="mt-2 text-sm leading-7 text-slate-600">
+            方針は
+            <a className="underline hover:text-emerald-700" href="/security-policy">
+              情報セキュリティ基本方針
+            </a>
+            をご覧ください。
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-4 text-xs text-slate-600">
