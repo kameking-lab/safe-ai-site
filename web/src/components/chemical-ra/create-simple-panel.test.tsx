@@ -24,7 +24,7 @@ function choose(group: string, option: string) {
 }
 
 describe("化学物質リスクアセスメント画面", () => {
-  it.each(["両手と手首", "両腕の肘から先"])("トルエン・%s・手袋なし・室温で数値と全経路の判定を表示する", async (area) => {
+  it.each(["両手と手首", "両腕の肘から先"])("トルエン・%s・手袋なし・室温で判定と対応を画面・印刷に表示する", async (area) => {
     render(<CreateSimplePanel initialQuery="108-88-3" />);
     await screen.findByRole("button", {name:"トルエンを外す"});
     choose("1回（1日）に扱う量", "中量");choose("換気", "窓・換気扇");
@@ -36,6 +36,11 @@ describe("化学物質リスクアセスメント画面", () => {
     expect(routes.textContent).not.toContain("—");expect(routes.textContent).toContain("レベル4（大きい）");expect(routes.textContent).toContain("★★★★");
     expect(screen.getByText(/推定 .*ppm／ばく露限界値/)).toBeDefined();
     expect(screen.getByText(/吸収量 .*mg\/日／経皮ばく露限界値/)).toBeDefined();
+    const report = document.querySelector<HTMLElement>("[data-cs-print-report]")!;
+    expect(report.textContent).toContain("レベル4（大きい）");
+    expect(screen.getAllByText(/対策を実施しましょう。/).some((node) => !report.contains(node))).toBe(true);
+    expect(within(report).getAllByText(/対策を実施しましょう。/).length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain("対策を実施を実施しましょう。");
     expect(document.body.textContent).not.toContain('「」');
   });
   it("保存済みの液体のみを粉体とする条件には、製品の状態を直す案内を出す", async()=>{
@@ -68,7 +73,7 @@ describe("化学物質リスクアセスメント画面", () => {
       /^https:\/\/www\.anzen-ai-portal\.jp\/chemical-ra\?utm_source=share\n\n化学物質リスクアセスメントの結果\n物質：トルエン\n最も高い判定：レベル[^\n]+$/,
     );
     expect(screen.getByRole("heading", { name: "レベルを下げるには" })).toBeDefined();
-    const applyButtons = screen.getAllByRole("button", { name: "この条件にする" });
+    const applyButtons = screen.getAllByRole("button", { name: "この条件で再判定" });
     expect(applyButtons.length).toBeGreaterThan(0);
     fireEvent.click(applyButtons[0]);
     expect(await screen.findByText(/対策後の条件にしました/)).toBeDefined();
@@ -87,7 +92,7 @@ describe("化学物質リスクアセスメント画面", () => {
     fireEvent.change(screen.getByLabelText(/1日の作業時間/), { target: { value: "2" } });
     fireEvent.change(screen.getByLabelText("日数"), { target: { value: "3" } });
     fireEvent.change(await screen.findByLabelText("記録の名前（作業名）"), { target: { value: "器具の洗浄" } });
-    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "端末に保存" }));
     expect(await screen.findByRole("heading", { name: "保存した記録（1）" })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "全件CSV" }));
     expect(createObjectURL).toHaveBeenCalled();

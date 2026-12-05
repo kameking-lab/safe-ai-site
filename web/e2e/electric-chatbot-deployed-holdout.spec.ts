@@ -187,15 +187,17 @@ async function inspectRenderedTurn(
   for (let index = 0; index < entryCount; index += 1) {
     const entry = entries.nth(index);
     const entryText = await entry.innerText();
-    for (const label of ["法令名:", "施行状態:", "該当箇所:"]) {
+    const locator = entry.locator("[data-chatbot-source-locator]");
+    const hasLocator = (await locator.count()) === 1;
+    const locatorText = hasLocator ? (await locator.innerText()).trim() : "";
+    if (!locatorText || locatorText.includes("指定なし")) failures.push("evidence-locator-incomplete");
+    for (const label of ["施行状態:", "該当箇所:"]) {
       if (!entryText.includes(label)) failures.push("evidence-locator-incomplete");
     }
-    const hasLegalLocator = ["条:", "項:", "号:"].every((label) =>
-      entryText.includes(label),
-    );
-    if (hasLegalLocator) {
+    const article = hasLocator ? await locator.getAttribute("data-chatbot-source-article") : null;
+    if (article && locatorText.includes(article)) {
       legalLocatorCount += 1;
-    } else if (!entryText.includes("資料内位置:")) {
+    } else if (!locatorText.includes("資料内位置:")) {
       failures.push("evidence-position-missing");
     }
     const official = entry.getByRole("link", { name: "公式原文" });

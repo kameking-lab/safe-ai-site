@@ -302,7 +302,9 @@ export function WhatsNewClient({ items }: { items: NewsHubItem[] }) {
               )}
               <span className="text-[11px] text-portal-muted">{item.date}</span>
             </div>
-            <h2 className="mt-1 text-sm font-bold text-slate-900">{item.title}</h2>
+            <h2 className="mt-1 text-sm font-bold text-slate-900">
+              {item.id.startsWith("news-law-lr-egov-") ? item.title.split("（", 1)[0] : item.title}
+            </h2>
             {item.summary && <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{item.summary}</p>}
             <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
               <a

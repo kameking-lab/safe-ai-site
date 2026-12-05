@@ -55,12 +55,14 @@ export function ChatbotBody() {
               安衛法AI
             </h1>
             <StatusBadge tone="neutral" size="sm">
-              法令本文検索
+              根拠条文つきで回答
             </StatusBadge>
           </div>
           <div data-chatbot-secondary="" className="mt-1 flex min-h-11 flex-wrap items-center gap-3">
             <p className="min-w-0 flex-1 text-xs text-slate-600 dark:text-slate-300 sm:text-sm">
-              {LEGAL_SEARCH_MODE_SUMMARY}
+              {LEGAL_GENERATION_ENABLED
+                ? "作業の言葉で質問すると、AIが根拠の条文つきで答えます。"
+                : LEGAL_SEARCH_MODE_SUMMARY}
             </p>
             <Link
               href="/about/usage-notes"

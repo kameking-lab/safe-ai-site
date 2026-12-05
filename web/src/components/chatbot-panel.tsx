@@ -105,19 +105,40 @@ function scrollConversation(ref: React.RefObject<HTMLDivElement | null>) {
   });
 }
 
+const ANSWER_BOLD_RE = /(?<!\*)\*\*([^*\r\n]+)\*\*(?!\*)/gu;
+
 function displayAnswer(content: string): { visible: string; rest: string } {
   const formatted = formatAnswerForDisplay(content).trim();
   if (formatted.length <= 600) return { visible: formatted, rest: "" };
   const boundary = formatted.lastIndexOf("\n", 600);
-  const end = boundary >= 420 ? boundary : 600;
+  let end = boundary >= 420 ? boundary : 600;
+  for (const match of formatted.matchAll(ANSWER_BOLD_RE)) {
+    const start = match.index;
+    if (start >= end) break;
+    const after = start + match[0].length;
+    if (after > end) {
+      end = start >= 420 ? start : after;
+      break;
+    }
+  }
+  const rest = formatted.slice(end).trim();
   return {
-    visible: `${formatted.slice(0, end).trimEnd()}…`,
-    rest: formatted.slice(end).trim(),
+    visible: `${formatted.slice(0, end).trimEnd()}${rest ? "…" : ""}`,
+    rest,
   };
 }
 
 const PRESENTATION_ONLY_HEADING_RE =
   /^(?:\*\*)?(?:結論|条件(?:で変わる点)?|根拠|適用時点|確認|次の質問)(?:\*\*)?[：:]?$/;
+
+/** 本文中の **太字** だけを解釈する。閉じていない記号は文字のまま残す。 */
+function renderBold(text: string): React.ReactNode {
+  const parts = text.split(ANSWER_BOLD_RE);
+  if (parts.length === 1) return text;
+  return parts.map((part, index) =>
+    index % 2 === 1 ? <strong key={index}>{part}</strong> : part,
+  );
+}
 
 function AnswerContent({ text, lead = false }: { text: string; lead?: boolean }) {
   const blocks = text
@@ -138,7 +159,7 @@ function AnswerContent({ text, lead = false }: { text: string; lead?: boolean })
           key={`${index}-${block.slice(0, 24)}`}
           className={`whitespace-pre-wrap ${lead && index === 0 ? "font-semibold text-slate-950 dark:text-white" : ""}`}
         >
-          {block}
+          {renderBold(block)}
         </p>
       ))}
     </div>
@@ -799,7 +820,7 @@ export function ChatbotPanel({
                       {isStreaming && !message.content ? null : isStreaming && message.provisional ? (
                         <div data-chatbot-provisional="">
                           <p className="mb-1 text-xs text-slate-500 dark:text-slate-400">生成中・引用は未確認です</p>
-                          <p className="whitespace-pre-wrap">{message.content}</p>
+                          <p className="whitespace-pre-wrap">{renderBold(message.content)}</p>
                         </div>
                       ) : hasStructuredAnswer ? (
                         <div
@@ -814,14 +835,14 @@ export function ChatbotPanel({
                             >
                               {conditionItems.map((condition) => (
                                 <li key={condition} className="list-disc">
-                                  {condition}
+                                  {renderBold(condition)}
                                 </li>
                               ))}
                             </ul>
                           )}
                           {clarificationQuestion && (
-                            <p data-chatbot-clarification-question="">
-                              {clarificationQuestion}
+                            <p data-chatbot-clarification-question="" className="border-l-4 border-blue-500 pl-3 font-semibold">
+                              {renderBold(clarificationQuestion)}
                             </p>
                           )}
                         </div>
@@ -1216,6 +1237,11 @@ function SourceDetails({ message }: { message: ChatMessage }) {
               citation?.fullName ??
               source?.law ??
               "法令名を取得できません";
+            const position = locator.article
+              ? [locator.article, locator.paragraph, locator.item]
+                  .filter((part) => part && part !== "指定なし")
+                  .join(" ")
+              : `資料内位置: ${(locator.rawPosition !== "指定なし" && locator.rawPosition) || "取得できません"}`;
             const evidenceTitle =
               citation?.articleTitle ?? source?.articleTitle ?? "公式一次資料";
             const excerpt =
@@ -1236,32 +1262,28 @@ function SourceDetails({ message }: { message: ChatMessage }) {
                 <p className="font-semibold text-slate-900 dark:text-white">
                   ［{index + 1}］{evidenceTitle}
                 </p>
-                <dl
-                  className="mt-1 grid min-w-0 grid-cols-[4rem_minmax(0,1fr)] gap-x-2 text-slate-600 dark:text-slate-300"
+                <p
+                  className="mt-1 text-sm font-bold wrap-break-word text-slate-900 dark:text-white"
                   data-chatbot-source-locator=""
+                  data-chatbot-source-article={locator.article ?? undefined}
                 >
-                  <dt>法令名:</dt>
-                  <dd className="min-w-0 break-words">{lawName}</dd>
-                  {locator.article ? (
-                    <>
-                      <dt>条:</dt>
-                      <dd>{locator.article}</dd>
-                      <dt>項:</dt>
-                      <dd>{locator.paragraph ?? "指定なし"}</dd>
-                      <dt>号:</dt>
-                      <dd>{locator.item ?? "指定なし"}</dd>
-                    </>
-                  ) : (
-                    <>
-                      <dt>資料内位置:</dt>
-                      <dd className="min-w-0 break-words">
-                        {locator.rawPosition ?? "取得できません"}
-                      </dd>
-                    </>
-                  )}
-                </dl>
+                  {`${lawName} ${position}`}
+                </p>
+                {officialUrl && (
+                  <a
+                    href={officialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-flex min-h-11 items-center font-semibold text-blue-800 underline-offset-4 hover:underline dark:text-blue-300"
+                  >
+                    公式原文
+                  </a>
+                )}
+                <p className="mt-1 whitespace-pre-wrap text-slate-700 dark:text-slate-200">
+                  該当箇所: {excerpt}
+                </p>
                 {source?.lawNumber && (
-                  <p className="text-slate-600 dark:text-slate-300">
+                  <p className="mt-1 text-slate-600 dark:text-slate-300">
                     法令番号: {source.lawNumber}
                   </p>
                 )}
@@ -1274,21 +1296,8 @@ function SourceDetails({ message }: { message: ChatMessage }) {
                       : ""}
                   {asOf ? `・対象 ${asOf}` : ""}
                 </p>
-                <p className="mt-1 whitespace-pre-wrap text-slate-700 dark:text-slate-200">
-                  該当箇所: {excerpt}
-                </p>
                 {(source?.sourceProvenance || source?.sourceFetchedAt) && (
                   <SourceProvenanceView source={source.sourceProvenance ?? normalizeSourceProvenance({ url: source.url, fetchedAt: source.sourceFetchedAt })} />
-                )}
-                {officialUrl && (
-                  <a
-                    href={officialUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-1 inline-flex min-h-11 items-center font-semibold text-blue-800 underline-offset-4 hover:underline dark:text-blue-300"
-                  >
-                    公式原文
-                  </a>
                 )}
               </li>
             );

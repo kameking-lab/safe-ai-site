@@ -2,7 +2,7 @@
 
 import { ArrowRight } from "lucide-react";
 import { CS_ROUTE_LABEL, summarize, worstLevel, type CsImprovement, type CsPlan, type CsRoute } from "@/lib/create-simple/improvements";
-import { PHYSICAL_CLASS_LABEL, RISK_LEVEL_LABEL, RISK_LEVEL_STARS, RISK_LEVEL_MEANING, SKIP_REASON_LABEL, formatNumber } from "@/lib/create-simple/labels";
+import { PHYSICAL_CLASS_LABEL, RISK_LEVEL_LABEL, RISK_LEVEL_STARS, RISK_LEVEL_MEANING, SKIP_REASON_LABEL, formatNumber, formatRiskDescription } from "@/lib/create-simple/labels";
 import type { CsAssessmentResult, CsComponentResult, CsConditions, CsRiskLevel } from "@/lib/create-simple/types";
 
 export function levelTone(level: CsRiskLevel): string {
@@ -192,7 +192,7 @@ export function ResultView({
                   onClick={() => onApply(item.conditions)}
                   className="mt-2 min-h-11 rounded-lg border border-emerald-700 px-3 text-sm font-bold text-emerald-800 hover:bg-emerald-50 dark:text-emerald-300"
                 >
-                  この条件にする
+                  この条件で再判定
                 </button>
               </li>
             ))}
@@ -218,7 +218,7 @@ export function ResultView({
           <h3 className="text-base font-black text-slate-950 dark:text-white">判定に応じた対応</h3>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-800 dark:text-slate-100">
             {[...result.healthDescriptions, ...result.physicalDescriptions].map((t) => (
-              <li key={t}>{t}</li>
+              <li key={t}>{formatRiskDescription(t)}</li>
             ))}
           </ul>
         </div>
