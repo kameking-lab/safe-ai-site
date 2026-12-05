@@ -855,6 +855,31 @@ describe("生成AI OFF時の短文回答", () => {
     expect(answer).not.toContain("特別教育が必要です");
   });
 
+  // 本物のAIが「2m以上ならフルハーネス必須」と言い切った（2026-12）。型と高さは厚労省資料で答える。
+  it.each([
+    "高さ2m以上ならフルハーネスは必須ですか",
+    "フルハーネス型の墜落制止用器具を使わないといけない高さは？",
+  ])("「%s」は使用の質問として、型の原則と6.75mを厚労省資料で答える", (query) => {
+    const articles = expandVerifiedLegalEvidenceArticles(query, []);
+    expect(
+      articles.some((a) => a.lawShort === "墜落制止用器具リーフレット"),
+    ).toBe(true);
+    const answer = buildServiceFirstLegalAnswer({ query, articles });
+    expect(answer).toContain("一律にフルハーネス型と決まるわけではありません");
+    expect(answer).toContain("フルハーネス型が原則");
+    expect(answer).toContain("高さ6.75m以下");
+    expect(answer).toContain("5mを超える箇所でフルハーネス型が推奨");
+    expect(answer).not.toContain("特別教育が必要です");
+  });
+
+  it("「高い所でフルハーネス使う」は今までどおり特別教育の質問として答える", () => {
+    expect(
+      expandVerifiedLegalEvidenceArticles("高い所でフルハーネス使う", []).some(
+        (a) => a.lawShort === "墜落制止用器具リーフレット",
+      ),
+    ).toBe(false);
+  });
+
   it("フルハーネス特別教育の条件を結論から答える", () => {
     const answer = buildServiceFirstLegalAnswer({
       query: "フルハーネスはいつ特別教育が必要？",

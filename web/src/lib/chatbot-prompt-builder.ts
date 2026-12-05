@@ -104,9 +104,14 @@ export function buildPromptWithWhitelist(args: {
   context: string;
   mlitContext?: string;
   allowed: readonly AllowedCitation[];
+  /** 収録条文から機械的に組み立てた結論（verifiedConclusionFromServiceFirst）。無ければ省く。 */
+  verifiedConclusion?: string | null;
 }): string {
-  const { question, context, mlitContext, allowed } = args;
+  const { question, context, mlitContext, allowed, verifiedConclusion } = args;
   const whitelistSection = formatAllowedCitationsSection(allowed);
+  const conclusionSection = verifiedConclusion
+    ? `\n\n【収録条文から確認済みの結論（これと食い違う結論・数値・資格名を書かないこと）】\n${verifiedConclusion}`
+    : "";
   const mlitSection =
     mlitContext && mlitContext.trim().length > 0
       ? `\n\n【関連する所管省庁の公式ガイドライン・通達（参考）】\n${mlitContext}\n\nこれらの資料が直接該当する場合のみ、回答末尾に所管省庁名と資料名を明示してください。`
@@ -119,7 +124,7 @@ ${whitelistSection}
 ⚠️ 重要: 上記「出力可能な条文番号リスト」に含まれない条文番号（例: 存在しない枝番、誤った号番号、別法令の条文番号）を引用することは禁止です。リストに無い論点については「本ツールの提供データ範囲外」と明示してください。
 
 【参照法令条文】
-${context}${mlitSection}
+${context}${conclusionSection}${mlitSection}
 
 【質問】
 ${question}
@@ -129,6 +134,26 @@ ${question}
 - 引用する条文番号は必ず「出力可能な条文番号リスト」内の表記を使ってください（号番号は条文表記をそのまま、自分で変換しない）。
 - 参照条文に質問への明確な答えがある場合に「明確な規定は見つかりませんでした」とぼかすことは禁止です。参照条文を引用して結論を出してください。
 - 参照条文を読んでも該当論点の規定が本当に見つからない場合に限り、その旨を述べた上で e-Gov での確認を案内してください。`;
+}
+
+/** 結論が「確定できない」「確認してください」型なら、生成の指針には使わない。 */
+const NON_COMMITTAL_CONCLUSION =
+  /確定できません|確認できないため|確認してください|範囲外|見つかりません|特定できません|判断できません/;
+
+/**
+ * 収録条文から組み立てた回答（buildServiceFirstLegalAnswer）の「結論」だけを取り出す。
+ * 本物のAIで、条文に答えがあるのに「範囲外」と答えたり（足場の手すり85cm）、
+ * 特別教育の条文を使用義務と読んだり（フルハーネス）、無い「免許」を書いたり（高所作業車）した
+ * ため、確認済みの結論がある質問ではそれを先に示して食い違いを防ぐ（2026-12）。
+ */
+export function verifiedConclusionFromServiceFirst(answer: string): string | null {
+  const match = answer.match(/^結論\n([\s\S]*?)(?:\n\n|$)/);
+  const conclusion = match?.[1]
+    ?.replace(/［\d+］/g, "")
+    .replace(/[ \t]+$/gm, "")
+    .trim();
+  if (!conclusion || NON_COMMITTAL_CONCLUSION.test(conclusion)) return null;
+  return conclusion;
 }
 
 /**

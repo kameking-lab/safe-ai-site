@@ -1056,6 +1056,18 @@ export function expandVerifiedLegalEvidenceArticles(
       ["安衛令", "第10条"],
     );
   }
+  // 型（フルハーネス型・胴ベルト型）と高さの決まりは安衛則に無く、規格（告示）とガイドラインにある。
+  // 「2m以上ならフルハーネス必須」と言い切らないよう、厚労省リーフレットの選定要件を必ず添える。
+  if (
+    hasHarnessDomainSignal(normalized) &&
+    /(?:高さ|何(?:m|メートル)|胴ベルト|フルハーネス型|6\.?75|どちら|どっち|使わな(?:い|け)|必須|義務)/.test(normalized)
+  ) {
+    required.push(
+      ["安衛則", "第518条"],
+      ["安衛則", "第519条"],
+      ["墜落制止用器具リーフレット", "選定要件"],
+    );
+  }
   if (hasHarnessDomainSignal(normalized)) {
     if (hasHarnessEducationContext(normalized)) {
       required.push(["安衛法", "第59条"], ["安衛則", "第36条"]);
@@ -6131,6 +6143,16 @@ function knownConclusion(
       /^第?520条$/.test(article.articleNum) &&
       /使用を命じられたとき/.test(article.text),
   );
+  const harnessSelection = articleIndex(
+    articles,
+    (article) =>
+      article.lawShort === "墜落制止用器具リーフレット" &&
+      /6\.75ｍ以下/.test(article.text),
+  );
+  const harnessSelectionNote =
+    harnessSelection >= 0
+      ? ` 器具はフルハーネス型が原則で、着用者が地面に到達するおそれのある場合（高さ6.75m以下）は胴ベルト型（一本つり）も使えます。一般的な建設作業では5mを超える箇所でフルハーネス型が推奨されます。${marker(harnessSelection)}`
+      : "";
   if (
     hasHarnessDomainSignal(normalized) &&
     hasHarnessEducationContext(normalized) &&
@@ -6159,14 +6181,19 @@ function knownConclusion(
       ],
     };
   }
+  // 「2m以上ならフルハーネスは必須？」は教育ではなく使用・型の質問として答える。
+  const harnessUseQuestion =
+    harnessSelection >= 0 &&
+    /(?:必須|義務|使わな(?:い|け)|胴ベルト|フルハーネス型|どちら|どっち)/.test(normalized) &&
+    !/(?:資格|免許|教育|講習)/.test(normalized);
   if (
     hasHarnessDomainSignal(normalized) &&
-    !hasHarnessEducationContext(normalized) &&
+    (!hasHarnessEducationContext(normalized) || harnessUseQuestion) &&
     fallArrestWorkFloor >= 0 &&
     fallArrestOpening >= 0
   ) {
     return {
-      conclusion: `高さ2m以上でも、一律にフルハーネス型と決まるわけではありません。作業床を設けにくい場所や、作業床の端・開口部で囲い等を設けにくい場合は、要求性能墜落制止用器具を使用させる等の措置が必要です。${markers(fallArrestWorkFloor, fallArrestOpening)}`,
+      conclusion: `高さ2m以上でも、一律にフルハーネス型と決まるわけではありません。作業床を設けにくい場所や、作業床の端・開口部で囲い等を設けにくい場合は、要求性能墜落制止用器具を使用させる等の措置が必要です。${markers(fallArrestWorkFloor, fallArrestOpening)}${harnessSelectionNote}`,
       conditions: [
         `作業床を設けられる場合は、まず作業床を設けます。${marker(fallArrestWorkFloor)}`,
         `囲い等を一時的に外す場合も、墜落防止措置が必要です。${marker(fallArrestOpening)}`,

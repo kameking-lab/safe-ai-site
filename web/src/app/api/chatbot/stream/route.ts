@@ -48,6 +48,7 @@ import { stripAnswerTailBlocks } from "@/lib/chatbot-answer-format";
 import {
   buildAllowedCitations,
   buildPromptWithWhitelist,
+  verifiedConclusionFromServiceFirst,
 } from "@/lib/chatbot-prompt-builder";
 import { validateCitations } from "@/lib/chatbot-citation-validator";
 import { buildFallbackDecision } from "@/lib/chatbot-fallback-logic";
@@ -713,6 +714,13 @@ async function handlePost(request: Request) {
                     context,
                     mlitContext: buildMlitContext(mlitMatches),
                     allowed: allowedCitations,
+                    verifiedConclusion: verifiedConclusionFromServiceFirst(
+                      buildServiceFirstLegalAnswer({
+                        query: retrievalQuery,
+                        articles: relevantArticles,
+                        now: legalAnswerNow,
+                      }),
+                    ),
                   }));
               // 予約から逐次受信・精算までを同じawait内に置く。
               // AsyncIteratorの取得だけで費用処理を完了させない。
