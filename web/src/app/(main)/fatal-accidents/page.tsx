@@ -53,7 +53,7 @@ export default async function FatalAccidentsPage({
 
   return (
     <>
-      <PageContainer width="wide">
+      <PageContainer width="wide" paddingY="none">
         <PageJsonLd
           name="死亡事故データベース"
           description="厚生労働省の死亡災害DBと死傷病報告オープンデータ（死亡分）の2019〜2024年分を業種・事故型・起因物分類・年で類型検索。データセット単位の出典と限界を表示。"
@@ -166,20 +166,20 @@ async function FatalAccidentResults({
         )}
       </FatalAccidentsBrowser>
 
-        <nav aria-label="原典照合済み事例の発生年別一覧" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm underline">
-          {VERIFIED_FATAL_RECORD_YEARS.map((year) => (
-            <Link key={year} href={`/fatal-accidents/archive/${year}`} prefetch={false}>{year}年の事例</Link>
-          ))}
-        </nav>
-        <nav aria-label="死亡事故データの関連情報" className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
-          {SERIOUS_CASES_META.sources.map((source) => (
-            <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center text-sm font-bold text-sky-800 underline decoration-sky-300 underline-offset-4">
-              {source.label}<span className="sr-only">（外部サイト）</span>
-            </a>
-          ))}
-          <UsageNotesLink className="text-sky-800" />
-        </nav>
+      <nav aria-label="原典照合済み事例の発生年別一覧" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm underline">
+        {VERIFIED_FATAL_RECORD_YEARS.map((year) => (
+          <Link key={year} href={`/fatal-accidents/archive/${year}`} prefetch={false}>{year}年の事例</Link>
+        ))}
+      </nav>
+      <nav aria-label="死亡事故データの関連情報" className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+        {SERIOUS_CASES_META.sources.map((source) => (
+          <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center text-sm font-bold text-sky-800 underline decoration-sky-300 underline-offset-4">
+            {source.label}<span className="sr-only">（外部サイト）</span>
+          </a>
+        ))}
+        <UsageNotesLink className="text-sky-800" />
+      </nav>
 
       <p className="mt-6 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
         出典: {SERIOUS_CASES_META.sourceLabel}。

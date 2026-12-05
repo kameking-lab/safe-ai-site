@@ -1,3 +1,4 @@
+import { HeatAreaStatus } from "./heat-area-status";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AutomationConsultCta } from "@/components/automation/automation-consult-cta";
@@ -38,8 +39,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-const primaryButton =
-  "inline-flex min-h-[44px] items-center justify-center rounded-xl bg-orange-700 px-5 py-3 text-center text-sm font-black text-white hover:bg-orange-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-300 forced-colors:border-2 forced-colors:border-[LinkText] forced-colors:bg-[Canvas] forced-colors:text-[LinkText]";
 const secondaryButton =
   "inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-slate-700 bg-white px-5 py-3 text-center text-sm font-black text-slate-950 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-300 forced-colors:border-[LinkText] forced-colors:bg-[Canvas] forced-colors:text-[LinkText]";
 const textLink =
@@ -84,9 +83,11 @@ export default function HeatIllnessPreventionPage() {
         <h2 id="heat-current-title" className="text-lg font-black text-slate-950">
           今日の暑さ指数（WBGT）
         </h2>
-        <Link href="/risk" data-primary-action="" className={`ui-press mt-2 ${primaryButton}`}>
-          地域を選んで確認
-        </Link>
+        <HeatAreaStatus />
+        <noscript>
+          <style>{`[data-heat-area-picker]{display:none}`}</style>
+          <a href="https://www.wbgt.env.go.jp/" className={textLink}>環境省で地域の暑さ指数を確認</a>
+        </noscript>
       </section>
 
       <section aria-labelledby="today-actions" className="mt-8">

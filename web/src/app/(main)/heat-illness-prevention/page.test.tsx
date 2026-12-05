@@ -33,7 +33,7 @@ describe("HeatIllnessPreventionPage", () => {
       .getByRole("heading", { name: "今日の暑さ指数（WBGT）" })
       .closest("section") as HTMLElement;
 
-    expect(within(current).getByRole("link", { name: "地域を選んで確認" }).getAttribute("href")).toBe("/risk");
+    expect(within(current).getByRole("combobox", { name: "現場の地域" })).toBeDefined();
     expect(container.textContent).not.toContain("取得できないため安全");
     const details = screen.getByText("WBGTの情報種別").closest("details");
     expect(details?.open).toBe(false);

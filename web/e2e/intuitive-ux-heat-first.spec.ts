@@ -192,7 +192,7 @@ test("JavaScript無効でも現場の道具・事故の確認状態・通常リ�
 
 test("主要作業ページは入力・現在値を先に示し、通常時の警告壁と操作乱立を出さない", async ({ page }) => {
   const routes = [
-    ["/heat-illness-prevention", "[data-primary-action]"],
+    ["/heat-illness-prevention", "#heat-area"],
     ["/ky/paper", "#ky-work-description"],
     ["/chemical-ra", "#chemical-onebox-input"],
     ["/law-search", '[aria-label="法令フリーワード検索"]'],
