@@ -2,6 +2,7 @@ import type { LawArticle } from "@/data/laws";
 import { hasRotatingToolGloveIntent } from "@/lib/rotating-tool-work-model";
 import { verifiedLawArticles } from "@/data/laws/verified-corpus";
 import { verifiedPrimaryNoticeArticles } from "@/data/laws/verified-primary-notices";
+import { shikakuBeppyoArticles } from "@/data/laws/shikaku-beppyo.generated";
 import { verifiedFrameScaffoldArticle } from "@/data/laws/verified-primary-scaffold";
 import { getProvisionEffectiveDate } from "@/data/law-metadata";
 import {
@@ -1170,7 +1171,7 @@ export function expandVerifiedLegalEvidenceArticles(
     );
     return found ? [found] : [];
   });
-  return [...additions, ...candidates].filter(
+  return [...additions, ...candidates, ...qualificationTableArticles(query)].filter(
     (article, index, values) =>
       values.findIndex(
         (candidate) =>
@@ -1178,6 +1179,39 @@ export function expandVerifiedLegalEvidenceArticles(
           candidate.articleNum === article.articleNum,
       ) === index,
   );
+}
+
+const QUALIFICATION_INTENT = /(?:資格|免許|技能講習|講習|就業制限|運転|玉掛)/;
+const GENERIC_TABLE_KEYWORDS = new Set(["就業制限", "資格", "技能講習", "免許", "別表第三"]);
+/**
+ * 就業制限の資格を聞かれたとき、安衛則 別表第三の該当行（技能講習・免許の正式名）を添える。
+ * 安衛法61条の総称だけでは「免許」「技能講習」の別や講習名を答えられなかった（2026-12、本物のAIで確認）。
+ * 抽出の番号をずらさないよう、候補の後ろに足す。建設機械なら安衛令 別表第七（機械の区分）も添える。
+ */
+export function qualificationTableArticles(query: string): LawArticle[] {
+  const normalized = compact(query);
+  if (!QUALIFICATION_INTENT.test(normalized)) return [];
+  const hits = (article: LawArticle) =>
+    article.keywords.filter(
+      (word) => !GENERIC_TABLE_KEYWORDS.has(word) && normalized.includes(compact(word)),
+    );
+  const matched = new Set(
+    shikakuBeppyoArticles.filter((a) => a.articleNum.startsWith("別表第三")).flatMap(hits),
+  );
+  // 「移動式クレーン」と聞かれたら、短い「クレーン」だけで当たる行（天井クレーン等）は外す。
+  const specific = [...matched].filter(
+    (word) => ![...matched].some((other) => other !== word && other.includes(word)),
+  );
+  const rows = shikakuBeppyoArticles.filter(
+    (article) =>
+      article.articleNum.startsWith("別表第三") &&
+      hits(article).some((word) => specific.includes(word)),
+  );
+  if (rows.length === 0 || rows.length > 4) return [];
+  const machines = rows.some((row) => row.articleNum.includes("令別表第七"))
+    ? shikakuBeppyoArticles.filter((article) => article.articleNum === "別表第七")
+    : [];
+  return [...rows, ...machines];
 }
 
 function marker(index: number): string {

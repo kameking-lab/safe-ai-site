@@ -872,6 +872,28 @@ describe("生成AI OFF時の短文回答", () => {
     expect(answer).not.toContain("特別教育が必要です");
   });
 
+  // 安衛法61条の総称だけでは講習名を言えなかった（2026-12）。別表第三の該当行を後ろに添える。
+  it.each([
+    ["機体重量3トン以上のバックホウを運転するのに必要な資格は？", "車両系建設機械（整地・運搬・積込み用及び掘削用）運転技能講習", true],
+    ["作業床の高さが12mの高所作業車を運転するのに必要な資格は？", "高所作業車運転技能講習", false],
+    ["つり上げ荷重3トンの移動式クレーンの資格は？", "小型移動式クレーン運転技能講習", false],
+  ])("「%s」には別表第三の「%s」を添える", (query, name, machines) => {
+    const articles = expandVerifiedLegalEvidenceArticles(query, []);
+    const rows = articles.filter((a) => a.articleNum.startsWith("別表第三"));
+    expect(rows.some((a) => a.text.includes(name))).toBe(true);
+    // 「移動式クレーン」で天井クレーンの行は混ぜない。
+    expect(rows.every((a) => !a.articleNum.includes("令第二十条第六号"))).toBe(true);
+    expect(articles.some((a) => a.articleNum === "別表第七")).toBe(machines);
+  });
+
+  it("資格の質問でなければ別表第三を添えない", () => {
+    expect(
+      expandVerifiedLegalEvidenceArticles("足場の手すりの高さは？", []).some((a) =>
+        a.articleNum.startsWith("別表第三"),
+      ),
+    ).toBe(false);
+  });
+
   it("「高い所でフルハーネス使う」は今までどおり特別教育の質問として答える", () => {
     expect(
       expandVerifiedLegalEvidenceArticles("高い所でフルハーネス使う", []).some(
