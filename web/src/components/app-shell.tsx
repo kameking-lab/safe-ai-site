@@ -101,7 +101,7 @@ export function AppShell({
               href="/"
               prefetch={false}
               data-home-brand
-              className="ui-press flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-primary/25"
+              className="ui-press flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-primary/25"
             >
               <MascotBadge
                 size={32}

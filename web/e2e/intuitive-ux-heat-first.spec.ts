@@ -16,6 +16,7 @@ const DESKTOP_NAV = [
   ["国内の死亡事故速報", "/accident-news"],
   ["死亡事故DB", "/fatal-accidents"],
   ["事故分析", "/accidents-analytics"],
+  ["使い方", "/tutorial"],
   ["安全の解説記事", "/articles"],
   ["5分ビジュアルKYT", "/training/visual-ky"],
   ["教育・資格", "/education-certification"],

@@ -290,23 +290,12 @@ test.describe("relevance-guarded task completion", () => {
       )
       .toBe(true);
 
-    await page.evaluate(() => {
-      const menu = document.getElementById("mobile-site-menu")!;
-      const focusable = [...menu.querySelectorAll<HTMLElement>("a,button,summary")].filter(
-        (element) => element.offsetParent !== null,
-      );
-      focusable.at(-1)?.focus();
-    });
+    const menu = page.locator("#mobile-site-menu");
+    const settings = menu.locator("details > summary");
+    await settings.focus();
+    await expect(settings).toBeFocused();
     await page.keyboard.press("Tab");
-    expect(
-      await page.evaluate(() => {
-        const menu = document.getElementById("mobile-site-menu")!;
-        const first = [...menu.querySelectorAll<HTMLElement>("a,button,summary")].find(
-          (element) => element.offsetParent !== null,
-        );
-        return document.activeElement === first;
-      }),
-    ).toBe(true);
+    await expect(menu.getByRole("link", { name: "今日の安全", exact: true })).toBeFocused();
 
     await page.keyboard.press("Escape");
     await expect(details).not.toHaveAttribute("open", "");

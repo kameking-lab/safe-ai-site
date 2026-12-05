@@ -44,7 +44,7 @@ export function Footer() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="ui-press footer-legal-link min-w-11"
+                className="ui-press footer-legal-link min-w-[44px] max-w-full [overflow-wrap:anywhere]"
               >
                 {item.label}
               </Link>
