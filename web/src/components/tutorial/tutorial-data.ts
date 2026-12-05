@@ -18,6 +18,19 @@ export type TutorialChapter = {
 
 export const TUTORIAL: readonly TutorialChapter[] = [
   {
+    id: "photo-ky",
+    title: "写真から危険予知を作る",
+    name: "写真からKY",
+    href: "/ky/photo",
+    mascot: "/mascot/mascot-pointing.webp",
+    steps: [
+      { title: "撮って、話す", image: "kyp-1", width: 860, height: 1119, alt: "倉庫の写真と、「倉庫で台車を使って荷物を運びます。特に転倒と、台車との接触を防ぎたいです。」と書いた説明の欄" },
+      { title: "3組を確かめる", image: "kyp-2", width: 860, height: 755, alt: "点数の高い順に3組が選ばれた危険と対策の候補" },
+      { title: "サインを書く", image: "kyp-3", width: 860, height: 783, alt: "参加者の名前のボタンと、指で書くサインの欄" },
+      { title: "記録になる", image: "kyp-4", width: 860, height: 825, alt: "日付・場所・天気・写真・危険と対策3組が並んだKYの記録" },
+    ],
+  },
+  {
     id: "ask",
     title: "法律をAIに聞く",
     name: "安衛法AI",
