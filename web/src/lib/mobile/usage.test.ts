@@ -79,6 +79,28 @@ describe('request rebuild across runtime realms',()=>{
   });
 });
 describe('shared daily AI accounting',()=>{
+  it('reserves a fixed image allowance without raising text or output ceilings',()=>{
+    const base={model:'photo-priced',inputBytes:100000,maxOutputTokens:2048};
+    const pricing={model:base.model,inputJpyPerMillion:1000000,outputJpyPerMillion:1000000,margin:2};
+    expect(maximumProviderCost({...base,imageTokens:1100},pricing)-maximumProviderCost(base,pricing)).toBe(2200);
+    expect(()=>maximumProviderCost({...base,imageTokens:1100,inputBytes:100001},pricing)).toThrow('AI_BUDGET_STOPPED');
+  });
+  it('charges one photo only after three candidates, then enforces the free daily limit',async()=>{
+    const photo=(n:number)=>withUsage(request(),'ky_photo',async()=>Response.json({hazards:Array(n).fill({})}));
+    expect((await photo(2)).status).toBe(200);
+    expect((await quota('mock_member','ky_photo')).used).toBe(0);
+    expect((await photo(3)).status).toBe(200);
+    expect((await quota('mock_member','ky_photo')).remaining).toBe(0);
+    expect((await photo(6)).status).toBe(429);
+  });
+  it('permits voice correction only within the plan and counts nonblank text',async()=>{
+    const correct=(text:string)=>withUsage(request(),'voice_fix',async()=>Response.json({text}));
+    expect((await correct('文')).status).toBe(429);
+    state.paid=true;
+    await correct('  ');await correct('文');
+    expect(await quota('mock_member','voice_fix')).toMatchObject({used:1,limit:300});
+    expect(await quota('mock_member','ky_photo')).toMatchObject({used:0,limit:10});
+  });
   it.each([false,true])('keeps Sandbox app requests off the production provider and budget (stale: %s)',async stale=>{
     vi.stubEnv('MOBILE_AI_PRICED_MODEL','gemini-3.8-flash');vi.stubEnv('MOBILE_AI_INPUT_JPY_PER_MILLION','160');vi.stubEnv('MOBILE_AI_OUTPUT_JPY_PER_MILLION','960');vi.stubEnv('MOBILE_AI_COST_MARGIN','1.5');
     sandbox.grant={checkedAt:new Date(Date.now()-(stale?86400001:0)),expiresAt:new Date(Date.now()+86400000)};

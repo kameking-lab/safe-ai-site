@@ -9,9 +9,9 @@ afterEach(()=>{vi.unstubAllEnvs();vi.clearAllMocks();});
 it('uses one entitlement read for both quotas and permits only the ordinary free quota during pending paid verification',async()=>{
  vi.stubEnv('AUTH_SECRET','synthetic-test-only');
  const rights={plan:'free',syncState:'pending'};calls.rights.mockResolvedValue(rights);
- calls.quota.mockResolvedValue({law_chat:{limit:3,used:0,reserved:0,remaining:3,resetAt:new Date().toISOString()},chemical_ra:{limit:3,used:0,reserved:0,remaining:3,resetAt:new Date().toISOString()}});
+ calls.quota.mockResolvedValue({ky_photo:{limit:1,remaining:1},voice_fix:{limit:0,remaining:0},law_chat:{limit:3,used:0,reserved:0,remaining:3,resetAt:new Date().toISOString()},chemical_ra:{limit:3,used:0,reserved:0,remaining:3,resetAt:new Date().toISOString()}});
  const response=await GET(new Request('https://example.test/api/mobile/v1/capabilities'));
- expect(response.status).toBe(200);expect((await response.json()).plan).toBe('free');expect(calls.rights).toHaveBeenCalledTimes(1);
+ expect(response.status).toBe(200);expect(await response.json()).toMatchObject({plan:'free',features:{ky_photo:{available:true,quota:{limit:1}},voice_fix:{available:false,quota:{limit:0}}}});expect(calls.rights).toHaveBeenCalledTimes(1);
  expect(calls.quota).toHaveBeenCalledTimes(1);
  expect(calls.quota).toHaveBeenCalledWith('fixture-member',rights);
  calls.rights.mockResolvedValue({plan:'pro',syncState:'pending'});

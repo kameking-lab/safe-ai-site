@@ -1,0 +1,143 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import {
+  jpegData,
+  loadPhoto,
+  maskFaces,
+  obscure,
+  readPhoto,
+  redrawImage,
+} from "@/lib/ky/photo-image";
+
+export function PhotoEditor({
+  sample,
+  initial,
+  onReady,
+  onBusy,
+}: {
+  sample: boolean;
+  initial: string;
+  onReady: (url: string) => void;
+  onBusy: (busy: boolean) => void;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const initialRef = useRef(initial);
+  const [notice, setNotice] = useState("");
+  const [visible, setVisible] = useState(false);
+  const run = useRef({ generation: 0 });
+  const last = useRef<{ x: number; y: number } | null>(null);
+  async function prepare(file?: File) {
+    const generation = ++run.current.generation;
+    setVisible(false);
+    onReady("");
+    onBusy(true);
+    setNotice("写真を準備中…");
+    try {
+      let canvas: HTMLCanvasElement;
+      if (file) {
+        canvas = await readPhoto(file);
+        await maskFaces(canvas);
+      } else {
+        const img = await loadPhoto(
+          initialRef.current || "/ky-photo/sample.webp",
+        );
+        canvas = redrawImage(img, img.width, img.height);
+        if (!initialRef.current) await maskFaces(canvas);
+      }
+      if (run.current.generation !== generation || !ref.current) return;
+      ref.current.width = canvas.width;
+      ref.current.height = canvas.height;
+      ref.current.getContext("2d")!.drawImage(canvas, 0, 0);
+      onReady(jpegData(canvas));
+      setVisible(true);
+      setNotice("顔・車のナンバーなどを確認し、指でなぞってぼかせます。");
+    } catch {
+      if (run.current.generation === generation)
+        setNotice("写真を準備できませんでした。別の写真でお試しください。");
+    } finally {
+      if (run.current.generation === generation) onBusy(false);
+    }
+  }
+  useEffect(() => {
+    const current = run.current;
+    if (sample || initialRef.current) void prepare();
+    return () => {
+      ++current.generation;
+    };
+    // A mounted editor owns its canvas until leaving this step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  function draw(e: React.PointerEvent<HTMLCanvasElement>) {
+    const c = e.currentTarget,
+      rect = c.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) * c.width) / rect.width,
+      y = ((e.clientY - rect.top) * c.height) / rect.height;
+    const size = (42 * c.width) / rect.width,
+      from = last.current ?? { x, y };
+    const n = Math.max(
+      1,
+      Math.ceil(Math.hypot(x - from.x, y - from.y) / (size / 3)),
+    );
+    for (let i = 1; i <= n; i++)
+      obscure(
+        c,
+        from.x + ((x - from.x) * i) / n - size / 2,
+        from.y + ((y - from.y) * i) / n - size / 2,
+        size,
+        size,
+      );
+    last.current = { x, y };
+  }
+  function end() {
+    if (last.current && ref.current) onReady(jpegData(ref.current));
+    last.current = null;
+  }
+  return (
+    <>
+      {!sample && (
+        <label>
+          現場写真
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void prepare(f);
+              e.target.value = "";
+            }}
+          />
+        </label>
+      )}
+      <canvas
+        ref={ref}
+        hidden={!visible}
+        aria-label="写真の手動ぼかし"
+        className="photo-mask"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          draw(e);
+        }}
+        onPointerMove={(e) => {
+          if (last.current) draw(e);
+        }}
+        onPointerUp={end}
+        onPointerCancel={end}
+      />
+      {visible && !sample && (
+        <button
+          type="button"
+          className="ui-press"
+          onClick={() => {
+            setVisible(false);
+            setNotice("");
+            onReady("");
+          }}
+        >
+          写真を外す
+        </button>
+      )}
+      {notice && <small role="status">{notice}</small>}
+    </>
+  );
+}

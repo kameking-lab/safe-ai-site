@@ -9,6 +9,7 @@ import {
 import { deleteExpiredSharedState } from "@/lib/security/shared-state";
 import { deleteExpiredAutomationConsultTickets } from "@/lib/automation-consult/queue";
 import { processDueChemicalReassessments } from "@/lib/chemical/ra-governance-repository";
+import { purgePhotoRecords } from "@/lib/server/photo-ky-records";
 import { prisma } from "@/lib/prisma";
 import type {
   GovernanceDatabase,
@@ -69,6 +70,7 @@ export async function GET(request: NextRequest) {
             : null,
           mode: "updated" as const,
         };
+    const photoRecordsDeleted = dryRun ? null : await purgePhotoRecords();
     const complete = result.funnelStore === "available";
     return NextResponse.json(
       {
@@ -78,6 +80,7 @@ export async function GET(request: NextRequest) {
         sharedState,
         automationConsultQueue,
         chemicalReassessment,
+        photoRecordsDeleted,
         retentionDays: {
           rum: readiness.retentionDays,
           funnel: funnelReadiness.retentionDays,

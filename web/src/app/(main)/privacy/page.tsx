@@ -314,6 +314,11 @@ export default function PrivacyPage() {
             よりご連絡ください。
           </p>
         </section>
+        <section id="ky-photo" className="space-y-3">
+          <h2 className="text-base font-bold text-slate-900">写真からKYの記録</h2>
+          <p className="text-sm leading-7 text-slate-600">危険と対策の候補を作るため、「危険を探す」を押すと、入力した説明と天気をGoogleのGeminiに送ります。写真を使う場合は端末で顔をぼかし、同意を得てから送ります。参加者の名前・顔写真・サインは参加確認用で、AIには送りません。</p>
+          <p className="text-sm leading-7 text-slate-600">記録は端末に、Proのクラウド保存では本人だけが開ける非公開領域に保存します。保存期間は3年です。Proの解約後90日間は保存済みPDFを取り出せます。共有端末では端末を使う人が端末記録を閲覧できます。「保存した記録」の「削除」で写真とサインを含む記録を消せます。</p>
+        </section>
         <section id="ios-app" className="space-y-3">
           <h2 className="text-base font-bold text-slate-900">iOSアプリのデータ処理</h2>
           <p className="text-sm leading-7 text-slate-600">ログイン資格情報は端末のKeychain、表示設定等は端末ストレージに保存します。Apple・GoogleのログインとRevenueCatの購入処理に会員対応IDを使用します。退会時、ウェブ購読は現在の支払い期間の終了日に解約します。App Storeの購読は先にApp Storeで解約してください。Apple、Stripe、RevenueCat側に残る購入記録は各社の方針に従い、本サービスの退会だけで同時に削除されるものではありません。外部事業者側のデータ削除についてはお問い合わせ窓口で受け付けます。</p>

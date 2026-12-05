@@ -58,7 +58,7 @@ async function afterAnswer(response:Response,feature:AiFeature,onAnswered:()=>Pr
   if(response.ok)await record(await response.clone().json().catch(()=>null));
   return response;
 }
-export type AiFeature='law_chat'|'chemical_ra';
+export type AiFeature='law_chat'|'chemical_ra'|'ky_photo'|'voice_fix';
 export function jstKeys(now=new Date()){
   const jst=new Date(now.getTime()+9*3600000).toISOString();const day=jst.slice(0,10);
   return {day,month:day.slice(0,7),resetAt:new Date(Date.parse(day+'T00:00:00+09:00')+86400000).toISOString()};
@@ -68,7 +68,7 @@ export function checkBudget(committed:number,reserved:number,next:number,plan:Pl
   if(plan==='free' && committed+reserved+next>=45000)throw new Error('AI_BUDGET_FREE_PAUSED');
 }
 /** Every paid provider call, including web KY and internal retries, shares this ledger. */
-export type ProviderBound={model:string;inputBytes:number;maxOutputTokens:number};
+export type ProviderBound={model:string;inputBytes:number;imageTokens?:1100;maxOutputTokens:number};
 export const PROVIDER_MAX_OUTPUT_TOKENS=2048;
 export type ProviderUsage={promptTokenCount?:number;candidatesTokenCount?:number;thoughtsTokenCount?:number;totalTokenCount?:number};
 type ProviderPricing={model?:string;inputJpyPerMillion:number;outputJpyPerMillion:number;margin:number};
@@ -87,9 +87,9 @@ export function measuredProviderCost(usage:ProviderUsage|undefined,pricing:Provi
   return {amountYen,promptTokens:input,outputTokens:output};
 }
 export function maximumProviderCost(bound:ProviderBound,pricing:{model?:string;inputJpyPerMillion:number;outputJpyPerMillion:number;margin:number}){
-  if(pricing.model!==bound.model || !Number.isSafeInteger(bound.inputBytes) || bound.inputBytes<0 || bound.inputBytes>100000 || !Number.isSafeInteger(bound.maxOutputTokens) || bound.maxOutputTokens<1 || bound.maxOutputTokens>PROVIDER_MAX_OUTPUT_TOKENS || ![pricing.inputJpyPerMillion,pricing.outputJpyPerMillion,pricing.margin].every(n=>Number.isFinite(n)&&n>0) || pricing.margin<1.25)throw new Error('AI_BUDGET_STOPPED');
+  if((bound.imageTokens!==undefined && bound.imageTokens!==1100) || pricing.model!==bound.model || !Number.isSafeInteger(bound.inputBytes) || bound.inputBytes<0 || bound.inputBytes>100000 || !Number.isSafeInteger(bound.maxOutputTokens) || bound.maxOutputTokens<1 || bound.maxOutputTokens>PROVIDER_MAX_OUTPUT_TOKENS || ![pricing.inputJpyPerMillion,pricing.outputJpyPerMillion,pricing.margin].every(n=>Number.isFinite(n)&&n>0) || pricing.margin<1.25)throw new Error('AI_BUDGET_STOPPED');
   // UTF-8 byte count is a conservative input-token bound; add protocol overhead.
-  return Math.max(1,Math.ceil(((bound.inputBytes+4096)*pricing.inputJpyPerMillion+bound.maxOutputTokens*pricing.outputJpyPerMillion)/1000000*pricing.margin));
+  return Math.max(1,Math.ceil(((bound.inputBytes+(bound.imageTokens??0)+4096)*pricing.inputJpyPerMillion+bound.maxOutputTokens*pricing.outputJpyPerMillion)/1000000*pricing.margin));
 }
 export async function withProviderBudget<T>(run:()=>Promise<T>,bound:ProviderBound,readUsage?:()=>ProviderUsage|undefined,{required=false}={}):Promise<T>{
   if(!productionAiAllowed())throw new Error('AI_BUDGET_STOPPED');
@@ -144,8 +144,9 @@ export async function quota(userId:string,feature:AiFeature,{tx,rights:verifiedR
 export async function memberQuotas(userId:string,rights:Awaited<ReturnType<typeof getEntitlement>>){
   return billingDb().$transaction(async tx=>{
     await lockMember(tx,userId);await recoverUsageLeases(tx,userId);
-    const [law_chat,chemical_ra]=await Promise.all([quota(userId,'law_chat',{tx,rights}),quota(userId,'chemical_ra',{tx,rights})]);
-    return {law_chat,chemical_ra};
+    const read=(feature:AiFeature)=>quota(userId,feature,{tx,rights});
+    const [law_chat,chemical_ra,ky_photo,voice_fix]=await Promise.all([read('law_chat'),read('chemical_ra'),read('ky_photo'),read('voice_fix')]);
+    return {law_chat,chemical_ra,ky_photo,voice_fix};
   });
 }
 async function reserve(request:Request,userId:string,feature:AiFeature,surface:EntitlementSurface){
@@ -176,8 +177,11 @@ async function reserve(request:Request,userId:string,feature:AiFeature,surface:E
  * 以前は条文の根拠付き回答だけを数えていたため、根拠なしの回答や追加質問が数えられず、
  * 無料3回が4〜5回目まで止まらなかった。サーバー側の失敗（回答なし）は数えない。
  */
-function chargeable(value:unknown,feature:AiFeature){
-  const r=value as {answer?:unknown;assessmentStatus?:string};
+export function chargeable(value:unknown,feature:AiFeature){
+  if(!value || typeof value!=='object')return false;
+  const r=value as {answer?:unknown;assessmentStatus?:string;hazards?:unknown;text?:unknown};
+  if(feature==='ky_photo')return Array.isArray(r.hazards) && r.hazards.length>=3;
+  if(feature==='voice_fix')return typeof r.text==='string' && r.text.trim().length>0;
   return feature==='law_chat' ? typeof r.answer==='string' && r.answer.trim().length>0 : r.assessmentStatus==='completed';
 }
 /** Reclaim only expired, never-dispatched leases. Unknown provider results keep a slot. */
@@ -200,7 +204,7 @@ export function rebuildRequest(request:Request,body:string):Request{
 export async function withUsage(request:Request,feature:AiFeature,run:(request:Request)=>Promise<Response>){
   if(process.env.MOBILE_LEDGER_ENABLED!=='true'){
     // Native clients cannot bypass the missing shared quota contract.
-    if(isNativeRequest(request))return json({error:{code:'ENTITLEMENT_SYNC_PENDING',message:'サーバーの共通利用枠を確認できません。'}},503);
+    if(isNativeRequest(request) || feature==='ky_photo' || feature==='voice_fix')return json({error:{code:'ENTITLEMENT_SYNC_PENDING',message:'サーバーの共通利用枠を確認できません。'}},503);
     return run(request);
   }
   // Anonymous web and native visitors share the route's anonymous
@@ -212,6 +216,7 @@ export async function withUsage(request:Request,feature:AiFeature,run:(request:R
     if(!isNativeGuestRequest(request)){try{signedIn=await webMemberId();}catch{signedIn=null;}}
     authenticatedWebMember=signedIn;
     if(!signedIn){
+      if(feature==='ky_photo' || feature==='voice_fix')return json({error:{code:'UNAUTHORIZED'}},401);
       let limited:Response|null;
       try{limited=await anonymousFreeAllowance(request,feature);}catch{return json({error:{code:'ENTITLEMENT_SYNC_PENDING',message:'無料枠を確認できないため、いまはAIを止めています。時間をおいてお試しください。'}},503);}
       if(limited)return limited;
@@ -233,7 +238,9 @@ export async function withUsage(request:Request,feature:AiFeature,run:(request:R
   let stage='authentication';
   try{
     if(authenticatedWebMember && !['GET','HEAD'].includes(request.method) && request.headers.get('origin')!==new URL(request.url).origin)throw new Error('FORBIDDEN');
-    const userId=authenticatedWebMember??await member(request);stage='quota_reservation';operation=await reserve(request,userId,feature,entitlementSurface(request));
+    const userId=authenticatedWebMember??await member(request);
+    if(feature==='ky_photo' && isNativeRequest(request) && await isGuestUser(userId))throw new Error('UNAUTHORIZED');
+    stage='quota_reservation';operation=await reserve(request,userId,feature,entitlementSurface(request));
     // An app guest (bought or restored without registering) is anonymous: creating another
     // guest must not reset the visitor's free allowance, so a free guest also uses the shared one.
     if(!authenticatedWebMember&&operation.plan!=='pro'&&!operation.replay&&await isGuestUser(userId).catch(()=>false)){

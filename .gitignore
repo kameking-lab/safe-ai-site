@@ -145,6 +145,9 @@ docs/education-curriculum-coverage.md
 !/web/public/**/*.woff
 !/web/public/**/*.woff2
 !/web/public/**/*.ttf
+!/web/public/mediapipe/blaze_face_short_range.tflite
+!/web/public/mediapipe/photo-face-worker.mjs
+!/web/public/mediapipe/LICENSE
 !/web/public/ads.txt
 !/web/public/offline.html
 !/web/public/print.css

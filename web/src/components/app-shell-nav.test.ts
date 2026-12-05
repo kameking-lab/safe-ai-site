@@ -42,6 +42,7 @@ describe("サイドバーナビ(NAV_CATEGORIES)のIA不変条件", () => {
 
   it("PCは単一sidebarで主要routeを覆い、モバイルmenuは固定導線と重複しない", () => {
     const requiredDesktop = [
+      "/ky/photo",
       "/risk",
       "/chatbot",
       "/chemical-ra",
@@ -75,7 +76,7 @@ describe("サイドバーナビ(NAV_CATEGORIES)のIA不変条件", () => {
         category.items.map((item) => item.href),
       );
     const desktop = hrefs("desktop");
-    expect(desktop).toHaveLength(23);
+    expect(desktop).toHaveLength(24);
     expect(new Set(desktop).size).toBe(desktop.length);
     expect(desktop).toEqual(expect.arrayContaining(requiredDesktop));
     expect(
@@ -83,7 +84,7 @@ describe("サイドバーナビ(NAV_CATEGORIES)のIA不変条件", () => {
         .flatMap((category) => category.items.map((item) => item.href))
         .filter((href) => mobilePrimary.has(href)),
     ).toEqual([]);
-    expect(hrefs("mobile").length).toBeLessThanOrEqual(18);
+    expect(hrefs("mobile").length).toBeLessThanOrEqual(19);
   });
 
   it.each([

@@ -26,6 +26,9 @@ vi.mock("@/lib/security/shared-state", () => ({
   deleteExpiredSharedState: sharedCleanup,
 }));
 
+const photoCleanup=vi.hoisted(()=>vi.fn(async()=>2));
+vi.mock("@/lib/server/photo-ky-records",()=>({purgePhotoRecords:photoCleanup}));
+
 import { GET } from "./route";
 
 function request(secret?: string) {
@@ -104,6 +107,7 @@ describe("RUM retention cron", () => {
       },
       retentionDays: { rum: 30, funnel: 30 },
       retentionSource: "row-expiresAt",
+      photoRecordsDeleted: 2,
     });
   });
 
@@ -117,6 +121,7 @@ describe("RUM retention cron", () => {
     expect(response.status).toBe(200);
     expect((await response.json()).dryRun).toBe(true);
     expect(plan).toHaveBeenCalledOnce();
+    expect(photoCleanup).not.toHaveBeenCalled();
     expect(cleanup).not.toHaveBeenCalled();
   });
 

@@ -65,7 +65,7 @@ export function inspectAiOutbound(input: AiOutboundSafetyInput): AiOutboundSafet
       message: "許可された参照情報を確認できないため、AI送信を停止しました。",
     };
   }
-  if (input.hasUninspectableBinary) {
+  if (input.hasUninspectableBinary && input.purpose !== "ky-photo") {
     return {
       allowed: false,
       reason: "uninspectable_binary",
