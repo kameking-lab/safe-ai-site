@@ -47,6 +47,24 @@ test("似た事例を開いて戻っても公開URLの絞り込みと一覧の�
   await expect(page.getByLabel("キーワード", { exact: true })).toHaveValue("塗装");
 });
 
+test("入力したキーワードは似た事例でもPOSTにだけ残す", async ({ page }) => {
+  await page.goto("/fatal-accidents?industry=%E5%BB%BA%E8%A8%AD%E6%A5%AD");
+  await page.getByLabel("キーワード", { exact: true }).fill("塗装");
+  await page.getByRole("button", { name: "検索", exact: true }).click();
+  const results = page.locator("[data-fatal-accidents-results]");
+  await expect(results).toHaveAttribute("data-result-total", "41");
+  const relatedRequest = page.waitForRequest((request) =>
+    new URL(request.url()).pathname === "/api/accident-news/search"
+    && Boolean(request.postDataJSON()?.focus),
+  );
+  await results.getByRole("link", { name: /似た事例/ }).first().click();
+  const request = await relatedRequest;
+  expect(request.method()).toBe("POST");
+  expect(request.postDataJSON()).toMatchObject({ industry: "建設業", q: "塗装" });
+  expect(new URL(page.url()).searchParams.get("q")).toBeNull();
+  await expect(results).toHaveAttribute("data-result-total", "41");
+});
+
 test("今日の安全は選んだ地域を覚え、気象が未確認でもKYを作れる", async ({ page }) => {
   await page.addInitScript(() => {
     const root = window as Window & { locationRequests?: number };

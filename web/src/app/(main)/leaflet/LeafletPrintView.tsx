@@ -180,7 +180,7 @@ export function LeafletPrintView() {
               <p className="mt-1 break-all text-base font-bold text-emerald-800">{SITE_URL}</p>
               <p className="mt-3 text-[11px] leading-5 text-slate-700">
                 ブラウザだけで全機能をご利用いただけます。アカウント登録は不要、もちろん無料です。
-                スマホ・PC・サイネージのいずれにも対応しています。
+                スマホ・PC・現場の掲示画面のいずれにも対応しています。
               </p>
             </div>
           </section>

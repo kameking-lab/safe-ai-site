@@ -534,6 +534,10 @@ export function KyZeroFrictionBuilder({
   const loadWeather = useCallback(
     async (areaId: string, workDate: string) => {
       weatherAbortRef.current?.abort();
+      if (draftRef.current.handoff?.source === "photo-ky" && workDate !== jstDateTimeParts().date) {
+        setWeatherStatus("unchecked");
+        return;
+      }
       const controller = new AbortController();
       weatherAbortRef.current = controller;
       setWeatherStatus("loading");

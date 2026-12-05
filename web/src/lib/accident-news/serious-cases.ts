@@ -202,13 +202,15 @@ export function getSeriousCaseById(id: string): SeriousCase | null {
 export function findSimilarSeriousCases(
   seed: Pick<DeathRecord, "id" | "type" | "industry" | "cause" | "description">,
   limit = 6,
+  filters: SeriousCaseQuery = {},
 ): SeriousCase[] {
   const seedTokens = new Set(
     (seed.description ?? "").match(/[一-龥々]{2,6}|[ァ-ヴー]{2,8}/g) ?? [],
   );
   const scored: { r: DeathRecord; s: number }[] = [];
+  const matchesFilters = seriousCaseMatcher(filters);
   for (const r of compact.entries ?? []) {
-    if (r.id === seed.id) continue;
+    if (r.id === seed.id || !matchesFilters(r)) continue;
     let s = 0;
     if (seed.type && r.type === seed.type) s += 3;
     if (seed.industry && r.industry === seed.industry) s += 2;
@@ -235,6 +237,15 @@ export type SeriousCasePage = {
   total: number;
 };
 
+function seriousCaseMatcher({ industry, type, year, q }: SeriousCaseQuery) {
+  const keyword = q?.trim();
+  return (record: DeathRecord) =>
+    (!industry || record.industry === industry) &&
+    (!type || record.type === type) &&
+    (!year || record.year === year) &&
+    (!keyword || matchesQuery(record, keyword));
+}
+
 /**
  * 条件で重大災害事例を絞り込み、総件数と指定範囲を返す。
  * SSRで全件カードを送らずにページングしても、該当総数は失わない。
@@ -242,15 +253,8 @@ export type SeriousCasePage = {
 export function filterSeriousCasesPage(
   query: SeriousCaseQuery = {},
 ): SeriousCasePage {
-  const { industry, type, year, q, limit = 120, offset = 0, order = "text-first" } = query;
-  const qTrim = (q ?? "").trim();
-  const filtered = (compact.entries ?? []).filter((r) => {
-    if (industry && r.industry !== industry) return false;
-    if (type && r.type !== type) return false;
-    if (year && r.year !== year) return false;
-    if (qTrim && !matchesQuery(r, qTrim)) return false;
-    return true;
-  });
+  const { limit = 120, offset = 0, order = "text-first" } = query;
+  const filtered = (compact.entries ?? []).filter(seriousCaseMatcher(query));
   // 本文のある事例を先に出す（2024年分は本文が無いため、新しい順だけだと空の事例が先頭に並ぶ）。
   const hasText = (r: (typeof filtered)[number]) => (order === "newest" || r.description !== NO_NARRATIVE ? 1 : 0);
   filtered.sort((a, b) => hasText(b) - hasText(a) || b.year - a.year || (b.month ?? 0) - (a.month ?? 0));

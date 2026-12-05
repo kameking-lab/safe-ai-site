@@ -284,7 +284,7 @@ export function SignageMapClient({ initialFullscreen = false }: { initialFullscr
       id="main-content"
       className={`relative ${initialFullscreen ? "h-screen w-screen" : "h-[100svh] min-h-[640px] w-full"} bg-slate-900 text-slate-100`}
     >
-      <h1 className="sr-only">サイネージ地図 — 全国の気象警報・地震情報</h1>
+      <h1 className="sr-only">地図の掲示画面 — 全国の気象警報・地震情報</h1>
       <div className="absolute inset-0 flex">
         <div
           className="relative flex-1"
@@ -332,7 +332,7 @@ export function SignageMapClient({ initialFullscreen = false }: { initialFullscr
         {sidePanelOpen ? (
           <aside className="absolute inset-y-0 right-0 z-[1050] w-full overflow-y-auto border-l border-slate-700 bg-slate-950/95 px-4 pb-4 pt-40 backdrop-blur-sm sm:relative sm:z-[450] sm:w-[320px] sm:shrink-0 sm:p-4 xl:w-[360px]">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-extrabold text-slate-50">サイネージ地図</h2>
+              <h2 className="text-base font-extrabold text-slate-50">地図の掲示画面</h2>
               <button
                 type="button"
                 onClick={() => setSidePanelOpen(false)}

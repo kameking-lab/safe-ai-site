@@ -101,6 +101,15 @@ describe("P0-1 重大災害事例ブラウザ（匿名・データセット出�
 });
 
 describe("P2-2 類似事例サジェスト・補助", () => {
+  it("類似事例は業種とキーワードの両方を引き継ぐ", () => {
+    const filters = { industry: "建設業", q: "塗装" };
+    const matches = filterSeriousCases(filters);
+    const related = findSimilarSeriousCases(matches[0], 6, filters);
+    expect(related).toHaveLength(6);
+    const matchIds = new Set(matches.map(({ id }) => id));
+    expect(related.every(({ id }) => id !== matches[0].id && matchIds.has(id))).toBe(true);
+  });
+
   it("getSeriousCaseById で取得でき、findSimilarが同種を返す", () => {
     const seed = filterSeriousCases({ limit: 1 })[0];
     expect(seed).toBeTruthy();

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Printer } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { FatalCaseActions } from "@/components/fatal-accidents/fatal-case-actions";
 import type {
   SeriousCase,
@@ -15,6 +15,7 @@ import {
   type SelectedFilters,
 } from "./fatal-accidents-filter";
 import { buildFatalAccidentsPageHref } from "./fatal-accidents-url";
+import { FatalSimilarCases } from "./fatal-similar-cases";
 
 const PAGE_SIZE = 30;
 
@@ -24,19 +25,19 @@ type BrowserResult = SeriousCasePage & {
 };
 
 export function FatalAccidentsBrowser({
-  children,
   options,
   selected,
   initialResult,
   initialPage,
   initialPageCount,
+  related,
 }: {
-  children?: ReactNode;
   options: SeriousCaseFilters;
   selected: SelectedFilters;
   initialResult: SeriousCasePage;
   initialPage: number;
   initialPageCount: number;
+  related?: { seed: SeriousCase; cases: SeriousCase[] };
 }) {
   const router = useRouter();
   const [navigating, startTransition] = useTransition();
@@ -141,7 +142,16 @@ export function FatalAccidentsBrowser({
         />
       </div>
 
-      {children}
+      {related && (
+        <FatalSimilarCases
+          key={`${related.seed.id}:${resultRoute}`}
+          seed={related.seed}
+          initialCases={related.cases}
+          selected={selected}
+          appliedKeyword={appliedKeyword}
+          page={initialPage}
+        />
+      )}
       <section aria-label="検索結果" aria-busy={pending}
         className="mt-3 rounded-xl border border-portal-border bg-portal-surface p-3">
         <div className="flex items-center justify-between gap-2">

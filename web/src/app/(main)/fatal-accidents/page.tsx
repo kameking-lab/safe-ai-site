@@ -16,7 +16,6 @@ import {
 } from "@/lib/accident-news/serious-cases";
 import { FatalAccidentsBrowser } from "./fatal-accidents-browser";
 import { FatalAccidentsResultsFallback } from "./fatal-accidents-results-fallback";
-import { buildFatalAccidentsPageHref } from "./fatal-accidents-url";
 import { VERIFIED_FATAL_RECORD_YEARS } from "@/lib/seo/fatal-records";
 
 export const metadata: Metadata = {
@@ -100,11 +99,14 @@ async function FatalAccidentResults({
   };
   const options = getSeriousCaseFilters();
   const requestedPage = Math.max(1, Number.parseInt(pick("page"), 10) || 1);
-  let result = filterSeriousCasesPage({
+  const filters = {
     industry: selected.industry || undefined,
     type: selected.type || undefined,
     year: selected.year ? Number(selected.year) : undefined,
     q: selected.q || undefined,
+  };
+  let result = filterSeriousCasesPage({
+    ...filters,
     limit: PAGE_SIZE,
     offset: (requestedPage - 1) * PAGE_SIZE,
   });
@@ -112,10 +114,7 @@ async function FatalAccidentResults({
   const currentPage = Math.min(requestedPage, pageCount);
   if (currentPage !== requestedPage) {
     result = filterSeriousCasesPage({
-      industry: selected.industry || undefined,
-      type: selected.type || undefined,
-      year: selected.year ? Number(selected.year) : undefined,
-      q: selected.q || undefined,
+      ...filters,
       limit: PAGE_SIZE,
       offset: (currentPage - 1) * PAGE_SIZE,
     });
@@ -123,7 +122,7 @@ async function FatalAccidentResults({
 
   const focusId = pick("focus");
   const focusCase: SeriousCase | null = focusId ? getSeriousCaseById(focusId) : null;
-  const similarCases = focusCase ? findSimilarSeriousCases(focusCase, 6) : [];
+  const similarCases = focusCase ? findSimilarSeriousCases(focusCase, 6, filters) : [];
 
   return (
     <div className="mt-4">
@@ -133,39 +132,8 @@ async function FatalAccidentResults({
         initialResult={result}
         initialPage={currentPage}
         initialPageCount={pageCount}
-      >
-        {focusCase && (
-          <section id="fatal-similar-cases" aria-label="選択した事例と似た事例" className="mt-3 scroll-mt-24 rounded-xl border-2 border-orange-300 bg-orange-50/60 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-bold text-orange-900">選択した事例と似た事例</p>
-              <Link href={`${buildFatalAccidentsPageHref(selected, currentPage)}#fatal-case-${focusCase.id}`} className="inline-flex min-h-11 items-center text-xs font-semibold text-slate-600 hover:underline">
-                × 解除
-              </Link>
-            </div>
-            <p className="mt-1 text-sm text-slate-800">
-              <span className="font-bold text-rose-700">{focusCase.type ?? "死亡災害"}</span>
-              <span className="ml-2 font-semibold text-sky-800">{focusCase.industry ?? ""}</span>
-              <span className="ml-2 text-slate-500">{focusCase.year}年</span>
-              <br />
-              {focusCase.description}
-            </p>
-            {similarCases.length > 0 ? (
-              <ul className="mt-2 space-y-1">
-                {similarCases.map((similar) => (
-                  <li key={similar.id} className="rounded-lg bg-white/80 p-2 text-[13px]">
-                    <span className="font-bold text-rose-700">{similar.type ?? "—"}</span>
-                    <span className="ml-2 font-semibold text-sky-800">{similar.industry ?? ""}</span>
-                    <span className="ml-2 text-slate-500">{similar.year}年</span>
-                    <span className="ml-2 text-slate-700">{similar.description}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2 text-xs text-slate-500">類似事例が見つかりませんでした。</p>
-            )}
-          </section>
-        )}
-      </FatalAccidentsBrowser>
+        related={focusCase ? { seed: focusCase, cases: similarCases } : undefined}
+      />
 
       <nav aria-label="原典照合済み事例の発生年別一覧" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm underline">
         {VERIFIED_FATAL_RECORD_YEARS.map((year) => (

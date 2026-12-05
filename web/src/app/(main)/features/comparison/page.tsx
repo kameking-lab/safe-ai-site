@@ -93,7 +93,7 @@ const COMPARISON_ROWS: Row[] = [
   },
   {
     category: "現場運用",
-    item: "サイネージ表示",
+    item: "現場の掲示画面",
     values: {
       anzen: "△ 選択地域の公開気象データを表示。取得不能は縮退表示",
       legacy: "△ 別ツールで連携",

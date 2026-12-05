@@ -64,13 +64,13 @@ export function NotificationSettingsPanel() {
     <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm sm:p-6" data-testid="notification-settings">
       <div className="mb-3 flex items-center gap-2">
         <MonitorSpeaker className="h-5 w-5 text-emerald-600" aria-hidden="true" />
-        <h2 className="text-sm font-bold text-slate-800">画面表示中のOS通知（サイネージ・常時表示端末向け）</h2>
+        <h2 className="text-sm font-bold text-slate-800">画面表示中のOS通知（掲示画面・常時表示端末向け）</h2>
       </div>
 
       <div className="space-y-3 text-xs leading-5 text-slate-600">
         <p>
           このサイトを開いている画面で、<span className="font-semibold">気象の警報・特別警報級の新着</span>を
-          パソコン/タブレットのOS通知（画面右上のポップアップ）でお知らせします。休憩所のサイネージや
+          パソコン/タブレットのOS通知（画面右上のポップアップ）でお知らせします。休憩所の掲示画面や
           事務所の常時表示ダッシュボードでの利用を想定しています。
         </p>
         <p className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 font-semibold text-amber-900">
