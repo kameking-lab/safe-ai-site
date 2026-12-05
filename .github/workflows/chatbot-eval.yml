@@ -1,0 +1,116 @@
+name: chatbot-eval
+
+on:
+  push:
+    branches:
+      - "qa/chatbot-eval-*"
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "before は修正前の固定コミット、after は選択したブランチを測定"
+        type: choice
+        required: true
+        default: before
+        options: [before, after]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chatbot-eval
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    if: >-
+      github.repository == 'kameking-lab/safe-ai-site' &&
+      (startsWith(github.ref, 'refs/heads/qa/chatbot-eval-') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 55437:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      EVAL_PHASE: ${{ inputs.phase || (endsWith(github.ref, '-before') && 'before' || 'after') }}
+      EVAL_TARGET: ${{ (inputs.phase == 'before' || (github.event_name == 'push' && endsWith(github.ref, '-before'))) && 'e6f358f91ee8f82f62a98703e19a7c68efb2c1db' || github.sha }}
+      DATABASE_URL: postgresql://postgres@127.0.0.1:55437/postgres?schema=chatbot_eval
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Keep the same harness for both revisions
+        run: |
+          cp web/src/lib/chatbot-genquality-live.test.ts "$RUNNER_TEMP/"
+          cp web/scripts/chatbot-eval-trace.cjs "$RUNNER_TEMP/"
+          cp docs/chatbot-genquality-recheck-2026-07-03-night.json "$RUNNER_TEMP/"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.EVAL_TARGET }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.13.1"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install and build the evaluated revision
+        working-directory: web
+        run: |
+          npm ci
+          npx --no-install prisma db push --skip-generate
+          npx --no-install next build
+      - name: Measure the loopback route
+        working-directory: web
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          LEGAL_CHAT_AI_ENABLED: "true"
+          MOBILE_LEDGER_ENABLED: "true"
+          MOBILE_AI_PRICED_MODEL: gemini-3.8-flash
+          MOBILE_AI_INPUT_JPY_PER_MILLION: ${{ vars.MOBILE_AI_INPUT_JPY_PER_MILLION || '160' }}
+          MOBILE_AI_OUTPUT_JPY_PER_MILLION: ${{ vars.MOBILE_AI_OUTPUT_JPY_PER_MILLION || '960' }}
+          MOBILE_AI_COST_MARGIN: ${{ vars.MOBILE_AI_COST_MARGIN || '1.5' }}
+          CHATBOT_GENQUALITY_LIVE: "1"
+          CHATBOT_EVAL_BASE_URL: http://127.0.0.1:3100
+          CHATBOT_EVAL_INTERVAL_MS: "16000"
+        run: |
+          export CHATBOT_EVAL_REPORT_DIR="$RUNNER_TEMP/genquality/research/anzeval"
+          export CHATBOT_GENQUALITY_OUT="$CHATBOT_EVAL_REPORT_DIR/$EVAL_PHASE.json"
+          export CHATBOT_EVAL_TRACE="$RUNNER_TEMP/chatbot-trace.jsonl"
+          export CHATBOT_EVAL_ORIGINAL="$RUNNER_TEMP/chatbot-genquality-recheck-2026-07-03-night.json"
+          mkdir -p "$CHATBOT_EVAL_REPORT_DIR"
+          cp "$RUNNER_TEMP/chatbot-genquality-live.test.ts" src/lib/
+          if [[ -z "$GEMINI_API_KEY" ]]; then
+            node -e 'const fs=require("node:fs"); fs.writeFileSync(process.env.CHATBOT_GENQUALITY_OUT, JSON.stringify({status:"gemini-key-missing", model:"gemini-3.8-flash", revision:process.env.EVAL_TARGET, generated_at:new Date().toISOString(), results:[]}, null, 2)+"\n")'
+            echo '::notice::Gemini evaluation skipped: repository secret is missing.'
+            exit 0
+          fi
+          export SHARED_STATE_HMAC_SECRET="$(openssl rand -hex 32)"
+          node --require "$RUNNER_TEMP/chatbot-eval-trace.cjs" node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100 >/dev/null 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+          curl --noproxy '*' --silent --show-error --retry 60 --retry-connrefused --retry-delay 1 --max-time 5 --output /dev/null "$CHATBOT_EVAL_BASE_URL/api/chatbot"
+          set +e
+          env -u GEMINI_API_KEY npx --no-install vitest run src/lib/chatbot-genquality-live.test.ts --maxWorkers=1
+          status=$?
+          set -e
+          # A report can be uploaded only if it contains no copy of the secret.
+          node -e 'const fs=require("node:fs"), p=process.env.CHATBOT_GENQUALITY_OUT; if(fs.existsSync(p) && fs.readFileSync(p,"utf8").includes(process.env.GEMINI_API_KEY)){fs.unlinkSync(p);process.exit(1)}'
+          exit "$status"
+      - name: Upload only the measurement report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatbot-eval-${{ env.EVAL_PHASE }}
+          path: ${{ runner.temp }}/genquality/
+          retention-days: 7
+          if-no-files-found: error

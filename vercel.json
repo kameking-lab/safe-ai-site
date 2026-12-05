@@ -7,6 +7,8 @@
   "git": {
     "deploymentEnabled": {
       "cx/anz-speed-20261114": false,
+      "cx/anzeval-20261205": false,
+      "qa/chatbot-eval-*": false,
       "automation/storage-gate/*": false
     }
   },
