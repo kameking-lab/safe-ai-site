@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { readProPlan } from "@/lib/use-pro-plan";
 
 type SpeechErrorEvent = { error?: string; message?: string };
 
@@ -146,6 +147,41 @@ export function VoiceMicButton({
   const { listening, error, canUse, start, stop, cancel } = useSpeechToText();
   const [transcript, setTranscript] = useState("");
   const [showPrivacy, setShowPrivacy] = useState(false);
+  const [pro, setPro] = useState(false);
+  // 認識候補が出たときにだけ Pro かどうかを確かめる（音声を使わないページでは問い合わせない）。
+  const hasTranscript = transcript.length > 0;
+  useEffect(() => {
+    if (!hasTranscript) return;
+    let alive = true;
+    void readProPlan().then((value) => alive && setPro(value));
+    return () => {
+      alive = false;
+    };
+  }, [hasTranscript]);
+  const [beforeFix, setBeforeFix] = useState<string | null>(null);
+  const [fixing, setFixing] = useState(false);
+  const [fixError, setFixError] = useState("");
+
+  // Pro：認識した文をAIで整える。元の文は1回押せば戻せる。
+  const fixWithAi = async () => {
+    const original = transcript.trim();
+    if (!original || fixing) return;
+    setFixing(true);
+    setFixError("");
+    const response = await fetch("/api/voice/correct", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: original, consent: true }),
+    }).catch(() => null);
+    const body = (await response?.json().catch(() => null)) as { text?: string; error?: { message?: string } } | null;
+    setFixing(false);
+    if (body?.text) {
+      setBeforeFix(original);
+      setTranscript(body.text);
+    } else {
+      setFixError(body?.error?.message ?? (response?.ok ? "直すところはありませんでした。" : "いまは使えません。"));
+    }
+  };
 
   const toggle = () => {
     if (listening) {
@@ -153,6 +189,8 @@ export function VoiceMicButton({
       return;
     }
     setTranscript("");
+    setBeforeFix(null);
+    setFixError("");
     setShowPrivacy(true);
     start((text) => {
       if (text) setTranscript(text);
@@ -161,6 +199,8 @@ export function VoiceMicButton({
 
   const retry = () => {
     setTranscript("");
+    setBeforeFix(null);
+    setFixError("");
     setShowPrivacy(true);
     start((text) => {
       if (text) setTranscript(text);
@@ -247,6 +287,28 @@ export function VoiceMicButton({
             >
               確定
             </button>
+            {pro && (beforeFix === null ? (
+              <button
+                type="button"
+                onClick={fixWithAi}
+                disabled={fixing}
+                aria-label="GoogleのAIで文を整える"
+                className="min-h-11 rounded-lg border border-emerald-700 px-3 py-2 text-xs font-bold text-emerald-800 disabled:opacity-50"
+              >
+                {fixing ? "整えています…" : "AIで整える"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setTranscript(beforeFix);
+                  setBeforeFix(null);
+                }}
+                className="min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800"
+              >
+                元に戻す
+              </button>
+            ))}
             <button
               type="button"
               onClick={retry}
@@ -265,6 +327,7 @@ export function VoiceMicButton({
               キャンセル
             </button>
           </span>
+          {fixError && <span className="mt-1 block text-xs font-bold text-rose-700" role="status">{fixError}</span>}
         </span>
       )}
       {showPrivacy && !transcript && !listening && (
