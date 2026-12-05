@@ -25,8 +25,27 @@ export function redrawImage(
   return canvas;
 }
 export function jpegData(canvas: HTMLCanvasElement) {
+  // JPEG は透明を持てず、透明な所が黒くなる（サインの余白が黒い四角になる）。白の上に描き直してから書き出す。
+  let source = canvas;
+  if (typeof document !== "undefined" && canvas.width > 0 && canvas.height > 0) {
+    const flat = document.createElement("canvas");
+    flat.width = canvas.width;
+    flat.height = canvas.height;
+    const ctx = flat.getContext("2d");
+    try {
+      if (ctx) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, flat.width, flat.height);
+        ctx.drawImage(canvas, 0, 0);
+        source = flat;
+      }
+    } catch {
+      source = canvas; // 描き直せない環境では、そのまま書き出す
+    }
+  }
   for (const quality of [0.87, 0.72, 0.55, 0.4]) {
-    const data = canvas.toDataURL("image/jpeg", quality);
+    let data = source.toDataURL("image/jpeg", quality);
+    if (!data.startsWith("data:image/jpeg;base64,") && source !== canvas) data = canvas.toDataURL("image/jpeg", quality);
     if (
       data.startsWith("data:image/jpeg;base64,") &&
       (data.length - 23) * 0.75 <= PHOTO_BYTES
