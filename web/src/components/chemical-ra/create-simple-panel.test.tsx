@@ -105,9 +105,9 @@ describe("化学物質リスクアセスメント画面", () => {
     fireEvent.change(screen.getByLabelText(/1日の作業時間/), { target: { value: "2" } });
     fireEvent.change(screen.getByLabelText("日数"), { target: { value: "3" } });
     fireEvent.change(await screen.findByLabelText("記録の名前（作業名）"), { target: { value: "器具の洗浄" } });
-    fireEvent.click(screen.getByRole("button", { name: "端末に保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
     expect(await screen.findByRole("heading", { name: "保存した記録（1）" })).toBeDefined();
-    expect(document.querySelector('.ui-toast[data-tone="done"]')?.textContent).toBe("「器具の洗浄」をこの端末に保存しました。");
+    expect(document.querySelector('.ui-toast[data-tone="done"]')?.textContent).toBe("端末に保存しました");
     fireEvent.click(screen.getByRole("button", { name: "全件CSV" }));
     expect(createObjectURL).toHaveBeenCalled();
     expect(document.querySelector('.ui-toast[data-tone="done"]')?.textContent).toBe("CSVをダウンロードしました");
@@ -118,7 +118,7 @@ describe("化学物質リスクアセスメント画面", () => {
 
     const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => { throw new Error("quota"); });
     try {
-      fireEvent.click(screen.getByRole("button", { name: "端末に保存" }));
+      fireEvent.click(screen.getByRole("button", { name: "保存" }));
       expect(document.querySelector('.ui-toast[data-tone="error"]')?.textContent).toBe("保存に失敗しました。");
       expect(screen.getByRole("heading", { name: "保存した記録（1）" })).toBeDefined();
     } finally {
