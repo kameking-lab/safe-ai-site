@@ -871,7 +871,7 @@ it("adds an own pair, goes on with one, and shows its mark and a same-type case"
     "墜落、転落",
   );
   expect(new URL(lookup, "https://x.test").searchParams.get("kw")).toBe(
-    "足場,塗装",
+    "足場,塗装,脚立",
   );
   expect(localStorage.getItem("ky-photo:leader:member")).toBe("佐藤");
 });
