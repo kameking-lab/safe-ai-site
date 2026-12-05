@@ -448,3 +448,89 @@
   padding-inline: 4px;
   white-space: nowrap;
 }
+
+.photo-ky .pk-add-open {
+  justify-self: start;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-style: dashed;
+  font-size: 14px;
+}
+.pk-add,
+.pk-similar {
+  animation: pk-in 0.18s ease-out;
+}
+@keyframes pk-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pk-add,
+  .pk-similar {
+    animation: none;
+  }
+}
+.pk-add label {
+  margin-top: 2px;
+}
+.photo-ky .pk-mark {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid #9db2a6;
+  border-radius: 4px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 17px;
+  vertical-align: 2px;
+  color: #476358;
+}
+.photo-ky .pk-mark[data-origin="edited"],
+.photo-ky .pk-mark[data-origin="added"] {
+  border-color: #276749;
+  color: #225c46;
+}
+.pk-record-fields {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.photo-ky label.pk-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.pk-check input {
+  width: 22px;
+  height: 22px;
+  accent-color: #225c46;
+}
+.photo-ky .pk-goal {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--wash);
+}
+.pk-goal strong {
+  font-size: 17px;
+}
+.photo-ky .pk-similar {
+  display: block;
+  margin-top: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: #2a5f8a;
+}
+.pk-similar span {
+  margin-right: 6px;
+  font-weight: 700;
+  color: #476358;
+}

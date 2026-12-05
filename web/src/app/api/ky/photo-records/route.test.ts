@@ -159,11 +159,27 @@ it("saves only verified images and rolls back an interrupted upload", async () =
     items: sampleHazards.slice(0, 3),
     participants: [{ name: "見本", kind: "sign", image: data }],
     pages: [image],
+    leader: " 山田 ",
+    goal: "手すりを付けよう ヨシ！",
   };
   expect((await POST(request("POST", body))).status).toBe(201);
   expect(storage.upload).toHaveBeenCalledTimes(3);
   const inserted = q.insert.mock.calls[0][0];
   expect(inserted.area_label).not.toBe(body.areaLabel);
+  expect(inserted).toMatchObject({
+    leader: "山田",
+    goal: "手すりを付けよう ヨシ！",
+  });
+  // Reopened from the history, the record keeps its leader and goal.
+  q.maybeSingle.mockResolvedValueOnce({ data: { ...row, ...inserted } });
+  expect(await (await GET(request("GET"))).json()).toMatchObject({
+    record: { leader: "山田", goal: "手すりを付けよう ヨシ！" },
+  });
+  for (const patch of [{ leader: "長".repeat(41) }, { goal: 1 }])
+    expect((await POST(request("POST", { ...body, ...patch }))).status).toBe(
+      400,
+    );
+  expect(q.insert).toHaveBeenCalledTimes(1);
   expect(JSON.stringify(inserted)).not.toContain("base64");
   storage.upload.mockClear();
   expect((await POST(request("POST", { ...body, photo: "" }))).status).toBe(
@@ -174,6 +190,9 @@ it("saves only verified images and rolls back an interrupted upload", async () =
     row.participants[0].path,
   ]);
   const textRow = q.insert.mock.calls[1][0];
+  expect((await (await GET(request("GET"))).json()).record).not.toHaveProperty(
+    "leader",
+  );
   expect(textRow.photo_path).toBe("");
   q.maybeSingle.mockResolvedValue({ data: textRow });
   storage.createSignedUrls.mockResolvedValue({
@@ -191,6 +210,14 @@ it("saves only verified images and rolls back an interrupted upload", async () =
     row.pdf_pages[0],
     row.participants[0].path,
   ]);
+  // One or two chosen pairs are a record too; who wrote each pair is kept.
+  const one = [{ ...sampleHazards[0], origin: "added" }];
+  expect((await POST(request("POST", { ...body, items: one }))).status).toBe(
+    201,
+  );
+  expect(q.insert.mock.calls[2][0].items).toEqual(one);
+  for (const items of [[], sampleHazards.slice(0, 4)])
+    expect((await POST(request("POST", { ...body, items }))).status).toBe(400);
   storage.remove.mockClear();
   storage.upload.mockResolvedValueOnce({ error: "offline" });
   expect((await POST(request("POST", body))).status).toBe(502);

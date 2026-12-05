@@ -23,8 +23,13 @@ import {
 import { fetchKyWeatherPrefill } from "@/lib/ky/weather-prefill-v2";
 import { createKyHandoffPayload, writeKyHandoff } from "@/lib/ky/handoff";
 import {
+  actionGoal,
+  addedHazard,
+  decisionLine,
+  markOf,
   parseHazard,
   parsePhotoAnalysis,
+  shortText,
   togglePriority,
   type PhotoHazard,
   type PhotoParticipant,
@@ -40,11 +45,15 @@ import {
 } from "@/lib/ky/photo-local";
 import { placeText } from "@/lib/ky/photo-image";
 import { sampleHazards, sampleWork } from "@/lib/ky/photo-sample";
-import { TextareaWithVoice } from "@/components/voice-input-field";
+import {
+  InputWithVoice,
+  TextareaWithVoice,
+} from "@/components/voice-input-field";
 import { PhotoEditor } from "./photo-editor";
 import { HazardFields } from "./hazard-fields";
 import { ParticipantInput, type SignatureCommit } from "./participant";
 import { PhotoHistory } from "./history";
+import { SimilarCase } from "./similar-case";
 import "./photo.css";
 
 const headings = ["写真と説明", "3組", "参加者", "記録"];
@@ -60,6 +69,7 @@ const localFailMessage = "この端末に保存できませんでした。PDFで
 const cloudFailMessage = "サーバーに保存できませんでした。この端末に残しました";
 const faceFailMessage = "顔を自動でぼかせませんでした。指でなぞってください";
 const japanese = /[぀-ヿ一-鿿]/u;
+const clip = (v: string, n: number) => Array.from(v).slice(0, n).join("");
 function stored(key: string) {
   try {
     return localStorage.getItem(key);
@@ -161,6 +171,12 @@ export function PhotoKy({
     [selected, setSelected] = useState<number[]>([]),
     [lastKey, setLastKey] = useState("");
   const [editing, setEditing] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false),
+    [addText, setAddText] = useState({ hazard: "", measure: "" });
+  const [leader, setLeader] = useState(""),
+    [goal, setGoal] = useState<string | null>(null),
+    [checked, setChecked] = useState(false),
+    [analysisFailed, setAnalysisFailed] = useState(false);
   const [participantPending, setParticipantPending] = useState(false),
     [inkPending, setInkPending] = useState(false);
   const [people, setPeople] = useState<PhotoParticipant[]>([]),
@@ -184,6 +200,7 @@ export function PhotoKy({
   const key = "ky-photo:areas:" + (scope ?? "sample"),
     area = officialAreaCandidateById(areaId);
   const cloudConsentKey = "ky-photo:cloud-consent:" + (scope ?? "sample");
+  const leaderKey = "ky-photo:leader:" + (scope ?? "sample");
   const persist = !!scope && !sample;
   const analysisKey = photo + "\n" + description.trim();
   const reuse = hazards.length > 0 && analysisKey === lastKey;
@@ -220,6 +237,7 @@ export function PhotoKy({
     } catch {}
     setPlaces(local);
     setLoadingPlaces(!first && pro && cloud);
+    if (scope) setLeader(stored(leaderKey) ?? "");
     setCloudConsent(hasCloudConsent(stored(cloudConsentKey)));
     if (pro && cloud)
       fetch(api + "?areas=1", { signal: AbortSignal.timeout(8000) })
@@ -238,7 +256,7 @@ export function PhotoKy({
     return () => {
       live = false;
     };
-  }, [key, cloudConsentKey, pro, cloud, scope]);
+  }, [key, cloudConsentKey, leaderKey, pro, cloud, scope]);
   useEffect(() => {
     if (!areaId || !date) return;
     const controller = new AbortController();
@@ -273,6 +291,8 @@ export function PhotoKy({
   }
   function go(n: number, nav: Nav = "push") {
     setMessage("");
+    // The tick is for this record only; leaving the step asks again.
+    setChecked(false);
     setStep(n);
     moved.current = true;
     if (nav === "push") pushStep(n);
@@ -303,6 +323,10 @@ export function PhotoKy({
     setSelected([]);
     setLastKey("");
     setEditing(null);
+    setAdding(false);
+    setAddText({ hazard: "", measure: "" });
+    setGoal(null);
+    setAnalysisFailed(false);
     setPeople([]);
     setParticipantPending(false);
     setInkPending(false);
@@ -346,7 +370,7 @@ export function PhotoKy({
         v.step !== 4 &&
         (n <= 1 ||
           (n === 2 && v.hazards > 0) ||
-          (n === 3 && v.selected === 3) ||
+          (n === 3 && v.selected > 0) ||
           (n === 4 && v.record));
       const target = ok ? Math.max(n, first) : first;
       // Keep this entry in line with the step actually shown.
@@ -384,6 +408,8 @@ export function PhotoKy({
         setSelected(d.selected);
         setPeople(d.participants);
         setLastKey(d.analysisKey);
+        if (d.leader !== undefined) setLeader(d.leader);
+        if (d.goal !== undefined) setGoal(d.goal);
         for (let s = 2; s <= d.step; s++) pushStep(s);
         go(d.step, "none");
       })
@@ -412,6 +438,8 @@ export function PhotoKy({
         selected,
         participants: people,
         analysisKey: lastKey,
+        leader,
+        goal,
       }).catch(() => {});
     }, 400);
     return () => clearTimeout(timer);
@@ -431,6 +459,8 @@ export function PhotoKy({
     selected,
     people,
     lastKey,
+    leader,
+    goal,
   ]);
   const onPhoto = useCallback((url: string, n?: number | null) => {
     setPhoto(url);
@@ -538,13 +568,19 @@ export function PhotoKy({
       }
       const analysis = parsePhotoAnalysis(result);
       if (!analysis) throw new Error("候補がそろいませんでした。");
-      setHazards(analysis.hazards);
+      setHazards(
+        analysis.hazards.map((h): PhotoHazard => ({ ...h, origin: "ai" })),
+      );
       setWork(analysis.work);
+      setAnalysisFailed(false);
       setEditing(null);
+      setAdding(false);
+      setGoal(null);
       setSelected([0, 1, 2]);
       setLastKey(analysisKey);
       go(2);
     } catch (e) {
+      if (!sample) setAnalysisFailed(true);
       fail(e instanceof Error ? e.message : "解析できませんでした。");
     } finally {
       lock.current = false;
@@ -588,13 +624,27 @@ export function PhotoKy({
     }
   }
   function finish(useCloud: boolean) {
-    if (lock.current || !area || selected.length !== 3 || participantPending)
+    if (
+      lock.current ||
+      !area ||
+      !selected.length ||
+      selected.length > 3 ||
+      participantPending ||
+      !checked
+    )
       return;
     // A signature still waiting for its next stroke is taken as it is.
     const committed = inkPending ? (signature.current?.() ?? null) : null;
     const participants = committed ? [...people, committed] : people;
     if (!participants.length) return;
     if (committed) setPeople(participants);
+    const items = selected.map((i): PhotoHazard => ({
+      ...hazards[i],
+      origin: hazards[i].origin ?? "ai",
+    }));
+    const decidedBy = leader.trim() || participants[0].name;
+    const goalText = (goal ?? actionGoal(items[0].measure)).trim();
+    if (!sample && leader.trim()) remember(leaderKey, decidedBy);
     const r: PhotoRecord = {
       id: crypto.randomUUID(),
       areaId,
@@ -603,9 +653,12 @@ export function PhotoKy({
       weather,
       work,
       photo,
-      items: selected.map((i) => hazards[i]),
+      items,
       participants,
       createdAt: new Date().toISOString(),
+      leader: decidedBy,
+      ...(goalText ? { goal: goalText } : {}),
+      ...(sample ? { sample: true } : {}),
     };
     void action(async () => {
       let note = "",
@@ -665,6 +718,31 @@ export function PhotoKy({
     if (ok) router.push("/ky/paper?source=photo-ky");
     else setMessage("用紙に引き継げませんでした。");
   }
+  /** AIが使えない朝も、書いた説明を持ってKY用紙で続ける。 */
+  function continueOnPaper() {
+    const fits =
+      snapshot?.value.areaId === areaId &&
+      snapshot.date === date &&
+      date === jstDateTimeParts().date;
+    const ok = writeKyHandoff(
+      createKyHandoffPayload({
+        source: "photo-ky",
+        ...(area ? { areaId } : {}),
+        weather: fits && snapshot ? snapshot.value : undefined,
+        ...(description.trim() ? { workDraft: description.trim() } : {}),
+      }),
+    );
+    if (ok) router.push("/ky/paper?source=photo-ky");
+    else setMessage("用紙に引き継げませんでした。");
+  }
+  function addOwn() {
+    if (!shortText(addText.hazard) || !shortText(addText.measure)) return;
+    const index = hazards.length;
+    setHazards([...hazards, addedHazard(addText.hazard, addText.measure)]);
+    setSelected(togglePriority(selected, index));
+    setAddText({ hazard: "", measure: "" });
+    setAdding(false);
+  }
   const next = (label: string, fn: () => void, disabled = false) => (
     <button
       ref={actionButton}
@@ -680,7 +758,9 @@ export function PhotoKy({
     ? resolveOfficialAreaQuery(query).candidates
     : [];
   const askCloud = pro && cloud && !sample && !cloudConsent;
-  const cannotFinish = participantPending || (!people.length && !inkPending);
+  const cannotFinish =
+    participantPending || (!people.length && !inkPending) || !checked;
+  const autoGoal = actionGoal(hazards[selected[0]]?.measure ?? "");
   const signedNames = people.map((p) => p.name);
   return (
     <div className="photo-ky" ref={top} tabIndex={-1}>
@@ -917,6 +997,14 @@ export function PhotoKy({
                             () => void analyze(),
                             !photo && !description.trim(),
                         )}
+                        {analysisFailed && !busy && (
+                          <button
+                            className="ui-press pk-fallback"
+                            onClick={continueOnPaper}
+                          >
+                            KY用紙で続ける
+                          </button>
+                        )}
                       </>
                     )}
                   </div>
@@ -953,7 +1041,12 @@ export function PhotoKy({
                                   )}
                                 </span>
                                 <span>
-                                  <strong>{h.hazard}</strong>
+                                  <strong>
+                                    {h.hazard}
+                                    {h.origin === "added" && (
+                                      <i className="pk-mark">追加</i>
+                                    )}
+                                  </strong>
                                   <small>{h.measure}</small>
                                 </span>
                                 <b
@@ -968,9 +1061,10 @@ export function PhotoKy({
                                   className="ui-press pk-edit"
                                   aria-label={`優先${order + 1}を直す`}
                                   aria-expanded={editing === i}
-                                  onClick={() =>
-                                    setEditing(editing === i ? null : i)
-                                  }
+                                  onClick={() => {
+                                    setAdding(false);
+                                    setEditing(editing === i ? null : i);
+                                  }}
                                 >
                                   <Pencil size={15} aria-hidden="true" />
                                   直す
@@ -983,8 +1077,16 @@ export function PhotoKy({
                                 index={order}
                                 onChange={(edited) =>
                                   setHazards((items) =>
-                                    items.map((old, j) =>
-                                      i === j ? edited : old,
+                                    items.map((old, j): PhotoHazard =>
+                                      i === j
+                                        ? {
+                                            ...edited,
+                                            origin:
+                                              old.origin === "added"
+                                                ? "added"
+                                                : "edited",
+                                          }
+                                        : old,
                                     ),
                                   )
                                 }
@@ -994,10 +1096,73 @@ export function PhotoKy({
                         );
                       })}
                     </div>
+                    {adding ? (
+                      <fieldset className="pk-box pk-add">
+                        <legend>自分で足す</legend>
+                        <label htmlFor="pk-add-hazard">危険</label>
+                        <InputWithVoice
+                          id="pk-add-hazard"
+                          voiceLabel="足す危険"
+                          maxLength={30}
+                          placeholder="例　脚立から落ちる"
+                          value={addText.hazard}
+                          onChange={(e) =>
+                            setAddText((t) => ({
+                              ...t,
+                              hazard: clip(e.target.value, 30),
+                            }))
+                          }
+                        />
+                        <label htmlFor="pk-add-measure">対策</label>
+                        <InputWithVoice
+                          id="pk-add-measure"
+                          voiceLabel="足す対策"
+                          maxLength={30}
+                          placeholder="例　二人で押さえて使う"
+                          value={addText.measure}
+                          onChange={(e) =>
+                            setAddText((t) => ({
+                              ...t,
+                              measure: clip(e.target.value, 30),
+                            }))
+                          }
+                        />
+                        <div className="pk-row">
+                          <button
+                            className="ui-press"
+                            disabled={
+                              !shortText(addText.hazard) ||
+                              !shortText(addText.measure)
+                            }
+                            onClick={addOwn}
+                          >
+                            足す
+                          </button>
+                          <button
+                            className="ui-press"
+                            onClick={() => setAdding(false)}
+                          >
+                            やめる
+                          </button>
+                        </div>
+                      </fieldset>
+                    ) : (
+                      <button
+                        className="ui-press pk-add-open"
+                        onClick={() => {
+                          setEditing(null);
+                          setAdding(true);
+                        }}
+                      >
+                        ＋自分で足す
+                      </button>
+                    )}
                     {next(
-                      "この3組で進む",
+                      selected.length
+                        ? `この${selected.length}組で進む`
+                        : "1組以上選ぶ",
                       () => go(3),
-                      selected.length !== 3 ||
+                      !selected.length ||
                         !selected.every((i) => parseHazard(hazards[i])),
                     )}
                   </>
@@ -1034,6 +1199,34 @@ export function PhotoKy({
                         </button>
                       </div>
                     ))}
+                    <div className="pk-record-fields">
+                      <label>
+                        職長（確認者）
+                        <input
+                          maxLength={40}
+                          autoComplete="name"
+                          placeholder={signedNames[0] ?? "例　山田"}
+                          value={leader}
+                          onChange={(e) => setLeader(clip(e.target.value, 40))}
+                        />
+                      </label>
+                      <label htmlFor="pk-goal">今日の行動目標</label>
+                      <InputWithVoice
+                        id="pk-goal"
+                        voiceLabel="今日の行動目標"
+                        maxLength={60}
+                        value={goal ?? autoGoal}
+                        onChange={(e) => setGoal(clip(e.target.value, 60))}
+                      />
+                      <label className="pk-check">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => setChecked(e.target.checked)}
+                        />
+                        内容を確かめました
+                      </label>
+                    </div>
                     {askCloud ? (
                       <>
                         <small>
@@ -1087,6 +1280,7 @@ export function PhotoKy({
                         {record.weather === "未確認"
                           ? "天気 未確認"
                           : record.weather}
+                        {record.leader && <>　職長 {record.leader}</>}
                       </p>
                       {record.photo && (
                         <Image
@@ -1102,15 +1296,33 @@ export function PhotoKy({
                         <div className="pk-result" key={i}>
                           <b>{i + 1}</b>
                           <div>
-                            <strong>{h.hazard}</strong>
+                            <strong>
+                              {h.hazard}
+                              {markOf(h, record.sample) && (
+                                <i className="pk-mark" data-origin={h.origin}>
+                                  {markOf(h, record.sample)}
+                                </i>
+                              )}
+                            </strong>
                             <p>{h.measure}</p>
                             <small>
                               対策前 {h.likelihood}×{h.severity} → 対策後{" "}
                               {h.residualLikelihood}×{h.residualSeverity}
                             </small>
+                            <SimilarCase
+                              key={record.id + i}
+                              hazard={h.hazard}
+                              work={record.work}
+                            />
                           </div>
                         </div>
                       ))}
+                      {record.goal && (
+                        <p className="pk-goal">
+                          <small>今日の行動目標</small>
+                          <strong>{record.goal}</strong>
+                        </p>
+                      )}
                       <h3>参加確認</h3>
                       <div className="pk-people">
                         {record.participants.map((p, i) => (
@@ -1136,6 +1348,9 @@ export function PhotoKy({
                         })}{" "}
                         JST
                       </small>
+                      {decisionLine(record) && (
+                        <small>{decisionLine(record)}</small>
+                      )}
                     </div>
                     <div className="pk-row">
                       {["PDF", "印刷"].map((l, i) => (

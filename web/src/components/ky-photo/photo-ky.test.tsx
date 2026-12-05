@@ -9,7 +9,6 @@ import {
 import { useEffect } from "react";
 import { afterEach, it, expect, vi } from "vitest";
 import { sampleHazards } from "@/lib/ky/photo-sample";
-import { parseKyHandoffFromLocation } from "@/lib/ky/handoff";
 import { jstDateTimeParts } from "@/lib/ky/zero-friction-types";
 import {
   deleteLocalPhoto,
@@ -17,9 +16,11 @@ import {
   putLocalPhoto,
 } from "@/lib/ky/photo-local";
 import * as images from "@/lib/ky/photo-image";
+import { parseKyHandoffFromLocation, readKyHandoff } from "@/lib/ky/handoff";
 import { ParticipantInput } from "./participant";
 import { measureLevel, offlineMessage, PhotoKy } from "./photo-ky";
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("./photo-editor", () => ({
   PhotoEditor: ({
     onReady,
@@ -126,9 +127,10 @@ it.each(["sample", "text", "pro"])(
     expect(rows[4].textContent).toContain("優先3");
     fireEvent.click(rows[2]);
     fireEvent.click(rows[1]);
+    // One to three pairs may go forward; three stay the default.
     expect(
-      screen.getByRole("button", { name: "この3組で進む" }),
-    ).toHaveProperty("disabled", true);
+      screen.getByRole("button", { name: "この2組で進む" }),
+    ).toHaveProperty("disabled", false);
     fireEvent.click(rows[3]);
     expect(rows[3].textContent).toContain("優先3");
     click("優先1を直す");
@@ -177,6 +179,19 @@ it.each(["sample", "text", "pro"])(
     }
     // The waiting signature shows its countdown and is taken on save.
     expect(document.querySelector(".pk-sign-wait")).toBeTruthy();
+    // One tick per record before it is made.
+    expect(screen.getByRole("button", { name: save })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    expect(screen.getByLabelText("職長（確認者）")).toHaveProperty("value", "");
+    expect(screen.getByLabelText("今日の行動目標")).toHaveProperty(
+      "value",
+      "荷を低くしよう ヨシ！",
+    );
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "内容を確かめました" }),
+    );
     expect(screen.getByRole("button", { name: save })).toHaveProperty(
       "disabled",
       false,
@@ -185,6 +200,19 @@ it.each(["sample", "text", "pro"])(
     await screen.findByRole("heading", { name: "記録" });
     expect(screen.getByAltText("手書きサイン")).toBeTruthy();
     expect(screen.getByText("荷を低くする")).toBeTruthy();
+    expect(screen.getByText("荷を低くしよう ヨシ！")).toBeTruthy();
+    expect(
+      [...document.querySelectorAll(".pk-result .pk-mark")].map(
+        (m) => m.textContent,
+      ),
+    ).toEqual(demo ? ["修正", "見本", "見本"] : ["修正", "AI", "AI"]);
+    expect(
+      screen.getByText(
+        demo
+          ? "候補は見本から選び、見本 太郎 が確かめて決定"
+          : "候補はAI（Google Gemini）が作成し、見本 太郎 が確かめて決定",
+      ),
+    ).toBeTruthy();
     if (pro) {
       // A failed upload still shows the record and keeps a copy on the device.
       expect(
@@ -232,10 +260,13 @@ it.each(["sample", "text", "pro"])(
           hazard: "荷を落とす",
           measure: "荷を低くする",
           likelihood: 1,
+          origin: "edited",
         },
-        sampleHazards[2],
-        sampleHazards[3],
+        { ...sampleHazards[2], origin: "ai" },
+        { ...sampleHazards[3], origin: "ai" },
       ],
+      leader: "見本 太郎",
+      goal: "荷を低くしよう ヨシ！",
     };
     if (pro) {
       expect(writes).toHaveLength(2);
@@ -245,7 +276,13 @@ it.each(["sample", "text", "pro"])(
       // The sample stores no names, faces or signatures anywhere.
       expect(putLocalPhoto).not.toHaveBeenCalled();
       expect(localStorage.getItem("ky-photo:names:sample")).toBeNull();
-      expect(fetchMock).not.toHaveBeenCalled();
+      expect(localStorage.getItem("ky-photo:leader:sample")).toBeNull();
+      // Only the public same-type case lookup may go out.
+      expect(
+        fetchMock.mock.calls.filter(
+          ([u]) => !u.startsWith("/api/ky/similar-case?"),
+        ),
+      ).toEqual([]);
     } else {
       expect(putLocalPhoto).toHaveBeenCalledTimes(1);
       expect(putLocalPhoto).toHaveBeenCalledWith(
@@ -290,7 +327,9 @@ it("sends the photo on the labeled action and keeps the registered address on th
       target: { value: "荷運び" },
     });
     expect(screen.getByText("Google Geminiで処理します。")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "プライバシーポリシー" }).getAttribute("href")).toBe("/privacy");
+    expect(
+      screen.getByRole("link", { name: "プライバシーポリシー" }).getAttribute("href"),
+    ).toBe("/privacy");
     expect(
       fetchMock.mock.calls.some(([u]) => String(u).includes("photo-analyze")),
     ).toBe(false);
@@ -472,6 +511,9 @@ async function reachParticipants() {
   await screen.findByRole("heading", { name: "3組" });
   click("この3組で進む");
 }
+function tick() {
+  fireEvent.click(screen.getByRole("checkbox", { name: "内容を確かめました" }));
+}
 function sign() {
   const pad = screen.getByLabelText("手書きサイン欄");
   fireEvent.pointerDown(pad, { pointerId: 1 });
@@ -489,6 +531,7 @@ it("still shows the record and PDF when this device cannot save it", async () =>
   await reachParticipants();
   click("山田");
   sign();
+  tick();
   click("記録を作る");
   await screen.findByRole("heading", { name: "記録" });
   expect(
@@ -606,6 +649,7 @@ it("lets Pro users decline cloud saving and keeps the record on this device only
   click("この3組で進む");
   click("山田");
   sign();
+  tick();
   click("この端末だけに保存");
   await screen.findByRole("heading", { name: "記録" });
   expect(putLocalPhoto).toHaveBeenCalledTimes(1);
@@ -667,5 +711,178 @@ it("asks for a name before opening the face camera", () => {
   fireEvent.click(screen.getByLabelText("顔写真を撮る"));
   expect(screen.getByRole("alert").textContent).toBe(
     "先に名前を選んでください",
+  );
+});
+
+it("adds an own pair, goes on with one, and shows its mark and a same-type case", async () => {
+  stubCanvas();
+  const fetchMock = vi.fn(async (url: string) =>
+    url === "/api/ky/photo-analyze"
+      ? Response.json({ work: "足場の塗装", hazards: sampleHazards })
+      : url.startsWith("/api/ky/similar-case?")
+        ? Response.json({ case: { id: "2022-D-2", title: "2022年　足場で墜落" } })
+        : Response.json({}, { status: 503 }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  localStorage.setItem("ky-photo:leader:member", "佐藤");
+  await reachParticipants();
+  click("戻る");
+  await screen.findByRole("heading", { name: "3組" });
+  click("＋自分で足す");
+  const add = screen.getByRole("group", { name: "自分で足す" });
+  expect(within(add).getByRole("button", { name: "足す" })).toHaveProperty(
+    "disabled",
+    true,
+  );
+  fireEvent.change(within(add).getByLabelText("危険"), {
+    target: { value: "脚立から墜落する" },
+  });
+  fireEvent.change(within(add).getByLabelText("対策"), {
+    target: { value: "二人で押さえて使う" },
+  });
+  fireEvent.click(within(add).getByRole("button", { name: "足す" }));
+  const rows = screen
+    .getAllByRole("button")
+    .filter((b) => b.classList.contains("pk-candidate"));
+  expect(rows).toHaveLength(7);
+  expect(rows[6].textContent).toContain("追加");
+  expect(rows[6].getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(rows[0]);
+  fireEvent.click(rows[1]);
+  click("この1組で進む");
+  expect(screen.getByLabelText("職長（確認者）")).toHaveProperty(
+    "value",
+    "佐藤",
+  );
+  expect(screen.getByLabelText("今日の行動目標")).toHaveProperty(
+    "value",
+    "二人で押さえて使おう ヨシ！",
+  );
+  fireEvent.change(screen.getByLabelText("今日の行動目標"), {
+    target: { value: "脚立は二人で ヨシ！" },
+  });
+  click("山田");
+  sign();
+  tick();
+  click("記録を作る");
+  await screen.findByRole("heading", { name: "記録" });
+  expect(putLocalPhoto).toHaveBeenCalledWith(
+    "member",
+    expect.objectContaining({
+      items: [
+        {
+          hazard: "脚立から墜落する",
+          measure: "二人で押さえて使う",
+          likelihood: 2,
+          severity: 2,
+          residualLikelihood: 1,
+          residualSeverity: 2,
+          origin: "added",
+        },
+      ],
+      leader: "佐藤",
+      goal: "脚立は二人で ヨシ！",
+    }),
+  );
+  expect(document.querySelector(".pk-result .pk-mark")?.textContent).toBe(
+    "追加",
+  );
+  const link = await screen.findByRole("link", { name: /同じ型の死亡例/ });
+  expect(link.getAttribute("href")).toBe("/fatal-accidents/2022-D-2");
+  const lookup = fetchMock.mock.calls.find(([u]) =>
+    u.startsWith("/api/ky/similar-case?"),
+  )![0];
+  expect(new URL(lookup, "https://x.test").searchParams.get("type")).toBe(
+    "墜落、転落",
+  );
+  expect(new URL(lookup, "https://x.test").searchParams.get("kw")).toBe(
+    "足場,塗装",
+  );
+  expect(localStorage.getItem("ky-photo:leader:member")).toBe("佐藤");
+});
+
+it("hands the written description to the paper form when analysis is unavailable", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      url === "/api/ky/photo-analyze"
+        ? Response.json(
+            {
+              error: {
+                code: "DAILY_LIMIT_REACHED",
+                message: "今日の無料1回はここまでです。",
+              },
+            },
+            { status: 429 },
+          )
+        : Response.json({}, { status: 503 }),
+    ),
+  );
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  localStorage.setItem("ky-photo:areas:member", '["kanagawa-yokohama"]');
+  render(<PhotoKy cloud={false} pro={false} scope="member" />);
+  expect(screen.queryByRole("button", { name: "KY用紙で続ける" })).toBeNull();
+  fireEvent.change(screen.getByRole("textbox", { name: /防ぎたい危険/ }), {
+    target: { value: "足場の上で外壁を塗装する" },
+  });
+  click("危険を探す");
+  await screen.findByText("今日の無料1回はここまでです。");
+  router.push.mockClear();
+  click("KY用紙で続ける");
+  expect(router.push).toHaveBeenCalledWith("/ky/paper?source=photo-ky");
+  expect(readKyHandoff("photo-ky")).toMatchObject({
+    areaId: "kanagawa-yokohama",
+    workDraft: "足場の上で外壁を塗装する",
+  });
+});
+
+it("shows the leader, goal and decision line on a record reopened from the cloud", async () => {
+  const cloudRecord = {
+    id: "f77005d7-1132-498e-aa92-bcef40cd21ac",
+    areaId: "kanagawa-yokohama",
+    areaLabel: "神奈川県 横浜市",
+    workDate: "2026-12-05",
+    weather: "晴れ",
+    work: "足場の塗装",
+    photo: "",
+    items: [{ ...sampleHazards[0], origin: "edited" }],
+    participants: [{ name: "山田", kind: "sign", image: "https://x.test/s" }],
+    createdAt: "2026-12-05T00:00:00.000Z",
+    leader: "佐藤",
+    goal: "手すりを付けよう ヨシ！",
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      url.startsWith("/api/ky/photo-records?offset=")
+        ? Response.json({
+            records: [
+              {
+                id: cloudRecord.id,
+                work_date: "2026-12-05",
+                area_label: "神奈川県 横浜市",
+              },
+            ],
+            pdfOnly: false,
+            nextOffset: null,
+          })
+        : url === "/api/ky/photo-records?id=" + cloudRecord.id
+          ? Response.json({ pdfOnly: false, record: cloudRecord })
+          : Response.json({}, { status: 503 }),
+    ),
+  );
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  localStorage.setItem("ky-photo:areas:member", '["kanagawa-yokohama"]');
+  render(<PhotoKy cloud pro scope="member" />);
+  click("記録");
+  fireEvent.click(await screen.findByRole("button", { name: "開く" }));
+  await screen.findByRole("heading", { name: "記録" });
+  expect(screen.getByText(/職長 佐藤/)).toBeTruthy();
+  expect(screen.getByText("手すりを付けよう ヨシ！")).toBeTruthy();
+  expect(
+    screen.getByText("候補はAI（Google Gemini）が作成し、佐藤 が確かめて決定"),
+  ).toBeTruthy();
+  expect(document.querySelector(".pk-result .pk-mark")?.textContent).toBe(
+    "修正",
   );
 });

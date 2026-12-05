@@ -1,6 +1,6 @@
 import { buildPdfFromJpegPages } from "./pdf-export";
 import { loadPhoto, placeText } from "./photo-image";
-import type { PhotoRecord } from "./photo-ky";
+import { decisionLine, markOf, type PhotoRecord } from "./photo-ky";
 
 async function sheets(r: PhotoRecord) {
   const [site, people] = await Promise.all([
@@ -49,7 +49,12 @@ async function sheets(r: PhotoRecord) {
   line("写真からKY　危険予知活動記録", 64, 104, 54, true);
   const weather = r.weather === "未確認" ? "天気 未確認" : r.weather;
   // The place gets its own line so a long address is shortened, not squashed.
-  line(r.workDate + "　" + weather, 64, 160, 28);
+  line(
+    r.workDate + "　" + weather + (r.leader ? "　職長 " + r.leader : ""),
+    64,
+    160,
+    28,
+  );
   line(placeText(r.areaLabel), 64, 200, 28);
   line("作業　" + r.work, 64, 246, 35, true);
   const photoHeight = site ? (people.length <= 12 ? 424 : 260) : 0;
@@ -58,7 +63,9 @@ async function sheets(r: PhotoRecord) {
   for (const [i, h] of r.items.entries()) {
     ctx.fillStyle = "#edf4ef";
     ctx.fillRect(64, y - 40, 1112, 152);
-    line(i + 1 + "　" + h.hazard, 82, y, 34, true, 1076);
+    const mark = markOf(h, r.sample);
+    line(i + 1 + "　" + h.hazard, 82, y, 34, true, mark ? 990 : 1076);
+    if (mark) line(mark, 1090, y, 22, true, 70);
     line("対策　" + h.measure, 82, y + 53, 30, false, 1076);
     line(
       `対策前 ${h.likelihood}×${h.severity} → 対策後 ${h.residualLikelihood}×${h.residualSeverity}`,
@@ -67,6 +74,10 @@ async function sheets(r: PhotoRecord) {
       26,
     );
     y += 174;
+  }
+  if (r.goal) {
+    line("今日の行動目標　" + r.goal, 64, y + 2, 32, true);
+    y += 58;
   }
   line("参加確認", 64, y + 2, 34, true);
   y += 27;
@@ -97,9 +108,11 @@ async function sheets(r: PhotoRecord) {
       }) +
       " JST",
     64,
-    1700,
+    1690,
     24,
   );
+  const decided = decisionLine(r);
+  if (decided) line(decided, 64, 1728, 22);
   return [canvas];
 }
 export async function photoPdfPages(r: PhotoRecord) {

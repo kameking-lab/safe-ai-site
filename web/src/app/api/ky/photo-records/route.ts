@@ -138,6 +138,8 @@ export async function GET(request: Request) {
         workDate: r.work_date,
         weather: r.weather,
         items: r.items,
+        ...(r.leader ? { leader: r.leader } : {}),
+        ...(r.goal ? { goal: r.goal } : {}),
         createdAt: r.created_at,
         photo: r.photo_path ? links.data[0].signedUrl : "",
         participants: people.map((p, i) => ({
@@ -171,6 +173,10 @@ export async function POST(request: Request) {
       return error ? failed() : json({ ok: true });
     }
     const { id, workDate, weather, work, items, participants } = r;
+    // 職長と行動目標は空でもよい。あれば短い文字だけ。
+    const optional = (v: unknown, limit: number) =>
+      v === undefined || v === "" || shortText(v, limit);
+    if (!optional(r.leader, 40) || !optional(r.goal, 60)) return invalid();
     if (
       typeof id !== "string" ||
       !uuid.test(id) ||
@@ -179,7 +185,8 @@ export async function POST(request: Request) {
       !shortText(weather, 100) ||
       !shortText(work) ||
       !Array.isArray(items) ||
-      items.length !== 3 ||
+      items.length < 1 ||
+      items.length > 3 ||
       !items.every(parseHazard) ||
       !Array.isArray(participants) ||
       !participants.length ||
@@ -249,6 +256,8 @@ export async function POST(request: Request) {
       weather,
       items: items.map(parseHazard),
       participants: people,
+      leader: typeof r.leader === "string" ? r.leader.trim() : "",
+      goal: typeof r.goal === "string" ? r.goal.trim() : "",
       pdf_pages: pdfPages,
       photo_path: r.photo ? prefix + "site.jpg" : "",
       created_at: createdAt,

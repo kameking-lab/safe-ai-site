@@ -97,6 +97,10 @@ export type PhotoDraft = {
   selected: number[];
   participants: PhotoParticipant[];
   analysisKey: string;
+  /** 職長（確認者）の入力途中の値。 */
+  leader?: string;
+  /** 手で直した行動目標。null は優先1の対策から自動。 */
+  goal?: string | null;
 };
 export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 async function draftRun<T>(
@@ -147,7 +151,7 @@ export function validPhotoDraft(
       d.analysisKey,
     ].every(text) ||
     !Array.isArray(d.hazards) ||
-    d.hazards.length < 3 ||
+    !d.hazards.length ||
     !Array.isArray(d.selected) ||
     !Array.isArray(d.participants)
   )
@@ -165,14 +169,17 @@ export function validPhotoDraft(
       text(p.image) &&
       p.image.startsWith("data:image/"),
   );
+  const { leader, goal, ...rest } = d as PhotoDraft;
   return {
-    ...(d as PhotoDraft),
+    ...rest,
+    ...(text(leader) ? { leader: leader.slice(0, 40) } : {}),
+    ...(text(goal) ? { goal: goal.slice(0, 60) } : {}),
     faces:
       d.faces === null || typeof d.faces === "number" ? d.faces : undefined,
     hazards: hazards as PhotoHazard[],
     selected: [...new Set(selected)].slice(0, 3),
     participants,
-    step: d.step === 3 && selected.length !== 3 ? 2 : d.step!,
+    step: d.step === 3 && !selected.length ? 2 : d.step!,
   };
 }
 export const putPhotoDraft = (scope: string, draft: PhotoDraft) =>
