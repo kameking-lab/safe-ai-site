@@ -56,7 +56,7 @@ test.describe("化学物質リスクアセスメント", () => {
     await expect(result.getByText(/対策後の条件にしました/)).toBeVisible();
 
     await result.getByLabel("記録の名前（作業名）").fill("e2e 小分け作業");
-    await result.getByRole("button", { name: "端末に保存" }).click();
+    await result.getByRole("button", { name: "保存", exact: true }).click();
     await expect(page.getByRole("heading", { name: "保存した記録（1）" })).toBeVisible();
     // 判定・保存は端末内。入力内容をサーバーへ送らない
     expect(posts.filter((url) => !url.includes("/_next/") && !url.includes("vitals"))).toEqual([]);

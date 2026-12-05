@@ -353,13 +353,13 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
     setNotice(null);
     try {
       const storage = window.localStorage;
-      const saved = saveRecord({
+      saveRecord({
         title: title.trim() || `${input.components[0].substance.name}の作業`,
         conditions: input.conditions,
         components: input.components,
       }, storage);
       setRecords(loadRecords(storage));
-      toast(`「${saved.title}」をこの端末に保存しました。`);
+      toast("端末に保存しました");
     } catch {
       toast("保存に失敗しました。", "error");
     }
@@ -793,7 +793,7 @@ export function CreateSimplePanel({ initialQuery = "" }: { initialQuery?: string
                   <div className="grid grid-cols-3 gap-2">
                     <button type="button" onClick={onSave} className="ui-press flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-2 text-sm font-bold text-white hover:bg-emerald-800">
                       <Save className="h-4 w-4" aria-hidden="true" />
-                      端末に保存
+                      保存
                     </button>
                     <button type="button" onClick={() => window.print()} className="ui-press flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-2 text-sm font-bold text-slate-800 hover:border-emerald-600 dark:border-slate-600 dark:text-slate-100">
                       <Printer className="h-4 w-4" aria-hidden="true" />
