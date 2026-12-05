@@ -148,39 +148,54 @@ export function VoiceMicButton({
   const [transcript, setTranscript] = useState("");
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [pro, setPro] = useState(false);
-  // 認識候補が出たときにだけ Pro かどうかを確かめる（音声を使わないページでは問い合わせない）。
-  const hasTranscript = transcript.length > 0;
-  useEffect(() => {
-    if (!hasTranscript) return;
-    let alive = true;
-    void readProPlan().then((value) => alive && setPro(value));
-    return () => {
-      alive = false;
-    };
-  }, [hasTranscript]);
   const [beforeFix, setBeforeFix] = useState<string | null>(null);
   const [fixing, setFixing] = useState(false);
   const [fixError, setFixError] = useState("");
+  const fixedFor = useRef("");
 
-  // Pro：認識した文をAIで整える。元の文は1回押せば戻せる。
-  const fixWithAi = async () => {
+  // Pro：話し終わったら、認識した文をそのままAIで整えて出す。元の文は1回押せば戻せる。
+  useEffect(() => {
     const original = transcript.trim();
-    if (!original || fixing) return;
-    setFixing(true);
+    if (!pro || listening || !original || beforeFix !== null || fixedFor.current === original) return;
+    fixedFor.current = original;
+    let alive = true;
+    void (async () => {
+      await Promise.resolve();
+      if (!alive) return;
+      setFixing(true);
+      setFixError("");
+      const response = await fetch("/api/voice/correct", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: original, consent: true }),
+      }).catch(() => null);
+      const body = (await response?.json().catch(() => null)) as { text?: string; error?: { message?: string } } | null;
+      if (!alive) return;
+      setFixing(false);
+      if (body?.text && body.text !== original) {
+        fixedFor.current = body.text;
+        setBeforeFix(original);
+        setTranscript(body.text);
+      } else if (body?.error) {
+        setFixError(body.error.message ?? "AIで整えられませんでした。");
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [pro, listening, transcript, beforeFix]);
+
+  const begin = () => {
+    // 音声を使うときにだけ Pro かどうかを確かめる（音声を使わないページでは問い合わせない）。
+    void readProPlan().then(setPro);
+    setTranscript("");
+    setBeforeFix(null);
     setFixError("");
-    const response = await fetch("/api/voice/correct", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: original, consent: true }),
-    }).catch(() => null);
-    const body = (await response?.json().catch(() => null)) as { text?: string; error?: { message?: string } } | null;
-    setFixing(false);
-    if (body?.text) {
-      setBeforeFix(original);
-      setTranscript(body.text);
-    } else {
-      setFixError(body?.error?.message ?? (response?.ok ? "直すところはありませんでした。" : "いまは使えません。"));
-    }
+    fixedFor.current = "";
+    setShowPrivacy(true);
+    start((text) => {
+      if (text) setTranscript(text);
+    });
   };
 
   const toggle = () => {
@@ -188,24 +203,10 @@ export function VoiceMicButton({
       stop();
       return;
     }
-    setTranscript("");
-    setBeforeFix(null);
-    setFixError("");
-    setShowPrivacy(true);
-    start((text) => {
-      if (text) setTranscript(text);
-    });
+    begin();
   };
 
-  const retry = () => {
-    setTranscript("");
-    setBeforeFix(null);
-    setFixError("");
-    setShowPrivacy(true);
-    start((text) => {
-      if (text) setTranscript(text);
-    });
-  };
+  const retry = begin;
 
   return (
     <span className="relative inline-flex w-[44px] shrink-0 flex-col items-end gap-[4px]">
@@ -266,9 +267,10 @@ export function VoiceMicButton({
           className="absolute right-0 top-12 z-50 w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-sky-300 bg-white p-3 text-left shadow-lg"
         >
           <label className="block text-xs font-bold text-slate-800">
-            認識候補を確認
+            {fixing ? "AIで整えています…" : beforeFix !== null ? "AIで整えた文" : "認識候補を確認"}
             <textarea
               value={transcript}
+              readOnly={fixing}
               onChange={(event) => setTranscript(event.target.value)}
               aria-label={`${targetLabel}の音声認識候補`}
               className="mt-1 min-h-20 w-full rounded-lg border border-slate-300 p-2 text-base text-slate-950"
@@ -287,20 +289,11 @@ export function VoiceMicButton({
             >
               確定
             </button>
-            {pro && (beforeFix === null ? (
-              <button
-                type="button"
-                onClick={fixWithAi}
-                disabled={fixing}
-                aria-label="GoogleのAIで文を整える"
-                className="min-h-11 rounded-lg border border-emerald-700 px-3 py-2 text-xs font-bold text-emerald-800 disabled:opacity-50"
-              >
-                {fixing ? "整えています…" : "AIで整える"}
-              </button>
-            ) : (
+            {beforeFix !== null && (
               <button
                 type="button"
                 onClick={() => {
+                  fixedFor.current = beforeFix;
                   setTranscript(beforeFix);
                   setBeforeFix(null);
                 }}
@@ -308,7 +301,7 @@ export function VoiceMicButton({
               >
                 元に戻す
               </button>
-            ))}
+            )}
             <button
               type="button"
               onClick={retry}
@@ -332,7 +325,9 @@ export function VoiceMicButton({
       )}
       {showPrivacy && !transcript && !listening && (
         <span className="absolute right-0 top-12 z-40 w-[min(16rem,calc(100vw-2rem))] rounded-lg border border-slate-200 bg-white p-2 text-[10px] leading-snug text-slate-600 shadow">
-          ブラウザー・OSの音声認識を使用。音声はアプリに保存・送信しません。
+          {pro
+            ? "ブラウザー・OSの音声認識の文字を、GoogleのAIで整えます。音声は送りません。"
+            : "ブラウザー・OSの音声認識を使用。音声はアプリに保存・送信しません。"}
         </span>
       )}
       {error && (
