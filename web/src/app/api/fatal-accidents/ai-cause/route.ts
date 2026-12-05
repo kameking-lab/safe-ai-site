@@ -13,7 +13,7 @@ import { getEntitlement } from "@/lib/mobile/billing-service";
 import { webMemberId } from "@/lib/mobile/http";
 import { withProviderBudget, withUsage, type ProviderUsage } from "@/lib/mobile/usage";
 import { getVerifiedFatalRecord } from "@/lib/seo/fatal-records";
-import { externalGenerativeAiAllowed } from "@/lib/server/deployment-safety";
+import { proFeatureAiAllowed } from "@/lib/server/deployment-safety";
 import { getServiceSupabase } from "@/lib/supabase/server";
 import { inspectAiOutbound } from "@/lib/ai-outbound-safety";
 
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
 async function generate(record: NonNullable<ReturnType<typeof caseFrom>>): Promise<Response> {
   const apiKey = process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY;
   const db = getServiceSupabase();
-  if (!apiKey || !externalGenerativeAiAllowed() || !db) {
+  if (!apiKey || !proFeatureAiAllowed() || !db) {
     return json({ error: { code: "AI_UNAVAILABLE", message: "いまは使えません。時間をおいてお試しください。" } }, 503);
   }
   const fields = { id: record.id, description: record.description, industry: record.industry, type: record.type, cause: record.cause };

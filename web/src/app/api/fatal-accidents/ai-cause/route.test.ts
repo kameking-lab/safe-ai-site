@@ -27,7 +27,7 @@ vi.mock("@/lib/mobile/usage", () => ({
     return run(request);
   },
 }));
-vi.mock("@/lib/server/deployment-safety", () => ({ externalGenerativeAiAllowed: () => true }));
+vi.mock("@/lib/server/deployment-safety", () => ({ proFeatureAiAllowed: () => true }));
 vi.mock("@google/genai", () => ({ GoogleGenAI: class { models = { generateContent } } }));
 
 const { GET, POST } = await import("./route");

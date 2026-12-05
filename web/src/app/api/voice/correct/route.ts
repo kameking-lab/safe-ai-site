@@ -3,7 +3,7 @@ import { inspectAiOutbound } from "@/lib/ai-outbound-safety";
 import { withCircuitBreaker } from "@/lib/external/circuit-breaker";
 import { GEMINI_FAST_THINKING_CONFIG, GEMINI_FLASH_MODEL } from "@/lib/gemini-model";
 import { withProviderBudget, withUsage, type ProviderUsage } from "@/lib/mobile/usage";
-import { externalGenerativeAiAllowed } from "@/lib/server/deployment-safety";
+import { proFeatureAiAllowed } from "@/lib/server/deployment-safety";
 import { VOICE_FIX_MAX_CHARS, VOICE_FIX_SYSTEM_PROMPT, acceptCorrection } from "@/lib/voice/correct";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ async function handle(request: Request): Promise<Response> {
   const check = inspectAiOutbound({ purpose: "voice-fix", texts: [text], consent: body?.consent === true, maxChars: VOICE_FIX_MAX_CHARS, contextPolicy: "no-context" });
   if (!check.allowed) return json({ error: { code: check.reason === "consent_required" ? "CONSENT_REQUIRED" : "SAFETY_BLOCKED", message: check.message } }, check.status);
   const apiKey = process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY;
-  if (!apiKey || !externalGenerativeAiAllowed()) return json({ error: { code: "AI_UNAVAILABLE", message: "いまは使えません。" } }, 503);
+  if (!apiKey || !proFeatureAiAllowed()) return json({ error: { code: "AI_UNAVAILABLE", message: "いまは使えません。" } }, 503);
   const genAI = new GoogleGenAI({ apiKey, httpOptions: { timeout: 15_000 } });
   let usage: ProviderUsage | undefined;
   try {

@@ -17,7 +17,7 @@ import {
   withUsage,
   type ProviderUsage,
 } from "@/lib/mobile/usage";
-import { externalGenerativeAiAllowed } from "@/lib/server/deployment-safety";
+import { proFeatureAiAllowed } from "@/lib/server/deployment-safety";
 import { cleanJpeg, photoJson } from "@/lib/server/photo-ky-input";
 
 const unavailable = () => json({ error: { message: "いまは使えません" } }, 503);
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
       gate.status,
     );
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-  if (!externalGenerativeAiAllowed() || !apiKey) return unavailable();
+  if (!proFeatureAiAllowed() || !apiKey) return unavailable();
   let jpeg: Buffer | undefined;
   try {
     if (hasPhoto) jpeg = await cleanJpeg(image);

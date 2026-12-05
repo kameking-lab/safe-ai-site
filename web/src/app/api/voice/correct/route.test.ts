@@ -9,7 +9,7 @@ vi.mock("@/lib/mobile/usage", () => ({
   },
   withProviderBudget: (run: () => Promise<unknown>) => run(),
 }));
-vi.mock("@/lib/server/deployment-safety", () => ({ externalGenerativeAiAllowed: () => true }));
+vi.mock("@/lib/server/deployment-safety", () => ({ proFeatureAiAllowed: () => true }));
 vi.mock("@google/genai", () => ({ GoogleGenAI: class { models = { generateContent } } }));
 
 const { POST } = await import("./route");
