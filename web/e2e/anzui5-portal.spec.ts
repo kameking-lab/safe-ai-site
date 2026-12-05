@@ -9,7 +9,9 @@ test("資料に掲載した死亡事故のURLと事例からKYへの引継ぎ", 
     expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(200);
   }
   await page.goto(fatalList);
-  await expect(page.locator("[data-fatal-accidents-results] > li").first().getByRole("link", { name: /^(?!AIに|似た事例|KYを).+/ })).toBeVisible();
+  const first = page.locator("[data-fatal-accidents-results] > li").first();
+  await expect(first).toBeVisible();
+  await expect(first).not.toContainText("この収録データに発生状況の本文はありません。");
   await page.goto(casePath);
   await expect(page.getByRole("heading", { name: "災害の発生状況" })).toBeVisible();
   await expect(page.getByRole("link", { name: /AIに対策を質問/ })).toBeVisible();

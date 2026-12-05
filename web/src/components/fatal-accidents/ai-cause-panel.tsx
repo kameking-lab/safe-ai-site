@@ -75,14 +75,14 @@ export function AiCausePanel({ caseId, accidentType }: { caseId: string; acciden
         ))}
 
       {state.kind === "empty" && (
-        <button type="button" className={`${button} mt-3`} onClick={generate}>
-          原因と対策3つを出す
-        </button>
-      )}
-      {(state.kind === "idle" || state.kind === "error") && (
-        <p className="mt-1 text-xs">
-          Google Geminiで処理します。 <a href="/privacy" className="underline">プライバシーポリシー</a>
-        </p>
+        <>
+          <button type="button" className={`${button} mt-3`} onClick={generate}>
+            原因と対策3つを出す
+          </button>
+          <p className="mt-1 text-xs">
+            Google Geminiで処理します。 <Link href="/privacy" className="underline">プライバシーポリシー</Link>
+          </p>
+        </>
       )}
 
       {state.kind === "working" && (

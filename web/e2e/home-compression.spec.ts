@@ -83,7 +83,8 @@ test.describe("現場の道具を案内するホームの圧縮予算", () => {
       }),
     ).toBeVisible();
     const immediateTools = page.locator('nav[aria-label="主な機能"]');
-    await expect(immediateTools.getByRole("link")).toHaveCount(4);
+    await expect(immediateTools.getByRole("link")).toHaveCount(5);
+    await expect(immediateTools.getByRole("link", { name: /写真から危険予知を作る/ })).toHaveAttribute("href", "/ky/photo");
     const services = page.locator("#tools");
     await expect(services.locator("a[data-lp-tool]")).toHaveCount(8);
     const shiftTools = services.getByRole("navigation", { name: "朝礼・作業前" });
