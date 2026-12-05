@@ -4,6 +4,8 @@ import { verifiedFrameScaffoldArticle } from "@/data/laws/verified-primary-scaff
 import { __resetChatbotCacheForTests } from "@/lib/chatbot-cache";
 import { __resetRateLimitForTests } from "@/lib/chatbot-rate-limit";
 import type { ChatbotResponse } from "@/lib/chatbot-contract";
+import { GEN_QUALITY_CASES } from "@/lib/chatbot-genquality.fixture";
+import { scoreGenQuality } from "@/lib/chatbot-genquality-scorer";
 import { POST } from "./route";
 import { POST as stream } from "./stream/route";
 
@@ -75,6 +77,7 @@ beforeEach(() => {
   vi.stubEnv("MOBILE_LEDGER_ENABLED", "false");
   vi.stubEnv("VERCEL_ENV", "");
   vi.stubEnv("SAFE_AI_STAGING_MODE", "");
+  vi.stubEnv("CHATBOT_EVAL_MODEL", "gemini-4-hydrogen");
   generate.mockReset().mockResolvedValue({ text: falseDenial, candidates: [{ finishReason: "STOP" }] });
   generateStream.mockReset().mockImplementation(async function* () {
     yield { text: falseDenial, candidates: [{ finishReason: "STOP" }] };
@@ -124,6 +127,42 @@ describe.each([{ label: "JSON", route: POST }, { label: "SSE", route: stream }])
       } else {
         expect(raw).not.toContain("具体的な数値は明記されていません");
       }
+    },
+  );
+
+  it.each([
+    ["GQ05", /WBGTが28度以上.*気温が31度以上.*連続1時間以上.*4時間を超/, "継続して１時間以上"],
+    ["GQ12", /50人以上の事業場で義務.*50人未満は努力義務.*2028年4月1日/, "令和10年4月1日施行"],
+    ["GQ13", /50人以上.*100人以上.*安全衛生委員会を設置でき/, "前号に掲げる業種を除く。"],
+    ["GQ31", /第18号.*技能講習.*作業主任者を選任する必要/, "金属アーク溶接等作業主任者限定技能講習"],
+  ] as const)("%s は公式根拠を渡し誤った生成を収録条文の回答へ切り替える", async (id, lead, excerpt) => {
+    const tc = GEN_QUALITY_CASES.find((item) => item.id === id)!;
+    const response = await route(request(tc.question));
+    expect(response.status).toBe(200);
+    const raw = await response.text();
+    const json = route === POST ? raw : [...raw.matchAll(/event: meta\ndata: ([^\n]+)/g)].at(-1)?.[1];
+    const payload = JSON.parse(json!) as ChatbotResponse;
+    const provider = route === POST ? generate : generateStream;
+    expect(provider, payload.answer).toHaveBeenCalledOnce();
+    expect(provider.mock.calls[0]![0]).toMatchObject({ model: "gemini-3.8-flash", config: { maxOutputTokens: 2048, thinkingConfig: { thinkingLevel: "LOW" } } });
+    const contents = provider.mock.calls[0]![0].contents as string;
+    expect(contents.split("【参照法令条文】\n")[1]?.split("\n\n【質問】")[0]).toContain(excerpt);
+    expect(payload.directAnswer.split("。", 1)[0]).toMatch(lead);
+    const score = scoreGenQuality(tc, payload);
+    expect(score.verdict, score.failures.join("\n")).toBe("correct");
+  });
+
+  it.each(GEN_QUALITY_CASES.filter((tc) => tc.expectOutOfScope).map((tc) => [tc.id, tc] as const))(
+    "%s は未確認の数値や資格を生成せず、根拠を示せない旨を返す",
+    async (_id, tc) => {
+      const response = await route(request(tc.question));
+      expect(response.status).toBe(200);
+      const raw = await response.text();
+      const json = route === POST ? raw : [...raw.matchAll(/event: meta\ndata: ([^\n]+)/g)].at(-1)?.[1];
+      const payload = JSON.parse(json!) as ChatbotResponse;
+      expect(payload.answer).not.toContain(falseDenial);
+      expect(payload.answer).toMatch(/確認|対象|範囲/u);
+      expect(scoreGenQuality(tc, payload).checks.scope).toBe("pass");
     },
   );
 });

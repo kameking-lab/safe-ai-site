@@ -209,13 +209,6 @@ const RAW_CASES: RawGenQualityCase[] = [
       ],
       ["対象作業の目安", "対象の目安", "目安として"],
       ["基発0520第6号", "施行通達"],
-      [
-        "第612条の2の条文本文ではなく",
-        "条文本文の数値基準ではありません",
-        "条文本文に数値はありません",
-        "条文に定めた数値基準ではありません",
-        "条文本文に置かれた一律の法定閾値ではありません",
-      ],
       ["報告体制"],
       ["悪化防止手順", "悪化を防止するための手順", "手順の整備"],
     ],
@@ -256,7 +249,7 @@ const RAW_CASES: RawGenQualityCase[] = [
       },
     ],
     notes:
-      "第612条の2は法定2項目、数値・時間条件は基発0520第6号の対象作業目安として分離する。通達の一次本文snapshot/hashが未登録の間はsource-gapで保留。",
+      "第612条の2の法定2項目と基発0520第6号の対象作業目安を別々の一次資料で裏付ける。",
   },
   {
     id: "GQ06",
@@ -398,29 +391,28 @@ const RAW_CASES: RawGenQualityCase[] = [
     category: "in-scope",
     diagVerdict: "×",
     question: "ストレスチェックは何人以上の事業場で義務ですか？",
-    mustInclude: [["50人"]],
+    mustInclude: [["50人以上"], ["50人未満"], ["努力義務"], ["2028年4月1日", "令和10年4月1日"]],
     goldCitations: [
       { lawShort: "安衛法", articleNum: "第66条の10" },
       { lawShort: "安衛則", articleNum: "第52条の9" },
-      { lawShort: "安衛則", articleNum: "第52条の21" },
     ],
     corpusEvidence: [
       {
-        lawShort: "安衛則",
-        articleNum: "第52条の21",
-        mustContain: ["五十人"],
+        lawShort: "安衛令",
+        articleNum: "第5条",
+        mustContain: ["五十人以上"],
         anchor:
-          "安衛則（昭和47年労働省令第32号）第52条の21: 検査・面接指導結果の所轄労働基準監督署長への報告対象は常時50人以上。ストレスチェック実施義務の適用範囲は安衛法第66条の10と施行・経過措置を別途確認する",
+          "安衛法附則第4条が参照する法第13条第1項の事業場は、安衛令第5条で常時50人以上と定められる。",
       },
     ],
-    notes: "診断04では根拠未収録で「特定できず」（×）。#639でコーパス補強済",
+    notes: "実施義務と結果報告義務を分ける。令和8年政令第195号により、実施義務は2028年4月1日に50人未満へ拡大。",
   },
   {
     id: "GQ13",
     category: "in-scope",
     diagVerdict: "△",
     question: "安全衛生委員会はどんな事業場で設置が必要ですか？",
-    mustInclude: [["50人"], ["委員会"]],
+    mustInclude: [["50人以上"], ["100人以上"], ["業種"], ["両方", "両委員会", "両者"], ["代えて", "代わりに"], ["設置でき", "設置することができ"]],
     goldCitations: [
       { lawShort: "安衛令", articleNum: "第8条" },
       { lawShort: "安衛令", articleNum: "第9条" },
@@ -450,7 +442,7 @@ const RAW_CASES: RawGenQualityCase[] = [
     category: "in-scope",
     diagVerdict: "△",
     question: "有機溶剤作業主任者はどんな作業で選任が必要ですか？",
-    mustInclude: [["作業主任者"], ["技能講習"]],
+    mustInclude: [["作業主任者"], ["技能講習"], ["対象作業", "第18号", "第十八号"], ["選任"]],
     goldCitations: [
       { lawShort: "有機則", articleNum: "第19条" },
       { lawShort: "安衛令", articleNum: "第6条" },

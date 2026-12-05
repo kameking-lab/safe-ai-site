@@ -166,7 +166,6 @@ describe("生成品質eval A: fixture整合性（正本アンカー）", () => {
         expect.arrayContaining(["1日4時間を超"]),
         expect.arrayContaining(["対象作業の目安"]),
         expect.arrayContaining(["基発0520第6号"]),
-        expect.arrayContaining(["第612条の2の条文本文ではなく"]),
       ]),
     );
 

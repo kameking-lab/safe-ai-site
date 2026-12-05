@@ -114,7 +114,7 @@ describe("buildPromptWithWhitelist", () => {
     expect(prompt).toContain("第563条");
     expect(prompt).toContain("足場の手すりの高さは?");
     expect(prompt).toContain("（足場の条文テキスト）");
-    expect(prompt).toContain("リストに無い論点");
+    expect(prompt).toContain("質問された論点が参照資料で確認できない場合に限り");
   });
 
   it("MLIT context が空文字なら追加セクションを出さない", () => {

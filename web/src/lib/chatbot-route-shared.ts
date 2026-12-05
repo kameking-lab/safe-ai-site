@@ -4,6 +4,7 @@ import { getLawMetadata as getCitationLawMetadata } from "@/data/laws/law-metada
 import type { MlitResource } from "@/data/mlit-resources";
 import type { ChatbotSource, FollowupSuggestion } from "@/lib/chatbot-contract";
 import { LEGAL_GENERATION_ENABLED } from "@/lib/chatbot-generation-policy";
+import { MHLW_HEAT_NOTICE_0520_6_SNAPSHOT as heatNotice } from "@/data/source-snapshots/mhlw-heat-notice-0520-6";
 import {
   classifyLegalQuestionTime,
   legalDateTextToGregorian,
@@ -14,6 +15,7 @@ import {
   explicitlyRequestedItemLabels,
   explicitlyRequestedItemRangeLabel,
   explicitlyRequestedItemSelectionLabel,
+  isHeatNoticeScopeQuestion,
   isOxygenEducationSubjectsThreeAndFourCommonIntent,
   legalProvisionUnitForQuery,
   verifiedCurrentSnapshotDate,
@@ -34,7 +36,7 @@ export const SYSTEM_PROMPT = `あなたは労働安全衛生法の専門家AIア
 1. 必ず提供された法令条文のみに基づいて回答すること
 2. 回答に引用する法令名・条文番号は、必ず【参照法令条文】に記載された法令名・条番号のみを使用すること。その他の架空・不確かな法令名（例：「化学物質管理関連通達第60条」のような存在しない法令）は絶対に作らないこと
 3. 条文中の号番号（第○号、一・二・三・…・十一 等）は、参照条文に記載されている表記をそのまま用いること。号番号を独自に変換・推測・並べ替えしてはならない（例：条文に「六」とあるものを「第6号」「第11号」等に書き換えない）。条文に号番号の記載がない場合は号番号を付与しないこと
-4. ハルシネーション（根拠のない情報の創作）は絶対に行わないこと。提供された法令条文・所管省庁資料に記載のない事実は推測で書かず、「提供データには明記なし」と明示すること
+4. ハルシネーション（根拠のない情報の創作）は絶対に行わないこと。質問された数値・資格が提供された法令条文・所管省庁資料で確認できる場合は適用条件とともに冒頭の1文で言い切り、その論点に範囲外・明記なしの断りを加えず、根拠がない論点は推測せず「提供データには明記なし」と明示すること
 5. 日本語で丁寧に回答すること
 6. 専門用語には補足説明を加えること
 7. これまでの会話履歴がある場合は、文脈を踏まえて回答すること（「先ほどの〜について」等の指示語を解釈する）
@@ -1119,6 +1121,11 @@ export function lawArticleToSource(
       !scaffoldCitationExcerpt && sourceSnippet.length > sourceSnippetLimit
         ? `${sourceSnippet.slice(0, sourceSnippetLimit)}…`
         : sourceSnippet,
+    ...(isHeatNoticeScopeQuestion(query) &&
+      ((heatProcedureExcerpt && article.verificationStatus === "snapshot-hash-verified") ||
+        (article.sourceUrl === heatNotice.url && article.sourceHash === heatNotice.pdfSha256))
+      ? { fullText: article.text }
+      : {}),
     url: article.sourceUrl ?? metadata?.eGovUrl,
     verificationStatus: article.verificationStatus,
     sourceKind: article.sourceKind,

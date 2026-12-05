@@ -1,11 +1,13 @@
 import type { LawArticle } from "@/data/laws";
 import { hasRotatingToolGloveIntent } from "@/lib/rotating-tool-work-model";
 import { verifiedLawArticles } from "@/data/laws/verified-corpus";
-import { verifiedPrimaryNoticeArticles } from "@/data/laws/verified-primary-notices";
+import { STRESS_CHECK_EXPANSION_DATE, verifiedPrimaryNoticeArticles } from "@/data/laws/verified-primary-notices";
+import { MHLW_HEAT_NOTICE_0520_6_SNAPSHOT as heatNotice } from "@/data/source-snapshots/mhlw-heat-notice-0520-6";
 import { verifiedFrameScaffoldArticle } from "@/data/laws/verified-primary-scaffold";
 import { getProvisionEffectiveDate } from "@/data/law-metadata";
 import {
   classifyLegalQuestionTime,
+  legalAnswerAsOf,
   legalDateTextToGregorian,
   requestedLegalPeriod,
   type LegalRequestedPeriod,
@@ -488,6 +490,15 @@ function isDefinitelyAtLeast(
   );
 }
 
+const heatNoticeScope = /(?:熱中症|612条の2|WBGT|基発0520第6号).*(?:対象作業|対象の目安|作業時間|時間の条件|気温の条件)|(?:対象作業|作業時間).*(?:熱中症|612条の2|WBGT|基発0520第6号)/i;
+
+export function isHeatNoticeScopeQuestion(query: string): boolean {
+  return heatNoticeScope.test(compact(query));
+}
+const stressCheckScope = /ストレスチェック.*(?:何人|人数|事業場の規模)|(?:何人|人数|事業場の規模).*ストレスチェック/;
+const jointCommitteeScope = /安全衛生委員会.*(?:どんな事業場|どの事業場|設置(?:が|の)?(?:義務|必要|要件|基準|対象)|設ける(?:義務|必要))|(?:どんな事業場|どの事業場|何人以上).*安全衛生委員会/;
+const chemicalSupervisorScope = /(?:特定化学物質|特化則|特化物).*(?:作業主任者.*(?:選任|必要|資格|技能講習)|選任.*作業主任者)|作業主任者.*(?:特定化学物質|特化則|特化物)/;
+
 /** Add only verified provisions that directly define a retrieved threshold. */
 export function expandVerifiedLegalEvidenceArticles(
   query: string,
@@ -629,6 +640,18 @@ export function expandVerifiedLegalEvidenceArticles(
   if (hasHeatDomainSignal(normalized)) {
     required.push(["安衛則", "第612条の2"]);
     required.push(["熱中症ガイドライン", "第2・第3"]);
+  }
+  if (heatNoticeScope.test(normalized)) {
+    required.unshift(["安衛則", "第612条の2"], [heatNotice.documentNumber, heatNotice.locator]);
+  }
+  if (stressCheckScope.test(normalized)) {
+    required.unshift(["安衛法", "第66条の10"], ["厚労省ストレスチェック制度", "ストレスチェック制度について"], ["安衛則", "第52条の9"]);
+  }
+  if (jointCommitteeScope.test(normalized)) {
+    required.unshift(["安衛法", "第19条"], ["安衛令", "第8条"], ["安衛令", "第9条"]);
+  }
+  if (chemicalSupervisorScope.test(normalized)) {
+    required.unshift(["特化則", "第27条"], ["安衛令", "第6条"]);
   }
   if (hasTankEntrySafetyIntent(normalized)) {
     required.push(
@@ -2887,6 +2910,67 @@ function knownConclusion(
   now: Date,
 ): { conclusion: string; conditions: string[]; preferVerifiedLead?: true } | null {
   const normalized = compact(query);
+  const find = (lawShort: string, articleNum: string, check: RegExp) =>
+    articleIndex(articles, (article) => article.lawShort === lawShort && article.articleNum === articleNum && check.test(article.text));
+
+  if (heatNoticeScope.test(normalized)) {
+    const rule = find("安衛則", "第612条の2", /報告をさせる体制[\s\S]*実施に関する手順/u);
+    const notice = find(heatNotice.documentNumber, heatNotice.locator, /WBGT[\s\S]*28度以上[\s\S]*31度以上[\s\S]*１時間以上[\s\S]*４時間を超えて/u);
+    if (rule >= 0 && notice >= 0) {
+      return {
+        conclusion: `対象作業の目安は、WBGTが28度以上または気温が31度以上の場所で、連続1時間以上または1日当たり4時間を超えて行う見込みの作業です（施行通達・基発0520第6号）。${marker(notice)}`,
+        conditions: [`安衛則第612条の2は、報告体制と症状の悪化防止手順をあらかじめ整え、作業従事者へ周知するよう求めています。${marker(rule)}`],
+        preferVerifiedLead: true,
+      };
+    }
+  }
+  if (stressCheckScope.test(normalized) && !/報告|提出|保存/.test(normalized)) {
+    const law = find("安衛法", "第66条の10", /心理的な負担の程度を把握するための検査/u);
+    const ministry = find("厚労省ストレスチェック制度", "ストレスチェック制度について", /努力義務[\s\S]*50人未満[\s\S]*令和10年4月1日施行/u);
+    const frequency = find("安衛則", "第52条の9", /一年以内ごとに一回/u);
+    if (law >= 0 && ministry >= 0 && frequency >= 0) {
+      const expanded = legalAnswerAsOf(now) >= STRESS_CHECK_EXPANSION_DATE;
+      return {
+        conclusion: expanded
+          ? `ストレスチェックの実施義務は、2028年4月1日から常時使用する労働者が50人未満の事業場にも適用されます。${markers(law, ministry)}`
+          : `ストレスチェックの実施は、常時使用する労働者が50人以上の事業場で義務で、50人未満は努力義務ですが、2028年4月1日から義務の対象に加わります。${markers(law, ministry)}`,
+        conditions: [
+          `実施頻度は1年以内ごとに1回です（安衛則第52条の9）。${marker(frequency)}`,
+        ],
+        preferVerifiedLead: true,
+      };
+    }
+  }
+  if (jointCommitteeScope.test(normalized)) {
+    const combined = find("安衛法", "第19条", /それぞれの委員会の設置に代えて、安全衛生委員会を設置することができる/u);
+    const safety = find("安衛令", "第8条", /五十人[\s\S]*百人/u);
+    const health = find("安衛令", "第9条", /常時五十人以上/u);
+    if (combined >= 0 && safety >= 0 && health >= 0) {
+      return {
+        conclusion: `常時50人以上で衛生委員会が必要で、業種別の常時50人以上または100人以上の基準で安全委員会も必要な事業場は、両委員会に代えて安全衛生委員会を設置できます（安衛法第19条、安衛令第8条・第9条）。${markers(combined, safety, health)}`,
+        conditions: [
+          `衛生委員会は全業種で常時50人以上を使用する事業場に必要です（安衛令第9条）。${marker(health)}`,
+          `安全委員会は、建設業など安衛令第8条第1号の業種では常時50人以上、同条第2号の業種では常時100人以上の事業場に必要です。${marker(safety)}`,
+        ],
+        preferVerifiedLead: true,
+      };
+    }
+  }
+  if (chemicalSupervisorScope.test(normalized) && !/職務|任期|更新/.test(normalized)) {
+    const designated = find("安衛令", "第6条", /十八[\s\S]*別表第三/u);
+    const selection = find("特化則", "第27条", /特定化学物質及び四アルキル鉛等作業主任者技能講習[\s\S]*作業主任者を選任しなければならない/u);
+    if (designated >= 0 && selection >= 0) {
+      return {
+        conclusion: `安衛令第6条第18号の対象作業では、原則として特定化学物質及び四アルキル鉛等作業主任者技能講習を修了した者から、特定化学物質作業主任者を選任する必要があります（特化則第27条）。${markers(designated, selection)}`,
+        conditions: [
+          `安衛令第6条第18号は別表第三の特定化学物質の製造・取扱い作業を対象とし、試験研究のための取扱いと、特化則第27条第3項が定める所定の業務を除きます。${markers(designated, selection)}`,
+          `特別有機溶剤業務に係る作業では、有機溶剤作業主任者技能講習の修了者から選任します。${marker(selection)}`,
+          `金属アーク溶接等作業では、限定技能講習の修了者から金属アーク溶接等作業主任者を選任することもできます。${marker(selection)}`,
+        ],
+        preferVerifiedLead: true,
+      };
+    }
+  }
   if (hasRotatingToolGloveIntent(query)) {
     const gloves = articleIndex(articles, (article) =>
       article.lawShort === "安衛則" && /^第?111条$/.test(article.articleNum) &&
