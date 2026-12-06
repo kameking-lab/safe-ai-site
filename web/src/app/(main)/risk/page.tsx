@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { TodaySafetyDashboard } from "@/components/risk/today-safety-dashboard";
 import { todaySafetyCss } from "@/components/risk/today-safety-critical-css";
 import { jstDateTimeParts } from "@/lib/ky/zero-friction-types";
 import { loadHomeLatestAccidentNews } from "@/lib/home/home-accident-server";
 import { todayBriefingTopics } from "@/lib/risk/today-briefing";
+import { TODAY_TOPIC_COOKIE, shuffleTopics } from "@/lib/risk/today-safety-model";
 import { ogImageUrl } from "@/lib/og-url";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { isCanonicalAreaId } from "@/lib/area/official-area-resolver";
@@ -54,14 +56,20 @@ export default async function RiskPage({
   const areaParam = typeof params.area === "string" ? params.area : null;
   const initialAreaId = isCanonicalAreaId(areaParam) ? areaParam : null;
   const today = jstDateTimeParts().date;
-  const topics = todayBriefingTopics(today, await loadHomeLatestAccidentNews());
+  const [news, cookieStore] = await Promise.all([loadHomeLatestAccidentNews(), cookies()]);
+  const topics = shuffleTopics(todayBriefingTopics(today, news), cookieStore.get(TODAY_TOPIC_COOKIE)?.value);
   return (
     <>
       <style>{todaySafetyCss}</style>
       <PageJsonLd name="今日の安全" description={_desc} path="/risk" hideVisibleBreadcrumb />
       <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6">
         <h1 className="mb-4 text-2xl font-black text-slate-950 sm:text-3xl dark:text-slate-100">今日の安全</h1>
-        <TodaySafetyDashboard initialAreaId={initialAreaId} topics={topics} today={today} />
+        <TodaySafetyDashboard
+          key={topics.map(({ id }) => id).join(",")}
+          initialAreaId={initialAreaId}
+          topics={topics}
+          today={today}
+        />
         <noscript>
           <style>{`[data-risk-client-controls] { display: none !important; }`}</style>
           <nav aria-label="JavaScriptなしで確認できる情報" className="flex flex-wrap gap-x-5 text-sm font-bold">

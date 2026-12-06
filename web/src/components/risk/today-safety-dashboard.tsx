@@ -10,7 +10,7 @@ import {
 import type { EnvironmentWbgtStatus } from "@/lib/heat-illness/environment-wbgt";
 import { LAST_SAFETY_AREA_KEY } from "@/lib/ky/creator";
 import {
-  JMA_WARNING, JMA_PROBABILITY, JMA_EARTHQUAKE, TEMPERATURE_CHANGE, heatSeason, safetyLabels,
+  JMA_WARNING, JMA_PROBABILITY, JMA_EARTHQUAKE, TEMPERATURE_CHANGE, TODAY_TOPIC_COOKIE, heatSeason, safetyLabels, shuffleTopics,
   type BriefingTopic, type TodaySafetyData, type SafetyLevel,
 } from "@/lib/risk/today-safety-model";
 import { todaySafetyClasses as styles } from "./today-safety-critical-css";
@@ -19,19 +19,8 @@ const shortDate = new Intl.DateTimeFormat("ja-JP", { month: "numeric", day: "num
 const weekday = new Intl.DateTimeFormat("ja-JP", { weekday: "short", timeZone: "Asia/Tokyo" });
 const dateValue = (date: string) => new Date(date + "T00:00:00+09:00");
 const SCOPE_KEY = LAST_SAFETY_AREA_KEY + ":scope";
-const LAST_TOPIC_KEY = "safe-ai:today-safety-first-topic";
 const environment = "https://www.wbgt.env.go.jp/";
 const timestamp = new Intl.DateTimeFormat("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tokyo" });
-
-function shuffleTopics(topics: BriefingTopic[], lastFirst: string | undefined): BriefingTopic[] {
-  const items = [...topics];
-  for (let index = items.length - 1; index > 0; index--) {
-    const other = Math.floor(Math.random() * (index + 1));
-    [items[index], items[other]] = [items[other], items[index]];
-  }
-  if (items.length > 1 && items[0].id === lastFirst) items.push(items.shift()!);
-  return items;
-}
 
 function Unavailable({ href = JMA_WARNING, label = "気象庁で確認" }: { href?: string; label?: string }) {
   return <span>取得できませんでした　<a href={href}>{label}</a></span>;
@@ -129,22 +118,14 @@ export function TodaySafetyDashboard({ initialAreaId, topics, today }: {
     return () => { clearTimeout(timer); locationRequest.current += 1; };
   }, [initialAreaId, chooseArea, locate]);
 
-  const remix = useCallback((previous?: string) => {
-    const items = shuffleTopics(topics, previous);
-    setOrder(items);
-    if (items[0]) {
-      try { sessionStorage.setItem(LAST_TOPIC_KEY, items[0].id); } catch {}
-    }
-  }, [topics]);
-
   useEffect(() => {
-    const timer = setTimeout(() => {
-      let previous: string | undefined;
-      try { previous = sessionStorage.getItem(LAST_TOPIC_KEY) ?? undefined; } catch {}
-      remix(previous);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [remix]);
+    const first = order[0]?.id;
+    if (!first) return;
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    try {
+      document.cookie = `${TODAY_TOPIC_COOKIE}=${encodeURIComponent(first)}; Path=/risk; SameSite=Lax${secure}`;
+    } catch {}
+  }, [order]);
 
   useEffect(() => {
     if (!areaId || !scope) return;
@@ -212,7 +193,7 @@ export function TodaySafetyDashboard({ initialAreaId, topics, today }: {
                 </div>
               </div>
             </>
-          ) : <p role="status">{!area ? locationStatus : !currentResult ? "天気を読み込み中…" : "天気を取得できませんでした。"}</p>}
+          ) : <p role="status" data-weather-status>{!area ? locationStatus : !currentResult ? "天気を読み込み中…" : "天気を取得できませんでした。"}</p>}
         </section>
         {editing && (
           <div id="today-safety-place" className={styles.place}>
@@ -277,7 +258,7 @@ export function TodaySafetyDashboard({ initialAreaId, topics, today }: {
       <section className={styles.topics} aria-labelledby="today-topics">
         <div className={styles.line}>
           <div><h2 id="today-topics">いま知っておきたいこと</h2><p>開くたびに入れ替わります</p></div>
-          <button type="button" className={styles.button} onClick={() => remix(order[0]?.id)}
+          <button type="button" className={styles.button} onClick={() => setOrder(shuffleTopics(order, order[0]?.id))}
             disabled={topics.length < 2}><Shuffle size={16} aria-hidden="true" />ネタをシャッフル</button>
         </div>
         <ul aria-live="polite">

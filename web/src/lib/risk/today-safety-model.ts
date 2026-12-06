@@ -2,6 +2,7 @@ export const JMA_WARNING = "https://www.jma.go.jp/bosai/warning/";
 export const JMA_PROBABILITY = "https://www.jma.go.jp/bosai/probability/";
 export const JMA_EARTHQUAKE = "https://www.jma.go.jp/bosai/map.html#contents=earthquake_map";
 export const TEMPERATURE_CHANGE = 6;
+export const TODAY_TOPIC_COOKIE = "today-safety-topic";
 
 export type SafetyLevel = "normal" | "caution" | "review";
 export const safetyLabels: Record<SafetyLevel, string> = {
@@ -10,6 +11,16 @@ export const safetyLabels: Record<SafetyLevel, string> = {
 
 export type SafetyDay = { date: string; overview: string; high: number; low: number; wind: number; rain: number; sunset: string };
 export type BriefingTopic = { id: string; category: string; detail?: string; title: string; href: string };
+export function shuffleTopics(topics: BriefingTopic[], lastFirst: string | undefined): BriefingTopic[] {
+  const items = [...topics];
+  for (let index = items.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [items[index], items[other]] = [items[other], items[index]];
+  }
+  if (items.length > 1 && items[0].id === lastFirst) items.push(items.shift()!);
+  return items;
+}
+
 export type WarningSummary = { level: SafetyLevel; names: string[]; dry: boolean; rainEndedAt: string | null; reportAt: string };
 export type EarlyRisk = { date: string; type: string; level: "中" | "高" };
 export type StrongQuake = { occurredAt: string; intensity: string };

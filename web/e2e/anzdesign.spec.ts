@@ -109,6 +109,33 @@ test("今日の安全は地域を覚え、警報の取得不能を平常と表�
   await expect(warning).not.toContainText("平常");
 });
 
+test("今日の安全は現在地が取れなくても話題欄を動かさない", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.geolocation, "getCurrentPosition", {
+      value: (_success: unknown, failed: () => void) => {
+        window.addEventListener("deny-location-for-test", failed, { once: true });
+      },
+    });
+  });
+  const response = await page.goto("/risk");
+  expect(response?.ok()).toBe(true);
+  const weather = page.getByRole("region", { name: "今日の天気" });
+  await expect(weather.getByRole("status")).toHaveText("現在地を確認しています…");
+  const topicHeading = page.getByRole("heading", { name: "いま知っておきたいこと" });
+  const firstLink = page.getByRole("region", { name: "いま知っておきたいこと" }).locator("ul a").first();
+  const initialTopic = await page.evaluate((html) => {
+    const document = new DOMParser().parseFromString(html, "text/html");
+    return document.querySelector('section[aria-labelledby="today-topics"] ul a')?.textContent;
+  }, await response!.text());
+  if (initialTopic) await expect(firstLink).toHaveText(initialTopic);
+  const top = () => topicHeading.evaluate((heading) => heading.getBoundingClientRect().top);
+  const initialTop = await top();
+  await page.evaluate(() => window.dispatchEvent(new Event("deny-location-for-test")));
+  await expect(weather.getByRole("status")).toContainText("現在地を確認できません");
+  expect(await top()).toBeCloseTo(initialTop, 0);
+});
+
 test("ダーク表示のKY候補の危険度と出どころを読める", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.setViewportSize({ width: 390, height: 844 });

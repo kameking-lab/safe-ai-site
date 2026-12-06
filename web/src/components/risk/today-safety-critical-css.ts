@@ -66,6 +66,7 @@ export const todaySafetyCss = String.raw`
   display: grid; gap: 5px;
 }
 .today-safety-weather p { color: var(--day-sky); font-size: .875rem; }
+.today-safety-weather [data-weather-status] { min-block-size: 2lh; }
 .today-safety-weather strong { font-size: 1.0625rem; }
 .today-safety-current { display: flex; gap: 12px; align-items: center; }
 .today-safety-current svg { width: clamp(40px, 12vw, 64px); height: clamp(40px, 12vw, 64px); flex: none; }
