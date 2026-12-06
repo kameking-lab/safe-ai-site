@@ -116,7 +116,7 @@ const allPages = [
     requiredNoindex: true,
   },
   { id: "chemical-ra", path: "/chemical-ra", mobileLcpTargetMs: 3_000 },
-  { id: "ky", path: "/ky/paper", mobileLcpTargetMs: 3_000 },
+  { id: "ky", path: "/ky", mobileLcpTargetMs: 3_000 },
   { id: "safety-diary", path: "/safety-diary", mobileLcpTargetMs: 3_000 },
   { id: "signage", path: "/signage", mobileLcpTargetMs: 3_000 },
   {
