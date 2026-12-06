@@ -285,7 +285,7 @@ test.describe("relevance-guarded task completion", () => {
     await settings.focus();
     await expect(settings).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(menu.getByRole("link", { name: "写真から危険予知を作る", exact: true })).toBeFocused();
+    await expect(menu.getByRole("link", { name: "今日の安全", exact: true })).toBeFocused();
 
     await page.keyboard.press("Escape");
     await expect(details).not.toHaveAttribute("open", "");

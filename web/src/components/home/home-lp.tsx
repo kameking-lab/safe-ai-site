@@ -54,7 +54,7 @@ export function HomeLP({ latestNews }: { latestNews: HomeLatestAccidentNews }) {
           </div>
         </div>
       </section>
-      <section aria-labelledby="home-search-heading" className={`${styles.wrap} ${styles.research}`}>
+      <section id="tools" aria-labelledby="home-search-heading" className={`${styles.wrap} ${styles.research}`}>
         <h2 id="home-search-heading">調べる</h2>
         <form role="search" aria-labelledby="home-search-heading" action="/search" method="get" className={styles.search}>
           <Search size={22} aria-hidden="true" />

@@ -15,7 +15,7 @@ const VISUAL_ROUTES = [
   "/accidents-analytics",
 ] as const;
 
-const HOME_SERVICE_HREFS = ["/chemical-database", "/law-search", "/accident-news", "/accidents-analytics", "/tools/construction-calculators", "/goods", "/training/safety-seminars", "/materials/safety-images"] as const;
+const HOME_SERVICE_HREFS = ["/chatbot", "/chemical-ra", "/fatal-accidents"] as const;
 
 function routePrimaryAction(page: Page, route: string) {
   if (route === "/") {
@@ -67,7 +67,7 @@ test("ホームは現場の道具への入口と控えめなチワワで、熱�
   ).toBeVisible();
 
   const serviceLinks = page.locator(
-    '#tools a[data-lp-tool]',
+    '[data-home-strength]',
   );
   await expect(serviceLinks).toHaveCount(HOME_SERVICE_HREFS.length);
   await expect

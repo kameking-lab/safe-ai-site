@@ -60,6 +60,11 @@ import { PhotoHistory } from "./history";
 import { SkippedSerious } from "./skipped";
 import "./photo.css";
 
+const shortWorkDate = new Intl.DateTimeFormat("ja-JP", { month: "numeric", day: "numeric", weekday: "short", timeZone: "Asia/Tokyo" });
+function formatWorkDate(date: string) {
+  const parsed = new Date(date + "T00:00:00+09:00");
+  return Number.isNaN(parsed.getTime()) ? "未入力" : shortWorkDate.format(parsed);
+}
 const headings = ["今日の作業を教えてください", "危険と対策を選ぶ", "みんなで読み上げて確認", "KY用紙ができました"];
 const progressLabels = ["入れる", "選ぶ", "確認", "完成"];
 const commonWork = ["足場の組立", "高所作業車", "玉掛け・クレーン"];
@@ -911,7 +916,7 @@ export function PhotoKy({
                   onClick={() => setEditingPlace(!editingPlace)}
                 >
                   <span>
-                    {new Intl.DateTimeFormat("ja-JP", { month: "numeric", day: "numeric", weekday: "short", timeZone: "Asia/Tokyo" }).format(new Date(date + "T00:00:00+09:00"))}
+                    {formatWorkDate(date)}
                     {"　"}{placeLabel || area?.label || (loadingPlaces ? "場所を読み込み中…" : "場所を選ぶ")}
                     {area && <>　{weather === "未確認" ? "天気 未確認" : weather}</>}
                   </span>
@@ -1325,7 +1330,7 @@ export function PhotoKy({
                 {!sample && message !== localFailMessage && <small>記録に保存しました（3年）</small>}
                 <div className="pk-summary" data-ky-paper>
                   <div className="pk-group-heading">
-                    <h3>危険予知活動（KY）記録</h3><time dateTime={record.workDate}>{record.workDate}</time>
+                    <h3>危険予知活動（KY）記録</h3><time dateTime={record.workDate}>{formatWorkDate(record.workDate)}</time>
                   </div>
                   <dl className="pk-sheet">
                     <dt>場所</dt><dd>{placeText(record.areaLabel)}</dd>

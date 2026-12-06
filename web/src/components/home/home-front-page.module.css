@@ -74,7 +74,7 @@
 .risk svg { flex: none; width: 26px; height: 26px; }
 .risk strong { display: block; }
 .risk small { color: var(--home-band-sub); font-size: .75rem; }
-.research { padding-block: 20px; }
+.research { padding-block: 20px; scroll-margin-top: 5rem; }
 .research h2 { color: var(--home-sub); font-size: .875rem; font-weight: 700; margin-bottom: 8px; }
 .search {
   display: flex; align-items: center; gap: 8px; padding: 4px 5px 4px 12px;

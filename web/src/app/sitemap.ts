@@ -307,7 +307,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
     },
     // KY入力の正規ページ（robots index:true・自己canonical・HowTo JSON-LD付の実在ツール）。
-    // /pdf の permanentRedirect 先だが本体URLは /ky/paper。孤立していたため収載する
+    // /pdf から転送される、統合したKY作成の正規URL。
     //（リダイレクト元 /pdf 自体は下記コメントの通り非収載）。
     {
       url: "/ky",
@@ -655,7 +655,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     // /faq と配下は旧200問の一次資料照合が完了するまで noindex/quarantine。
     // 検証済みallowlistができるまで sitemap・横断検索・FAQ JSON-LDへ収載しない。
-    // /pdf は permanentRedirect → /ky/paper のためサイトマップから除外（リダイレクトURLは掲載しない）
+    // /pdf は permanentRedirect → /ky のためサイトマップから除外（リダイレクトURLは掲載しない）
     {
       url: "/safety-diary",
       lastModified: "2026-03-01",

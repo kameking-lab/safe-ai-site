@@ -195,7 +195,7 @@ test("旗艦ツールは1つのH1と主入力・主操作を初期画面内に�
     await expect(page.locator("main h1")).toHaveCount(1);
     const primary = page.locator(targetSelector).first();
     await expect(primary, route).toBeVisible();
-    if (route === "/risk") await expect(primary).toHaveAccessibleName("現場の地域を検索");
+    if (route === "/risk") await expect(primary).toHaveAccessibleName("市区町村・都道府県名");
     await primary.focus();
     await expect(primary, route).toBeFocused();
     const box = await primary.boundingBox();
