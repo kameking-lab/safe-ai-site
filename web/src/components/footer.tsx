@@ -37,6 +37,17 @@ export function Footer() {
     <>
       <FooterStyles />
       <footer data-site-footer className="footer-shell">
+        <div data-home-compact-footer hidden>
+          <Link href={availability.webFormEnabled ? "/services/automation#consult-form" : consultationHref} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
+            業務自動化・研修のご相談（個別見積）
+          </Link>
+          <nav aria-label="運営・規約" className="flex flex-wrap gap-x-5">
+            <Link href="/terms" className="footer-legal-link">利用規約</Link>
+            <Link href="/privacy" className="footer-legal-link">プライバシー</Link>
+            <Link href="/pricing/terms" className="footer-legal-link">Pro の条件</Link>
+            <Link href="/contact" className="footer-legal-link">お問い合わせ</Link>
+          </nav>
+        </div>
         <div className="footer-inner">
           <nav
             aria-label="運営・規約"
