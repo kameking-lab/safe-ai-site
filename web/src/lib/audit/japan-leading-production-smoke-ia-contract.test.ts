@@ -24,14 +24,14 @@ function smokeCompactNavigationPaths(): string[] {
 }
 
 describe("japan-leading production smoke IA contract", () => {
-  it("現行compact navの厳密24リンクだけをホーム1クリック契約にする", () => {
+  it("現行compact navの厳密23リンクだけをホーム1クリック契約にする", () => {
     const smokePaths = smokeCompactNavigationPaths();
     const currentCompactPaths = getAppShellNavigationCategories("desktop").flatMap(
       (category) => category.items.map((item) => item.href),
     );
 
-    expect(smokePaths).toHaveLength(24);
-    expect(new Set(smokePaths).size).toBe(24);
+    expect(smokePaths).toHaveLength(23);
+    expect(new Set(smokePaths).size).toBe(23);
     expect(smokePaths).toEqual(currentCompactPaths);
     expect(smokePaths).not.toContain("/resources");
     expect(SMOKE_SOURCE).not.toContain("flagshipPaths");
