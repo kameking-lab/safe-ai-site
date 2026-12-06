@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { PRO_TERMS_COPY } from "@/lib/pro-terms-copy";
 import { withSiteOpenGraph } from "@/lib/seo-metadata";
 import { PageContainer } from "@/components/layout";
 
@@ -20,7 +22,7 @@ export default function TermsPage() {
       <PageJsonLd name="利用規約" description="安全AIポータルの利用規約。本サービスの利用条件について説明しています。" path="/terms" />
         <div>
           <h1 className="text-xl font-bold text-slate-900">利用規約</h1>
-          <p className="mt-2 text-sm text-slate-500">最終更新日: 2026年5月17日</p>
+          <p className="mt-2 text-sm text-slate-500">最終更新日: 2026年12月6日</p>
         </div>
 
         <section className="space-y-3">
@@ -117,17 +119,33 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-base font-bold text-slate-900">第7条（有償業務の相談・契約）</h2>
-          <p className="text-sm leading-7 text-slate-600">
-            本サイトでは、業務自動化、AI活用、講習・研修、資料・手順書作成等の料金目安を掲載しています。掲載額だけで契約、注文または決済が成立するものではありません。相談受付が利用可能な場合も、作業範囲、納期、金額、支払条件、キャンセル、成果物の権利、外部サービス費、データ取扱いを記載した個別の見積・契約を双方で確認した後に受託します。
-          </p>
-          <p className="text-sm leading-7 text-slate-600">
-            <span className="font-semibold text-slate-700">現在の状態：</span>
-            本サイト上の月額有料プラン申込、オンライン決済、マイページでの解約・返金機能は提供していません。受付状態は業務自動化相談ページで、個人情報の入力前に表示します。
-          </p>
-          <p className="text-sm leading-7 text-slate-600">
-            具体的な解約・変更・返金条件は、契約成立前に個別の見積・契約へ明記します。サイトに未実装の決済機能を利用できるものとして案内しません。
-          </p>
+          <h2 className="text-base font-bold text-slate-900">第7条（有料プラン・個別の業務委託）</h2>
+          <section className="space-y-2">
+            <h3 className="text-sm font-bold text-slate-900">有料プラン（Pro）</h3>
+            <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.price}</p>
+            <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.payment}</p>
+            <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.cancellation}</p>
+            <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.refund}</p>
+            <p className="text-sm leading-7 text-slate-600">
+              詳しい条件は
+              <Link href="/pricing/terms" className="underline">安全AI Pro の条件・特定商取引法に基づく表示</Link>
+              をご確認ください。
+            </p>
+          </section>
+          <section className="space-y-2">
+            <h3 className="text-sm font-bold text-slate-900">個別の業務委託（業務自動化・研修・資料作成など）</h3>
+            <p className="text-sm leading-7 text-slate-600">
+              本サイトでは、業務自動化、AI活用、講習・研修、資料・手順書作成等の料金目安を掲載しています。掲載額だけで契約、注文または決済が成立するものではありません。相談受付が利用可能な場合も、作業範囲、納期、金額、支払条件、キャンセル、成果物の権利、外部サービス費、データ取扱いを記載した個別の見積・契約を双方で確認した後に受託します。
+            </p>
+            <p className="text-sm leading-7 text-slate-600">
+              個別の業務委託の相談受付状況は、
+              <Link href="/services/automation" className="underline">業務自動化相談ページ</Link>
+              で個人情報の入力前にご確認いただけます。
+            </p>
+            <p className="text-sm leading-7 text-slate-600">
+              具体的な解約・変更・返金条件は、契約成立前に個別の見積・契約へ明記します。
+            </p>
+          </section>
         </section>
 
         <section className="space-y-3">
