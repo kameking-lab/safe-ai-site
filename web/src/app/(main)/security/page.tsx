@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { withSiteOpenGraph } from "@/lib/seo-metadata";
 import { PageContainer } from "@/components/layout";
+import { PUBLIC_COMPANY } from "@/lib/public-operator";
 
 import { PageJsonLd } from "@/components/page-json-ld";
 export const metadata: Metadata = {
@@ -34,8 +35,15 @@ export default function SecurityPage() {
           <h1 className="text-xl font-bold text-slate-900">セキュリティ</h1>
           <p className="mt-2 text-sm text-slate-500">最終更新日: 2026年7月22日</p>
           <p className="mt-3 text-sm leading-7 text-slate-600">
-            安全AIポータルは個人事業として運営されています。大企業と同じ認証は持っていませんが、
+            安全AIポータルは{PUBLIC_COMPANY}（代表1名）が運営しています。大企業と同じ認証は持っていませんが、
             利用可能な技術的措置を誠実に実施し、現状と計画を公開します。
+          </p>
+          <p className="mt-2 text-sm leading-7 text-slate-600">
+            方針は
+            <a className="underline hover:text-emerald-700" href="/security-policy">
+              情報セキュリティ基本方針
+            </a>
+            をご覧ください。
           </p>
         </div>
 
@@ -284,7 +292,7 @@ export default function SecurityPage() {
               <Badge type="未対応" />
               <span>
                 <span className="font-semibold text-slate-700">SOC2 Type2</span>
-                ：未取得。個人事業での取得は現実的でないため、法人化後（独立後6〜12ヶ月）に取得を検討。
+                ：未取得。事業の規模に合わせて取得を検討。
               </span>
             </li>
             <li className="flex items-start gap-2">

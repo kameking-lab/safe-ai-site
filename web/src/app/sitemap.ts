@@ -713,6 +713,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.3,
       changeFrequency: "yearly",
     },
+    {
+      url: "/security-policy",
+      lastModified: "2026-12-06",
+      priority: 0.3,
+      changeFrequency: "yearly",
+    },
     // /dpa removed: individual-operator phase, standard template after incorporation.
     // Audit reference: harsh-third-party-2026-05-16 G-002.
     // /safety-signs と配下は法令・指針・JIS境界の再検証中につき noindex/quarantine。

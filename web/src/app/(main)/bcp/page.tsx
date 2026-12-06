@@ -7,11 +7,11 @@ import { ConclusionCard } from "@/components/ui/conclusion-card";
 import { PageJsonLd } from "@/components/page-json-ld";
 export const metadata: Metadata = {
   title: "運営継続計画（BCP）",
-  description: "安全AIポータルの運営継続計画（BCP）。個人事業の特性を踏まえた業務継続不可時の対応とデータ引き渡し方針を公開します。",
+  description: "安全AIポータルの運営継続計画（BCP）。1名で運営する体制を踏まえた業務継続不可時の対応とデータ引き渡し方針を公開します。",
   alternates: { canonical: "/bcp" },
   openGraph: withSiteOpenGraph("/bcp", {
     title: "運営継続計画（BCP）",
-    description: "安全AIポータルの運営継続計画（BCP）。個人事業の特性を踏まえた業務継続不可時の対応とデータ引き渡し方針を公開します。",
+    description: "安全AIポータルの運営継続計画（BCP）。1名で運営する体制を踏まえた業務継続不可時の対応とデータ引き渡し方針を公開します。",
   }),
 };
 
@@ -19,7 +19,7 @@ export default function BcpPage() {
   return (
     <PageContainer width="narrow" className="space-y-8">
       {/* SEO: WebPage + BreadcrumbList */}
-      <PageJsonLd name="運営継続計画（BCP）" description="安全AIポータルの運営継続計画（BCP）。個人事業の特性を踏まえた業務継続不可時の対応とデータ引き渡し方針を公開します。" path="/bcp" />
+      <PageJsonLd name="運営継続計画（BCP）" description="安全AIポータルの運営継続計画（BCP）。1名で運営する体制を踏まえた業務継続不可時の対応とデータ引き渡し方針を公開します。" path="/bcp" />
         <div>
           <h1 className="text-xl font-bold text-slate-900">運営継続計画（BCP）</h1>
           <p className="mt-2 text-sm text-slate-500">最終更新日: 2026年4月26日</p>
@@ -32,7 +32,7 @@ export default function BcpPage() {
           value={99}
           unit="%"
           title="稼働率目標"
-          description="個人事業運営のため代替運営者・組織的BCPチームは未整備。継続不可時はデータ引き渡し方針に従います。"
+          description="1名で運営しているため代替運営者・組織的BCPチームは未整備。継続不可時はデータ引き渡し方針に従います。"
           action={{ href: "/insurance", label: "保険状況を見る" }}
         />
 
@@ -57,7 +57,7 @@ export default function BcpPage() {
         <section className="space-y-4">
           <h2 className="text-base font-bold text-slate-900">2. 運営者が業務継続不可になった場合</h2>
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-            <p className="text-sm font-semibold text-amber-900">個人事業のリスクを正直に開示</p>
+            <p className="text-sm font-semibold text-amber-900">1名運営のリスクを正直に開示</p>
             <p className="mt-2 text-sm leading-7 text-amber-800">
               疾病・事故・その他の理由により運営者が長期間業務継続不可となった場合、
               サービスの維持・更新が困難になる可能性があります。
