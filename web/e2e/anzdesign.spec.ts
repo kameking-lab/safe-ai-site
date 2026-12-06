@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const today = {
@@ -106,4 +107,15 @@ test("今日の安全は地域を覚え、警報の取得不能を平常と表�
   const warning = page.getByRole("list", { name: "今日の安全の目安" }).getByRole("listitem").first();
   await expect(warning.getByRole("link", { name: "気象庁で確認" })).toBeVisible();
   await expect(warning).not.toContainText("平常");
+});
+
+test("ダーク表示のKY候補の危険度と出どころを読める", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/ky");
+  await page.getByRole("textbox", { name: "作業の内容" }).fill("足場の組立と外壁塗装");
+  await page.getByRole("button", { name: "危険と対策の候補を出す" }).click();
+  await expect(page.getByRole("heading", { name: "危険と対策を選ぶ" })).toBeVisible();
+  const result = await new AxeBuilder({ page }).include("[data-ky-creator]").withRules(["color-contrast"]).analyze();
+  expect(result.violations).toEqual([]);
 });

@@ -213,6 +213,7 @@ export function PhotoKy({
     heading = useRef<HTMLHeadingElement>(null),
     actionButton = useRef<HTMLButtonElement>(null),
     signature = useRef<SignatureCommit>(null),
+    workInput = useRef<HTMLDivElement>(null),
     moved = useRef(false);
   const pendingAnalysis = useRef<{
     key: string;
@@ -335,6 +336,11 @@ export function PhotoKy({
     top.current?.scrollIntoView?.({ block: "start" });
     heading.current?.focus({ preventScroll: true });
   }, [step, history]);
+  useEffect(() => {
+    if (initialMode === "voice" && step === 1 && draftReady) {
+      workInput.current?.querySelector("button")?.focus({ preventScroll: true });
+    }
+  }, [initialMode, step, draftReady]);
   // After a failure, put focus back on the button that failed.
   useEffect(() => {
     if (failed) actionButton.current?.focus();
@@ -1001,7 +1007,7 @@ export function PhotoKy({
                   </div>
                 )}
                 {!sample && <small>写真は無料で1日1回（ログイン）。顔は自動でぼかせます。</small>}
-                <div className="pk-description" data-input-mode={initialMode ?? undefined}>
+                <div ref={workInput} className="pk-description" data-input-mode={initialMode ?? undefined}>
                   <label htmlFor="ky-work-description">作業の内容</label>
                   <TextareaWithVoice
                     id="ky-work-description"
@@ -1009,7 +1015,7 @@ export function PhotoKy({
                     value={description}
                     maxLength={500}
                     rows={4}
-                    autoFocus={initialMode === "text" || initialMode === "voice"}
+                    autoFocus={initialMode === "text"}
                     placeholder="例：2階の外壁を足場の上で塗装します。下で材料を混ぜる人もいます。"
                     onChange={(e) => setDescription(clip(e.target.value, 500))}
                   />

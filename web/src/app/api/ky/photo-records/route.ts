@@ -150,8 +150,12 @@ export async function GET(request: Request) {
     const urls = new Map<string, string>();
     if (paths.length) {
       const links = await db.storage.from(bucket).createSignedUrls(paths, 300);
-      if (links.error || links.data.some((item) => !item.signedUrl || item.error)) return failed();
-      paths.forEach((path, index) => urls.set(path, links.data[index].signedUrl));
+      if (links.error || links.data.length !== paths.length) return failed();
+      for (const [index, path] of paths.entries()) {
+        const item = links.data[index];
+        if (item.error || !item.signedUrl) return failed();
+        urls.set(path, item.signedUrl);
+      }
     }
     return json({
       pdfOnly: !pro,

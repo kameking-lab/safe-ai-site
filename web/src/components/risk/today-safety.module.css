@@ -93,6 +93,7 @@
 .changes li[data-kind=warning] { background: var(--day-review-bg); color: var(--day-review); }
 .changes li[data-kind=warm] { background: var(--day-caution-bg); color: var(--day-caution); }
 .changes li[data-kind=cool] { background: var(--day-cool-bg); color: var(--day-cool); }
+.topics h2 { font-size: 1rem; }
 .topics p, .muted { font-size: .8125rem; color: var(--day-sub); }
 .topics ul { display: grid; gap: 8px; margin-top: 8px; }
 .topics li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; padding: 8px 0; border-top: 1px solid var(--day-line); }
