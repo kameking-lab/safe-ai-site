@@ -12,13 +12,13 @@ export function getMobilePrimaryItems(_date: Date) {
     { id: "home", label: "ホーム", href: "/", icon: Home },
     {
       id: "chemical-ra",
-      label: "物質の危険",
+      label: "化学物質",
       href: "/chemical-ra",
       icon: FlaskConical,
     },
     {
       id: "law-ai",
-      label: "法律に質問",
+      label: "法律AI",
       href: "/chatbot",
       icon: MessageSquareText,
     },

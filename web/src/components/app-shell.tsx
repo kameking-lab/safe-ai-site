@@ -95,14 +95,14 @@ export function AppShell({
         <header data-home-desktop-header className="hidden items-center gap-7 border-b border-portal-border bg-portal-surface print:!hidden">
           <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center gap-x-7 gap-y-1 px-6 py-2">
             <Link href="/" prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-base font-black">
-              <MascotBadge size={40} alt="" />安全AIポータル
+              <MascotBadge size={48} alt="" className="size-10" />安全AIポータル
             </Link>
             <nav aria-label="主なメニュー" className="flex flex-1 flex-wrap gap-x-5 text-sm font-bold">
               {[
                 ["/chemical-ra", "化学物質"],
                 ["/chatbot", "法律AI"],
                 ["/accidents-analytics", "事故・統計"],
-                ["/e-learning", "教育・資格"],
+                ["/education-certification", "教育・資格"],
                 ["/features", "全機能"],
               ].map(([href, label]) => (
                 <Link key={href} href={href} prefetch={false} className="inline-flex min-h-11 items-center hover:underline">{label}</Link>

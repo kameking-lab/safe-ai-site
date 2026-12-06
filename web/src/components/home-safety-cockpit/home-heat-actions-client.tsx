@@ -50,20 +50,20 @@ export function HomeHeatActionsClient({
         }),
       );
       if (staged) {
-        router.push("/ky/paper");
+        router.push("/ky/drafts");
         return;
       }
     } catch {
       // The normal KY page remains available without a prefill.
     }
-    window.location.assign("/ky/paper");
+    window.location.assign("/ky/drafts");
   };
 
   return (
     <>
       {allowKy ? (
       <a
-        href="/ky/paper"
+        href="/ky/drafts"
         onClick={(event) => void openKy(event)}
         aria-busy={stagingKy || undefined}
         data-primary-action="true"

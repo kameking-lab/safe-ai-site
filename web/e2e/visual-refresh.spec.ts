@@ -56,7 +56,7 @@ test("ホームは現場の道具への入口と控えめなチワワで、熱�
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "現場の道具",
+      name: "朝礼・作業前",
     }),
   ).toBeVisible();
   await expect(
@@ -160,8 +160,8 @@ test("forced colorsでも見出しと主操作が残る", async ({
     page.getByRole("heading", { name: "朝礼・作業前" }),
   ).toBeVisible();
   await expect(
-    page.locator('#tools a[data-lp-tool]'),
-  ).toHaveCount(8);
+    page.locator("[data-home-strength]"),
+  ).toHaveCount(3);
   await expect(page.locator('[data-home-section="heat"]')).toHaveCount(0);
   await context.close();
 });
@@ -194,7 +194,7 @@ test("モバイルメニューは標準detailsで開き、Escapeと表示支援�
   await trigger.focus();
   await page.keyboard.press("Enter");
   await expect(details).toHaveAttribute("open", "");
-  await expect(details.getByRole("link", { name: "写真から危険予知を作る", exact: true })).toBeFocused();
+  await expect(details.getByRole("link", { name: "今日の安全", exact: true })).toBeFocused();
 
   const menu = page.getByRole("region", {
     name: "サイトメニュー。Escキーで閉じます",

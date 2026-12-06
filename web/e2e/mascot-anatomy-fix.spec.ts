@@ -62,7 +62,7 @@ test.describe("チワワが案内するコンパクトホーム", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "現場の道具",
+        name: "朝礼・作業前",
       }),
     ).toBeVisible();
     const services = page.locator("#tools");
@@ -98,7 +98,7 @@ test.describe("チワワが案内するコンパクトホーム", () => {
       await expect(
         page.getByRole("heading", {
           level: 1,
-          name: "現場の道具",
+          name: "朝礼・作業前",
         }),
       ).toBeVisible();
       await expect(page.locator("[data-home-lp] a[data-lp-tool]")).toHaveCount(8);

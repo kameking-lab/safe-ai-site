@@ -13,9 +13,9 @@ const modes = [
 ] as const;
 
 const strengths = [
-  { href: "/chatbot", title: "法律をAIに聞く", description: "条文と出典つきで答える", mascot: "mascot-law-reading" },
-  { href: "/chemical-ra", title: "化学物質の危険を調べる", description: "リスクアセスメントまで", mascot: "mascot-chemical-lab" },
-  { href: "/fatal-accidents", title: "事故の例をさがす", description: "朝礼の話題に使える", mascot: "mascot-detective" },
+  { id: "law-chat", href: "/chatbot", words: ["法律を", "AIに聞く"], description: "条文と出典つきで答える", mascot: "mascot-law-reading" },
+  { id: "chemical-ra", href: "/chemical-ra", words: ["化学物質の", "危険を調べる"], description: "リスクアセスメントまで", mascot: "mascot-chemical-lab" },
+  { id: "accidents", href: "/fatal-accidents", words: ["事故の例を", "さがす"], description: "朝礼の話題に使える", mascot: "mascot-detective" },
 ] as const;
 
 const dateFormatter = new Intl.DateTimeFormat("ja-JP", {
@@ -62,11 +62,11 @@ export function HomeLP({ latestNews }: { latestNews: HomeLatestAccidentNews }) {
           <input id="home-search" name="q" type="search" placeholder="法令・化学物質・事故をまとめて検索" maxLength={160} />
           <button type="submit">検索</button>
         </form>
-        <nav className={styles.strengths} aria-label="主な機能">
-          {strengths.map(({ href, title, description, mascot }) => (
-            <Link key={href} href={href} prefetch={false}>
+        <nav data-home-strengths className={styles.strengths} aria-label="主な機能">
+          {strengths.map(({ id, href, words, description, mascot }) => (
+            <Link key={href} data-home-strength={id} aria-label={words.join("")} href={href} prefetch={false}>
               <Image src={`/mascot/${mascot}.webp`} alt="" width={92} height={92} />
-              <span><strong>{title}</strong><small>{description}</small></span>
+              <span><strong>{words.map((word) => <span key={word}>{word}</span>)}</strong><small>{description}</small></span>
             </Link>
           ))}
         </nav>

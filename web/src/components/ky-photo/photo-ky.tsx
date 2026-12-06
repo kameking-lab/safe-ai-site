@@ -895,532 +895,532 @@ export function PhotoKy({
           </>
         ) : (
           <>
-                <div className="pk-heading">
-                  {sample && <small>見本</small>}
-                  <h2 ref={heading} tabIndex={-1}>{headings[step - 1]}</h2>
-                  {step === 2 && <p>重い順に並べ、上の3つを選んであります。タップで外す・文を直せます。</p>}
-                </div>
-                {step === 1 && (
-                  <div className="pk-inputs" inert={busy} aria-busy={busy}>
-                    <button
-                      type="button"
-                      className="ui-press pk-context"
-                      aria-expanded={editingPlace}
-                      onClick={() => setEditingPlace(!editingPlace)}
-                    >
-                      <span>
-                        {new Intl.DateTimeFormat("ja-JP", { month: "numeric", day: "numeric", weekday: "short", timeZone: "Asia/Tokyo" }).format(new Date(date + "T00:00:00+09:00"))}
-                        {"　"}{placeLabel || area?.label || (loadingPlaces ? "場所を読み込み中…" : "場所を選ぶ")}
-                        {area && <>　{weather === "未確認" ? "天気 未確認" : weather}</>}
-                      </span>
-                      <span>変える</span>
-                    </button>
-                    <p>写真・文章・声のどれか1つで始められます。</p>
-                    {editingPlace && (
-                      <>
-                        <label>
-                          住所から登録
-                          <input
-                            maxLength={160}
-                            placeholder="例　横浜市中区"
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                          />
-                        </label>
-                        {results.map((a) => (
+            <div className="pk-heading">
+              {sample && <small>見本</small>}
+              <h2 ref={heading} tabIndex={-1}>{headings[step - 1]}</h2>
+              {step === 2 && <p>重い順に並べ、上の3つを選んであります。タップで外す・文を直せます。</p>}
+            </div>
+            {step === 1 && (
+              <div className="pk-inputs" inert={busy} aria-busy={busy}>
+                <button
+                  type="button"
+                  className="ui-press pk-context"
+                  aria-expanded={editingPlace}
+                  onClick={() => setEditingPlace(!editingPlace)}
+                >
+                  <span>
+                    {new Intl.DateTimeFormat("ja-JP", { month: "numeric", day: "numeric", weekday: "short", timeZone: "Asia/Tokyo" }).format(new Date(date + "T00:00:00+09:00"))}
+                    {"　"}{placeLabel || area?.label || (loadingPlaces ? "場所を読み込み中…" : "場所を選ぶ")}
+                    {area && <>　{weather === "未確認" ? "天気 未確認" : weather}</>}
+                  </span>
+                  <span>変える</span>
+                </button>
+                <p>写真・文章・声のどれか1つで始められます。</p>
+                {editingPlace && (
+                  <>
+                    <label>
+                      住所から登録
+                      <input
+                        maxLength={160}
+                        placeholder="例　横浜市中区"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                      />
+                    </label>
+                    {results.map((a) => (
+                      <button
+                        className="ui-press"
+                        key={a.id}
+                        type="button" onClick={() => void saveArea(a.id)}
+                      >
+                        <MapPin size={17} /> {a.label}を登録
+                      </button>
+                    ))}
+                    {query && !results.length && (
+                      <small>市区町村名で探してください。</small>
+                    )}
+                    <div className="pk-list">
+                      {[
+                        ...addresses,
+                        ...[
+                          ...new Set([
+                            ...places,
+                            ...(areaId ? [areaId] : []),
+                          ]),
+                        ]
+                          .filter(
+                            (id) => !addresses.some((a) => a.id === id),
+                          )
+                          .map((id) => ({
+                            id,
+                            label:
+                              officialAreaCandidateById(id)?.label ?? id,
+                          })),
+                      ].map((a) => {
+                        const checked =
+                          a.id === areaId &&
+                          a.label === (placeLabel || area?.label);
+                        return (
                           <button
                             className="ui-press"
-                            key={a.id}
-                            type="button" onClick={() => void saveArea(a.id)}
+                            aria-pressed={checked}
+                            key={JSON.stringify(a)}
+                            onClick={() => {
+                              setAreaId(a.id);
+                              setPlaceLabel(a.label);
+                              setEditingPlace(false);
+                            }}
                           >
-                            <MapPin size={17} /> {a.label}を登録
+                            <MapPin size={18} />
+                            {placeText(a.label)}
+                            {checked && <Check size={18} />}
                           </button>
-                        ))}
-                        {query && !results.length && (
-                          <small>市区町村名で探してください。</small>
-                        )}
-                        <div className="pk-list">
-                          {[
-                            ...addresses,
-                            ...[
-                              ...new Set([
-                                ...places,
-                                ...(areaId ? [areaId] : []),
-                              ]),
-                            ]
-                              .filter(
-                                (id) => !addresses.some((a) => a.id === id),
-                              )
-                              .map((id) => ({
-                                id,
-                                label:
-                                  officialAreaCandidateById(id)?.label ?? id,
-                              })),
-                          ].map((a) => {
-                            const checked =
-                              a.id === areaId &&
-                              a.label === (placeLabel || area?.label);
-                            return (
-                              <button
-                                className="ui-press"
-                                aria-pressed={checked}
-                                key={JSON.stringify(a)}
-                                onClick={() => {
-                                  setAreaId(a.id);
-                                  setPlaceLabel(a.label);
-                                  setEditingPlace(false);
-                                }}
-                              >
-                                <MapPin size={18} />
-                                {placeText(a.label)}
-                                {checked && <Check size={18} />}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        {date && (
-                          <label>
-                            作業日
-                            <input
-                              type="date"
-                              value={date}
-                              onChange={(e) => {
-                                if (e.target.value) setDate(e.target.value);
-                              }}
-                            />
-                          </label>
-                        )}
-                      </>
-                    )}
-                    {scope || sample ? (
-                      <PhotoEditor sample={sample} initial={photo} onReady={onPhoto} onBusy={setBusy} />
-                    ) : (
-                      <div className="pk-row pk-pickers">
-                        <Link className="pk-primary ui-press" href="/auth/signin?callbackUrl=%2Fky%3Fmode%3Dphoto"><Camera size={20} />写真を撮る</Link>
-                        <Link className="ui-press pk-picker" href="/auth/signin?callbackUrl=%2Fky%3Fmode%3Dphoto"><ImagePlus size={18} />写真を選ぶ</Link>
-                      </div>
-                    )}
-                    {!sample && <small>写真は無料で1日1回（ログイン）。顔は自動でぼかせます。</small>}
-                    <div className="pk-description" data-input-mode={initialMode ?? undefined}>
-                      <label htmlFor="ky-work-description">作業の内容</label>
-                      <TextareaWithVoice
-                        id="ky-work-description"
-                        voiceLabel="作業の内容"
-                        value={description}
-                        maxLength={500}
-                        rows={4}
-                        autoFocus={initialMode === "text" || initialMode === "voice"}
-                        placeholder="例：2階の外壁を足場の上で塗装します。下で材料を混ぜる人もいます。"
-                        onChange={(e) => setDescription(clip(e.target.value, 500))}
-                      />
-                    </div>
-                    <div>
-                      <strong>よく使う作業から選ぶ</strong>
-                      <div className="pk-row pk-presets">
-                        {commonWork.map((item) => (
-                          <button type="button" className="ui-press" key={item} onClick={() => setDescription(item)}>{item}</button>
-                        ))}
-                        {previousWork && !sample && <button className="ui-press" onClick={() => setDescription(previousWork)}>前回の作業</button>}
-                      </div>
-                    </div>
-                    {photo && !sample && !reuse && <>
-                      {faces !== undefined && (
-                        <small role="status" className="pk-faces">
-                          {faces === null ? faceFailMessage : faces ? `顔 ${faces}つをぼかしました` : "顔は見つかりませんでした"}
-                        </small>
-                      )}
-                      <small>写真はGoogle Geminiで処理します（<Link href="/privacy" className="underline">プライバシー</Link>）</small>
-                    </>}
-                    {next(busy ? "準備中…" : "危険と対策の候補を出す", () => void analyze(), !photo && !description.trim() && !sample)}
-                    {photo && !sample && description.trim() && (
-                      <button className="ui-press pk-fallback" onClick={analyzeTextOnly}>
-                        {analysisFailed ? "文章だけで候補を出す" : "写真を使わず候補を出す"}
-                      </button>
-                    )}
-                    {!sample && <button className="pk-textlink" onClick={startSample}>見本で試す</button>}
-                    <small>候補は下書きです。採用するかは現場で決めます。</small>
-                  </div>
-                )}
-                {step === 2 && (
-                  <>
-                    <div className="pk-work-summary">
-                      {photo && <Image src={photo} alt="作業の写真" width={68} height={52} unoptimized />}
-                      <p>{description.trim() || work}</p>
-                      <small role="status">{selected.length}つ選択中</small>
-                    </div>
-                    <div className="pk-list">
-                      {hazards.map((h, i) => {
-                        const order = selected.indexOf(i);
-                        return (
-                          <div className="pk-option" key={i}>
-                            <div className="pk-option-row">
-                              <button
-                                className="ui-press pk-candidate"
-                                aria-pressed={order >= 0}
-                                onClick={() => {
-                                  const next = togglePriority(selected, i);
-                                  setSelected(next);
-                                  if (
-                                    editing !== null &&
-                                    !next.includes(editing)
-                                  )
-                                    setEditing(null);
-                                }}
-                              >
-                                <span className="pk-rank">
-                                  {order >= 0 ? (
-                                    <>
-                                      <span className="sr-only">優先</span>
-                                      {order + 1}
-                                    </>
-                                  ) : (
-                                    "＋"
-                                  )}
-                                </span>
-                                <span>
-                                  <strong>{h.hazard}</strong>
-                                  <small>対策：{h.measure || blank}</small>
-                                  <span className="pk-candidate-labels">
-                                    {h.severity && <i className="pk-mark" data-origin={h.severity === 3 ? "serious" : undefined}>
-                                      危険度 {h.severity === 3 ? "高" : h.severity === 2 ? "中" : "低"}
-                                    </i>}
-                                    {h.inputSource && <i className="pk-mark">{kyInputSourceLabel[h.inputSource]}</i>}
-                                  </span>
-                                  {h.reason && <small>{h.reason}</small>}
-                                </span>
-                              </button>
-                              {order >= 0 && (
-                                <button
-                                  className="ui-press pk-edit"
-                                  aria-label={`優先${order + 1}を直す`}
-                                  aria-expanded={editing === i}
-                                  onClick={() => {
-                                    setAdding(false);
-                                    setEditing(editing === i ? null : i);
-                                  }}
-                                >
-                                  <Pencil size={15} aria-hidden="true" />
-                                  直す
-                                </button>
-                              )}
-                            </div>
-                            {editing === i && order >= 0 && (
-                              <HazardFields
-                                value={h}
-                                index={order}
-                                onChange={(patch) =>
-                                  setHazards((items) => {
-                                    const { item, restored } = editHazard(
-                                      items[i],
-                                      patch,
-                                    );
-                                    const next = items.map((old, j) =>
-                                      i === j ? item : old,
-                                    );
-                                    // 書き換えた元のAIの候補は、選ばなかった側へ戻す。
-                                    return restored
-                                      ? [...next, restored]
-                                      : next;
-                                  })
-                                }
-                              />
-                            )}
-                          </div>
                         );
                       })}
                     </div>
-                    {!!checks.length && <section className="pk-checks" aria-label="現場で確かめること">
-                      <h3>写真に写っていない場所・作業は職長が確かめる</h3>
-                      {checks.length > 0 && (
-                        <ul>
-                          {checks.map((c) => (
-                            <li key={c}>{c}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </section>}
-                    {adding ? (
-                      <fieldset className="pk-box pk-add">
-                        <legend>自分で足す</legend>
-                        <label htmlFor="pk-add-hazard">危険</label>
-                        <InputWithVoice
-                          id="pk-add-hazard"
-                          voiceLabel="足す危険"
-                          maxLength={30}
-                          placeholder="例　脚立から落ちる"
-                          value={addText.hazard}
-                          onChange={(e) =>
-                            setAddText((t) => ({
-                              ...t,
-                              hazard: clip(e.target.value, 30),
-                            }))
-                          }
+                    {date && (
+                      <label>
+                        作業日
+                        <input
+                          type="date"
+                          value={date}
+                          onChange={(e) => {
+                            if (e.target.value) setDate(e.target.value);
+                          }}
                         />
-                        <label htmlFor="pk-add-measure">対策</label>
-                        <InputWithVoice
-                          id="pk-add-measure"
-                          voiceLabel="足す対策"
-                          maxLength={30}
-                          placeholder="例　二人で押さえて使う"
-                          value={addText.measure}
-                          onChange={(e) =>
-                            setAddText((t) => ({
-                              ...t,
-                              measure: clip(e.target.value, 30),
-                            }))
-                          }
-                        />
-                        <div className="pk-row">
-                          <button
-                            className="ui-press"
-                            disabled={
-                              !shortText(addText.hazard) ||
-                              !shortText(addText.measure)
-                            }
-                            onClick={addOwn}
-                          >
-                            足す
-                          </button>
-                          <button
-                            className="ui-press"
-                            onClick={() => setAdding(false)}
-                          >
-                            やめる
-                          </button>
-                        </div>
-                      </fieldset>
-                    ) : (
-                      <button
-                        className="ui-press pk-add-open"
-                        onClick={() => {
-                          setEditing(null);
-                          setAdding(true);
-                        }}
-                      >
-                        ＋ 自分で足す（声でも可）
-                      </button>
-                    )}
-                    <small>候補のもと：{photo || sample ? "写真のAI判定、" : ""}厚生労働省の災害事例と事故の型、今日の天気。</small>
-                    {next(
-                      selected.length
-                        ? `この${selected.length}つでみんなに確認`
-                        : "1組以上選ぶ",
-                      () => go(3),
-                      !selected.length ||
-                        !selected.every((i) => hazards[i]?.measure.trim() && parseHazard(hazards[i])),
+                      </label>
                     )}
                   </>
                 )}
-                {step === 3 && (
-                  <div className="pk-inputs" inert={busy}>
-                    <div className="pk-group-heading">
-                      <strong>今日の危険と対策（{selected.length}つ）</strong>
-                      <button type="button" onClick={speakPairs}><Volume2 size={18} />読み上げ</button>
-                    </div>
-                    <ol className="pk-confirm" aria-label="今日の危険と対策">
-                      {selected.map((index) => {
-                        const pair = hazards[index];
-                        return <li key={index}><strong>{pair.hazard}</strong><span>→ {pair.measure}</span></li>;
-                      })}
-                    </ol>
-                    <label htmlFor="pk-goal">今日の行動目標（指差し呼称）</label>
-                    <InputWithVoice id="pk-goal" voiceLabel="今日の行動目標" maxLength={60}
-                      value={goal ?? autoGoal} onChange={(e) => setGoal(clip(e.target.value, 60))} />
-                    <div className="pk-group-heading">
-                      <strong>参加者（タップで確認済み）</strong>
-                      <small>{people.length} / {roster.length} 人</small>
-                    </div>
-                    <div className="pk-row pk-presets">
-                      {roster.map((name) => (
-                        <button type="button" key={name} aria-pressed={signedNames.includes(name)} onClick={() => confirmMember(name)}>
-                          {signedNames.includes(name) && <Check size={16} aria-hidden="true" />}{name}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="pk-add-member">
-                      <InputWithVoice id="ky-crew-member" aria-label="参加者を追加" value={member} maxLength={40}
-                        onChange={(e) => setMember(e.target.value)} onKeyDown={(e) => {
-                          if (e.key === "Enter") { e.preventDefault(); addMember(); }
-                        }} />
-                      <button type="button" disabled={!member.trim() || roster.length >= 50} onClick={addMember}>＋ 追加</button>
-                    </div>
-                    <details className="pk-box">
-                      <summary>サインを集める</summary>
-                      <ParticipantInput scope={deviceScope} sample={sample} signed={signedNames}
-                        commit={signature} onPending={setParticipantPending} onInk={setInkPending}
-                        onAdd={(person) => setPeople((current) => [...current.filter(({ name }) => name !== person.name), person])} />
-                    </details>
-                    <SkippedSerious items={skipped} />
-                    <div className="pk-record-fields">
-                      <label>
-                        職長（確認者）
-                        <input
-                          maxLength={40}
-                          autoComplete="name"
-                          placeholder={signedNames[0] ?? "例　山田"}
-                          value={leader}
-                          onChange={(e) => setLeader(clip(e.target.value, 40))}
-                        />
-                      </label>
-                      <label className="pk-check">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={(e) => setChecked(e.target.checked)}
-                        />
-                        内容を確かめました
-                      </label>
-                    </div>
-                    {photo && !area && <button onClick={() => { setEditingPlace(true); go(1); }}>写真の記録に場所を入れる</button>}
-                    {askCloud ? (
-                      <>
-                        <small>
-                          顔写真とサインを含む記録をサーバーに3年保管します
-                        </small>
-                        {next(
-                          busy ? "保存中…" : "同意して保存",
-                          () => {
-                            remember(
-                              cloudConsentKey,
-                              JSON.stringify({
-                                version: cloudConsentVersion,
-                                at: new Date().toISOString(),
-                              }),
-                            );
-                            setCloudConsent(true);
-                            finish(true);
-                          },
-                          cannotFinish,
-                        )}
-                        <button
-                          className="ui-press"
-                          disabled={busy || cannotFinish}
-                          onClick={() => finish(false)}
-                        >
-                          この端末だけに保存
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        {cloudSave && (
-                          <small>サーバーに保存</small>
-                        )}
-                        {next(
-                          busy ? "保存中…" : "確認できた・KY用紙にする",
-                          () => finish(cloudSave),
-                          cannotFinish,
-                        )}
-                      </>
-                    )}
+                {scope || sample ? (
+                  <PhotoEditor sample={sample} initial={photo} onReady={onPhoto} onBusy={setBusy} />
+                ) : (
+                  <div className="pk-row pk-pickers">
+                    <Link className="pk-primary ui-press" href="/auth/signin?callbackUrl=%2Fky%3Fmode%3Dphoto"><Camera size={20} />写真を撮る</Link>
+                    <Link className="ui-press pk-picker" href="/auth/signin?callbackUrl=%2Fky%3Fmode%3Dphoto"><ImagePlus size={18} />写真を選ぶ</Link>
                   </div>
                 )}
-                {step === 4 && record && (
-                  <>
-                    {!sample && message !== localFailMessage && <small>記録に保存しました（3年）</small>}
-                    <div className="pk-summary" data-ky-paper>
-                      <div className="pk-group-heading">
-                        <h3>危険予知活動（KY）記録</h3><time dateTime={record.workDate}>{record.workDate}</time>
-                      </div>
-                      <dl className="pk-sheet">
-                        <dt>場所</dt><dd>{placeText(record.areaLabel)}</dd>
-                        <dt>天気</dt><dd>{record.weather}</dd>
-                        <dt>作業</dt><dd>{record.work}</dd>
-                        <dt>危険と対策</dt><dd><ol>{record.items.map((pair, i) => (
-                          <li key={i}>{i + 1}. {pair.hazard} → {pair.measure}</li>
-                        ))}</ol></dd>
-                        <dt>行動目標</dt><dd>{record.goal || blank}</dd>
-                        <dt>参加者</dt><dd>{record.participants.map(({ name }) => name).join("・")}</dd>
-                        <dt>職長</dt><dd>{record.leader || blank}</dd>
-                      </dl>
-                      {record.photo && <Image unoptimized width={320} height={180} className="pk-site" src={record.photo} alt="KYの現場写真" />}
-                      {record.participants.some((p) => p.image) && (
-                        <div className="pk-people">
-                          {record.participants.filter((p) => p.image).map((person, i) => (
-                            <figure key={i}><Image unoptimized width={320} height={180} className="pk-avatar" src={person.image}
-                              alt={person.kind === "sign" ? "手書きサイン" : "顔写真"} /><figcaption>{person.name}</figcaption></figure>
-                          ))}
-                        </div>
-                      )}
-                      <SkippedSerious items={record.skipped ?? []} />
-                    </div>
-                    <div className="pk-row pk-export">
-                      {(["PDF保存", "印刷", "送る"] as const).map((label) => (
-                        <button className={`ui-press ${label === "PDF保存" ? "pk-primary" : ""}`} key={label} disabled={busy}
-                          onClick={() => void action(async () => {
-                            const { exportPhoto, sharePhoto } = await import("@/lib/ky/photo-pdf");
-                            const storedRemotely = [record.photo, ...record.participants.map((person) => person.image)]
-                              .some((image) => image && !image.startsWith("data:"));
-                            let printable = record;
-                            if (storedRemotely) {
-                              const response = await fetch(api + "?id=" + record.id, {
-                                cache: "no-store", signal: AbortSignal.timeout(70000),
-                              }).catch(() => { throw new Error(offlineMessage); });
-                              if (!response.ok) throw new Error("保存した記録から開き直してください。");
-                              printable = (await response.json()).record;
-                            }
-                            if (label === "送る") await sharePhoto(printable);
-                            else await exportPhoto(printable, label === "印刷");
-                          })}>{label}</button>
-                      ))}
-                    </div>
-                    {cloudRetry && (
-                      <button
-                        className="ui-press"
-                        disabled={busy}
-                        onClick={retryCloud}
-                      >
-                        サーバーに保存し直す
-                      </button>
-                    )}
-                    <button className="ui-press" disabled={busy} onClick={() => {
-                      nextKy();
-                      setDate(jstDateTimeParts(new Date(Date.now() + 86_400_000)).date);
-                      setDescription(record.work);
-                    }}>明日も同じ作業でKYを作る <ChevronRight size={18} /></button>
-                    <button className="ui-press" onClick={() => setHistory(true)}>これまでのKY記録 <ChevronRight size={18} /></button>
-                    <button className="pk-textlink" disabled={busy} onClick={() => void action(async () => {
-                      let reusedPhoto = record.photo;
-                      if (reusedPhoto && !reusedPhoto.startsWith("data:")) {
-                        const image = await loadPhoto(reusedPhoto);
-                        reusedPhoto = jpegData(redrawImage(image, image.width, image.height));
-                      }
-                      setRecord(null);
-                      setDescription(record.work);
-                      setWork(record.work);
-                      setAreaId(record.areaId);
-                      setPlaceLabel(record.areaLabel);
-                      setDate(record.workDate);
-                      setPhoto(reusedPhoto);
-                      setPeople([]);
-                      setEnteredNames(record.participants.map(({ name }) => name));
-                      setLeader(record.leader ?? "");
-                      setGoal(record.goal ?? null);
-                      setHazards(record.items);
-                      setSelected(record.items.map((_, i) => i));
-                      setLastKey(reusedPhoto + "\n" + record.work);
-                      go(2);
-                    })}>このKYを編集</button>
-                  </>
-                )}
-                {step > 1 && step < 4 && (
-                  <button
-                    className="ui-press pk-back"
-                    disabled={busy}
-                    onClick={() => {
-                      setParticipantPending(false);
-                      setInkPending(false);
-                      const here = step;
-                      go(here - 1, "none");
-                      // Keep the browser history in line with the on-screen step.
-                      try {
-                        if (window.history.state?.pkStep === here)
-                          window.history.back();
-                      } catch {}
-                    }}
-                  >
-                    戻る
+                {!sample && <small>写真は無料で1日1回（ログイン）。顔は自動でぼかせます。</small>}
+                <div className="pk-description" data-input-mode={initialMode ?? undefined}>
+                  <label htmlFor="ky-work-description">作業の内容</label>
+                  <TextareaWithVoice
+                    id="ky-work-description"
+                    voiceLabel="作業の内容"
+                    value={description}
+                    maxLength={500}
+                    rows={4}
+                    autoFocus={initialMode === "text" || initialMode === "voice"}
+                    placeholder="例：2階の外壁を足場の上で塗装します。下で材料を混ぜる人もいます。"
+                    onChange={(e) => setDescription(clip(e.target.value, 500))}
+                  />
+                </div>
+                <div>
+                  <strong>よく使う作業から選ぶ</strong>
+                  <div className="pk-row pk-presets">
+                    {commonWork.map((item) => (
+                      <button type="button" className="ui-press" key={item} onClick={() => setDescription(item)}>{item}</button>
+                    ))}
+                    {previousWork && !sample && <button className="ui-press" onClick={() => setDescription(previousWork)}>前回の作業</button>}
+                  </div>
+                </div>
+                {photo && !sample && !reuse && <>
+                  {faces !== undefined && (
+                    <small role="status" className="pk-faces">
+                      {faces === null ? faceFailMessage : faces ? `顔 ${faces}つをぼかしました` : "顔は見つかりませんでした"}
+                    </small>
+                  )}
+                  <small>写真はGoogle Geminiで処理します（<Link href="/privacy" className="underline">プライバシー</Link>）</small>
+                </>}
+                {next(busy ? "準備中…" : "危険と対策の候補を出す", () => void analyze(), !photo && !description.trim() && !sample)}
+                {photo && !sample && description.trim() && (
+                  <button className="ui-press pk-fallback" onClick={analyzeTextOnly}>
+                    {analysisFailed ? "文章だけで候補を出す" : "写真を使わず候補を出す"}
                   </button>
                 )}
+                {!sample && <button className="pk-textlink" onClick={startSample}>見本で試す</button>}
+                <small>候補は下書きです。採用するかは現場で決めます。</small>
+              </div>
+            )}
+            {step === 2 && (
+              <>
+                <div className="pk-work-summary">
+                  {photo && <Image src={photo} alt="作業の写真" width={68} height={52} unoptimized />}
+                  <p>{description.trim() || work}</p>
+                  <small role="status">{selected.length}つ選択中</small>
+                </div>
+                <div className="pk-list">
+                  {hazards.map((h, i) => {
+                    const order = selected.indexOf(i);
+                    return (
+                      <div className="pk-option" key={i}>
+                        <div className="pk-option-row">
+                          <button
+                            className="ui-press pk-candidate"
+                            aria-pressed={order >= 0}
+                            onClick={() => {
+                              const next = togglePriority(selected, i);
+                              setSelected(next);
+                              if (
+                                editing !== null &&
+                                !next.includes(editing)
+                              )
+                                setEditing(null);
+                            }}
+                          >
+                            <span className="pk-rank">
+                              {order >= 0 ? (
+                                <>
+                                  <span className="sr-only">優先</span>
+                                  {order + 1}
+                                </>
+                              ) : (
+                                "＋"
+                              )}
+                            </span>
+                            <span>
+                              <strong>{h.hazard}</strong>
+                              <small>対策：{h.measure || blank}</small>
+                              <span className="pk-candidate-labels">
+                                {h.severity && <i className="pk-mark" data-origin={h.severity === 3 ? "serious" : undefined}>
+                                  危険度 {h.severity === 3 ? "高" : h.severity === 2 ? "中" : "低"}
+                                </i>}
+                                {h.inputSource && <i className="pk-mark">{kyInputSourceLabel[h.inputSource]}</i>}
+                              </span>
+                              {h.reason && <small>{h.reason}</small>}
+                            </span>
+                          </button>
+                          {order >= 0 && (
+                            <button
+                              className="ui-press pk-edit"
+                              aria-label={`優先${order + 1}を直す`}
+                              aria-expanded={editing === i}
+                              onClick={() => {
+                                setAdding(false);
+                                setEditing(editing === i ? null : i);
+                              }}
+                            >
+                              <Pencil size={15} aria-hidden="true" />
+                              直す
+                            </button>
+                          )}
+                        </div>
+                        {editing === i && order >= 0 && (
+                          <HazardFields
+                            value={h}
+                            index={order}
+                            onChange={(patch) =>
+                              setHazards((items) => {
+                                const { item, restored } = editHazard(
+                                  items[i],
+                                  patch,
+                                );
+                                const next = items.map((old, j) =>
+                                  i === j ? item : old,
+                                );
+                                // 書き換えた元のAIの候補は、選ばなかった側へ戻す。
+                                return restored
+                                  ? [...next, restored]
+                                  : next;
+                              })
+                            }
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                {!!checks.length && <section className="pk-checks" aria-label="現場で確かめること">
+                  <h3>写真に写っていない場所・作業は職長が確かめる</h3>
+                  {checks.length > 0 && (
+                    <ul>
+                      {checks.map((c) => (
+                        <li key={c}>{c}</li>
+                      ))}
+                    </ul>
+                  )}
+                </section>}
+                {adding ? (
+                  <fieldset className="pk-box pk-add">
+                    <legend>自分で足す</legend>
+                    <label htmlFor="pk-add-hazard">危険</label>
+                    <InputWithVoice
+                      id="pk-add-hazard"
+                      voiceLabel="足す危険"
+                      maxLength={30}
+                      placeholder="例　脚立から落ちる"
+                      value={addText.hazard}
+                      onChange={(e) =>
+                        setAddText((t) => ({
+                          ...t,
+                          hazard: clip(e.target.value, 30),
+                        }))
+                      }
+                    />
+                    <label htmlFor="pk-add-measure">対策</label>
+                    <InputWithVoice
+                      id="pk-add-measure"
+                      voiceLabel="足す対策"
+                      maxLength={30}
+                      placeholder="例　二人で押さえて使う"
+                      value={addText.measure}
+                      onChange={(e) =>
+                        setAddText((t) => ({
+                          ...t,
+                          measure: clip(e.target.value, 30),
+                        }))
+                      }
+                    />
+                    <div className="pk-row">
+                      <button
+                        className="ui-press"
+                        disabled={
+                          !shortText(addText.hazard) ||
+                          !shortText(addText.measure)
+                        }
+                        onClick={addOwn}
+                      >
+                        足す
+                      </button>
+                      <button
+                        className="ui-press"
+                        onClick={() => setAdding(false)}
+                      >
+                        やめる
+                      </button>
+                    </div>
+                  </fieldset>
+                ) : (
+                  <button
+                    className="ui-press pk-add-open"
+                    onClick={() => {
+                      setEditing(null);
+                      setAdding(true);
+                    }}
+                  >
+                    ＋ 自分で足す（声でも可）
+                  </button>
+                )}
+                <small>候補のもと：{photo || sample ? "写真のAI判定、" : ""}厚生労働省の災害事例と事故の型、今日の天気。</small>
+                {next(
+                  selected.length
+                    ? `この${selected.length}つでみんなに確認`
+                    : "1組以上選ぶ",
+                  () => go(3),
+                  !selected.length ||
+                    !selected.every((i) => hazards[i]?.measure.trim() && parseHazard(hazards[i])),
+                )}
+              </>
+            )}
+            {step === 3 && (
+              <div className="pk-inputs" inert={busy}>
+                <div className="pk-group-heading">
+                  <strong>今日の危険と対策（{selected.length}つ）</strong>
+                  <button type="button" onClick={speakPairs}><Volume2 size={18} />読み上げ</button>
+                </div>
+                <ol className="pk-confirm" aria-label="今日の危険と対策">
+                  {selected.map((index) => {
+                    const pair = hazards[index];
+                    return <li key={index}><strong>{pair.hazard}</strong><span>→ {pair.measure}</span></li>;
+                  })}
+                </ol>
+                <label htmlFor="pk-goal">今日の行動目標（指差し呼称）</label>
+                <InputWithVoice id="pk-goal" voiceLabel="今日の行動目標" maxLength={60}
+                  value={goal ?? autoGoal} onChange={(e) => setGoal(clip(e.target.value, 60))} />
+                <div className="pk-group-heading">
+                  <strong>参加者（タップで確認済み）</strong>
+                  <small>{people.length} / {roster.length} 人</small>
+                </div>
+                <div className="pk-row pk-presets">
+                  {roster.map((name) => (
+                    <button type="button" key={name} aria-pressed={signedNames.includes(name)} onClick={() => confirmMember(name)}>
+                      {signedNames.includes(name) && <Check size={16} aria-hidden="true" />}{name}
+                    </button>
+                  ))}
+                </div>
+                <div className="pk-add-member">
+                  <InputWithVoice id="ky-crew-member" aria-label="参加者を追加" value={member} maxLength={40}
+                    onChange={(e) => setMember(e.target.value)} onKeyDown={(e) => {
+                      if (e.key === "Enter") { e.preventDefault(); addMember(); }
+                    }} />
+                  <button type="button" disabled={!member.trim() || roster.length >= 50} onClick={addMember}>＋ 追加</button>
+                </div>
+                <details className="pk-box">
+                  <summary>サインを集める</summary>
+                  <ParticipantInput scope={deviceScope} sample={sample} signed={signedNames}
+                    commit={signature} onPending={setParticipantPending} onInk={setInkPending}
+                    onAdd={(person) => setPeople((current) => [...current.filter(({ name }) => name !== person.name), person])} />
+                </details>
+                <SkippedSerious items={skipped} />
+                <div className="pk-record-fields">
+                  <label>
+                    職長（確認者）
+                    <input
+                      maxLength={40}
+                      autoComplete="name"
+                      placeholder={signedNames[0] ?? "例　山田"}
+                      value={leader}
+                      onChange={(e) => setLeader(clip(e.target.value, 40))}
+                    />
+                  </label>
+                  <label className="pk-check">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => setChecked(e.target.checked)}
+                    />
+                    内容を確かめました
+                  </label>
+                </div>
+                {photo && !area && <button onClick={() => { setEditingPlace(true); go(1); }}>写真の記録に場所を入れる</button>}
+                {askCloud ? (
+                  <>
+                    <small>
+                      顔写真とサインを含む記録をサーバーに3年保管します
+                    </small>
+                    {next(
+                      busy ? "保存中…" : "同意して保存",
+                      () => {
+                        remember(
+                          cloudConsentKey,
+                          JSON.stringify({
+                            version: cloudConsentVersion,
+                            at: new Date().toISOString(),
+                          }),
+                        );
+                        setCloudConsent(true);
+                        finish(true);
+                      },
+                      cannotFinish,
+                    )}
+                    <button
+                      className="ui-press"
+                      disabled={busy || cannotFinish}
+                      onClick={() => finish(false)}
+                    >
+                      この端末だけに保存
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    {cloudSave && (
+                      <small>サーバーに保存</small>
+                    )}
+                    {next(
+                      busy ? "保存中…" : "確認できた・KY用紙にする",
+                      () => finish(cloudSave),
+                      cannotFinish,
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+            {step === 4 && record && (
+              <>
+                {!sample && message !== localFailMessage && <small>記録に保存しました（3年）</small>}
+                <div className="pk-summary" data-ky-paper>
+                  <div className="pk-group-heading">
+                    <h3>危険予知活動（KY）記録</h3><time dateTime={record.workDate}>{record.workDate}</time>
+                  </div>
+                  <dl className="pk-sheet">
+                    <dt>場所</dt><dd>{placeText(record.areaLabel)}</dd>
+                    <dt>天気</dt><dd>{record.weather}</dd>
+                    <dt>作業</dt><dd>{record.work}</dd>
+                    <dt>危険と対策</dt><dd><ol>{record.items.map((pair, i) => (
+                      <li key={i}>{i + 1}. {pair.hazard} → {pair.measure}</li>
+                    ))}</ol></dd>
+                    <dt>行動目標</dt><dd>{record.goal || blank}</dd>
+                    <dt>参加者</dt><dd>{record.participants.map(({ name }) => name).join("・")}</dd>
+                    <dt>職長</dt><dd>{record.leader || blank}</dd>
+                  </dl>
+                  {record.photo && <Image unoptimized width={320} height={180} className="pk-site" src={record.photo} alt="KYの現場写真" />}
+                  {record.participants.some((p) => p.image) && (
+                    <div className="pk-people">
+                      {record.participants.filter((p) => p.image).map((person, i) => (
+                        <figure key={i}><Image unoptimized width={320} height={180} className="pk-avatar" src={person.image}
+                          alt={person.kind === "sign" ? "手書きサイン" : "顔写真"} /><figcaption>{person.name}</figcaption></figure>
+                      ))}
+                    </div>
+                  )}
+                  <SkippedSerious items={record.skipped ?? []} />
+                </div>
+                <div className="pk-row pk-export">
+                  {(["PDF保存", "印刷", "送る"] as const).map((label) => (
+                    <button className={`ui-press ${label === "PDF保存" ? "pk-primary" : ""}`} key={label} disabled={busy}
+                      onClick={() => void action(async () => {
+                        const { exportPhoto, sharePhoto } = await import("@/lib/ky/photo-pdf");
+                        const storedRemotely = [record.photo, ...record.participants.map((person) => person.image)]
+                          .some((image) => image && !image.startsWith("data:"));
+                        let printable = record;
+                        if (storedRemotely) {
+                          const response = await fetch(api + "?id=" + record.id, {
+                            cache: "no-store", signal: AbortSignal.timeout(70000),
+                          }).catch(() => { throw new Error(offlineMessage); });
+                          if (!response.ok) throw new Error("保存した記録から開き直してください。");
+                          printable = (await response.json()).record;
+                        }
+                        if (label === "送る") await sharePhoto(printable);
+                        else await exportPhoto(printable, label === "印刷");
+                      })}>{label}</button>
+                  ))}
+                </div>
+                {cloudRetry && (
+                  <button
+                    className="ui-press"
+                    disabled={busy}
+                    onClick={retryCloud}
+                  >
+                    サーバーに保存し直す
+                  </button>
+                )}
+                <button className="ui-press" disabled={busy} onClick={() => {
+                  nextKy();
+                  setDate(jstDateTimeParts(new Date(Date.now() + 86_400_000)).date);
+                  setDescription(record.work);
+                }}>明日も同じ作業でKYを作る <ChevronRight size={18} /></button>
+                <button className="ui-press" onClick={() => setHistory(true)}>これまでのKY記録 <ChevronRight size={18} /></button>
+                <button className="pk-textlink" disabled={busy} onClick={() => void action(async () => {
+                  let reusedPhoto = record.photo;
+                  if (reusedPhoto && !reusedPhoto.startsWith("data:")) {
+                    const image = await loadPhoto(reusedPhoto);
+                    reusedPhoto = jpegData(redrawImage(image, image.width, image.height));
+                  }
+                  setRecord(null);
+                  setDescription(record.work);
+                  setWork(record.work);
+                  setAreaId(record.areaId);
+                  setPlaceLabel(record.areaLabel);
+                  setDate(record.workDate);
+                  setPhoto(reusedPhoto);
+                  setPeople([]);
+                  setEnteredNames(record.participants.map(({ name }) => name));
+                  setLeader(record.leader ?? "");
+                  setGoal(record.goal ?? null);
+                  setHazards(record.items);
+                  setSelected(record.items.map((_, i) => i));
+                  setLastKey(reusedPhoto + "\n" + record.work);
+                  go(2);
+                })}>このKYを編集</button>
+              </>
+            )}
+            {step > 1 && step < 4 && (
+              <button
+                className="ui-press pk-back"
+                disabled={busy}
+                onClick={() => {
+                  setParticipantPending(false);
+                  setInkPending(false);
+                  const here = step;
+                  go(here - 1, "none");
+                  // Keep the browser history in line with the on-screen step.
+                  try {
+                    if (window.history.state?.pkStep === here)
+                      window.history.back();
+                  } catch {}
+                }}
+              >
+                戻る
+              </button>
+            )}
           </>
         )}
         {message && (

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: DESC,
   alternates: { canonical: "/ky" },
   robots: { index: false, follow: true },
-  openGraph: withSiteOpenGraph("/ky/paper", {
+  openGraph: withSiteOpenGraph("/ky/drafts", {
     title: TITLE,
     description: DESC,
     images: [{ url: ogImageUrl(TITLE, DESC), width: 1200, height: 630 }],
@@ -30,7 +30,7 @@ const KY_HOWTO = howToSchema({
   name: "KY（危険予知）を短時間で作成する手順",
   description:
     "作業内容から危険と対策の候補を選び、人が現場条件を確認してKY用紙をPDF保存する手順。",
-  url: "https://www.anzen-ai-portal.jp/ky/paper",
+  url: "https://www.anzen-ai-portal.jp/ky/drafts",
   steps: [
     {
       name: "作業を入力",

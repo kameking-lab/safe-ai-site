@@ -195,11 +195,11 @@ describe("VisualKyPlayer", () => {
     fireEvent.click(screen.getByRole("button", { name: "まとめへ進む" }));
     const link = screen.getByRole("link", { name: "この問題でKYを作る" });
     fireEvent.click(link);
-    expect(router.push).toHaveBeenCalledWith("/ky/paper");
+    expect(router.push).toHaveBeenCalledWith("/ky/drafts");
     expect(window.sessionStorage.getItem(KY_HANDOFF_STORAGE_KEY)).toBeNull();
     const href = link.getAttribute("href") ?? "";
     const target = new URL(href, "https://example.invalid");
-    expect(target.pathname).toBe("/ky/paper");
+    expect(target.pathname).toBe("/ky/drafts");
     expect([...target.searchParams.keys()]).toEqual([]);
     const stored = parseKyHandoffFromLocation(target.search);
     const firstHotspot = scenario.hotspots[0]!;

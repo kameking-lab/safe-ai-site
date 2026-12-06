@@ -4,8 +4,8 @@ const FOCUS_TARGETS = [
   ["/chatbot", '[aria-label="質問入力"]'],
   ["/chemical-ra", "#chemical-onebox-input"],
   ["/law-search", '[aria-label="法令フリーワード検索"]'],
-  ["/risk", 'form[data-official-area-resolver] input[role="combobox"]'],
-  ["/ky/paper", "#ky-work-description"],
+  ["/risk", '#today-area'],
+  ["/ky", "#ky-work-description"],
 ] as const;
 
 const TARGET_ROUTES = [
@@ -14,7 +14,7 @@ const TARGET_ROUTES = [
   "/chatbot",
   "/law-search",
   "/chemical-ra",
-  "/ky/paper",
+  "/ky",
   "/safety-diary",
   "/accident-news",
   "/accidents",
@@ -71,7 +71,7 @@ test.describe("relevance-guarded task completion", () => {
       const target = page.locator(targetSelector).first();
       await expect(target, route).toBeVisible();
       if (route === "/risk") {
-        await expect(target).toHaveAccessibleName("現場の地域を検索");
+        await expect(target).toHaveAccessibleName("市区町村・都道府県名");
       }
       await expect(page.locator("main [role=alert]"), route).toHaveCount(0);
       await target.focus();
@@ -116,39 +116,29 @@ test.describe("relevance-guarded task completion", () => {
 
     await page.goto("/risk", { waitUntil: "domcontentloaded" });
     await waitForClientReady(page);
-    const resolver = page.locator('[data-official-area-resolver="shared"]');
-    const input = resolver.getByRole("combobox");
+    const input = page.getByLabel("市区町村・都道府県名");
+    const resolver = page.locator("#today-safety-place");
     for (const query of queries) {
       await input.fill(query);
-      await expect(resolver.getByRole("option"), query).toHaveCount(1);
-      await input.press("Escape");
+      await expect(resolver.getByRole("listitem"), query).toHaveCount(1);
     }
 
     await input.fill("中央区");
-    await expect
-      .poll(() => resolver.getByRole("option").count())
-      .toBeGreaterThan(1);
-    await resolver.getByRole("button", { name: "この地域を表示" }).click();
+    await expect.poll(() => resolver.getByRole("listitem").count()).toBeGreaterThan(1);
     await expect(page).not.toHaveURL(/area=/);
-    expect(await resolver.getByRole("option").count()).toBeGreaterThan(1);
-    await expect(input).toHaveAttribute("aria-expanded", "true");
-
     await input.fill("大阪市北区");
-    await resolver.getByRole("button", { name: "この地域を表示" }).click();
-    await expect(page).toHaveURL(/area=osaka-osaka/);
-    await expect(input).toHaveValue("大阪府 大阪市");
+    await resolver.getByRole("button", { name: "大阪府 大阪市" }).click();
+    await expect(page).toHaveURL(/\/risk\?area=osaka-osaka/);
 
     await page.goto("/chatbot", { waitUntil: "domcontentloaded" });
     await page.goBack({ waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/risk\?area=osaka-osaka/);
-    await expect(input).toHaveValue("大阪府 大阪市");
-    await expect(resolver.getByRole("combobox")).toHaveCount(1);
+    await expect(page.getByRole("region", { name: "今日の天気" })).toContainText("大阪市");
 
-    await page.goto("/ky/paper", { waitUntil: "domcontentloaded" });
-    await waitForClientReady(page);
-    const kyLocation = page.locator("#ky-location");
-    await kyLocation.fill("横浜 港北");
-    await expect(page.getByText(/横浜市 → 神奈川県の警戒区域/)).toBeVisible();
+    await page.goto("/ky", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: /大阪市/ }).click();
+    await page.getByLabel("住所から登録").fill("横浜 港北");
+    await expect(page.getByRole("button", { name: "神奈川県 横浜市を登録" })).toBeVisible();
   });
 
   test("横断検索は機能5件・文書20件・その他20件に制限し、本文をURLへ載せずページ送りする", async ({

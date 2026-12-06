@@ -13,14 +13,14 @@ async function warmKyPaperRoute(page: Page) {
 }
 
 test.describe("現場の道具を案内するホームの圧縮予算", () => {
-  test("400×606で安衛法AIチャットの入口を固定UIより上に表示する", async ({ page }) => {
+  test("400×606でKYの入口を固定UIより上に表示する", async ({ page }) => {
     await page.setViewportSize({ width: 400, height: 606 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
-    const entry = page.locator('[data-home-strength="law-chat"][href="/chatbot"]');
+    const entry = page.getByRole("link", { name: "文章から" });
     await expect(entry).toBeVisible();
     const positions = await page.evaluate(() => {
-      const entry = document.querySelector('[data-home-strength="law-chat"]')?.getBoundingClientRect();
+      const entry = document.querySelector('a[href="/ky?mode=text"]')?.getBoundingClientRect();
       const bottomNav = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mobile-bottom-nav-h")) || 0;
       return { entryBottom: entry?.bottom ?? Infinity, reservedTop: 606 - bottomNav - 12 - 44 };
     });
@@ -79,16 +79,14 @@ test.describe("現場の道具を案内するホームの圧縮予算", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "現場の道具",
+        name: "朝礼・作業前",
       }),
     ).toBeVisible();
     const immediateTools = page.locator('nav[aria-label="主な機能"]');
-    await expect(immediateTools.getByRole("link")).toHaveCount(5);
-    await expect(immediateTools.getByRole("link", { name: /写真から危険予知を作る/ })).toHaveAttribute("href", "/ky/photo");
-    const services = page.locator("#tools");
-    await expect(services.locator("a[data-lp-tool]")).toHaveCount(8);
-    const shiftTools = services.getByRole("navigation", { name: "朝礼・作業前" });
-    await expect(shiftTools.getByRole("link", { name: "危険予知（KY）用紙" })).toBeInViewport();
+    await expect(immediateTools.getByRole("link")).toHaveCount(3);
+    const shiftTools = page.getByRole("navigation", { name: "KYを作る" });
+    await expect(shiftTools.getByRole("link", { name: "写真から" })).toHaveAttribute("href", "/ky?mode=photo");
+    await expect(shiftTools.getByRole("link", { name: "文章から" })).toBeInViewport();
     await expect(page.locator('[data-home-section="heat"]')).toHaveCount(0);
     await expect(page.locator('[data-home-section="quality"]')).toHaveCount(0);
     await expect(page.locator('main [data-warning-card], main [role="alert"]')).toHaveCount(0);
@@ -104,9 +102,9 @@ test.describe("現場の道具を案内するホームの圧縮予算", () => {
         screens: document.documentElement.scrollHeight / viewportHeight,
         heroHeight: height('section[aria-labelledby="home-lp-title"]'),
         mascotToolsScreen: top('nav[aria-label="主な機能"]') / viewportHeight,
-        servicesTop: top('section[aria-labelledby="home-tools-heading"]'),
+        servicesTop: top('section[aria-labelledby="home-search-heading"]'),
         updatesTop: top('section[aria-labelledby="home-news-heading"]'),
-        directoryTop: top('#consult'),
+        directoryTop: top('[data-home-compact-footer]'),
         mainDom: document.querySelector("main")?.querySelectorAll("*").length ?? 0,
       };
     }, { viewportHeight: MOBILE_VIEWPORT.height });
@@ -119,13 +117,14 @@ test.describe("現場の道具を案内するホームの圧縮予算", () => {
     expect(metrics.mainDom).toBeLessThanOrEqual(1_050);
 
     await expect(page.locator('[data-lp-news="law"]')).toHaveCount(1);
-    await expect(page.locator('[data-lp-news="law"]')).toContainText(/確認時点の状態/);
+    await expect(page.locator('[data-lp-news="law"]')).toContainText("一次資料あり");
     await expect(page.locator('[data-lp-news="law"] a[href^="https://"]')).toHaveCount(1);
     await expect(page.locator('[data-lp-news="accident"]')).toHaveCount(1);
-    await expect(page.locator('[data-lp-news="accident"]')).toContainText("報道見出し・原因未確認");
+    const accident = page.locator('[data-lp-news="accident"]');
+    if (await accident.locator("h3").count()) await expect(accident).toContainText("原因未確認");
     expect(await page.locator('[data-lp-news="accident"] h3 a').count()).toBeLessThanOrEqual(1);
     await expect(page.locator('[data-lp-news="accident"]')).not.toContainText("事故なし");
-    await expect(page.locator("#tools a[data-lp-tool]")).toHaveCount(8);
+    await expect(page.locator("[data-home-strength]")).toHaveCount(3);
   });
 
   test("320pxでも横にはみ出さず、同じ節の操作重複とDOMを予算内に保つ", async ({
@@ -170,23 +169,14 @@ test.describe("現場の道具を案内するホームの圧縮予算", () => {
     expect(budgets.dom).toBeLessThanOrEqual(1_300);
   });
 
-  test("見出し参照は一意で、更新・相談のアンカーは固定UI用offsetを持つ", async ({ page }) => {
+  test("見出し参照は一意で、相談はフッターにある", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    for (const id of ["home-lp-title", "home-tools-heading", "home-consult-heading", "home-news-heading"]) {
+    for (const id of ["home-lp-title", "home-search-heading", "home-news-heading"]) {
       await expect(page.locator(`#${id}`)).toHaveCount(1);
       await expect(page.locator(`section[aria-labelledby="${id}"]`)).toHaveCount(1);
     }
-    for (const id of [
-      "tools",
-      "consult",
-    ]) {
-      await expect(page.locator(`#${id}`)).toHaveCount(1);
-      expect(
-        await page.locator(`#${id}`).evaluate((element) =>
-          Number.parseFloat(getComputedStyle(element).scrollMarginTop),
-        ),
-      ).toBeGreaterThan(0);
-    }
+    await expect(page.locator("[data-home-compact-footer]").getByRole("link", { name: /業務自動化・研修/ })).toBeVisible();
+    await expect(page.locator("main").getByRole("link", { name: /業務自動化・研修/ })).toHaveCount(0);
   });
 
   test("初期HTMLとinline RSCを圧縮予算内に保つ", async ({ request }) => {
@@ -212,26 +202,20 @@ test("事故カードは判断材料を先に示し、KYへ未確認内容を自
   const accidentCard = page.locator('[data-lp-news="accident"]');
   await expect(accidentCard.getByRole("link", { name: /KYを作る/ })).toHaveCount(0);
   await expect(accidentCard.getByText(/報道内容はKYへ引き継ぎません/)).toHaveCount(0);
-  await expect(accidentCard).toContainText("報道見出し・原因未確認");
-  await expect(accidentCard).toContainText(/出典：\S/u);
   const report = accidentCard.locator("h3 a");
   if (await report.count()) {
     await expect(report).toBeVisible();
+    await expect(accidentCard).toContainText("原因未確認");
     await expect(accidentCard.locator("time").first()).toHaveAttribute("datetime", /\d{4}-\d{2}-\d{2}/);
   } else {
     await expect(accidentCard).toContainText("取得できません");
-    await expect(accidentCard).toContainText("事故がなかったことを示すものではありません");
   }
-  await expect(accidentCard.getByRole("link", { name: "事故速報の一覧を見る" })).toHaveCount(1);
+  await expect(accidentCard.getByRole("link", { name: "事故速報" })).toHaveCount(1);
 
-  const link = page.locator('#tools nav[aria-labelledby="home-tools-heading"] a[href="/ky/paper"]');
-  const href = await link.getAttribute("href");
-
-  expect(href).toBe("/ky/paper");
-  expect(href).not.toContain("?");
-
+  const link = page.getByRole("link", { name: "文章から" });
+  await expect(link).toHaveAttribute("href", "/ky?mode=text");
   await link.click();
-  await expect(page).toHaveURL(/\/ky\/paper$/);
+  await expect(page).toHaveURL(/\/ky\?mode=text$/);
   await expect(page.getByRole("heading", { level: 1, name: "KYを作る" })).toBeVisible();
   await expect(page.locator("[data-ky-handoff-banner]")).toHaveCount(0);
   await expect(page.getByText(/候補として読み込みました/)).toHaveCount(0);

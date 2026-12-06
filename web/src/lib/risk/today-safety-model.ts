@@ -27,5 +27,6 @@ export type TodaySafetyData = {
 export function heatSeason(date: string): boolean {
   const monthDay = date.slice(5);
   if (date.startsWith("2026-")) return monthDay >= "04-22" && monthDay <= "10-21";
-  return monthDay >= "04-21" && monthDay <= "10-28";
+  // 2026年以外は、春〜秋に実際の提供状況を確認する。
+  return monthDay >= "04" && monthDay < "11";
 }

@@ -101,7 +101,7 @@ export function KyListClient() {
         return;
       }
       localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(normalizeKyInstructionRecord(full)));
-      router.push("/ky/paper");
+      router.push("/ky/drafts");
     } finally {
       setBusy(false);
     }
@@ -117,7 +117,7 @@ export function KyListClient() {
         return;
       }
       localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(copyKyForToday(normalizeKyInstructionRecord(full))));
-      router.push("/ky/paper");
+      router.push("/ky/drafts");
     } finally {
       setBusy(false);
     }
@@ -150,7 +150,7 @@ export function KyListClient() {
           </p>
         </div>
         <Link
-          href="/ky/paper"
+          href="/ky/drafts"
           className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50"
         >
           ＋ 新規KY作成
@@ -167,7 +167,7 @@ export function KyListClient() {
             tone="info"
             title="保存KYなし"
             description="まずは新規KYを作成・保存しましょう。次から開いて再編集・複製できます。"
-            action={{ href: "/ky/paper", label: "新規KY作成" }}
+            action={{ href: "/ky/drafts", label: "新規KY作成" }}
           />
         ) : filtered.length === 0 ? (
           <ConclusionCard
@@ -184,7 +184,7 @@ export function KyListClient() {
             unit="件"
             title="保存KY"
             description={isFiltering ? `全${entries.length}件のうち、いまの絞り込みに一致する分です。` : undefined}
-            action={{ href: "/ky/paper", label: "新規KY作成" }}
+            action={{ href: "/ky/drafts", label: "新規KY作成" }}
           />
         )}
       </div>

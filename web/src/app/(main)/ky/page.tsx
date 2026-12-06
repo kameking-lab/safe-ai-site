@@ -5,6 +5,7 @@ import { getCloudOwnerId } from "@/lib/server/cloud-owner";
 import { getEntitlement } from "@/lib/mobile/billing-service";
 import { isKyCloudConfigured } from "@/lib/supabase/server";
 import { PhotoKy } from "@/components/ky-photo/photo-ky";
+import { JsonLd, howToSchema } from "@/components/json-ld";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { legacyKyTarget } from "@/lib/ky/creator-redirect";
 import { isCanonicalAreaId } from "@/lib/area/official-area-resolver";
@@ -38,6 +39,17 @@ export default async function KyPage({
   return (
     <>
       <PageJsonLd name={title} description={description} path="/ky" hideVisibleBreadcrumb />
+      <JsonLd schema={howToSchema({
+        name: "KY（危険予知）の作り方",
+        description,
+        url: "https://www.anzen-ai-portal.jp/ky",
+        steps: [
+          { name: "入れる", text: "写真、文章、声で作業内容を入力する。" },
+          { name: "選ぶ", text: "現場の危険と対策を選び、必要な箇所を直す。" },
+          { name: "確認", text: "危険と対策を参加者と確認する。" },
+          { name: "完成", text: "確認したKY用紙をPDFで保存、印刷、共有する。" },
+        ],
+      })} />
       <PhotoKy key={scope ?? "local"} scope={scope} initialMode={mode} initialAreaId={areaId}
         initialHistory={params.view === "records"}
         pro={rights?.plan === "pro" && rights.syncState === "verified"} cloud={isKyCloudConfigured()} />

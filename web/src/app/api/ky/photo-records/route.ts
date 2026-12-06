@@ -169,7 +169,7 @@ export async function GET(request: Request) {
           ? { skipped: r.skipped }
           : {}),
         createdAt: r.created_at,
-        photo: urls.get(r.photo_path) ?? "",
+        photo: r.photo_path ? urls.get(r.photo_path) ?? "" : "",
         participants: people.map((p) => ({
           name: p.name,
           kind: p.kind,

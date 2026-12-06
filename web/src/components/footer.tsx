@@ -37,7 +37,7 @@ export function Footer() {
     <>
       <FooterStyles />
       <footer data-site-footer className="footer-shell">
-        <div data-home-compact-footer hidden>
+        <div data-home-compact-footer className="hidden">
           <Link href={availability.webFormEnabled ? "/services/automation#consult-form" : consultationHref} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
             業務自動化・研修のご相談（個別見積）
           </Link>

@@ -206,6 +206,12 @@ it("waits 2.5 seconds between strokes before adding a signature", () => {
         onPending={vi.fn()}
       />,
     );
+    const pad = screen.getByLabelText("手書きサイン欄");
+    const sign = () => {
+      fireEvent.pointerDown(pad, { pointerId: 1 });
+      fireEvent.pointerMove(pad, { pointerId: 1 });
+      fireEvent.pointerUp(pad, { pointerId: 1 });
+    };
     expect(localStorage.getItem("ky-photo:names:timer")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "見本 太郎" }));
     expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();

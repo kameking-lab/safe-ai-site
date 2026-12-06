@@ -109,6 +109,22 @@ it("lists or signs only live ready records for this owner for five minutes", asy
   expect((await GET(request("GET"))).status).toBe(502);
   expect(storage.createSignedUrls).toHaveBeenCalledTimes(1);
 });
+it("opens and deletes a record with both tap confirmations and optional signatures", async () => {
+  const { q, storage } = fixture();
+  q.maybeSingle.mockResolvedValue({
+    data: { ...row, participants: [{ name: "確認済み", kind: "check", path: "" }, ...row.participants] },
+  });
+  const res = await GET(request("GET"));
+  expect(await res.json()).toMatchObject({
+    record: { participants: [
+      { name: "確認済み", kind: "check", image: "" },
+      { name: "見本", kind: "sign", image: "sign-url" },
+    ] },
+  });
+  expect(storage.createSignedUrls).toHaveBeenCalledWith([row.photo_path, row.participants[0].path], 300);
+  expect((await DELETE(request("DELETE"))).status).toBe(200);
+  expect(storage.remove).toHaveBeenCalledWith([row.photo_path, ...row.pdf_pages, row.participants[0].path]);
+});
 it("returns a PDF alone during the 90-day export period and rejects expired access", async () => {
   const { storage } = fixture();
   m.rights.mockResolvedValue({ plan: "free", syncState: "verified" });
