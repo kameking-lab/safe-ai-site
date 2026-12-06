@@ -75,11 +75,12 @@ export function parseHazard(raw: unknown): PhotoHazard | null {
     residualSeverity,
     origin, inputSource, reason,
   } = raw as Partial<PhotoHazard>;
+  const measureLimit = inputSource === "text" || inputSource === "weather" ? 120 : 30;
   const before = points(likelihood ?? null, severity ?? null),
     after = points(residualLikelihood ?? null, residualSeverity ?? null);
   if (
     !shortText(hazard) ||
-    !(measure === "" || shortText(measure, 120)) ||
+    !(measure === "" || shortText(measure, measureLimit)) ||
     !scaleOrBlank(likelihood) ||
     !scaleOrBlank(severity) ||
     !scaleOrBlank(residualLikelihood) ||

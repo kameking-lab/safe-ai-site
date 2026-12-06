@@ -203,8 +203,13 @@ export function TodaySafetyDashboard({ initialAreaId, topics, today }: {
         <p>{shortDate.format(dateValue(today))}（{weekday.format(dateValue(today))}） 今日の予報</p>
         {forecast ? (
           <>
-            <div className={styles.current}><WeatherIcon aria-hidden="true" /><h2>{forecast.overview} {Math.round(forecast.high)}℃</h2></div>
-            <p>風 {Math.round(forecast.wind * 10) / 10}m/s・雨量 {forecast.rain}mm・日の入り {forecast.sunset}</p>
+            <div className={styles.current}>
+              <WeatherIcon aria-hidden="true" />
+              <div>
+                <h2>{forecast.overview} {Math.round(forecast.high)}℃</h2>
+                <p>風 {Math.round(forecast.wind * 10) / 10}m/s・雨量 {forecast.rain}mm・日の入り {forecast.sunset}</p>
+              </div>
+            </div>
           </>
         ) : <p role="status">{!area ? locationStatus : !currentResult ? "天気を読み込み中…" : "天気を取得できませんでした。"}</p>}
       </section>
@@ -234,13 +239,16 @@ export function TodaySafetyDashboard({ initialAreaId, topics, today }: {
               : heatValue !== null ? "暑さ指数 " + heatValue + "℃"
               : heatLevel ? "熱中症警戒情報を確認" : latestHeat ? <Unavailable href={environment} label="環境省で確認" /> : "確認中…"} />
           </ul>
+          <ul className={styles.legend} aria-label="札の意味">
+            {Object.entries(safetyLabels).map(([level, label]) => <li key={level} data-level={level}>{label}</li>)}
+          </ul>
           <section className={styles.panel} aria-labelledby="today-week">
             <h2 id="today-week">この先1週間の変化</h2>
             {data?.days && (
               <ol className={styles.week}>
                 {data.days.map((day) => (
                   <li key={day.date} data-alert={early?.risks.some((risk) => risk.date === day.date) || undefined}
-                    data-change={dailyChanges.some((entry) => entry.date === day.date) || undefined}>
+                    data-change={dailyChanges.find((entry) => entry.date === day.date)?.difference}>
                     <time dateTime={day.date}>{weekday.format(dateValue(day.date))}</time>
                     <span>{day.overview}</span><strong>{Math.round(day.high)}°</strong>
                   </li>
@@ -293,6 +301,7 @@ export function TodaySafetyDashboard({ initialAreaId, topics, today }: {
           <dt>警報・早期注意情報</dt><dd><a href={JMA_WARNING}>気象庁の警報</a>{warning && <> 発表 {timestamp.format(new Date(warning.reportAt))}</>} ／ <a href={JMA_PROBABILITY}>早期注意情報</a>{early && <> 発表 {timestamp.format(new Date(early.reportAt))}</>}</dd>
           <dt>地震</dt><dd><a href={JMA_EARTHQUAKE}>気象庁の地震情報</a>{data?.quake ? <> 取得 {timestamp.format(new Date(data.quake.retrievedAt))}。過去24時間の震度5弱以上を表示。</> : <>　取得時刻なし</>}</dd>
           <dt>熱中症</dt><dd><a href={environment}>環境省 熱中症予防情報サイト</a>{heatData && <> 取得 {timestamp.format(new Date(heatData.retrievedAt))}</>}。作業前に現場で測定してください。</dd>
+          {data && <><dt>最終取得</dt><dd>{timestamp.format(new Date(data.retrievedAt))}</dd></>}
           <dt>作業の目安</dt><dd>風速15m/s以上、日雨量20mm以上などは、この画面の目安で「中止を検討」。最高気温の前日差が{TEMPERATURE_CHANGE}℃以上の日を表示します。</dd>
         </dl>
       </details>

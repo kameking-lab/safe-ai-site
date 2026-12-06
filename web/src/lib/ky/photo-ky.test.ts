@@ -49,6 +49,11 @@ describe("写真KYの候補", () => {
   ])("drops invalid pair %j", (patch) =>
     expect(parseHazard({ ...h[0], ...patch })).toBeNull(),
   );
+  it("retains full verified text and weather measures without widening the photo limit", () => {
+    const measure = "資材の落下を防ぐために上部で工具を固定し、下で同時作業をする人が入らないよう区画する";
+    expect(parseHazard({ ...h[0], inputSource: "text", measure })?.measure).toBe(measure);
+    expect(parseHazard({ ...h[0], inputSource: "photo", measure })).toBeNull();
+  });
   it("replaces the third priority when full and otherwise removes or appends in tap order", () => {
     const selected = [2, 0, 5];
     expect(togglePriority(selected, 3)).toEqual([2, 0, 3]);

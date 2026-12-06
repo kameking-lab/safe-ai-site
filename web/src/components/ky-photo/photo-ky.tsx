@@ -21,7 +21,7 @@ import {
   type KyControlLevel,
   type KyWeatherSnapshot,
 } from "@/lib/ky/zero-friction-types";
-import { kyInputSourceLabel, LAST_SAFETY_AREA_KEY, LOCAL_KY_SCOPE, mergeKyPairs, workKyPairs, type KyInputMode } from "@/lib/ky/creator";
+import { kyInputSourceLabel, LAST_SAFETY_AREA_KEY, LOCAL_KY_SCOPE, mergeKyPairs, rankKyPairs, workKyPairs, type KyInputMode } from "@/lib/ky/creator";
 import { fetchKyWeatherPrefill } from "@/lib/ky/weather-prefill-v2";
 import {
   actionGoal,
@@ -343,7 +343,7 @@ export function PhotoKy({
     setMessage(text);
     setFailed((n) => n + 1);
   }
-  function nextKy(nav: Nav = "push") {
+  function nextKy(nav: Nav = "push", discardDraft = true) {
     setRecord(null);
     setCloudRetry(false);
     setPhoto("");
@@ -365,7 +365,7 @@ export function PhotoKy({
     setParticipantPending(false);
     setInkPending(false);
     pendingAnalysis.current = null;
-    if (persist) void clearPhotoDraft(deviceScope).catch(() => {});
+    if (persist && discardDraft) void clearPhotoDraft(deviceScope).catch(() => {});
     go(1, nav);
   }
   // Browser Back walks back through the steps instead of leaving the page.
@@ -556,7 +556,24 @@ export function PhotoKy({
     setDate(jstDateTimeParts().date);
     setPlaceLabel("");
     setAreaId(resolveOfficialAreaQuery("横浜市").candidates[0]?.id ?? "");
-    nextKy();
+    nextKy("push", false);
+  }
+  function showCandidates(
+    candidates: PhotoHazard[],
+    workTitle: string,
+    nextChecks: string[],
+    key: string,
+  ) {
+    setHazards(candidates);
+    setWork(workTitle);
+    setChecks(nextChecks);
+    setSelected(candidates.slice(0, 3).map((_, index) => index));
+    setAnalysisFailed(false);
+    setEditing(null);
+    setAdding(false);
+    setGoal(null);
+    setLastKey(key);
+    go(2);
   }
   async function analyze() {
     if (lock.current) return;
@@ -576,16 +593,8 @@ export function PhotoKy({
       };
       if (!sample && !photo) {
         if (!description.trim()) return;
-        const candidates = mergeKyPairs(workKyPairs(description, snapshot?.value ?? null), []);
-        setHazards(candidates);
-        setWork(description.trim());
-        setChecks([]);
-        setSelected(candidates.slice(0, 3).map((_, index) => index));
-        setEditing(null);
-        setAdding(false);
-        setGoal(null);
-        setLastKey(analysisKey);
-        go(2);
+        const candidates = rankKyPairs(workKyPairs(description, snapshot?.value ?? null));
+        showCandidates(candidates, description.trim(), [], analysisKey);
         return;
       }
       if (!sample) {
@@ -633,16 +642,7 @@ export function PhotoKy({
         ...hazard, origin: "ai", inputSource: "photo", reason: "写真で確認した作業の状況から",
       }));
       const candidates = mergeKyPairs(original, sample ? [] : workKyPairs(description || analysis.work, snapshot?.value ?? null));
-      setHazards(candidates);
-      setWork(analysis.work);
-      setChecks(analysis.checks);
-      setAnalysisFailed(false);
-      setEditing(null);
-      setAdding(false);
-      setGoal(null);
-      setSelected(candidates.slice(0, 3).map((_, index) => index));
-      setLastKey(analysisKey);
-      go(2);
+      showCandidates(candidates, analysis.work, analysis.checks, analysisKey);
     } catch (e) {
       if (!sample) setAnalysisFailed(true);
       fail(e instanceof Error ? e.message : "解析できませんでした。");
@@ -768,15 +768,8 @@ export function PhotoKy({
   function analyzeTextOnly() {
     setPhoto("");
     setFaces(undefined);
-    setAnalysisFailed(false);
-    const candidates = mergeKyPairs(workKyPairs(description, snapshot?.value ?? null), []);
-    setHazards(candidates);
-    setWork(description.trim());
-    setChecks([]);
-    setGoal(null);
-    setSelected(candidates.slice(0, 3).map((_, index) => index));
-    setLastKey("\n" + description.trim());
-    go(2);
+    const candidates = rankKyPairs(workKyPairs(description, snapshot?.value ?? null));
+    showCandidates(candidates, description.trim(), [], "\n" + description.trim());
   }
   function confirmMember(name: string) {
     if (people.some((p) => p.name === name)) {
@@ -875,6 +868,7 @@ export function PhotoKy({
               cloud={!!scope && cloud}
               pro={pro}
               onOpen={(r) => {
+                setSample(false);
                 setRecord(r);
                 setCloudRetry(false);
                 setSnapshot(null);
@@ -895,11 +889,13 @@ export function PhotoKy({
           </>
         ) : (
           <>
-            <div className="pk-heading">
+            {step !== 1 && (
+              <div className="pk-heading">
               {sample && <small>見本</small>}
               <h2 ref={heading} tabIndex={-1}>{headings[step - 1]}</h2>
               {step === 2 && <p>重い順に並べ、上の3つを選んであります。タップで外す・文を直せます。</p>}
             </div>
+            )}
             {step === 1 && (
               <div className="pk-inputs" inert={busy} aria-busy={busy}>
                 <button
@@ -915,6 +911,10 @@ export function PhotoKy({
                   </span>
                   <span>変える</span>
                 </button>
+                <div className="pk-heading">
+                  {sample && <small>見本</small>}
+                  <h2 ref={heading} tabIndex={-1}>{headings[0]}</h2>
+                </div>
                 <p>写真・文章・声のどれか1つで始められます。</p>
                 {editingPlace && (
                   <>

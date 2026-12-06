@@ -49,7 +49,7 @@ export function HazardFields({
             <label>
               {phase.label}
               <input
-                maxLength={field === "measure" ? 120 : 30}
+                maxLength={field === "measure" && (h.inputSource === "text" || h.inputSource === "weather") ? 120 : 30}
                 value={h[field]}
                 placeholder={h[field] ? undefined : blank}
                 onChange={(e) =>

@@ -9,7 +9,6 @@ import { JsonLd, howToSchema } from "@/components/json-ld";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { legacyKyTarget } from "@/lib/ky/creator-redirect";
 import { isCanonicalAreaId } from "@/lib/area/official-area-resolver";
-import KyPaperDraftsPage from "./drafts/page";
 
 const title = "KYを作る｜危険・対策候補とKY用紙PDF";
 const description = "写真・文章・声から危険と対策を選び、参加者と確認してKY用紙をPDFで保存できます。";
@@ -27,7 +26,10 @@ export default async function KyPage({
   // The previous editor owns structured handoffs and the existing local registry.
   const legacyQuery = new URL(legacyKyTarget(params), "https://www.anzen-ai-portal.jp").searchParams;
   legacyQuery.delete("area");
-  if (legacyQuery.size) return <KyPaperDraftsPage />;
+  if (legacyQuery.size) {
+    const { default: KyPaperDraftsPage } = await import("./drafts/page");
+    return <KyPaperDraftsPage />;
+  }
 
   const mode = params.mode === "photo" || params.mode === "voice" || params.mode === "text" ? params.mode : null;
   const areaId = typeof params.area === "string" && isCanonicalAreaId(params.area) ? params.area : null;
