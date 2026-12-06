@@ -24,7 +24,7 @@ export function AppShell({
         メインコンテンツへスキップ
       </a>
 
-      <aside className="hidden w-60 flex-col border-r border-portal-border bg-portal-surface px-3 py-5 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:flex print:!hidden">
+      <aside data-site-sidebar className="hidden w-60 flex-col border-r border-portal-border bg-portal-surface px-3 py-5 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:flex print:!hidden">
         <Link
           href="/"
           prefetch={false}
@@ -91,7 +91,26 @@ export function AppShell({
         </details>
       </aside>
 
-      <div className="col-start-1 row-start-1 min-w-0 lg:col-start-2">
+      <div data-site-header-slot className="col-start-1 row-start-1 min-w-0 lg:col-start-2">
+        <header data-home-desktop-header className="hidden items-center gap-7 border-b border-portal-border bg-portal-surface print:!hidden">
+          <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center gap-x-7 gap-y-1 px-6 py-2">
+            <Link href="/" prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-base font-black">
+              <MascotBadge size={48} alt="" className="size-10" />安全AIポータル
+            </Link>
+            <nav aria-label="主なメニュー" className="flex flex-1 flex-wrap gap-x-5 text-sm font-bold">
+              {[
+                ["/chemical-ra", "化学物質"],
+                ["/chatbot", "法律AI"],
+                ["/accidents-analytics", "事故・統計"],
+                ["/education-certification", "教育・資格"],
+                ["/features", "全機能"],
+              ].map(([href, label]) => (
+                <Link key={href} href={href} prefetch={false} className="inline-flex min-h-11 items-center hover:underline">{label}</Link>
+              ))}
+            </nav>
+            <Link href="/account" prefetch={false} className="inline-flex min-h-11 items-center rounded-full border border-portal-border px-4 text-sm font-bold">ログイン</Link>
+          </div>
+        </header>
         <header
           data-app-shell-header=""
           className="relative border-b border-portal-border bg-portal-surface lg:hidden print:!hidden"
@@ -119,6 +138,7 @@ export function AppShell({
               prefetch={false}
               aria-label="サイト内検索を開く（Ctrl+K）"
               aria-keyshortcuts="Control+K"
+              data-home-search-shortcut
               className="ui-press inline-flex size-[44px] shrink-0 items-center justify-center rounded-full border border-portal-border bg-portal-surface text-brand-secondary shadow-[var(--shadow-xs)] hover:bg-portal-surface-emphasis focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-primary/25"
             >
               <svg
@@ -226,7 +246,7 @@ export function AppShell({
       >
         <div className="mx-auto w-full max-w-7xl flex-1">{children}</div>
       </main>
-      <div className="col-start-1 row-start-3 min-w-0 print:hidden lg:col-start-2">
+      <div data-site-footer-slot className="col-start-1 row-start-3 min-w-0 print:hidden lg:col-start-2">
         {footerSlot}
       </div>
     </div>

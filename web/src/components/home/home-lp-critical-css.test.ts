@@ -17,10 +17,7 @@ describe("home-only SSR critical CSS", () => {
 
   it("keeps CSS out of the client companion and leaves CSP and application-wide CSS settings untouched", () => {
     const companion = readFileSync(new URL("./home-chihuahua-companion.tsx", import.meta.url), "utf8");
-    const home = readFileSync(new URL("./home-lp.tsx", import.meta.url), "utf8");
     expect(companion).not.toMatch(/home-lp\.module\.css|home-lp-critical-css/);
-    expect(home).toContain("<style data-home-lp-critical>{homeLpCriticalCss}</style>");
-    expect(home.indexOf("<style data-home-lp-critical>")).toBeLessThan(home.indexOf('<section aria-labelledby="home-lp-title"'));
     expect(homeLpCriticalCss).not.toContain("</style");
     const utilities = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
     expect(utilities).toContain('@source not "../components/home/home-lp-critical-css.ts";');

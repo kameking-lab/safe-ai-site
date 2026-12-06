@@ -300,20 +300,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
     },
     // P0-011 (usability-audit-day2): /laws/notices-precedents は /circulars に統合済。301 redirect は next.config.ts。
-    // /ky はクエリを維持して /ky/paper へ permanentRedirect するため非収載。
-    // sitemap は HTTP 200 の正規ページ /ky/paper だけを掲載する。
     {
       url: "/ky-examples",
       lastModified: "2026-05-16",
       priority: 0.85,
       changeFrequency: "monthly",
     },
-    { url: "/ky/photo", lastModified: "2026-12-05", priority: 0.85, changeFrequency: "monthly" },
     // KY入力の正規ページ（robots index:true・自己canonical・HowTo JSON-LD付の実在ツール）。
-    // /pdf の permanentRedirect 先だが本体URLは /ky/paper。孤立していたため収載する
+    // /pdf から転送される、統合したKY作成の正規URL。
     //（リダイレクト元 /pdf 自体は下記コメントの通り非収載）。
     {
-      url: "/ky/paper",
+      url: "/ky",
       lastModified: "2026-07-26",
       priority: 0.75,
       changeFrequency: "monthly",
@@ -658,7 +655,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     // /faq と配下は旧200問の一次資料照合が完了するまで noindex/quarantine。
     // 検証済みallowlistができるまで sitemap・横断検索・FAQ JSON-LDへ収載しない。
-    // /pdf は permanentRedirect → /ky/paper のためサイトマップから除外（リダイレクトURLは掲載しない）
+    // /pdf は permanentRedirect → /ky のためサイトマップから除外（リダイレクトURLは掲載しない）
     {
       url: "/safety-diary",
       lastModified: "2026-03-01",

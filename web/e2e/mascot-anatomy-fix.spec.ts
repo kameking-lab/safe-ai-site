@@ -21,7 +21,7 @@ test.describe("チワワが案内するコンパクトホーム", () => {
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);
       const services = page.locator("#tools");
-      await expect(services.locator("a[data-lp-tool]")).toHaveCount(8);
+      await expect(services.locator("[data-home-strength]")).toHaveCount(3);
       expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
     }
   });
@@ -43,7 +43,7 @@ test.describe("チワワが案内するコンパクトホーム", () => {
     await expect(chemicalAction).toHaveAttribute("href", "/chemical-ra");
     await chemicalAction.focus();
     await expect(chemicalAction).toBeFocused();
-    const netisAction = page.getByRole("link", { name: "全機能を見る", exact: true });
+    const netisAction = page.getByRole("link", { name: "すべての機能を見る", exact: true });
     await netisAction.focus();
     await expect(netisAction).toBeFocused();
     await primaryAction.focus();
@@ -62,11 +62,11 @@ test.describe("チワワが案内するコンパクトホーム", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "現場の道具",
+        name: "朝礼・作業前",
       }),
     ).toBeVisible();
     const services = page.locator("#tools");
-    await expect(services.locator("a[data-lp-tool]")).toHaveCount(8);
+    await expect(services.locator("[data-home-strength]")).toHaveCount(3);
     const primaryAction = page.locator("[data-home-lp]").locator('[data-home-strength="law-chat"][href="/chatbot"]');
     await primaryAction.click();
     await expect(page).toHaveURL(/\/chatbot$/);
@@ -98,11 +98,11 @@ test.describe("チワワが案内するコンパクトホーム", () => {
       await expect(
         page.getByRole("heading", {
           level: 1,
-          name: "現場の道具",
+          name: "朝礼・作業前",
         }),
       ).toBeVisible();
-      await expect(page.locator("[data-home-lp] a[data-lp-tool]")).toHaveCount(8);
-      await expect(page.locator("#tools a[data-lp-tool]")).toHaveCount(8);
+      await expect(page.locator("[data-home-lp] [data-home-strength]")).toHaveCount(3);
+      await expect(page.locator("#tools [data-home-strength]")).toHaveCount(3);
       const fallbackNav = page.getByRole("navigation", { name: "JavaScriptなしで利用できる機能" });
       await expect(fallbackNav.getByRole("link", { name: "安衛法AI", exact: true })).toHaveAttribute("href", "/chatbot");
       await expect(fallbackNav.getByRole("link", { name: "化学物質RA", exact: true })).toHaveAttribute("href", "/chemical-ra");

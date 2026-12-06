@@ -77,9 +77,9 @@ const ALL_FLAGSHIP_FEATURES: FlagshipFeature[] = [
     cardTitle: "KY簡易作成",
     cardDescription:
       "業種別プリセット・音声入力対応。3分で危険予知活動表を作成し、サイネージや日誌に転記できます。",
-    href: "/ky/paper",
+    href: "/ky",
     subItems: [
-      { label: "新規KY作成", href: "/ky/paper" },
+      { label: "新規KY作成", href: "/ky" },
       {
         label: "KYモデルケース",
         href: "/ky-examples",

@@ -18,13 +18,13 @@ test.describe("ビジュアルKYT", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "現場の道具",
+        name: "朝礼・作業前",
       }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "朝礼・作業前" }),
     ).toBeVisible();
-    await page.getByRole("link", { name: "全機能を見る", exact: true }).click();
+    await page.getByRole("link", { name: "すべての機能を見る", exact: true }).click();
     await expect(page).toHaveURL(/\/features$/);
     const visualKy = page.locator(`main a[href="${HUB}"]`).first();
     const category = visualKy.locator("xpath=ancestor::details[1]");

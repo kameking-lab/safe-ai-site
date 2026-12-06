@@ -22,6 +22,8 @@ export type PhotoHazard = {
   residualLikelihood: PhotoScale;
   residualSeverity: PhotoScale;
   origin?: PhotoOrigin;
+  inputSource?: "photo" | "text" | "weather";
+  reason?: string;
 };
 /** 編集中の組だけが持つ、元のAIの候補と変更前の内容。記録には残さない。 */
 export type EditingHazard = PhotoHazard & {
@@ -71,13 +73,14 @@ export function parseHazard(raw: unknown): PhotoHazard | null {
     severity,
     residualLikelihood,
     residualSeverity,
-    origin,
+    origin, inputSource, reason,
   } = raw as Partial<PhotoHazard>;
+  const measureLimit = inputSource === "text" || inputSource === "weather" ? 120 : 30;
   const before = points(likelihood ?? null, severity ?? null),
     after = points(residualLikelihood ?? null, residualSeverity ?? null);
   if (
     !shortText(hazard) ||
-    !(measure === "" || shortText(measure)) ||
+    !(measure === "" || shortText(measure, measureLimit)) ||
     !scaleOrBlank(likelihood) ||
     !scaleOrBlank(severity) ||
     !scaleOrBlank(residualLikelihood) ||
@@ -92,6 +95,8 @@ export function parseHazard(raw: unknown): PhotoHazard | null {
     severity,
     residualLikelihood,
     residualSeverity,
+    ...(inputSource === "photo" || inputSource === "text" || inputSource === "weather" ? { inputSource } : {}),
+    ...(shortText(reason, 120) ? { reason } : {}),
     ...(origin === "ai" || origin === "edited" || origin === "added"
       ? { origin }
       : {}),
@@ -145,7 +150,7 @@ function parseAiHazard(raw: unknown): PhotoHazard | null {
   const parsed = parseHazard(raw);
   if (
     !parsed ||
-    !parsed.measure ||
+    !shortText(parsed.measure) ||
     points(parsed.likelihood, parsed.severity) === null ||
     points(parsed.residualLikelihood, parsed.residualSeverity) === null
   )
@@ -303,7 +308,7 @@ export function togglePriority(selected: number[], index: number) {
 }
 export type PhotoParticipant = {
   name: string;
-  kind: "sign" | "face";
+  kind: "sign" | "face" | "check";
   image: string;
 };
 export type PhotoRecord = {

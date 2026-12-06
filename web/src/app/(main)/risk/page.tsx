@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
-import { TodaySafetyPanel } from "@/components/risk/today-safety-panel";
+import { cookies } from "next/headers";
+import { TodaySafetyDashboard } from "@/components/risk/today-safety-dashboard";
+import { todaySafetyCss } from "@/components/risk/today-safety-critical-css";
+import { jstDateTimeParts } from "@/lib/ky/zero-friction-types";
+import { loadHomeLatestAccidentNews } from "@/lib/home/home-accident-server";
+import { todayBriefingTopics } from "@/lib/risk/today-briefing";
+import { TODAY_TOPIC_COOKIE, shuffleTopics } from "@/lib/risk/today-safety-model";
 import { ogImageUrl } from "@/lib/og-url";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { isCanonicalAreaId } from "@/lib/area/official-area-resolver";
 
-const _title = "リスク管理ハブ｜現場リスクアセスメント・気象警報";
-const _desc =
-  "現場リスクアセスメント、化学物質RA、KY活動、気象警報を一か所に集約。屋外作業・建設現場の安全管理をまとめて支援。";
+const _title = "今日の安全｜天気・熱中症・警報";
+const _desc = "現場の天気、警報と早期注意情報、風・雨、熱中症の目安を確認。1週間の変化や最近の安全情報も読めます。";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -50,35 +55,28 @@ export default async function RiskPage({
   const params = await searchParams;
   const areaParam = typeof params.area === "string" ? params.area : null;
   const initialAreaId = isCanonicalAreaId(areaParam) ? areaParam : null;
+  const today = jstDateTimeParts().date;
+  const [news, cookieStore] = await Promise.all([loadHomeLatestAccidentNews(), cookies()]);
+  const topics = shuffleTopics(todayBriefingTopics(today, news), cookieStore.get(TODAY_TOPIC_COOKIE)?.value);
   return (
     <>
-      <PageJsonLd
-        name="リスク管理ハブ"
-        description="現場リスクアセスメント・化学物質RA・KY活動・気象警報を集約したハブページ。"
-        path="/risk"
-      />
-
-      {/* C-007: reframe as RA hub so visitors expecting risk assessment find what they need */}
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <header>
-          <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">今日の安全</h1>
-        </header>
-
-        {/* 柱0: いまの状態（気象警報の結論カード）を最上部に。ナビカードは状態の後 */}
-        <div id="today-safety" className="mt-4 scroll-mt-28" data-risk-client-controls>
-          <TodaySafetyPanel initialAreaId={initialAreaId} />
-        </div>
+      <style>{todaySafetyCss}</style>
+      <PageJsonLd name="今日の安全" description={_desc} path="/risk" hideVisibleBreadcrumb />
+      <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6">
+        <h1 className="mb-4 text-2xl font-black text-slate-950 sm:text-3xl dark:text-slate-100">今日の安全</h1>
+        <TodaySafetyDashboard
+          key={topics.map(({ id }) => id).join(",")}
+          initialAreaId={initialAreaId}
+          topics={topics}
+          today={today}
+        />
         <noscript>
           <style>{`[data-risk-client-controls] { display: none !important; }`}</style>
-          <section aria-labelledby="risk-nojs-title" className="mt-4 rounded-xl border border-slate-300 bg-white p-4">
-            <h2 id="risk-nojs-title" className="text-lg font-black text-slate-950">現在の警報・現場情報</h2>
-            <nav aria-label="JavaScriptなしで確認できる情報" className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold">
-              <a href="/signage" className="inline-flex min-h-11 items-center text-brand-primary underline underline-offset-4">現場の掲示画面を開く</a>
-              <a href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-brand-primary underline underline-offset-4">気象庁の警報を確認</a>
-            </nav>
-          </section>
+          <nav aria-label="JavaScriptなしで確認できる情報" className="flex flex-wrap gap-x-5 text-sm font-bold">
+            <a href="/signage" className="inline-flex min-h-11 items-center underline">現場の掲示画面を開く</a>
+            <a href="https://www.jma.go.jp/bosai/warning/" className="inline-flex min-h-11 items-center underline">気象庁の警報を確認</a>
+          </nav>
         </noscript>
-
       </div>
     </>
   );

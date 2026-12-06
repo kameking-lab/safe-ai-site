@@ -116,7 +116,7 @@ test("写真からKYの顔検出Workerが本番CSP下でWASMを実行できる",
   test.skip(process.env.PLAYWRIGHT_SERVER_MODE !== "production", "本番ビルドのCSPを検証");
   const response = await page.goto("/ky/photo");
   expect(response?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "写真からKY", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "KYを作る", exact: true })).toBeVisible();
   const script = scriptDirective(response?.headers()["content-security-policy"] ?? "");
   expect(script).toContain("'strict-dynamic'");
   expect(script).toContain("'wasm-unsafe-eval'");

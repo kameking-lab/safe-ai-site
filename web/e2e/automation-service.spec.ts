@@ -18,44 +18,16 @@ test.describe("業務自動化・講習・資料作成サービス", () => {
     page,
   }) => {
     await page.goto("/");
-    const newHome = page.locator("[data-home-lp]");
-    const legacyHome = page.locator("#home-relaunch-title");
-    let homeCta;
-    let consultationMode = "unavailable";
-    if (await newHome.count()) {
-      await expect(newHome).toHaveCount(1);
-      await expect(legacyHome).toHaveCount(0);
-      const mode = await newHome.locator("[data-consult-mode]").getAttribute("data-consult-mode");
-      homeCta = newHome.locator("#consult").getByRole("link", {
-        name: mode === "unavailable" ? "料金・受付状況を見る" : "自動化について相談する",
-        exact: true,
-      });
-      consultationMode = mode ?? "unknown";
-      if (mode === "mail_client") {
-        await expect(homeCta).toHaveAttribute("href", "/contact/automation-email");
-        await expect(newHome.locator("#consult")).toContainText("メールアプリを使います");
-      } else if (mode === "web_form") {
-        await expect(homeCta).toHaveAttribute("href", "/services/automation#consult-form");
-      } else {
-        expect(mode).toBe("unavailable");
-        await expect(homeCta).toHaveAttribute("href", "/services/automation");
-        await expect(newHome.locator("#consult")).toContainText("受付停止中");
-      }
-    } else {
-      await expect(legacyHome).toHaveCount(1);
-      homeCta = page.locator('#home-automation [data-automation-cta-position="home_primary"]');
-      const label = (await homeCta.innerText()).trim();
-      expect(["無料相談を始める", "メールで相談する", "料金と例を見る"]).toContain(label);
-      consultationMode = label === "メールで相談する" ? "mail_client"
-        : label === "無料相談を始める" ? "web_form" : "unavailable";
-      await expect(homeCta).toHaveAttribute("href", label === "メールで相談する"
-        ? "/contact/automation-email" : "/services/automation#consult-form");
-      if (label === "料金と例を見る") {
-        await expect(page.locator("#home-automation")).toContainText("相談受付を停止");
-      }
-    }
+    await expect(page.locator("[data-home-lp]")).toHaveCount(1);
+    await expect(page.locator("#home-relaunch-title")).toHaveCount(0);
+    const homeCta = page.locator("[data-home-compact-footer]").getByRole("link", {
+      name: "業務自動化・研修のご相談（個別見積）", exact: true,
+    });
     await expect(homeCta).toBeVisible();
     const destination = await homeCta.getAttribute("href");
+    expect(["/contact/automation-email", SERVICE_PATH + "#consult-form", SERVICE_PATH]).toContain(destination);
+    const consultationMode = destination === "/contact/automation-email" ? "mail_client"
+      : destination?.endsWith("#consult-form") ? "web_form" : "unavailable";
     await homeCta.click();
     if (destination === "/contact/automation-email") {
       await expect(page).toHaveURL(/\/contact\/automation-email$/);
@@ -71,7 +43,7 @@ test.describe("業務自動化・講習・資料作成サービス", () => {
     }
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/");
+    await page.goto("/safety-ai");
     await expect(
       page.locator('[data-automation-cta-position="global_nav"]'),
     ).toHaveAttribute("href", "/services/automation");

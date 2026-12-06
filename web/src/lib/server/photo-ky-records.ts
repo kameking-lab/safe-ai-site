@@ -10,7 +10,7 @@ type AssetRow = {
   owner: string;
   photo_path: string;
   pdf_pages: string[];
-  participants: { path: string }[];
+  participants: { path: string; kind?: string }[];
 };
 
 export async function erasePhotoRecord(db: SupabaseClient, row: AssetRow) {
@@ -23,7 +23,7 @@ export async function erasePhotoRecord(db: SupabaseClient, row: AssetRow) {
   const paths = [
     ...(row.photo_path ? [row.photo_path] : []),
     ...row.pdf_pages,
-    ...row.participants.map((p) => p.path),
+    ...row.participants.flatMap((p) => p.kind === "check" && p.path === "" ? [] : [p.path]),
   ];
   if (!paths.every((path) => path.startsWith(row.owner + "/" + row.id + "/")))
     throw new Error("invalid_path");

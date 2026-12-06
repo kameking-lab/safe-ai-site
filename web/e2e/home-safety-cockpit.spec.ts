@@ -21,11 +21,11 @@ test.describe("新しい安全AIポータルのホーム", () => {
     await page.goto("/");
 
     const heroHeading = page.getByRole("heading", { level: 1 });
-    await expect(heroHeading).toHaveText("現場の道具");
+    await expect(heroHeading).toHaveText("朝礼・作業前");
     await expect(
       page.getByRole("heading", {
         level: 2,
-        name: "朝礼・作業前",
+        name: "KYを作る",
       }),
     ).toBeVisible();
     await expect(page.getByText("今日の熱中症リスク")).toHaveCount(0);
@@ -36,12 +36,12 @@ test.describe("新しい安全AIポータルのホーム", () => {
     await expect.poll(() => heroMascot.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 
     const mainCards = page
-      .locator('#tools a[data-lp-tool]');
-    await expect(mainCards).toHaveCount(8);
+      .locator("[data-home-strength]");
+    await expect(mainCards).toHaveCount(3);
     const cardHrefs = await mainCards.evaluateAll((links) =>
       links.map((link) => link.getAttribute("href")),
     );
-    expect(cardHrefs).toEqual(["/chemical-database", "/law-search", "/accident-news", "/accidents-analytics", "/tools/construction-calculators", "/goods", "/training/safety-seminars", "/materials/safety-images"]);
+    expect(cardHrefs).toEqual(["/chatbot", "/chemical-ra", "/fatal-accidents"]);
   });
 
   test("スマホで横にはみ出さず、季節機能を固定ナビから外す", async ({
@@ -52,7 +52,7 @@ test.describe("新しい安全AIポータルのホーム", () => {
 
     await expect(
       page.getByRole("heading", { level: 1 }),
-    ).toHaveText("現場の道具");
+    ).toHaveText("朝礼・作業前");
     expect(
       await page.evaluate(
         () =>
@@ -64,7 +64,7 @@ test.describe("新しい安全AIポータルのホーム", () => {
       name: "モバイル ボトムナビゲーション",
     });
     await expect(
-      mobileNavigation.getByRole("link", { name: /物質の危険/u }),
+      mobileNavigation.getByRole("link", { name: /化学物質/u }),
     ).toBeVisible();
     await expect(
       mobileNavigation.getByRole("link", { name: /熱中症/u }),

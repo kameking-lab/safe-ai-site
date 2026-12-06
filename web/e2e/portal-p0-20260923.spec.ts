@@ -1,9 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { consentToChatbot } from "./support/chatbot-consent";
 
-const toolPaths = ["/chemical-database", "/law-search", "/accident-news", "/accidents-analytics", "/tools/construction-calculators", "/goods", "/training/safety-seminars", "/materials/safety-images"];
-const tools = (page: Page) => page.locator('#tools a[data-lp-tool]');
-const toolLink = (page: Page, href: string) => page.locator(`[data-home-strength][href="${href}"], #tools a[href="${href}"]`);
+const toolPaths = ["/chatbot", "/chemical-ra", "/fatal-accidents"];
+const tools = (page: Page) => page.locator("[data-home-strength]");
+const toolLink = (page: Page, href: string) => page.locator(`[data-home-strength][href="${href}"]`);
 const overflowX = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 async function minimumTarget(control: Locator) {
@@ -52,7 +52,7 @@ test("LPの現場の道具から専用入力画面と全機能を利用でき、
   await page.goto("/");
   await expect(page.locator("#mascot-tools")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "朝礼・作業前" })).toBeVisible();
-  await expect(tools(page)).toHaveCount(8);
+  await expect(tools(page)).toHaveCount(3);
   expect(await tools(page).evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual(toolPaths);
   await expect(tools(page).locator("a, button, input, textarea")).toHaveCount(0);
   for (let index = 0; index < toolPaths.length; index += 1) await minimumTarget(tools(page).nth(index));
@@ -63,7 +63,7 @@ test("LPの現場の道具から専用入力画面と全機能を利用でき、
   await toolLink(page, "/chemical-ra").click();
   await expect(page.getByRole("searchbox", { name: "物質名またはCAS番号" })).toBeVisible();
   await page.goBack();
-  await page.locator('#tools a[href="/features"]').click();
+  await page.getByRole("link", { name: "すべての機能を見る" }).click();
   await expect(page.getByRole("heading", { name: "全機能" })).toBeVisible();
   const directory = page.locator('section[aria-labelledby="feature-list-heading"]');
   await expect(directory.locator('a[href="/accident-news"]')).toHaveCount(1);
@@ -76,7 +76,7 @@ test("LPの現場の道具から専用入力画面と全機能を利用でき、
     const plain = await noScript.newPage();
     await plain.route("**/*", (route) => new URL(route.request().url()).origin === new URL(baseURL!).origin && route.request().method() === "GET" ? route.continue() : route.abort());
     await plain.goto("/");
-    await expect(tools(plain)).toHaveCount(8);
+    await expect(tools(plain)).toHaveCount(3);
     await toolLink(plain, "/chatbot").click();
     await expect(plain.locator("#chatbot-no-script-message")).toBeVisible();
     await minimumTarget(plain.getByRole("button", { name: "送信", exact: true }));
@@ -96,7 +96,7 @@ test("LPの現場の道具から専用入力画面と全機能を利用でき、
 });
 
 for (const width of [320, 360, 390]) {
-  test(`${width}px幅で7機能カードと専用入力が横にはみ出さない`, async ({ page }) => {
+  test(`${width}px幅で3機能カードと専用入力が横にはみ出さない`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
     for (let index = 0; index < toolPaths.length; index += 1) {
@@ -119,7 +119,7 @@ for (const width of [320, 360, 390]) {
   });
 }
 
-test("7機能から専用入力とスライドへキーボードだけで到達できる", async ({ page }) => {
+test("3機能から専用入力とスライドへキーボードだけで到達できる", async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
@@ -144,7 +144,10 @@ test("7機能から専用入力とスライドへキーボードだけで到達�
   await page.keyboard.type("トルエン");
   await expect(query).toHaveValue("トルエン");
   await page.goBack();
-  await toolLink(page, "/training/safety-seminars").focus();
+  const features = page.getByRole("link", { name: "すべての機能を見る" });
+  await features.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("navigation", { name: "研修・実務ツール" }).getByRole("link", { name: "安全研修", exact: true }).focus();
   await page.keyboard.press("Enter");
   const slides = page.locator('a[href="/training/safety-seminars/safety-management-basics-osh-law"]');
   await expect(slides).toBeVisible();
@@ -157,12 +160,12 @@ test("7機能から専用入力とスライドへキーボードだけで到達�
 test("主機能カードから戻ると選択位置へ戻る", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const href = "/tools/construction-calculators";
+  const href = "/fatal-accidents";
   await toolLink(page, href).evaluate((element) => element.scrollIntoView({ block: "start" }));
   const beforeY = await page.evaluate(() => window.scrollY);
   expect(beforeY).toBeGreaterThan(0);
   await toolLink(page, href).click();
-  await expect(page).toHaveURL(/\/tools\/construction-calculators$/);
+  await expect(page).toHaveURL(/\/fatal-accidents$/);
   await page.goBack();
   await restoreToolPosition(page, href, beforeY);
 });
@@ -170,16 +173,16 @@ test("主機能カードから戻ると選択位置へ戻る", async ({ page }) 
 test("スライドの専用ページから戻っても選択位置へ戻る", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const href = "/training/safety-seminars";
-  await toolLink(page, href).scrollIntoViewIfNeeded();
-  const beforeY = await page.evaluate(() => window.scrollY);
-  await toolLink(page, href).click();
+  const features = page.getByRole("link", { name: "すべての機能を見る" });
+  await features.scrollIntoViewIfNeeded();
+  await features.click();
+  await page.getByRole("navigation", { name: "研修・実務ツール" }).getByRole("link", { name: "安全研修", exact: true }).click();
   await page.locator('a[href="/training/safety-seminars/safety-management-basics-osh-law"]').click();
   await expect(page.locator("#seminar-player")).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/training\/safety-seminars$/);
   await page.goBack();
-  await restoreToolPosition(page, href, beforeY);
+  await expect(page).toHaveURL(/\/features$/);
 });
 
 test("専用画面で質問を保持して送信し、URL・storageへ漏らさず入口位置へ戻る", async ({ page }) => {

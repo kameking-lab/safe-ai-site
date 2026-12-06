@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import {
+  resolveJmaSafetyArea, summarizeEarlyRisk, summarizeSafetyWarnings, summarizeStrongQuake, type JmaAreaMap,
+} from "./today-safety-data";
+import { heatSeason } from "./today-safety-model";
+import { todayBriefingTopics } from "./today-briefing";
+
+const now = new Date("2026-12-06T11:00:00Z");
+const issued = "2026-12-06T17:00:00+09:00";
+const map: JmaAreaMap = {
+  offices: { "140000": { name: "神奈川県", parent: "010300" } },
+  class10s: { "140010": { name: "東部", parent: "140000" } },
+  class15s: { "140011": { name: "横浜・川崎", parent: "140010" } },
+  class20s: {
+    "1410011": { name: "横浜市北部", parent: "140011" },
+    "1410012": { name: "横浜市南部", parent: "140011" },
+    "1413000": { name: "川崎市", parent: "140011" },
+  },
+};
+const area = resolveJmaSafetyArea(map, { label: "神奈川県 横浜市", prefectureIso: "JP-14", municipality: true })!;
+const kinds = (areaCode: string, code: string, status: string) => ({ areaCode, kinds: [{ code, status }] });
+
+describe("今日の安全の気象庁データ", () => {
+  it("横浜市の細分区域をともに見て、他市の警報を除く", () => {
+    expect(area.cityCodes).toEqual(["1410011", "1410012"]);
+    const report = {
+      controlDatetime: "2026-12-06T08:00:10Z", reportDatetime: issued,
+      publishingOffice: "横浜地方気象台", dataTypeCode: "VPWW58",
+      warning: { class20Items: [
+        kinds("1410011", "21", "継続"), kinds("1410012", "03", "解除"), kinds("1413000", "05", "発表"),
+      ] },
+    };
+    expect(summarizeSafetyWarnings([[report]], area, now)).toEqual({
+      level: "caution", names: ["乾燥注意報"], dry: true, rainEndedAt: issued, reportAt: issued,
+    });
+    expect(summarizeSafetyWarnings([[{ ...report, warning: { class20Items: [kinds("1410011", "21", "継続")] } }]], area, now)).toBeNull();
+    expect(summarizeSafetyWarnings([null], area, now)).toBeNull();
+    expect(summarizeSafetyWarnings([[{ ...report, warning: { class20Items: [
+      kinds("1410011", "99", "継続"), kinds("1410012", "03", "解除"),
+    ] } }]], area, now)).toBeNull();
+  });
+
+  it("早期注意情報の中・高だけを対象区域のJST日付にまとめる", () => {
+    const series = {
+      reportDatetime: issued,
+      timeSeries: [{ timeDefines: ["2026-12-07T18:00:00+09:00", "2026-12-07T21:00:00+09:00"], areas: [
+        { code: "140010", properties: [{ type: "大雨の警報級の可能性", probabilities: ["中", "高"] }] },
+        { code: "140020", properties: [{ type: "風の警報級の可能性", probabilities: ["高", "高"] }] },
+      ] }],
+    };
+    expect(summarizeEarlyRisk([[series]], area, now)).toEqual({
+      risks: [{ date: "2026-12-07", type: "大雨", level: "高" }], reportAt: issued,
+    });
+    expect(summarizeEarlyRisk([[series]], area, new Date("2026-12-09T00:00:00Z"))).toBeNull();
+  });
+
+  it("震源名や県内の最大震度で現場の強い揺れを代用しない", () => {
+    const quake = { eid: "test", at: issued, ift: "発表", int: [{ code: "14", maxi: "6-", city: [
+      { code: "1410011", maxi: "4" }, { code: "1413000", maxi: "6-" },
+    ] }] };
+    expect(summarizeStrongQuake([quake], area, now)?.event).toBeNull();
+    const local = { ...quake, int: [{ code: "14", maxi: "6-", city: [{ code: "1410012", maxi: "5+" }] }] };
+    expect(summarizeStrongQuake([local], area, now)?.event).toEqual({ occurredAt: issued, intensity: "5強" });
+    expect(summarizeStrongQuake([{ eid: "test", ift: "取消" }, local], area, now)?.event).toBeNull();
+  });
+
+  it("冬は熱中症の季節表示を外し、公式の運動期間だけ案内する", () => {
+    expect(heatSeason("2026-12-06")).toBe(false);
+    expect(heatSeason("2026-10-21")).toBe(true);
+    const news = { status: "unavailable", checkedAt: issued, items: [], sourceLabel: "", sourceUrl: "", message: "" } as const;
+    expect(todayBriefingTopics("2026-12-06", { ...news, items: [] }).map(({ detail }) => detail))
+      .toContain("12/1〜1/15");
+    expect(todayBriefingTopics("2027-01-16", { ...news, items: [] }).map(({ id }) => id))
+      .not.toContain("winter-campaign-2026");
+  });
+});
