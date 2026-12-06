@@ -147,7 +147,7 @@ test("3機能から専用入力とスライドへキーボードだけで到達�
   const features = page.getByRole("link", { name: "すべての機能を見る" });
   await features.focus();
   await page.keyboard.press("Enter");
-  await page.locator('section[aria-labelledby="feature-list-heading"] a[href="/training/safety-seminars"]').focus();
+  await page.getByRole("navigation", { name: "研修・実務ツール" }).getByRole("link", { name: "安全研修", exact: true }).focus();
   await page.keyboard.press("Enter");
   const slides = page.locator('a[href="/training/safety-seminars/safety-management-basics-osh-law"]');
   await expect(slides).toBeVisible();
@@ -176,7 +176,7 @@ test("スライドの専用ページから戻っても選択位置へ戻る", as
   const features = page.getByRole("link", { name: "すべての機能を見る" });
   await features.scrollIntoViewIfNeeded();
   await features.click();
-  await page.locator('section[aria-labelledby="feature-list-heading"] a[href="/training/safety-seminars"]').click();
+  await page.getByRole("navigation", { name: "研修・実務ツール" }).getByRole("link", { name: "安全研修", exact: true }).click();
   await page.locator('a[href="/training/safety-seminars/safety-management-basics-osh-law"]').click();
   await expect(page.locator("#seminar-player")).toBeVisible();
   await page.goBack();

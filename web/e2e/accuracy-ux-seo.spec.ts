@@ -153,7 +153,7 @@ test("今日の安全は地点の警報を表示し、取得できない地点�
   await page.route("**/api/today-safety?*", (route) => {
     const areaId = new URL(route.request().url()).searchParams.get("area");
     return route.fulfill({ json: {
-      areaId, days: null, early: null, forecastAt: null, quake: null, warningScope: null,
+      areaId, days: null, early: null, forecastAt: null, quake: null, warningScope: null, retrievedAt: new Date().toISOString(),
       warning: areaId === "tokyo-shinjuku" ? {
         level: "review", names: ["暴風警報"], dry: false, rainEndedAt: null, reportAt: new Date().toISOString(),
       } : null,

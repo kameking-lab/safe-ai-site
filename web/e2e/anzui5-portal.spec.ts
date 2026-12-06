@@ -18,7 +18,7 @@ test("資料に掲載した死亡事故のURLと事例からKYへの引継ぎ", 
   const ky = page.getByRole("link", { name: /KYを新規作成/ });
   await expect(ky).toHaveAttribute("data-ky-handoff-ready", "true");
   await ky.click();
-  await expect(page).toHaveURL(/\/ky\/paper$/);
+  await expect(page).toHaveURL(/\/ky\/drafts$/);
   await expect(page.locator("[data-ky-handoff-banner]")).toContainText("事例ID 2023-D-000024");
 });
 

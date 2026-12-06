@@ -908,7 +908,7 @@ export function PhotoKy({
             </div>
             )}
             {step === 1 && (
-              <div className="pk-inputs" inert={busy} aria-busy={busy}>
+              <div data-primary-task className="pk-inputs" inert={busy} aria-busy={busy}>
                 <button
                   type="button"
                   className="ui-press pk-context"
@@ -1006,7 +1006,7 @@ export function PhotoKy({
                 {scope || sample ? (
                   <PhotoEditor sample={sample} initial={photo} onReady={onPhoto} onBusy={setBusy} />
                 ) : (
-                  <div className="pk-row pk-pickers">
+                  <div className="pk-row pk-pickers" data-primary-focus={initialMode === "text" || initialMode === "voice" ? undefined : true}>
                     <Link className="pk-primary ui-press" href="/auth/signin?callbackUrl=%2Fky%3Fmode%3Dphoto"><Camera size={20} />写真を撮る</Link>
                     <Link className="ui-press pk-picker" href="/auth/signin?callbackUrl=%2Fky%3Fmode%3Dphoto"><ImagePlus size={18} />写真を選ぶ</Link>
                   </div>
@@ -1015,7 +1015,7 @@ export function PhotoKy({
                 <div ref={workInput} className="pk-description" data-input-mode={initialMode ?? undefined}>
                   <label htmlFor="ky-work-description">作業の内容</label>
                   <TextareaWithVoice
-                    id="ky-work-description"
+                    id="ky-work-description" data-primary-focus
                     voiceLabel="作業の内容"
                     value={description}
                     maxLength={500}
@@ -1029,7 +1029,7 @@ export function PhotoKy({
                   <strong>よく使う作業から選ぶ</strong>
                   <div className="pk-row pk-presets">
                     {commonWork.map((item) => (
-                      <button type="button" className="ui-press" key={item} onClick={() => setDescription(item)}>{item}</button>
+                      <button type="button" className="ui-press" key={item} data-service-candidate-chip onClick={() => setDescription(item)}>{item}</button>
                     ))}
                     {previousWork && !sample && <button className="ui-press" onClick={() => setDescription(previousWork)}>前回の作業</button>}
                   </div>

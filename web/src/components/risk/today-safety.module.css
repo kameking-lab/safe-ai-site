@@ -40,6 +40,7 @@
 .dashboard h2 { font-size: 1.125rem; font-weight: 900; }
 .dashboard a { text-decoration: underline; text-underline-offset: 3px; color: var(--day-link); }
 .dashboard :is(button, input, a, summary):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.locationGroup { display: grid; gap: 14px; }
 .weather {
   border-radius: 18px; padding: 16px; background: var(--day-weather); color: #fff;
   display: grid; gap: 5px;

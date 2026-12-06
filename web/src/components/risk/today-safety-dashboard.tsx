@@ -194,38 +194,41 @@ export function TodaySafetyDashboard({ initialAreaId, topics, today }: {
 
   return (
     <div data-risk-client-controls className={styles.dashboard}>
-      <section aria-label="今日の天気" className={styles.weather}>
-        <div className={styles.line}>
-          <strong>{locationLabel || "現場の地域"}</strong>
-          <button type="button" className={styles.button} aria-expanded={editing} aria-controls="today-safety-place"
-            onClick={() => { setEditing(!editing); }}>{area ? "変える" : "地域を選ぶ"}</button>
-        </div>
-        <p>{shortDate.format(dateValue(today))}（{weekday.format(dateValue(today))}） 今日の予報</p>
-        {forecast ? (
-          <>
-            <div className={styles.current}>
-              <WeatherIcon aria-hidden="true" />
-              <div>
-                <h2>{forecast.overview} {Math.round(forecast.high)}℃</h2>
-                <p>風 {Math.round(forecast.wind * 10) / 10}m/s・雨量 {forecast.rain}mm・日の入り {forecast.sunset}</p>
+      <div className={styles.locationGroup} data-primary-task>
+        <section aria-label="今日の天気" data-primary-result={forecast ? "true" : undefined} className={styles.weather}>
+          <div className={styles.line}>
+            <strong>{locationLabel || "現場の地域"}</strong>
+            <button type="button" className={styles.button} aria-expanded={editing} aria-controls="today-safety-place" data-primary-action="true"
+              onClick={() => { setEditing(!editing); }}>{area ? "変える" : "地域を選ぶ"}</button>
+          </div>
+          <p data-page-description>{shortDate.format(dateValue(today))}（{weekday.format(dateValue(today))}） 今日の予報</p>
+          {forecast ? (
+            <>
+              <div className={styles.current}>
+                <WeatherIcon aria-hidden="true" />
+                <div>
+                  <h2>{forecast.overview} {Math.round(forecast.high)}℃</h2>
+                  <p>風 {Math.round(forecast.wind * 10) / 10}m/s・雨量 {forecast.rain}mm・日の入り {forecast.sunset}</p>
+                </div>
               </div>
-            </div>
-          </>
-        ) : <p role="status">{!area ? locationStatus : !currentResult ? "天気を読み込み中…" : "天気を取得できませんでした。"}</p>}
-      </section>
-      {editing && (
-        <div id="today-safety-place" className={styles.place}>
-          <button type="button" className={styles.button} onClick={locate} disabled={locating}>
-            <LocateFixed size={17} aria-hidden="true" /> 現在地を使う
-          </button>
-          <label htmlFor="today-area">市区町村・都道府県名</label>
-          <input id="today-area" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="例：横浜市" maxLength={80} />
-          <ul>{matches.map((candidate) => (
-            <li key={candidate.id}><button className={styles.button} type="button" onClick={() => chooseArea(candidate)}>{candidate.label}</button></li>
-          ))}</ul>
-          {query.length > 1 && !matches.length && <p>都道府県名でも検索できます。</p>}
-        </div>
-      )}
+            </>
+          ) : <p role="status">{!area ? locationStatus : !currentResult ? "天気を読み込み中…" : "天気を取得できませんでした。"}</p>}
+        </section>
+        {editing && (
+          <div id="today-safety-place" className={styles.place}>
+            <button type="button" className={styles.button} onClick={locate} disabled={locating}>
+              <LocateFixed size={17} aria-hidden="true" /> 現在地を使う
+            </button>
+            {area && locationStatus && <p role="status">{locationStatus}</p>}
+            <label htmlFor="today-area">市区町村・都道府県名</label>
+            <input id="today-area" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="例：横浜市" maxLength={80} />
+            <ul>{matches.map((candidate) => (
+              <li key={candidate.id}><button className={styles.button} type="button" onClick={() => chooseArea(candidate)}>{candidate.label}</button></li>
+            ))}</ul>
+            {query.length > 1 && !matches.length && <p>都道府県名でも検索できます。</p>}
+          </div>
+        )}
+      </div>
       {area && (
         <>
           <ul className={styles.statusGrid} aria-label="今日の安全の目安">
@@ -301,7 +304,7 @@ export function TodaySafetyDashboard({ initialAreaId, topics, today }: {
           <dt>警報・早期注意情報</dt><dd><a href={JMA_WARNING}>気象庁の警報</a>{warning && <> 発表 {timestamp.format(new Date(warning.reportAt))}</>} ／ <a href={JMA_PROBABILITY}>早期注意情報</a>{early && <> 発表 {timestamp.format(new Date(early.reportAt))}</>}</dd>
           <dt>地震</dt><dd><a href={JMA_EARTHQUAKE}>気象庁の地震情報</a>{data?.quake ? <> 取得 {timestamp.format(new Date(data.quake.retrievedAt))}。過去24時間の震度5弱以上を表示。</> : <>　取得時刻なし</>}</dd>
           <dt>熱中症</dt><dd><a href={environment}>環境省 熱中症予防情報サイト</a>{heatData && <> 取得 {timestamp.format(new Date(heatData.retrievedAt))}</>}。作業前に現場で測定してください。</dd>
-          {data && <><dt>最終取得</dt><dd>{timestamp.format(new Date(data.retrievedAt))}</dd></>}
+          {data?.retrievedAt && <><dt>最終取得</dt><dd>{timestamp.format(new Date(data.retrievedAt))}</dd></>}
           <dt>作業の目安</dt><dd>風速15m/s以上、日雨量20mm以上などは、この画面の目安で「中止を検討」。最高気温の前日差が{TEMPERATURE_CHANGE}℃以上の日を表示します。</dd>
         </dl>
       </details>

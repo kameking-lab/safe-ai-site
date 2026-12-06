@@ -11,7 +11,7 @@ import { legacyKyTarget } from "@/lib/ky/creator-redirect";
 import { isCanonicalAreaId } from "@/lib/area/official-area-resolver";
 
 const title = "KYを作る｜危険・対策候補とKY用紙PDF";
-const description = "写真・文章・声から危険と対策を選び、参加者と確認してKY用紙をPDFで保存できます。";
+const description = "写真・文章・声から危険と対策を選び、参加者と確認してKY用紙をPDFで保存できます。文章・声はログインせずに使えます。";
 
 export const metadata: Metadata = {
   title, description, alternates: { canonical: "/ky" },
