@@ -13,7 +13,7 @@ import {
   JMA_WARNING, JMA_PROBABILITY, JMA_EARTHQUAKE, TEMPERATURE_CHANGE, heatSeason, safetyLabels,
   type BriefingTopic, type TodaySafetyData, type SafetyLevel,
 } from "@/lib/risk/today-safety-model";
-import styles from "./today-safety.module.css";
+import { todaySafetyClasses as styles } from "./today-safety-critical-css";
 
 const shortDate = new Intl.DateTimeFormat("ja-JP", { month: "numeric", day: "numeric", timeZone: "Asia/Tokyo" });
 const weekday = new Intl.DateTimeFormat("ja-JP", { weekday: "short", timeZone: "Asia/Tokyo" });

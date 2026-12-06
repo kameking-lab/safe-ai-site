@@ -1,3 +1,4 @@
+export const photoKyCss = String.raw`
 .photo-ky {
   --ink: #193d33;
   --line: #cddbd4;
@@ -680,3 +681,4 @@
   .photo-ky[data-ky-creator] h2 { font-size: 1.25rem; }
   .photo-ky[data-ky-creator] .pk-content { padding: 12px; }
 }
+`;

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { TodaySafetyDashboard } from "@/components/risk/today-safety-dashboard";
+import { todaySafetyCss } from "@/components/risk/today-safety-critical-css";
 import { jstDateTimeParts } from "@/lib/ky/zero-friction-types";
 import { loadHomeLatestAccidentNews } from "@/lib/home/home-accident-server";
 import { todayBriefingTopics } from "@/lib/risk/today-briefing";
@@ -56,6 +57,7 @@ export default async function RiskPage({
   const topics = todayBriefingTopics(today, await loadHomeLatestAccidentNews());
   return (
     <>
+      <style>{todaySafetyCss}</style>
       <PageJsonLd name="今日の安全" description={_desc} path="/risk" hideVisibleBreadcrumb />
       <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6">
         <h1 className="mb-4 text-2xl font-black text-slate-950 sm:text-3xl dark:text-slate-100">今日の安全</h1>

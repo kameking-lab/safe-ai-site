@@ -58,7 +58,6 @@ import { HazardFields } from "./hazard-fields";
 import { ParticipantInput, type SignatureCommit } from "./participant";
 import { PhotoHistory } from "./history";
 import { SkippedSerious } from "./skipped";
-import "./photo.css";
 
 const shortWorkDate = new Intl.DateTimeFormat("ja-JP", { month: "numeric", day: "numeric", weekday: "short", timeZone: "Asia/Tokyo" });
 function formatWorkDate(date: string) {

@@ -5,6 +5,7 @@ import { getCloudOwnerId } from "@/lib/server/cloud-owner";
 import { getEntitlement } from "@/lib/mobile/billing-service";
 import { isKyCloudConfigured } from "@/lib/supabase/server";
 import { PhotoKy } from "@/components/ky-photo/photo-ky";
+import { photoKyCss } from "@/components/ky-photo/photo-critical-css";
 import { JsonLd, howToSchema } from "@/components/json-ld";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { legacyKyTarget } from "@/lib/ky/creator-redirect";
@@ -40,6 +41,7 @@ export default async function KyPage({
     : [null, null];
   return (
     <>
+      <style>{photoKyCss}</style>
       <PageJsonLd name={title} description={description} path="/ky" hideVisibleBreadcrumb />
       <JsonLd schema={howToSchema({
         name: "KY（危険予知）の作り方",

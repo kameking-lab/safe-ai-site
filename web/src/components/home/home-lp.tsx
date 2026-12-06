@@ -4,7 +4,7 @@ import { Camera, ChevronRight, Mic, Pencil, Search, Sun } from "lucide-react";
 import { SafetyGuideLinks } from "@/components/safety-guide-links";
 import { HOME_FEATURED_LAW_REFORM } from "@/lib/home/effect-first-data";
 import type { HomeLatestAccidentNews } from "@/lib/home/home-accident-server";
-import styles from "./home-front-page.module.css";
+import { homeFrontPageClasses as styles, homeFrontPageCss } from "./home-front-page-critical-css";
 
 const modes = [
   { id: "photo", label: "写真から", icon: Camera },
@@ -28,6 +28,7 @@ export function HomeLP({ latestNews }: { latestNews: HomeLatestAccidentNews }) {
 
   return (
     <div className={styles.root} data-home-lp>
+      <style data-home-lp-critical>{homeFrontPageCss}</style>
       <section className={styles.hero} aria-labelledby="home-lp-title">
         <div className={styles.wrap}>
           <div className={styles.heroHeading}>
