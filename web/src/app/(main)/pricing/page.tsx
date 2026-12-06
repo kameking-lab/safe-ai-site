@@ -33,9 +33,8 @@ export const metadata: Metadata = webProSalesReady()
       },
     }
   : {
-      title: "料金プラン｜現在、全機能を無料公開中",
-      description:
-        "安全AIポータル は現在、研究・実証プロジェクトとして全機能を無料公開しています。",
+      title: "無料で使える資料・検索",
+      description: "通達・事故事例・化学物質情報などの資料を無料で閲覧・検索できます。",
       robots: { index: false, follow: false },
       alternates: { canonical: "/pricing" },
     };
@@ -46,20 +45,16 @@ export default function PricingPage() {
     return (
       <PageContainer width="narrow" className="py-12 sm:py-16">
       {/* SEO: WebPage + BreadcrumbList */}
-      <PageJsonLd name={_title} description="安全AIポータル は現在、研究・実証プロジェクトとして全機能を無料公開しています。" path="/pricing" />
+      <PageJsonLd name="無料で使える資料・検索" description="通達・事故事例・化学物質情報などの資料を無料で閲覧・検索できます。" path="/pricing" />
         <div className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-6 text-center sm:p-8">
           <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
             研究・実証プロジェクト
           </p>
           <h1 className="mt-3 text-2xl font-bold leading-tight text-slate-900 sm:text-3xl">
-            現在、全機能を無料公開中です
+            資料の閲覧・検索は無料です
           </h1>
           <p className="mt-4 text-sm leading-6 text-slate-700">
-            安全AIポータルは、安全AIポータル編集部が運用する研究・実証プロジェクトです。
-            通達・事故事例・化学物質情報・KY用紙・Eラーニング等、すべての機能を無料でお使いいただけます。
-          </p>
-          <p className="mt-3 text-xs text-slate-500">
-            将来的な料金設計はあくまで構想段階です。実装時期・価格は未定です。
+            通達・事故事例・化学物質情報などの資料を無料で閲覧・検索できます。
           </p>
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Link

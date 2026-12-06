@@ -19,7 +19,7 @@ describe("無料公開中のマイページ", () => {
     db.subscription.findUnique.mockClear();
     db.sdsSearch.findMany.mockResolvedValue([{ id: "saved-one", productName: "保存済み製品", riskLevel: null, createdAt: new Date("2026-10-01T00:00:00Z") }]);
     render(await AccountPage({ searchParams: Promise.resolve({ portal_return: "1" }) }));
-    expect(screen.getByText("全機能を無料で利用できます")).toBeDefined();
+    expect(screen.getByText("資料の閲覧・検索は無料です")).toBeDefined();
     expect(screen.getByText("保存済み製品")).toBeDefined();
     expect(db.subscription.findUnique).not.toHaveBeenCalled();
     expect(screen.queryByText(/プランをアップグレード|再加入する|プラン情報を更新しました/)).toBeNull();
@@ -32,7 +32,7 @@ describe("無料公開中のマイページ", () => {
     render(await AccountPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText(/履歴の読み込みに失敗しました/)).toBeDefined();
     expect(screen.queryByText(/保存された検索履歴はありません/)).toBeNull();
-    expect(screen.getByText("全機能を無料で利用できます")).toBeDefined();
+    expect(screen.getByText("資料の閲覧・検索は無料です")).toBeDefined();
   });
 
   it("データベース未設定では履歴0件と断定せず、照会も実行しない", async () => {

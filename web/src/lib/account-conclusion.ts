@@ -13,7 +13,7 @@ export interface AccountConclusionInput {
   periodEndLabel: string | null;
   /** プラン照会そのものが失敗し、planName/statusが既定値のままか（真の「フリープラン」と区別する） */
   lookupFailed?: boolean;
-  /** 旧契約表示の互換テスト用。公開画面はサイトの無料方針に従う。 */
+  /** 旧契約表示の互換テスト用。 */
   paidMode?: boolean;
 }
 
@@ -33,8 +33,7 @@ export function computeAccountConclusion({
   if (!paidMode) {
     return {
       tone: "info",
-      title: "全機能を無料で利用できます",
-      description: "利用回数による機能制限はありません。",
+      title: "資料の閲覧・検索は無料です",
     };
   }
   if (lookupFailed) {
@@ -72,7 +71,7 @@ export function computeAccountConclusion({
     return {
       tone: "info",
       title: "フリープラン",
-      description: "サイト機能は無料で利用できます。",
+      description: "資料の閲覧・検索は無料です。",
     };
   }
   return {

@@ -78,6 +78,6 @@ describe("computeAccountConclusion", () => {
 
   it.each(["active", "past_due", "unpaid", "canceled"])("公開中の無料方針では旧契約状態 %s から課金を案内しない", (status) => {
     const c = computeAccountConclusion({ planName: "pro", status, periodEndLabel: null, lookupFailed: true });
-    expect(c).toEqual({ tone: "info", title: "全機能を無料で利用できます", description: "利用回数による機能制限はありません。" });
+    expect(c).toEqual({ tone: "info", title: "資料の閲覧・検索は無料です" });
   });
 });
