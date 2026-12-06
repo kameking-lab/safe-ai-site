@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 describe("KY paper no-JavaScript fallback", () => {
   const source = readFileSync(
-    resolve(process.cwd(), "src/app/(main)/ky/paper/page.tsx"),
+    resolve(process.cwd(), "src/app/(main)/ky/drafts/page.tsx"),
     "utf8",
   );
 

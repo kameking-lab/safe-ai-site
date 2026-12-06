@@ -16,7 +16,7 @@ async function sheets(r: PhotoRecord) {
     Promise.all(
       r.participants.map(async (p) => ({
         ...p,
-        img: await loadPhoto(p.image),
+        img: p.image ? await loadPhoto(p.image) : null,
       })),
     ),
   ]);
@@ -54,7 +54,7 @@ async function sheets(r: PhotoRecord) {
       img.height * k,
     );
   }
-  line("写真からKY　危険予知活動記録", 64, 104, 54, true);
+  line("危険予知活動（KY）記録", 64, 104, 54, true);
   const weather = r.weather === "未確認" ? "天気 未確認" : r.weather;
   // The place gets its own line so a long address is shortened, not squashed.
   line(
@@ -109,7 +109,7 @@ async function sheets(r: PhotoRecord) {
   people.forEach((p, i) => {
     const x = 64 + (i % columns) * width,
       top = y + Math.floor(i / columns) * height;
-    fit(p.img, x, top, width - 8, height * 0.72);
+    if (p.img) fit(p.img, x, top, width - 8, height * 0.72);
     line(
       p.name,
       x,
@@ -165,8 +165,24 @@ export async function exportPhoto(r: PhotoRecord, print = false) {
     }
     return;
   }
-  download(pages.map(jpegPage), "写真KY_" + r.workDate + ".pdf");
+  download(pages.map(jpegPage), "KY_" + r.workDate + ".pdf");
 }
+export async function sharePhoto(record: PhotoRecord) {
+  const pages = (await sheets(record)).map(jpegPage);
+  const bytes = buildPdfFromJpegPages(pages);
+  const name = "KY_" + record.workDate + ".pdf";
+  const file = new File([Uint8Array.from(bytes).buffer], name, { type: "application/pdf" });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: "危険予知活動（KY）記録" });
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+    }
+  }
+  download(pages, name);
+}
+
 function jpegPage(c: HTMLCanvasElement) {
   return {
     width: c.width,
