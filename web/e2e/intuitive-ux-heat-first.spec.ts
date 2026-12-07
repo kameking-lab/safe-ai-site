@@ -63,7 +63,10 @@ test("PCでは朝礼・検索・最新の安全情報の順で表示し、相談
   await expect(page.getByRole("navigation", { name: "主なメニュー" }).getByRole("link")).toHaveCount(5);
   await expect(page.locator('[data-lp-news="accident"]').getByRole("link", { name: "事故速報" })).toHaveAttribute("href", "/accident-news");
   await expect(page.locator('[data-lp-news="law"]').getByRole("link", { name: "注目の法改正" })).toHaveAttribute("href", "/laws");
-  await expect(page.locator("[data-home-compact-footer]").getByRole("link", { name: /業務自動化・研修/ })).toBeVisible();
+  const footer = page.locator("[data-home-compact-footer]");
+  await expect(footer.getByRole("link", { name: "安全・AIの出張講習", exact: true })).toHaveAttribute("href", "/services/training");
+  await expect(footer.getByRole("link", { name: "業務自動化の外注・業務委託", exact: true })).toHaveAttribute("href", "/services/automation");
+  await expect(footer.getByRole("link", { name: "お問い合わせ", exact: true })).toBeVisible();
 });
 
 test("モバイルは現場の道具と最新情報を区別し、重複のないメニューをキーボードで閉じられる", async ({ page }) => {

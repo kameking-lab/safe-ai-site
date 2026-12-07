@@ -175,8 +175,16 @@ test.describe("現場の道具を案内するホームの圧縮予算", () => {
       await expect(page.locator(`#${id}`)).toHaveCount(1);
       await expect(page.locator(`section[aria-labelledby="${id}"]`)).toHaveCount(1);
     }
-    await expect(page.locator("[data-home-compact-footer]").getByRole("link", { name: /業務自動化・研修/ })).toBeVisible();
-    await expect(page.locator("main").getByRole("link", { name: /業務自動化・研修/ })).toHaveCount(0);
+    const footer = page.locator("[data-home-compact-footer]");
+    const main = page.getByRole("main");
+    for (const [name, href] of [
+      ["安全・AIの出張講習", "/services/training"],
+      ["業務自動化の外注・業務委託", "/services/automation"],
+      ["お問い合わせ", "/contact"],
+    ]) {
+      await expect(footer.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+      await expect(main.getByRole("link", { name, exact: true })).toHaveCount(0);
+    }
   });
 
   test("初期HTMLとinline RSCを圧縮予算内に保つ", async ({ request }) => {

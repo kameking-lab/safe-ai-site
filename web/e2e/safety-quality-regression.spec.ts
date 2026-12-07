@@ -180,8 +180,10 @@ test("375pxの主要4導線に横あふれがなく相談の送信は行わな�
       expect(composer!.x + composer!.width).toBeLessThanOrEqual(375);
     }
     if (path === "/contact") {
-      await page.getByRole("tab", { name: "法人・コンサルのご相談", exact: true }).click();
-      await expect(page.getByRole("main").locator('a[href*="/services/automation"]').first()).toBeVisible();
+      await page.getByRole("radio", { name: "自動化・業務委託", exact: true }).check();
+      await expect(page.getByRole("group", { name: "お問い合わせ内容" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "業務自動化・業務委託のご案内", exact: true })).toHaveAttribute("href", "/services/automation");
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     }
     await testInfo.attach(`375px-${path.slice(1)}`, { body: await page.screenshot(), contentType: "image/png" });
   }

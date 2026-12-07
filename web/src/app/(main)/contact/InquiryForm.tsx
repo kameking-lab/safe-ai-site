@@ -229,11 +229,12 @@ export default function InquiryForm({
 
   function fieldInput(field: DraftField, required = false) {
     const id = "inquiry-" + field;
+    const labelId = id + "-label";
     const type = field === "email" ? "email" : field === "phone" ? "tel" : "text";
     const label = l(...labels[field]);
     return (
       <div key={field} className="min-w-0">
-        <label htmlFor={id} className="mb-1.5 block text-sm font-bold">
+        <label id={labelId} htmlFor={id} className="mb-1.5 block text-sm font-bold">
           {label}
           {!required && <span className="ml-2 text-xs font-normal text-slate-600 dark:text-slate-300">{l("任意", "Optional")}</span>}
         </label>
@@ -244,7 +245,7 @@ export default function InquiryForm({
           </select>
         ) : (
           <InputWithVoice id={id} name={field} type={type} autoComplete={autocomplete[field]} required={required}
-            voiceLabel={label} maxLength={inquiryFieldLimits[field]} value={draft[field]}
+            voiceLabel={label} voiceLabelId={labelId} maxLength={inquiryFieldLimits[field]} value={draft[field]}
             onChange={(event) => update(field, event.target.value.slice(0, inquiryFieldLimits[field]))} className={inputClass} />
         )}
       </div>
@@ -273,7 +274,7 @@ export default function InquiryForm({
       }
     }
     return (
-      <section data-inquiry-receipt className={card + " space-y-4 print:border-0 print:bg-white print:p-0 print:text-black"} aria-labelledby="inquiry-receipt">
+      <section data-inquiry-receipt className={card + " space-y-4"} aria-labelledby="inquiry-receipt">
         <CheckCircle aria-hidden="true" className="size-10 text-emerald-700 dark:text-emerald-300 print:hidden" />
         <h2 ref={heading} tabIndex={-1} id="inquiry-receipt" className="text-2xl font-black">{l("お問い合わせを受け付けました", "Inquiry received")}</h2>
         <p>{referenceLabel} <strong>{receipt.referenceId}</strong></p>
@@ -369,14 +370,14 @@ export default function InquiryForm({
           <div className="grid gap-4 sm:grid-cols-2">{fieldInput("name", true)}{fieldInput("email", true)}</div>
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="inquiry-message" className="text-sm font-bold">{l("内容", "Message")}</label>
+              <label id="inquiry-message-label" htmlFor="inquiry-message" className="text-sm font-bold">{l("内容", "Message")}</label>
               <button type="button" onClick={showExample} disabled={draft.message.length > inquiryFieldLimits.message - l(...examples[draft.category]).length - 2}
                 className="min-h-11 px-2 text-sm font-bold text-emerald-800 underline underline-offset-4 disabled:opacity-50 dark:text-emerald-300">
                 {draft.message ? l("例文を追記", "Append example") : l("例文を入れる", "Insert example")}
               </button>
             </div>
             <TextareaWithVoice id="inquiry-message" name="message" required rows={6} maxLength={inquiryFieldLimits.message}
-              voiceLabel={l("内容", "Message")} value={draft.message}
+              voiceLabel={l("内容", "Message")} voiceLabelId="inquiry-message-label" value={draft.message}
               onChange={(event) => update("message", event.target.value.slice(0, inquiryFieldLimits.message))} className={inputClass} />
           </div>
           {(fields.length > 1 || draft.theme) && <div className="grid gap-4 sm:grid-cols-2">{fields.map((field) => fieldInput(field))}</div>}

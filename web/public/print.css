@@ -35,8 +35,7 @@
   }
 
   /* Printed documents can contain their own header and footer inside main. */
-  #main-content header:not(.print\:hidden),
-  #main-content footer:not(.print\:hidden) {
+  #main-content:not(:has([data-inquiry-receipt])) :is(header, footer):not(.print\:hidden) {
     display: revert !important;
   }
 
@@ -54,6 +53,30 @@
   .min-h-screen {
     height: auto !important;
     min-height: 0 !important;
+  }
+
+  /* Print only the receipt and let long messages flow across pages. */
+  body:has([data-inquiry-receipt])
+    :not(:has([data-inquiry-receipt])):not([data-inquiry-receipt], [data-inquiry-receipt] *) {
+    display: none !important;
+  }
+
+  body :has([data-inquiry-receipt]) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  [data-inquiry-receipt] {
+    border: 0 !important;
+    background: white !important;
+    color: black !important;
+    padding: 0 !important;
   }
 
   h1 {

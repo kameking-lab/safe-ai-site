@@ -912,23 +912,3 @@ table {
 html.js-enabled .chatbot-client-enhanced {
   display: block;
 }
-
-/* Print only the inquiry receipt, including long messages across pages. */
-@media print {
-  body:has([data-inquiry-receipt]) {
-    background: white !important;
-  }
-  body:has([data-inquiry-receipt]) :not(:has([data-inquiry-receipt])):not([data-inquiry-receipt], [data-inquiry-receipt] *) {
-    display: none !important;
-  }
-  body :has([data-inquiry-receipt]) {
-    display: block !important;
-    position: static !important;
-    width: auto !important;
-    max-width: none !important;
-    height: auto !important;
-    overflow: visible !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-}

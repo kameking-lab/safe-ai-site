@@ -27,11 +27,13 @@ test.describe("出張講習と業務自動化の窓口", () => {
     await page.reload();
     await expect(page.getByLabel("内容", { exact: true })).toHaveValue(message);
     await page.getByRole("button", { name: "内容を確認する" }).click();
-    await expect(page.getByRole("heading", { name: "送信内容の確認" })).toBeFocused();
-    await page.getByRole("button", { name: "送信する" }).click();
-    await expect(page.getByRole("alert")).toContainText("送信できませんでした");
-    await expect(page.getByRole("alert").getByRole("link")).toHaveAttribute("href", "mailto:safe-ai-playwright-never-send@gmail.com");
-    await page.getByRole("button", { name: "入力に戻る" }).click();
+    const review = page.getByRole("region", { name: "送信内容の確認", exact: true });
+    await expect(review.getByRole("heading", { name: "送信内容の確認" })).toBeFocused();
+    await review.getByRole("button", { name: "送信する" }).click();
+    const alert = review.getByRole("alert");
+    await expect(alert).toContainText("送信できませんでした");
+    await expect(alert.getByRole("link")).toHaveAttribute("href", "mailto:safe-ai-playwright-never-send@gmail.com");
+    await review.getByRole("button", { name: "入力に戻る" }).click();
     await expect(page.getByLabel("内容", { exact: true })).toHaveValue(message);
   });
 
