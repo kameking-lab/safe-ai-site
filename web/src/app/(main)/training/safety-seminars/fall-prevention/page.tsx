@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { InquiryTopicLink } from "@/components/inquiry-topic-link";
+import { inquiryTopicHref } from "@/lib/inquiry/topics";
 import {
   ArrowRight,
   CheckCircle2,
@@ -241,9 +243,8 @@ export default function FallPreventionSeminarPage() {
           会社ルール・帳票、現場写真・事故事例を反映し、60・90・120分、多言語、オンライン・出張講師、安全パトロール、写真付き報告書、施工計画書・作業手順書の安全チェックへ調整します。
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <ConsultLink href="/services/automation?consultationType=training-materials#consult-form">自社向け教材を相談</ConsultLink>
-          <ConsultLink href="/services/automation?consultationType=training#consult-form">出張講習・安全パトロール</ConsultLink>
-          <ConsultLink href="/services/automation?consultationType=manuals#consult-form">施工計画書・手順書を相談</ConsultLink>
+          <InquiryTopicLink topic="fall-prevention" />
+          <ConsultLink href={inquiryTopicHref("manuals")}>施工計画書・手順書を相談</ConsultLink>
         </div>
       </section>
 

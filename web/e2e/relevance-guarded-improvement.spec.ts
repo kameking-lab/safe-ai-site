@@ -424,15 +424,14 @@ test.describe("relevance-guarded task completion", () => {
     );
   });
 
-  test("自動化相談は1024 heroとメールfallbackから完遂できる", async ({ page }) => {
+  test("自動化相談は1024幅でも主操作とメール連絡先を確認できる", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto("/services/automation", { waitUntil: "domcontentloaded" });
     await waitForClientReady(page);
     const h1 = page.locator("h1").first();
     const cta = page.locator("[data-primary-action]").first();
     await expect(h1).toBeVisible();
-    await expect(page.locator("body")).toContainText("初回30分");
-    await expect(page.locator("body")).toContainText("33,000円から");
+    await expect(page.getByRole("heading", { name: "ご相談とお見積り" })).toBeVisible();
     const hero = {
       h1: await h1.boundingBox(),
       cta: await cta.boundingBox(),
@@ -441,32 +440,17 @@ test.describe("relevance-guarded task completion", () => {
     expect(
       hero.cta ? hero.cta.y + hero.cta.height : 999,
     ).toBeLessThanOrEqual(768);
-    await expect(page.locator("#pricing [data-primary-pricing] > article")).toHaveCount(3);
-    await expect(page.locator("#model-cases article")).toHaveCount(3);
+    await expect(page.locator("#pricing li")).toHaveCount(3);
+    await expect(page.locator("#model-cases li")).toHaveCount(5);
     await expect(page.locator("#overview [role=alert]")).toHaveCount(0);
-    await expect(page.locator("#pricing details")).not.toHaveAttribute("open", "");
 
     await page.goto("/contact/automation-email", {
       waitUntil: "domcontentloaded",
     });
-    const fallback = page.getByRole("textbox", {
-      name: "コピー用の相談テンプレート",
-    });
+    const fallback = page.getByRole("link", { name: "safe-ai-playwright-never-send@gmail.com" });
     await expect(fallback).toBeVisible();
-    await expect(fallback).toHaveAttribute("readonly", "");
-    await expect(
-      page.getByRole("textbox", { name: "コピー用の宛先" }),
-    ).toHaveValue("safe-ai-playwright-never-send@gmail.com");
-    await expect(
-      page.getByRole("textbox", { name: "コピー用の件名" }),
-    ).toHaveValue("安全AIポータル｜業務自動化・講習の相談");
-    await expect(page.locator("body")).not.toContainText(
-      "safe-ai-playwright-never-send@outlook.com",
-    );
-    await expect(page.locator("body")).toContainText(
-      "メールアプリが開かない場合",
-    );
-    await expect(page.locator("body")).not.toContainText("送信済み");
+    await expect(fallback).toHaveAttribute("href", "mailto:safe-ai-playwright-never-send@gmail.com");
+    await expect(page.locator("body")).not.toContainText("safe-ai-playwright-never-send@outlook.com");
   });
 
   test("未確認事故は404/noindex/canonicalなし/JSON-LDなし、照合済みだけ200", async ({

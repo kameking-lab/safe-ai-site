@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { InquiryTopicLink } from "@/components/inquiry-topic-link";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { PageContainer } from "@/components/layout";
 import { JsonLd } from "@/components/json-ld";
@@ -46,6 +47,7 @@ export default function ChemicalsSdsRiskAssessmentPage() {
       <header className="mt-5 max-w-5xl">
         <p className="text-sm font-black text-teal-800 dark:text-teal-300">無料・12枚・確認クイズ5問</p>
         <h1 className="mt-2 text-4xl font-black leading-tight text-slate-950 sm:text-5xl dark:text-white">{training.title}</h1>
+        <InquiryTopicLink topic="chemicals-sds-risk-assessment" />
         <p className="mt-4 max-w-4xl text-lg leading-8 text-slate-700 dark:text-slate-200">{training.subtitle}</p>
         <div className="mt-5 rounded-2xl border-2 border-amber-500 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><strong>この教材の範囲：</strong> {training.boundary}</div>
       </header>

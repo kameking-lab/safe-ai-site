@@ -48,7 +48,7 @@ describe("業務自動化相談のクロール可能な入口", () => {
     ]);
     expect(document.querySelector('a[href="/ky?mode=text"]')).not.toBeNull();
     expect(document.querySelector('a[href^="/services/automation"]')).toBeNull();
-    expect(source("src/components/footer.tsx")).toContain("業務自動化・研修のご相談");
+    expect(source("src/components/footer.tsx")).toContain("業務自動化の外注・業務委託");
 
   });
 
@@ -57,7 +57,7 @@ describe("業務自動化相談のクロール可能な入口", () => {
     (relativePath) => {
       const text = source(relativePath);
       expect(
-        /\/services\/automation|AutomationServicePromo|AutomationConsultCta/.test(
+        /\/services\/automation|AutomationServicePromo|AutomationConsultCta|InquiryTopicLink/.test(
           text,
         ),
       ).toBe(true);

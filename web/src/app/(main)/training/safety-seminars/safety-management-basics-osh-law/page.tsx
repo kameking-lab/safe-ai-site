@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { InquiryTopicLink } from "@/components/inquiry-topic-link";
 import { ArrowRight, Download, FileText, Presentation } from "lucide-react";
 import { JsonLd } from "@/components/json-ld";
 import { PageContainer } from "@/components/layout";
@@ -91,6 +92,7 @@ export default function SafetyManagementBasicsOshLawPage() {
             安全管理の基本と
             <span className="block text-amber-200">安衛法</span>
           </h1>
+          <InquiryTopicLink topic="safety-management-basics-osh-law" />
           <p className="mt-4 max-w-3xl text-base leading-7 text-emerald-50 sm:text-lg">{training.subtitle}</p>
           <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold sm:text-sm">
             <span className="rounded-full bg-white/10 px-3 py-2"><Presentation className="mr-1 inline h-4 w-4" aria-hidden="true" />12枚</span>

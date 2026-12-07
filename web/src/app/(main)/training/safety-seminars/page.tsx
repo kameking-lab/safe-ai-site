@@ -98,7 +98,7 @@ export default function SafetySeminarLibraryPage() {
 
           <div className="my-4"><TrainingLibrarySwitcher current="safety" /></div>
               <Link
-                href="/services/automation?consultationType=training-materials#consult-form"
+                href="/contact?category=training&theme=training-materials"
                 prefetch={false}
                 className="ui-press inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-700/30 dark:bg-emerald-300 dark:text-slate-950 dark:hover:bg-emerald-200"
               >

@@ -8,7 +8,7 @@ const VISUAL_ROUTES = [
   "/chemical-ra",
   "/accident-news",
   "/laws",
-  "/contact/automation-email",
+  "/contact?category=automation",
   "/goods",
   "/training/safety-seminars",
   "/materials/safety-images",
@@ -23,8 +23,8 @@ function routePrimaryAction(page: Page, route: string) {
       .locator("[data-home-lp]")
       .locator('[data-home-strength="law-chat"][href="/chatbot"]');
   }
-  if (route === "/contact/automation-email") {
-    return page.getByRole("button", { name: "メールで相談する" });
+  if (route === "/contact?category=automation") {
+    return page.getByRole("button", { name: "内容を確認する" });
   }
   return page.locator("main [data-primary-action], main a[href], main button").first();
 }
@@ -127,9 +127,9 @@ test("追加画像には代替テキストがあり、主要画像の表示領�
     '[data-automation-service] [data-feature-mascot-companion="calendar-plan"] img',
   );
   await expect(automationMascot).toHaveCount(0);
-  await expect(page.locator("#pricing [data-primary-pricing] > article")).toHaveCount(3);
+  await expect(page.locator("#pricing li")).toHaveCount(3);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText(/税込33,000円から/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ご相談とお見積り" })).toBeVisible();
   await expect(page.locator("#overview [data-primary-action]")).toBeVisible();
 });
 
@@ -147,7 +147,7 @@ test("forced colorsでも見出しと主操作が残る", async ({
 
   for (const route of [
     "/",
-    "/contact/automation-email",
+    "/contact?category=automation",
     "/materials/safety-images",
   ]) {
     await page.goto(route, { waitUntil: "domcontentloaded" });

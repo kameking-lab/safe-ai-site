@@ -11,6 +11,7 @@ export type AutomationConsultSuccess = {
   referenceId: string;
   receivedAt: string;
   deliveryMode?: "dry-run" | "queued";
+  confirmationSent?: boolean;
 };
 
 type Entry = {

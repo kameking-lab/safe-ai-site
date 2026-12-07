@@ -1,7 +1,6 @@
 import NextLink from "next/link";
 import { FooterNoteGuides } from "./footer-note-guides";
 import type { ComponentProps } from "react";
-import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
 import { PUBLIC_OPERATOR } from "@/lib/public-operator";
 import { FooterStyles } from "./footer-styles";
 import { AppStorePromo } from "./app-store/app-store-promo";
@@ -24,23 +23,20 @@ const TRUST_LINKS = [
   { href: "/about/quality", label: "情報品質" },
   { href: "/about", label: "サイトについて" },
   { href: "/about/project-story", label: "プロジェクトについて" },
+  { href: "/services/training", label: "安全・AIの出張講習" },
   { href: "/contact", label: "お問い合わせ" },
 ] as const;
 
 export function Footer() {
-  const availability = getAutomationConsultAvailability();
-  const consultationHref =
-    availability.contactMode === "mail_client"
-      ? "/contact/automation-email"
-      : "/services/automation";
   return (
     <>
       <FooterStyles />
       <footer data-site-footer className="footer-shell">
         <div data-home-compact-footer className="hidden">
-          <Link href={availability.webFormEnabled ? "/services/automation#consult-form" : consultationHref} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
-            業務自動化・研修のご相談（個別見積）
-          </Link>
+          <div className="flex flex-wrap gap-x-5">
+            <Link href="/services/training" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">安全・AIの出張講習</Link>
+            <Link href="/services/automation" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">業務自動化の外注・業務委託</Link>
+          </div>
           <nav aria-label="運営・規約" className="flex flex-wrap gap-x-5">
             <Link href="/terms" className="footer-legal-link">利用規約</Link>
             <Link href="/privacy" className="footer-legal-link">プライバシー</Link>
@@ -69,17 +65,14 @@ export function Footer() {
             className="footer-consult"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id="footer-automation-title" className="text-base font-bold">自動化相談</h2>
-              <span className="footer-availability">{availability.label}</span>
+              <h2 id="footer-automation-title" className="text-base font-bold">業務自動化・業務委託</h2>
             </div>
             <Link
-              href={consultationHref}
+              href="/services/automation"
               data-automation-cta-position="footer"
               className="ui-press footer-consult-link"
             >
-              {availability.contactMode === "mail_client"
-                ? "メールで相談する"
-                : "自動化例・料金を見る"}
+              対応業務・お見積り
               <span aria-hidden="true">↗</span>
             </Link>
           </section>

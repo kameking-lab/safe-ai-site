@@ -1,498 +1,339 @@
+
 "use client";
 
-import { useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
-import { TranslatedPageHeader } from "@/components/translated-page-header";
-import { PageContainer } from "@/components/layout";
-import { PrivacyNote } from "@/components/privacy-note";
+import { ArrowRight, CheckCircle, Mail } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
+import { InputWithVoice, TextareaWithVoice } from "@/components/voice-input-field";
+import { inquiryFieldLimits, inquirySchema } from "@/lib/inquiry/schema";
+import { inquiryCategories, inquiryLabels, type InquiryPrefill } from "@/lib/inquiry/topics";
+import {
+  clearDraft, draftStorageKey, freshDraft, readDraft, writeDraft,
+  type DraftField, type InquiryDraft,
+} from "./inquiry-draft";
 
-type Category =
-  | "question"
-  | "improvement"
-  | "data-error"
-  | "feature-request"
-  | "business"
-  | "other";
+const NO_PREFILL: InquiryPrefill = { category: "", theme: "" };
+const primary = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 font-bold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60";
+const secondary = "inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-400 px-5 py-3 font-bold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:text-white dark:hover:bg-slate-800";
+const inputClass = "mt-1.5 min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-950 focus-visible:outline-2 focus-visible:outline-emerald-700 dark:bg-slate-900 dark:text-white";
+const card = "rounded-2xl border border-slate-200 bg-white p-4 sm:p-7 dark:border-slate-700 dark:bg-slate-900";
 
-type Tab = "general" | "business";
+const autocomplete: Partial<Record<DraftField, string>> = { name: "name", email: "email", phone: "tel", company: "organization" };
 
-// 「業務に関するご相談」は柱C-10でタブ化したため、一般カテゴリからは除外
-const CATEGORIES_JA: { value: Category; label: string; hint: string }[] = [
-  { value: "question", label: "質問", hint: "使い方・法令・データの読み方など" },
-  { value: "improvement", label: "改善提案", hint: "もっとこうしたら使いやすい等" },
-  { value: "data-error", label: "データの誤り", hint: "条文・事故事例・統計の誤りを発見した" },
-  { value: "feature-request", label: "機能リクエスト", hint: "追加してほしい機能" },
-  { value: "other", label: "その他", hint: "何でもお書きください" },
-];
+const labels = {
+  name: ["お名前", "Name"], email: ["メールアドレス", "Email"], message: ["内容", "Message"],
+  theme: ["テーマ", "Topic"], company: ["会社名・団体名", "Company or organisation"], phone: ["電話番号", "Phone"],
+  timing: ["希望時期", "Preferred date"], participants: ["参加人数", "Number of participants"],
+  region: ["開催地域", "Location"], format: ["実施方法", "Format"], budget: ["予算感", "Budget"],
+} satisfies Record<DraftField, [string, string]>;
 
-const CATEGORIES_EN: { value: Category; label: string; hint: string }[] = [
-  { value: "question", label: "Question", hint: "Usage, laws, how to read data, etc." },
-  { value: "improvement", label: "Improvement suggestion", hint: "How to make it easier to use" },
-  { value: "data-error", label: "Data error", hint: "Found an error in articles, cases, or stats" },
-  { value: "feature-request", label: "Feature request", hint: "Features you'd like to see" },
-  { value: "other", label: "Other", hint: "Anything you'd like to share" },
-];
+const optionalFields = {
+  training: ["theme", "company", "phone", "timing", "participants", "region", "format", "budget"],
+  automation: ["theme", "company", "phone", "timing", "budget"],
+  ai: ["theme", "company", "phone", "timing", "budget"],
+  feedback: ["theme"],
+  other: ["theme"],
+} satisfies Record<(typeof inquiryCategories)[number], DraftField[]>;
 
-const TABS_JA: { value: Tab; label: string }[] = [
-  { value: "general", label: "ご意見・ご質問" },
-  { value: "business", label: "法人・コンサルのご相談" },
-];
+const examples = {
+  training: ["現場の安全研修をお願いしたいです。参加者は新入社員が中心です。事例紹介とグループでの演習を組み合わせたいです。", "We would like safety training for new employees, with examples and a group exercise."],
+  automation: ["毎週、複数のExcelファイルから数値を転記しています。集計を自動化し、担当者が確認する項目だけを一覧にしたいです。", "We copy numbers from several Excel files each week. We'd like to automate the summary and flag items for review."],
+  ai: ["定型の報告書を作る業務にAIを使いたいです。試行する業務の選び方と、入力データや確認手順を相談したいです。", "We'd like to trial AI for routine reports and discuss which tasks, inputs and review steps to use."],
+  feedback: ["対象ページのURL：\n該当箇所：\n気づいた点・参考資料：", "Page URL:\nSection:\nFeedback or source:"],
+  other: ["お問い合わせしたいこと：\n確認したいこと：", "Reason for contacting us:\nWhat I'd like to find out:"],
+} satisfies Record<(typeof inquiryCategories)[number], [string, string]>;
 
-const TABS_EN: { value: Tab; label: string }[] = [
-  { value: "general", label: "Feedback / Questions" },
-  { value: "business", label: "Business / Consulting" },
-];
+const formats = {
+  online: ["オンライン", "Online"],
+  visit: ["訪問", "On site"],
+  undecided: ["未定", "Undecided"],
+} as const;
 
-const INDUSTRY_OPTIONS_JA = [
-  "建設・土木",
-  "製造・化学",
-  "物流・運輸",
-  "医療・福祉・介護",
-  "林業・農業・漁業",
-  "教育・行政",
-  "その他",
-];
+type Receipt = { referenceId: string; confirmationSent: boolean };
+type SendError = "delivery" | "rate" | "pending" | "validation";
 
-const INDUSTRY_OPTIONS_EN = [
-  "Construction / Civil",
-  "Manufacturing / Chemicals",
-  "Logistics / Transport",
-  "Healthcare / Welfare / Care",
-  "Forestry / Agriculture / Fisheries",
-  "Education / Government",
-  "Other",
-];
-
-function createInquiryIdempotencyKey(): string {
-  const prefix = Date.now().toString(36);
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `${prefix}.${crypto.randomUUID()}`;
-  }
-  return `${prefix}.inquiry-${Math.random().toString(36).slice(2, 20)}`;
-}
-
-export type InquiryInitialParams = Partial<Record<"course" | "topic" | "tab" | "category" | "industry", string>>;
-
-export default function InquiryForm({ initialParams = {} }: { initialParams?: InquiryInitialParams }) {
+export default function InquiryForm({
+  prefill = NO_PREFILL,
+  fallbackEmail = null,
+  deliveryAvailable = true,
+}: {
+  prefill?: InquiryPrefill;
+  fallbackEmail?: string | null;
+  deliveryAvailable?: boolean;
+}) {
   const { language } = useLanguage();
-  const isEn = language === "en";
-  const CATEGORIES = isEn ? CATEGORIES_EN : CATEGORIES_JA;
-  const TABS = isEn ? TABS_EN : TABS_JA;
-  const INDUSTRY_OPTIONS = isEn ? INDUSTRY_OPTIONS_EN : INDUSTRY_OPTIONS_JA;
-  // 教育パック導線（企画06章・EDU-R2）: course/topic を読み business タブ初期選択＋件名プレフィル。
-  // /api/inquiry のスキーマは不変（course は subject に載せる＝env追加なし）。
-  const courseParam = initialParams.course ?? "";
-  const topicParam = initialParams.topic ?? "";
-  const isEduContext = Boolean(courseParam) || topicParam === "edu-pack";
-  const COURSE_LABELS: Record<string, string> = {
-    fullharness: "フルハーネス型墜落制止用器具 特別教育",
-    necchu: "熱中症予防 労働衛生教育",
-  };
-  const courseLabel = courseParam ? (COURSE_LABELS[courseParam] ?? courseParam) : "";
-  const initialSubject = isEduContext
-    ? isEn
-      ? `[Education Pack] ${courseLabel || "Custom training"} — customization inquiry`
-      : `【教育パック】${courseLabel ? `${courseLabel} ` : ""}カスタマイズ相談`
-    : "";
-  const initialTab: Tab =
-    initialParams.tab === "business" ||
-    initialParams.category === "business" ||
-    isEduContext
-      ? "business"
-      : "general";
-  const [tab, setTab] = useState<Tab>(initialTab);
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    industry: initialParams.industry ?? "",
-    category: (initialTab === "business" ? "business" : "question") as Category,
-    subject: initialSubject,
-    message: "",
-    privacyConsent: false,
-    website: "",
-  });
-  const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
-  const [resultMsg, setResultMsg] = useState<string | null>(null);
-  const idempotencyKeyRef = useRef<string | null>(null);
+  const lang = language === "en" ? "en" : "ja";
+  const l = (ja: string, en: string) => lang === "en" ? en : ja;
+  const [draft, setDraft] = useState(() => freshDraft(prefill));
+  const [ready, setReady] = useState(false);
+  const [website, setWebsite] = useState("");
+  const [review, setReview] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [error, setError] = useState<SendError | null>(null);
+  const [validation, setValidation] = useState<string | null>(null);
+  const [submissionKey, setSubmissionKey] = useState<string | null>(null);
+  const submitting = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const storageKey = draftStorageKey(prefill);
+  const fields = draft.category ? optionalFields[draft.category] : [];
 
-  function handleTabChange(next: Tab) {
-    setTab(next);
-    setForm((f) => ({
-      ...f,
-      category: next === "business" ? "business" : "question",
-    }));
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(async () => {
+      if (!active) return;
+      const stored = readDraft(storageKey);
+      if (stored) {
+        setDraft(stored.draft);
+        setSubmissionKey(stored.submissionKey);
+      }
+      if (prefill.topic === "ppe-selection") {
+        const { consumePpeConsultDraft } = await import("@/lib/ppe-consult-draft");
+        if (!active) return;
+        const text = consumePpeConsultDraft();
+        if (text) {
+          setDraft((value) => ({ ...value, message: text }));
+          setSubmissionKey(null);
+        }
+      }
+      setReady(true);
+    });
+    return () => { active = false; };
+  }, [prefill.topic, storageKey]);
+
+  useEffect(() => {
+    const hasUserInput = draft.category !== prefill.category || draft.theme !== prefill.theme ||
+      Object.entries(draft).some(([key, value]) => key !== "category" && key !== "theme" && value);
+    if (ready && !receipt && hasUserInput) writeDraft(storageKey, draft, submissionKey);
+  }, [ready, receipt, storageKey, draft, submissionKey, prefill.category, prefill.theme]);
+
+  useEffect(() => {
+    if (review || receipt) heading.current?.focus();
+  }, [review, receipt]);
+
+  function update<K extends keyof InquiryDraft>(field: K, value: InquiryDraft[K]) {
+    setDraft((current) => ({ ...current, [field]: value }));
+    setSubmissionKey(null);
+    setValidation(null);
+    setError(null);
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!form.privacyConsent) {
-      setStatus("error");
-      setResultMsg(
-        isEn
-          ? "Confirm the privacy notice before submitting."
-          : "個人情報の取扱いを確認し、同意欄にチェックしてください。",
-      );
+  function reset() {
+    clearDraft(storageKey);
+    setDraft(freshDraft(prefill));
+    setWebsite("");
+    setSubmissionKey(null);
+    setError(null);
+    setValidation(null);
+    setReview(false);
+    setReceipt(null);
+  }
+
+  function payload() {
+    return {
+      category: draft.category,
+      name: draft.name,
+      email: draft.email,
+      message: draft.message,
+      website,
+      ...Object.fromEntries(fields.filter((field) => draft[field].trim()).map((field) => [field, draft[field]])),
+    };
+  }
+
+  function reviewInput(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const result = inquirySchema.safeParse({ ...payload(), website: "" });
+    if (!result.success) {
+      const field = result.error.issues[0]?.path[0] as DraftField | undefined;
+      const label = field && labels[field] ? l(...labels[field]) : l("入力内容", "Your details");
+      setValidation(l(label + "を確認してください。", "Check " + label.toLowerCase() + "."));
+      if (field) document.getElementById("inquiry-" + field)?.focus();
       return;
     }
-    setStatus("sending");
-    setResultMsg(null);
+    setError(null);
+    setReview(true);
+  }
+
+  async function send() {
+    if (submitting.current) return;
+    if (!deliveryAvailable) {
+      setError("delivery");
+      return;
+    }
+    submitting.current = true;
+    setSending(true);
+    setError(null);
     try {
-      idempotencyKeyRef.current ??= createInquiryIdempotencyKey();
-      const res = await fetch("/api/inquiry", {
+      const nonce = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      const key = submissionKey ?? (Date.now().toString(36) + "." + nonce());
+      setSubmissionKey(key);
+      writeDraft(storageKey, draft, key);
+      const response = await fetch("/api/inquiry", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Idempotency-Key": idempotencyKeyRef.current,
-        },
-        body: JSON.stringify(form),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+        body: JSON.stringify(payload()),
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        referenceId?: string;
-        error?: { message?: string };
-      };
-      if (!res.ok || !data.ok) {
-        setStatus("error");
-        setResultMsg(
-          data.error?.message ??
-            (isEn
-              ? "Submission failed. Please try again later."
-              : "送信に失敗しました。時間をおいて再度お試しください。"),
-        );
+      const result = await response.json().catch(() => null);
+      if (response.ok && result?.ok === true && typeof result.referenceId === "string") {
+        clearDraft(storageKey, key);
+        setReceipt({ referenceId: result.referenceId, confirmationSent: result.confirmationSent === true });
         return;
       }
-      setResultMsg(
-        data.referenceId
-          ? isEn
-            ? `Reference: ${data.referenceId}`
-            : `受付番号: ${data.referenceId}`
-          : isEn
-            ? "Submission complete."
-            : "送信が完了しました。",
-      );
-      setStatus("success");
-      idempotencyKeyRef.current = null;
+      if (response.status === 429) setError("rate");
+      else if (result?.error?.code === "request_in_progress") setError("pending");
+      else if ([400, 409, 413].includes(response.status)) setError("validation");
+      else setError("delivery");
     } catch {
-      setStatus("error");
-      setResultMsg(
-        isEn
-          ? "Submission failed. Please try again later."
-          : "送信に失敗しました。時間をおいて再度お試しください。",
-      );
+      setError("delivery");
+    } finally {
+      submitting.current = false;
+      setSending(false);
     }
   }
 
-  const inputClass =
-    "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/30 sm:text-sm";
+  function showExample() {
+    if (!draft.category) return;
+    const example = l(...examples[draft.category]);
+    const message = draft.message.trim();
+    if (message.includes(example)) return;
+    const next = message ? message + "\n\n" + example : example;
+    if (next.length <= inquiryFieldLimits.message) update("message", next);
+    document.getElementById("inquiry-message")?.focus();
+  }
+
+  function fieldInput(field: DraftField, required = false) {
+    const id = "inquiry-" + field;
+    const type = field === "email" ? "email" : field === "phone" ? "tel" : "text";
+    const label = l(...labels[field]);
+    return (
+      <div key={field} className="min-w-0">
+        <label htmlFor={id} className="mb-1.5 block text-sm font-bold">
+          {label}
+          {!required && <span className="ml-2 text-xs font-normal text-slate-600 dark:text-slate-300">{l("任意", "Optional")}</span>}
+        </label>
+        {field === "format" ? (
+          <select id={id} value={draft[field]} onChange={(event) => update(field, event.target.value)} className={inputClass}>
+            <option value="">{l("選択してください", "Select a format")}</option>
+            {Object.entries(formats).map(([value, names]) => <option key={value} value={value}>{names[lang === "ja" ? 0 : 1]}</option>)}
+          </select>
+        ) : (
+          <InputWithVoice id={id} name={field} type={type} autoComplete={autocomplete[field]} required={required}
+            voiceLabel={label} maxLength={inquiryFieldLimits[field]} value={draft[field]}
+            onChange={(event) => update(field, event.target.value.slice(0, inquiryFieldLimits[field]))} className={inputClass} />
+        )}
+      </div>
+    );
+  }
+
+  const addressLink = fallbackEmail && <a href={"mailto:" + fallbackEmail} className="inline-flex min-h-11 items-center gap-2 break-all font-bold underline"><Mail className="size-4 shrink-0" aria-hidden="true" />{fallbackEmail}</a>;
+  const deliveryText = fallbackEmail
+    ? l("送信できませんでした。メールで連絡してください。", "We couldn't send your inquiry. Please contact us by email.")
+    : l("送信できませんでした。時間をおいてお試しください。", "We couldn't send your inquiry. Please try again later.");
+
+  if (receipt) {
+    return (
+      <section className={card + " space-y-4"} aria-labelledby="inquiry-receipt">
+        <CheckCircle aria-hidden="true" className="size-10 text-emerald-700 dark:text-emerald-300" />
+        <h2 ref={heading} tabIndex={-1} id="inquiry-receipt" className="text-2xl font-black">{l("お問い合わせを受け付けました", "Inquiry received")}</h2>
+        <p>{l("受付番号", "Reference")} <strong>{receipt.referenceId}</strong></p>
+        <p>{l("通常3営業日を目安に、入力したメールアドレスへご連絡します。", "We usually reply to your email address within three business days.")}</p>
+        {!receipt.confirmationSent && <p>{l("受付メールを送信できませんでした。上の受付番号をお控えください。", "We couldn't send the confirmation email. Please keep your reference number.")}</p>}
+        <button type="button" className={secondary} onClick={reset}>{l("別の問い合わせをする", "Start another inquiry")}</button>
+      </section>
+    );
+  }
+
+  if (review && draft.category) {
+    const reviewFields: DraftField[] = ["name", "email", "message", ...fields];
+    return (
+      <section className={card + " space-y-5"} aria-labelledby="inquiry-review">
+        <h2 ref={heading} tabIndex={-1} id="inquiry-review" className="text-2xl font-black">{l("送信内容の確認", "Review your inquiry")}</h2>
+        <dl className="divide-y divide-slate-200 dark:divide-slate-700">
+          <div className="py-3"><dt className="text-sm font-bold">{l("ご用件", "Reason for contacting us")}</dt><dd className="mt-1">{inquiryLabels[draft.category][lang]}</dd></div>
+          {reviewFields.filter((field) => draft[field].trim()).map((field) => (
+            <div key={field} className="py-3">
+              <dt className="text-sm font-bold">{l(...labels[field])}</dt>
+              <dd className="mt-1 whitespace-pre-wrap wrap-anywhere">{field === "format" ? formats[draft.format as keyof typeof formats][lang === "ja" ? 0 : 1] : draft[field]}</dd>
+            </div>
+          ))}
+        </dl>
+        {error && (
+          <div role="alert" className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-red-950">
+            <p>{{
+              delivery: deliveryText,
+              rate: l("短時間に複数回の送信がありました。時間をおいてお試しください。", "Too many requests. Please wait before trying again."),
+              pending: l("同じ内容を送信中です。少し待ってからお試しください。", "This inquiry is being sent. Please wait before trying again."),
+              validation: l("入力画面に戻り、入力内容を確認してください。", "Go back and check your details."),
+            }[error]}</p>
+            {error === "delivery" && addressLink}
+          </div>
+        )}
+        <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+          {l("送信すると、内容はメール配信サービスを通じて運営者に届きます。", "We use an email delivery service to send your inquiry to the operator.")}{" "}
+          <Link href="/privacy" className="font-bold underline">{l("プライバシーポリシー", "Privacy policy")}</Link>
+        </p>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+          <button type="button" onClick={() => setReview(false)} disabled={sending} className={secondary}>{l("入力に戻る", "Back to editing")}</button>
+          <button type="button" onClick={send} disabled={sending} className={primary}>{sending ? l("送信中…", "Sending…") : l("送信する", "Send inquiry")}</button>
+        </div>
+      </section>
+    );
+  }
 
   return (
-    <PageContainer width="narrow" className="space-y-6">
-      <TranslatedPageHeader
-        titleJa="ご意見・ご質問・お問い合わせ"
-        titleEn="Feedback / Questions / Contact"
-        descriptionJa="どちらの窓口も同じ担当者が確認します。内容に近いタブを選んでください。"
-        descriptionEn="Both tabs are checked by the same person — pick whichever fits your message."
-        iconName="MessageSquare"
-        iconColor="emerald"
-      />
-
-      {/* 柱C-10: コンサル相談CVパス。2タブ化で「この人に頼みたい」を受け止める */}
-      <div role="tablist" aria-label={isEn ? "Contact type" : "お問い合わせの種類"} className="grid grid-cols-2 gap-2">
-        {TABS.map((t) => (
-          <button
-            key={t.value}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.value}
-            onClick={() => handleTabChange(t.value)}
-            className={`inline-flex min-h-[44px] items-center justify-center rounded-lg border px-3 text-sm font-semibold transition ${
-              tab === t.value
-                ? "border-emerald-600 bg-emerald-600 text-white"
-                : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {tab === "business" ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">
-          <p className="flex items-center gap-1.5 font-semibold">
-            <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {isEn
-              ? "Consulting, custom development, and training projects"
-              : "コンサル・受託開発・教育コンテンツ制作のご相談"}
-          </p>
-          <p className="mt-1 text-xs leading-5 text-emerald-800">
-            {isEn
-              ? "The Safety AI Portal editorial team maintains this research project using public primary sources and the review status shown on each page. Check the service page for the current availability of business automation, KY/safety workflow, and training-material requests."
-              : "本ポータルは安全AIポータル編集部が、公開一次資料と各ページに示す確認状態を基に運営する研究プロジェクトです。KY・安全業務の自動化や教育コンテンツ制作の現在の受付状態は、サービスページで確認できます。"}
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">
-          <p className="font-semibold">
-            {isEn ? "All feedback is welcome" : "どんな声でも歓迎します"}
-          </p>
-          <p className="mt-1 text-xs leading-5 text-emerald-800">
-            {isEn
-              ? "Anonymous submissions are fine (name/email optional). Share data errors, feature requests, friction in the field — anything goes."
-              : "匿名でも投稿できます（名前・メールは任意）。データの誤り・追加してほしい機能・現場で使いにくい点など、お気軽にお書きください。"}
-          </p>
-        </div>
-      )}
-
-      {tab === "business" ? (
-        <div className="rounded-xl border-2 border-emerald-300 bg-white p-5 text-sm text-slate-800">
-          <p className="font-bold text-emerald-900">
-            {isEn
-              ? "Choose a contact method on the consultation page"
-              : "法人・自動化・講習相談は専用ページで受付方法を確認できます"}
-          </p>
-          <p className="mt-2 text-xs leading-6 text-slate-700">
-            {isEn
-              ? "You can prepare the message and send it with your email app. Web-form delivery is available only when its operating requirements have been verified."
-              : "相談内容を整理し、ご自身のメールアプリから送信できます。Webフォーム方式は配信運用の確認条件が整う場合だけ表示します。"}
-          </p>
-          <Link
-            href="/services/automation#consult-form"
-            className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800"
-          >
-            {isEn ? "View consultation options" : "相談の受付方法を見る"}
-          </Link>
-        </div>
-      ) : status === "success" ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 px-6 py-10 text-center"
-        >
-          <p className="text-xl font-bold text-emerald-800">
-            {isEn ? "Submission complete" : "送信が完了しました"}
-          </p>
-          <p className="mt-2 text-sm text-emerald-700">
-            {resultMsg ??
-              (isEn
-                ? "Thanks for your feedback. If you included an email, we'll reply within 3 business days."
-                : "ご意見ありがとうございます。メールアドレスをご記入いただいた場合は3営業日以内に返信します。")}
-          </p>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-          {/* カテゴリ（法人・コンサル相談タブは category=business 固定のため非表示） */}
-          {tab === "general" && (
-            <fieldset>
-              <legend className="block text-sm font-semibold text-slate-700">
-                {isEn ? "Category" : "カテゴリ"} <span className="text-red-500">*</span>
-              </legend>
-              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {CATEGORIES.map((c) => (
-                  <label
-                    key={c.value}
-                    className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${
-                      form.category === c.value
-                        ? "border-emerald-600 bg-emerald-50 font-semibold text-emerald-900"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="category"
-                      value={c.value}
-                      checked={form.category === c.value}
-                      onChange={() => setForm((f) => ({ ...f, category: c.value }))}
-                      className="mt-0.5 h-4 w-4"
-                    />
-                    <span>
-                      <span className="block">{c.label}</span>
-                      <span className="block text-[11px] font-normal text-slate-500">{c.hint}</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
-
-          {/* 件名 */}
-          <div>
-            <label htmlFor="inquiry-subject" className="block text-sm font-semibold text-slate-700">
-              {isEn ? "Subject" : "件名"} <span className="text-red-500">*</span>
+    <form id="inquiry-form" onSubmit={reviewInput} className="space-y-5">
+      <fieldset disabled={!ready} className={card}>
+        <legend className="px-2 text-lg font-black">{l("ご用件", "Reason for contacting us")}</legend>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {inquiryCategories.map((category) => (
+            <label key={category} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-slate-300 p-3 font-bold leading-5 has-checked:border-emerald-700 has-checked:bg-emerald-50 has-checked:text-emerald-950 has-focus-visible:outline-2 has-focus-visible:outline-emerald-700 dark:border-slate-600">
+              <input type="radio" name="category" value={category} checked={draft.category === category}
+                className="size-5 shrink-0 accent-emerald-700"
+                onChange={() => {
+                  if (draft.category !== category) {
+                    setDraft((current) => ({ ...current, category, theme: category === prefill.category ? prefill.theme : "" }));
+                    setSubmissionKey(null);
+                  }
+                }} />
+              {inquiryLabels[category][lang]}
             </label>
-            <input
-              id="inquiry-subject"
-              required
-              minLength={3}
-              maxLength={160}
-              value={form.subject}
-              onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}
-              placeholder={
-                isEn
-                  ? "e.g. Can't find this article in law search"
-                  : "例: 法令検索でこの条文が見つからない"
-              }
-              className={inputClass}
-            />
-          </div>
-
-          {/* 本文 */}
+          ))}
+        </div>
+      </fieldset>
+      {draft.category && (
+        <fieldset disabled={!ready} className={card + " space-y-5"}>
+          <legend className="px-2 text-lg font-black">{l("お問い合わせ内容", "Your inquiry")}</legend>
+          <div className="grid gap-4 sm:grid-cols-2">{fieldInput("name", true)}{fieldInput("email", true)}</div>
           <div>
-            <label htmlFor="inquiry-message" className="block text-sm font-semibold text-slate-700">
-              {isEn ? "Message" : "内容"} <span className="text-red-500">*</span>
-            </label>
-            <textarea
-              id="inquiry-message"
-              required
-              rows={7}
-              minLength={5}
-              maxLength={4000}
-              value={form.message}
-              onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
-              placeholder={
-                isEn
-                  ? "Which page/section, expected behavior, actual behavior, etc."
-                  : "どのページのどの箇所か・期待する動作・現状の動作などをお書きください。"
-              }
-              className={inputClass}
-            />
-          </div>
-
-          {/* 任意項目（法人・コンサル相談タブでは返信のため必須化） */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="inquiry-name" className="block text-sm font-semibold text-slate-700">
-                {isEn ? "Name" : "お名前"}{" "}
-                <span className="text-xs text-slate-500">
-                  {isEn ? "(optional)" : "（任意）"}
-                </span>
-              </label>
-              <input
-                id="inquiry-name"
-                maxLength={100}
-                value={form.name}
-                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder={isEn ? "Anonymous is fine" : "匿名でも構いません"}
-                className={inputClass}
-              />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="inquiry-message" className="text-sm font-bold">{l("内容", "Message")}</label>
+              <button type="button" onClick={showExample} disabled={draft.message.length > inquiryFieldLimits.message - l(...examples[draft.category]).length - 2}
+                className="min-h-11 px-2 text-sm font-bold text-emerald-800 underline underline-offset-4 disabled:opacity-50 dark:text-emerald-300">
+                {draft.message ? l("例文を追記", "Append example") : l("例文を入れる", "Insert example")}
+              </button>
             </div>
-            <div>
-              <label htmlFor="inquiry-email" className="block text-sm font-semibold text-slate-700">
-                {isEn ? "Email" : "メールアドレス"}{" "}
-                <span className="text-xs text-slate-500">
-                  {isEn ? "(optional, for reply)" : "（任意・返信希望時）"}
-                </span>
-              </label>
-              <input
-                id="inquiry-email"
-                type="email"
-                maxLength={254}
-                value={form.email}
-                onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-                placeholder="返信先メールアドレス"
-                className={inputClass}
-              />
-            </div>
+            <TextareaWithVoice id="inquiry-message" name="message" required rows={6} maxLength={inquiryFieldLimits.message}
+              voiceLabel={l("内容", "Message")} value={draft.message}
+              onChange={(event) => update("message", event.target.value.slice(0, inquiryFieldLimits.message))} className={inputClass} />
           </div>
-
-          <div>
-            <label htmlFor="inquiry-industry" className="block text-sm font-semibold text-slate-700">
-              {isEn ? "Industry" : "業種"} <span className="text-xs text-slate-500">{isEn ? "(optional)" : "（任意）"}</span>
-            </label>
-            <select
-              id="inquiry-industry"
-              value={form.industry}
-              onChange={(e) => setForm((f) => ({ ...f, industry: e.target.value }))}
-              className={`${inputClass} bg-white`}
-            >
-              <option value="">{isEn ? "Not selected" : "選択しない"}</option>
-              {INDUSTRY_OPTIONS.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="sr-only" aria-hidden="true">
+          {(fields.length > 1 || draft.theme) && <div className="grid gap-4 sm:grid-cols-2">{fields.map((field) => fieldInput(field))}</div>}
+          <div className="hidden" aria-hidden="true">
             <label htmlFor="inquiry-website">Website</label>
-            <input
-              id="inquiry-website"
-              tabIndex={-1}
-              autoComplete="off"
-              value={form.website}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  website: event.target.value,
-                }))
-              }
-            />
+            <input id="inquiry-website" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} />
           </div>
-
-          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
-            {isEn
-              ? "Do not enter health information, names of other people, customer data, site secrets, or unredacted incident reports. This form is not an emergency channel."
-              : "健康情報、第三者の氏名、顧客情報、現場機密、未匿名化の事故報告は入力しないでください。このフォームは緊急連絡には使えません。"}
+          <p className="text-sm text-slate-600 dark:text-slate-300">{l("第三者の個人情報、現場の機密、認証情報は入力しないでください。", "Leave out other people's personal information, site secrets and credentials.")}</p>
+          {validation && <p role="alert" className="text-sm font-bold text-red-800 dark:text-red-300">{validation}</p>}
+          {!deliveryAvailable && <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950"><p>{fallbackEmail ? l("フォーム送信を利用できないため、メールでご連絡ください。", "The form is unavailable. Please contact us by email.") : l("フォーム送信を利用できません。時間をおいてお試しください。", "The form is unavailable. Please try again later.")}</p>{addressLink}</div>}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-sm text-slate-600 dark:text-slate-300">
+              <p>{l("入力内容はこのブラウザに一時保存されます。", "Your draft is temporarily saved in this browser.")}</p>
+              <button type="button" onClick={reset} className="min-h-11 font-bold underline">{l("下書きを消去", "Clear draft")}</button>
+            </div>
+            <button type="submit" className={primary}>{l("内容を確認する", "Review inquiry")}<ArrowRight aria-hidden="true" className="size-4" /></button>
           </div>
-          <label className="flex min-h-11 items-start gap-3 rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm">
-            <input
-              type="checkbox"
-              required
-              checked={form.privacyConsent}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  privacyConsent: event.target.checked,
-                }))
-              }
-              className="mt-1 h-5 w-5 shrink-0"
-            />
-            <span className="text-slate-700">
-              {isEn
-                ? "I have read the privacy policy and consent to server-side processing and email delivery of this submission."
-                : "プライバシーポリシーを確認し、この内容がサーバー側で処理され、設定済みのメール配信先へ送られることに同意します。"}
-            </span>
-          </label>
-
-          {status === "error" && (
-            <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800" role="alert">
-              {resultMsg ??
-                (isEn
-                  ? "Submission failed. Please try again later."
-                  : "送信に失敗しました。時間をおいて再度お試しください。")}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={status === "sending" || !form.privacyConsent}
-            className="w-full rounded-xl bg-emerald-600 py-3.5 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60"
-          >
-            {status === "sending" ? (isEn ? "Sending..." : "送信中...") : (isEn ? "Submit" : "送信する")}
-          </button>
-          {isEn ? (
-            <p className="text-[11px] text-slate-500">
-              * Personal-data handling per the{" "}
-              <a href="/privacy" className="underline hover:text-slate-700">
-                Privacy Policy
-              </a>
-              .
-            </p>
-          ) : (
-            <PrivacyNote variant="message" />
-          )}
-          <p className="text-[11px] text-slate-500">
-            {isEn
-              ? "If the form is unavailable, you can also check how to contact us by email."
-              : "フォームが使えない場合は、メールでの受付方法も確認できます。"}
-            <Link href="/contact/automation-email" className="ml-1 inline-flex min-h-11 items-center font-bold underline">
-              {isEn ? "Email contact options" : "メールでの受付方法"}
-            </Link>
-          </p>
-        </form>
+        </fieldset>
       )}
-    </PageContainer>
+    </form>
   );
 }

@@ -59,11 +59,7 @@ export default function PrivacyPage() {
           <ul className="ml-4 space-y-1 text-sm text-slate-600">
             <li className="list-disc">
               <span className="font-semibold text-slate-700">お問い合わせフォーム（/contact）</span>
-              から取得する情報：カテゴリ、件名、本文、お名前（任意）、メールアドレス（任意・返信希望時）、業種（任意）、個人情報取扱いへの同意。法人・自動化・講習相談は専用ページの受付方法へ案内します。
-            </li>
-            <li className="list-disc">
-              <span className="font-semibold text-slate-700">業務自動化相談フォーム（/services/automation）</span>
-              から取得する情報：返信先メールアドレス、相談内容、呼び名（任意）、希望時期（任意）、相談種別・送信元ページ。入力内容は相談への回答と見積案内のため、メール配信サービスを経由して運営者へ送信します。入力した返信先への自動受付メールは送信しません。受付基盤が準備中のときは個人情報入力欄を表示せず、取得しません
+              から取得する情報は、ご用件、お名前、メールアドレス、本文、任意で入力した会社名・電話番号・希望時期・人数・地域・実施方法・予算感・テーマです。送信確定後、メール配信サービスを経由して運営者へ通知し、入力されたメールアドレスへ受付メールを送信します。
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">アクセスログ</span>
@@ -71,7 +67,7 @@ export default function PrivacyPage() {
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">Cookie・ローカルストレージ</span>
-              ：表示言語、表示サイズ、ふりがな表示設定、KY用紙・打合せ・安全記録のドラフト、選択地点、テーマ設定などの利用者設定・現場記録
+              ：表示言語、表示サイズ、ふりがな表示設定、KY用紙・打合せ・安全記録のドラフト、選択地点、テーマ設定などの利用者設定・現場記録。お問い合わせの下書きもブラウザに一時保存し、フォームから消去できます
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">AI 機能の入力内容</span>

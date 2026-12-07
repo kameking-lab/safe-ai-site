@@ -15,7 +15,7 @@ import {
 import { validateMeetingForApproval } from "@/lib/meeting/readiness";
 import { resolveExactChemical } from "@/lib/chemical/official-ra-response";
 import { searchLawArticles } from "@/lib/law-search";
-import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
+import { getInquiryDelivery, getInquiryMailFallback } from "@/lib/inquiry/mail-configuration";
 import { buildExactLegalEvidenceAnswer } from "@/lib/legal-exact-answer";
 
 function source(file: string): string {
@@ -150,30 +150,15 @@ describe("production remediation fixed-ID P1 regression", () => {
     expect(page).toContain("SERIOUS_CASES_META.sources.map");
   });
 
-  it("PF-010 consult capability fails closed before PII when production config is incomplete", () => {
-    expect(
-      getAutomationConsultAvailability({
-        AUTOMATION_CONSULT_RECIPIENTS:
-          "synthetic-primary@gmail.com,synthetic-audit@outlook.com",
-      }),
-    ).toMatchObject({
-      status: "mail_available",
-      accepting: true,
-      webFormEnabled: false,
-      contactMode: "mail_client",
-    });
-    const service = source(
-      "src/app/(main)/services/automation/AutomationServiceContent.tsx",
-    );
-    const preparation = source(
-      "src/app/(main)/services/automation/AutomationConsultPreparation.tsx",
-    );
-    expect(service).toContain("availability.accepting");
-    expect(service).toContain("<AutomationConsultPreparation mailAvailable={mailAvailable} />");
-    expect(preparation).toContain(
-      "Webフォームへ相談本文を入力する方式ではありません",
-    );
-    expect(preparation).not.toMatch(/localStorage\.(?:setItem|getItem)/);
+  it("PF-010 consult delivery fails closed and the legacy public Gmail remains available", () => {
+    const env: NodeJS.ProcessEnv = {
+      NODE_ENV: "production",
+      AUTOMATION_CONSULT_RECIPIENTS: "synthetic-primary@gmail.com,synthetic-audit@outlook.com",
+      INQUIRY_INBOX: "private@example.invalid",
+    };
+    expect(getInquiryDelivery(env)).toBeNull();
+    expect(getInquiryMailFallback(env)).toBe("synthetic-primary@gmail.com");
+    expect(getInquiryMailFallback({ NODE_ENV: "production", INQUIRY_INBOX: env.INQUIRY_INBOX })).toBeNull();
   });
 
   it("PF-011 exact article questions return the identified source text", () => {
