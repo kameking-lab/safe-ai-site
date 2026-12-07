@@ -447,7 +447,7 @@ const publicRoutes = [
   "/education",
   "/education-certification/finder",
   "/training/visual-ky",
-  "/ky/paper",
+  "/ky",
   "/signage",
   "/materials/safety-images",
   "/services/automation",
@@ -612,10 +612,9 @@ record(
 // public, indexable feature reached through /features; it is intentionally not
 // part of the compact one-click navigation contract.
 const compactNavigationPaths = [
-  "/ky/photo",
   "/risk",
   "/heat-illness-prevention",
-  "/ky/paper",
+  "/ky",
   "/signage",
   "/materials/safety-images",
   "/tools/construction-calculators",
@@ -639,11 +638,11 @@ const compactNavigationPaths = [
 ];
 record(
   "home:compact-navigation-contract",
-  compactNavigationPaths.length === 24 &&
-    new Set(compactNavigationPaths).size === 24 &&
+  compactNavigationPaths.length === 23 &&
+    new Set(compactNavigationPaths).size === 23 &&
     !compactNavigationPaths.includes("/resources"),
   {
-    expectedCount: 24,
+    expectedCount: 23,
     actualCount: compactNavigationPaths.length,
     uniqueCount: new Set(compactNavigationPaths).size,
     resourcesIncluded: compactNavigationPaths.includes("/resources"),
@@ -1071,7 +1070,7 @@ const browserTargets = [
     height: 844,
   },
   { route: "/training/visual-ky", width: 390, height: 844 },
-  { route: "/ky/paper", width: 390, height: 844 },
+  { route: "/ky", width: 390, height: 844 },
   { route: "/signage", width: 390, height: 844 },
   { route: "/signage/manage", width: 390, height: 844 },
   {

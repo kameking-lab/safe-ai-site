@@ -143,13 +143,20 @@ export async function GET(request: Request) {
     }[];
     const paths = [
       ...(r.photo_path ? [r.photo_path] : []),
-      ...people.map((p) => p.path),
+      ...people.flatMap((p) => p.kind === "check" && !p.path ? [] : [p.path]),
     ];
     if (!paths.every((path) => path.startsWith(owner + "/" + id + "/")))
       return failed();
-    const links = await db.storage.from(bucket).createSignedUrls(paths, 300);
-    if (links.error || links.data.some((item) => !item.signedUrl || item.error))
-      return failed();
+    const urls = new Map<string, string>();
+    if (paths.length) {
+      const links = await db.storage.from(bucket).createSignedUrls(paths, 300);
+      if (links.error || links.data.length !== paths.length) return failed();
+      for (const [index, path] of paths.entries()) {
+        const item = links.data[index];
+        if (item.error || !item.signedUrl) return failed();
+        urls.set(path, item.signedUrl);
+      }
+    }
     return json({
       pdfOnly: !pro,
       record: {
@@ -166,11 +173,11 @@ export async function GET(request: Request) {
           ? { skipped: r.skipped }
           : {}),
         createdAt: r.created_at,
-        photo: r.photo_path ? links.data[0].signedUrl : "",
-        participants: people.map((p, i) => ({
+        photo: r.photo_path ? urls.get(r.photo_path) ?? "" : "",
+        participants: people.map((p) => ({
           name: p.name,
           kind: p.kind,
-          image: links.data[i + (r.photo_path ? 1 : 0)].signedUrl,
+          image: urls.get(p.path) ?? "",
         })),
       },
     });
@@ -260,9 +267,14 @@ export async function POST(request: Request) {
         if (
           !person ||
           !shortText(person.name, 40) ||
-          !["face", "sign"].includes(person.kind ?? "")
+          !["face", "sign", "check"].includes(person.kind ?? "")
         )
           return invalid();
+        if (person.kind === "check") {
+          if (person.image !== "") return invalid();
+          people.push({ name: person.name.trim(), kind: "check", path: "" });
+          continue;
+        }
         const path = "participant-" + index + ".jpg";
         await add(person.image, path, 150000);
         people.push({

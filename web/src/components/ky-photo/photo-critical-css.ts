@@ -1,3 +1,4 @@
+export const photoKyCss = String.raw`
 .photo-ky {
   --ink: #193d33;
   --line: #cddbd4;
@@ -632,3 +633,52 @@
   width: auto;
   flex: 1 1 130px;
 }
+
+.photo-ky[data-ky-creator] { --ink: #1d261f; --line: #dcd5bf; --wash: #f4efdd; --pk-surface: #fffdf6; --pk-sub: #4f5a4c; --pk-accent: #2f6b3a; --pk-on-accent: #fff; --pk-danger: #8a1c12; }
+.dark .photo-ky[data-ky-creator] { --ink: #eef2ea; --line: #3a4a3a; --wash: #243427; --pk-surface: #1b231d; --pk-sub: #b9c4b3; --pk-accent: #9fd28a; --pk-on-accent: #10200f; --pk-danger: #ffb8aa; }
+.photo-ky[data-ky-creator] .pk-content, .photo-ky[data-ky-creator] .pk-summary,
+.photo-ky[data-ky-creator] :is(button, input:not([type=checkbox]), textarea, select, .pk-picker) {
+  background: var(--pk-surface); color: var(--ink); border-color: var(--line);
+}
+.photo-ky[data-ky-creator] :is(button, input, textarea, select):focus-visible { outline: 2px solid var(--pk-accent); outline-offset: 2px; }
+.photo-ky[data-ky-creator] :is(.pk-content, .pk-summary) { padding: 14px; }
+.photo-ky[data-ky-creator] small { color: var(--pk-sub); }
+.photo-ky[data-ky-creator] :is(button, a).pk-primary { background: var(--pk-accent); color: var(--pk-on-accent); border-color: var(--pk-accent); }
+.photo-ky[data-ky-creator] .pk-progress { gap: 6px; }
+.photo-ky[data-ky-creator] .pk-progress span { flex: 1; padding: 8px 4px; border-radius: 8px; background: var(--wash); color: var(--ink); text-align: center; font-weight: 700; font-size: .875rem; }
+.photo-ky[data-ky-creator] .pk-progress span[data-active=true] { background: var(--pk-accent); color: var(--pk-on-accent); }
+.photo-ky[data-ky-creator] .pk-history { margin-left: auto; }
+.photo-ky[data-ky-creator] .pk-pickers > * { flex: 1; min-width: 0; justify-content: center; }
+.photo-ky[data-ky-creator] .pk-textlink { color: var(--pk-accent); }
+.photo-ky[data-ky-creator] .pk-presets { margin-top: 6px; }
+.photo-ky[data-ky-creator] .pk-presets button { flex: 0 1 auto; border-radius: 999px; }
+.photo-ky[data-ky-creator] .pk-presets button[aria-pressed=true], .photo-ky[data-ky-creator] .pk-confirm li { background: var(--wash); color: var(--ink); }
+.photo-ky[data-ky-creator] .pk-candidate[aria-pressed=true] { background: var(--wash); border-color: var(--pk-accent); color: var(--ink); }
+.photo-ky[data-ky-creator] .pk-rank { background: var(--pk-accent); color: var(--pk-on-accent); }
+.photo-ky[data-ky-creator] .pk-candidate-labels { display: flex; flex-wrap: wrap; gap: 4px; margin-block: 4px; }
+.photo-ky[data-ky-creator] .pk-mark { margin-left: 0; color: var(--pk-sub); border-color: currentColor; }
+.photo-ky[data-ky-creator] .pk-mark[data-origin="serious"],
+.photo-ky[data-ky-creator] .pk-skipped h3 { color: var(--pk-danger); border-color: currentColor; }
+.photo-ky[data-ky-creator] .pk-checks { background: var(--wash); color: var(--ink); }
+.photo-ky[data-ky-creator] :is(.pk-prev, .pk-names [data-signed]) { opacity: 1; }
+
+.pk-work-summary, .pk-group-heading, .pk-add-member { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pk-work-summary img { width: 68px; height: 52px; object-fit: cover; border-radius: 8px; }
+.pk-work-summary p { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.pk-work-summary small { flex: none; }
+.pk-group-heading h3 { font-size: 1rem; }
+.pk-add-member > div { flex: 1; min-width: 0; }
+.pk-sheet { display: grid; grid-template-columns: auto minmax(0,1fr); border: 1px solid var(--line); border-bottom: 0; font-size: .875rem; }
+.pk-sheet :is(dt, dd) { padding: 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.pk-sheet dt { font-weight: 700; background: var(--wash); border-right: 1px solid var(--line); }
+.pk-sheet ol { display: grid; gap: 6px; }
+.photo-ky[data-ky-creator] .pk-export button { flex: 1 0 auto; }
+@media (max-width: 420px) {
+  .photo-ky[data-ky-creator] header { gap: 8px; }
+  .photo-ky[data-ky-creator] .pk-symbol { width: 34px; height: 34px; }
+  .photo-ky[data-ky-creator] .pk-symbol svg { width: 20px; }
+  .photo-ky[data-ky-creator] h1 { font-size: 1.25rem; }
+  .photo-ky[data-ky-creator] h2 { font-size: 1.25rem; }
+  .photo-ky[data-ky-creator] .pk-content { padding: 12px; }
+}
+`;

@@ -103,6 +103,7 @@ export type PhotoDraft = {
   goal?: string | null;
   /** 現場で確かめること（点数なし、0〜2行）。 */
   checks?: string[];
+  enteredNames?: string[];
 };
 export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 async function draftRun<T>(
@@ -140,7 +141,7 @@ export function validPhotoDraft(
     now - saved > DRAFT_TTL_MS ||
     saved > now + 60_000 ||
     !Number.isInteger(d.step) ||
-    d.step! < 2 ||
+    d.step! < 1 ||
     d.step! > 3 ||
     ![
       d.areaId,
@@ -153,7 +154,7 @@ export function validPhotoDraft(
       d.analysisKey,
     ].every(text) ||
     !Array.isArray(d.hazards) ||
-    !d.hazards.length ||
+    (d.step! > 1 && !d.hazards.length) ||
     !Array.isArray(d.selected) ||
     !Array.isArray(d.participants)
   )
@@ -167,16 +168,16 @@ export function validPhotoDraft(
     (p): p is PhotoParticipant =>
       !!p &&
       text(p.name) &&
-      (p.kind === "sign" || p.kind === "face") &&
-      text(p.image) &&
-      p.image.startsWith("data:image/"),
+      ((p.kind === "check" && p.image === "") ||
+        ((p.kind === "sign" || p.kind === "face") && text(p.image) && p.image.startsWith("data:image/"))),
   );
-  const { leader, goal, checks, ...rest } = d as PhotoDraft;
+  const { leader, goal, checks, enteredNames, ...rest } = d as PhotoDraft;
   return {
     ...rest,
     checks: Array.isArray(checks)
       ? checks.filter((c): c is string => text(c) && !!c.trim()).slice(0, 2)
       : [],
+    enteredNames: Array.isArray(enteredNames) ? enteredNames.filter((name) => text(name) && !!name.trim() && name.length <= 40).slice(0, 50) : [],
     ...(text(leader) ? { leader: leader.slice(0, 40) } : {}),
     ...(text(goal) ? { goal: goal.slice(0, 60) } : {}),
     faces:

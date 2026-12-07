@@ -1,40 +1,28 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-test.describe("KY用紙（Phase 7: /ky → /ky/paper 一本化）", () => {
-  test("/ky は /ky/paper にリダイレクトされ表示される @smoke", async ({ page }) => {
-    const res = await page.goto("/ky");
-    expect(res?.status()).toBeLessThan(400);
-    await expect(page).toHaveURL(/\/ky\/paper\/?$/);
-    await expect(page.locator("body")).toBeVisible();
-  });
+test("以前のKY用紙・写真のURLから同じ入口を開く @smoke", async ({ page }) => {
+  await page.goto("/ky/paper");
+  await expect(page).toHaveURL(/\/ky$/);
+  await expect(page.getByRole("heading", { level: 1, name: "KYを作る" })).toBeVisible();
+  await page.goto("/ky/photo");
+  await expect(page).toHaveURL(/\/ky\?mode=photo$/);
+  await expect(page.getByRole("textbox", { name: "作業の内容" })).toBeVisible();
+});
 
-  test("HowTo 構造化データが埋め込まれている（SEO）", async ({ page }) => {
-    await page.goto("/ky/paper");
-    const ldJsonScripts = page.locator('script[type="application/ld+json"]');
-    const count = await ldJsonScripts.count();
-    expect(count).toBeGreaterThan(0);
+test("KYの正規URLに4ステップのHowToを出す", async ({ page }) => {
+  await page.goto("/ky");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/ky$/);
+  const structured = await page.locator('script[type="application/ld+json"]').allTextContents();
+  const howTo = structured.map((script) => JSON.parse(script)).flat().find((entry) => entry["@type"] === "HowTo");
+  expect(howTo?.step?.map(({ name }: { name: string }) => name)).toEqual(["入れる", "選ぶ", "確認", "完成"]);
+});
 
-    const allTexts = await ldJsonScripts.allTextContents();
-    const types = allTexts
-      .map((t) => {
-        try {
-          const parsed = JSON.parse(t);
-          return Array.isArray(parsed) ? parsed.map((p) => p["@type"]) : [parsed["@type"]];
-        } catch {
-          return [];
-        }
-      })
-      .flat();
-    expect(types).toContain("HowTo");
-  });
-
-  test("入力と候補を先に示し、通常時は警告や関連ボタンを増やさない", async ({ page }) => {
-    await page.goto("/ky/paper");
-    await expect(page.getByRole("heading", { level: 1, name: "KYを作る" })).toHaveCount(1);
-    await expect(page.locator('[data-primary-action="true"] #ky-work-description')).toBeVisible();
-    await expect(page.locator('#ky-paper-start [role="alert"]')).toHaveCount(0);
-    await expect(
-      page.locator('a[href="/ky/workers"], a[href="/ky/morning"]'),
-    ).toHaveCount(0);
-  });
+test("新しいKYは最初に入力を表示し、既存の端末下書きも開ける", async ({ page }) => {
+  await page.goto("/ky");
+  await expect(page.getByRole("textbox", { name: "作業の内容" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "危険と対策の候補を出す" })).toBeDisabled();
+  await page.getByRole("button", { name: "記録", exact: true }).click();
+  await page.getByRole("link", { name: "これまでのKY用紙・下書き" }).click();
+  await expect(page).toHaveURL(/\/ky\/drafts$/);
+  await expect(page.getByRole("heading", { level: 1, name: "KYを作る" })).toBeVisible();
 });

@@ -12,7 +12,7 @@ const TARGET_ROUTES = [
   "/",
   "/risk",
   "/chemical-ra",
-  "/ky/paper",
+  "/ky",
   "/accidents",
   "/accident-news",
   "/laws",
@@ -71,6 +71,7 @@ const COPY_BEFORE_PRIMARY_LIMITS: Partial<Record<(typeof TARGET_ROUTES)[number],
 
 const FIRST_VIEWPORT_ACTION_LIMITS: Partial<Record<(typeof TARGET_ROUTES)[number], number>> = {
   "/": 9, // 写真KY、主要4機能、朝礼・作業前の4操作
+  "/ky": 5, // 現場変更、写真の2操作、音声、見本。作業例は候補として数える。
   "/accidents": 4, // 最初の公表事例の出典リンクまで表示
   "/accident-news": 5, // 注意の開閉と、前に詰まった報道カードの操作
 };

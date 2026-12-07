@@ -172,10 +172,10 @@ export const NAV_CATEGORIES: AppShellNavCategory[] = [
     items: [
       {
         id: "ky-sheet",
-        label: "危険予知（KY）用紙",
-        href: "/ky/paper",
+        label: "KYを作る",
+        href: "/ky",
         icon: ClipboardList,
-        description: "用紙ファースト・音声入力・AI危険提案で3分起票",
+        description: "写真・文章・声から危険と対策を選び、KY用紙を作成",
       },
       {
         id: "safety-diary",
@@ -542,7 +542,6 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
   {
     label: "今日と現場",
     items: [
-      { id: "photo-ky", label: "写真から危険予知を作る", href: "/ky/photo", icon: Images },
       {
         id: "weather-risk",
         label: "今日の安全",
@@ -557,8 +556,8 @@ const COMPACT_NAV_CATEGORIES: AppShellNavCategory[] = [
       },
       {
         id: "ky-sheet",
-        label: "危険予知（KY）用紙",
-        href: "/ky/paper",
+        label: "KYを作る",
+        href: "/ky",
         icon: ClipboardList,
       },
       {

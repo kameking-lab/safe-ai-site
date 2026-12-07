@@ -1,34 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { legacyKyTarget } from "@/lib/ky/creator-redirect";
 
-const permanentRedirect = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ permanentRedirect }));
-
-import KyPage from "./page";
-
-describe("/ky safe redirect", () => {
-  beforeEach(() => permanentRedirect.mockClear());
-
-  it("keeps allowlisted preset enums", async () => {
-    await KyPage({
-      searchParams: Promise.resolve({
-        industry: "construction",
-        topic: "scaffold",
-      }),
-    });
-    expect(permanentRedirect).toHaveBeenCalledWith(
-      "/ky/paper?industry=construction&topic=scaffold",
-    );
+describe("以前のKY URLからの転送", () => {
+  it("用紙と写真を同じ入口に送る", () => {
+    expect(legacyKyTarget({})).toBe("/ky");
+    expect(legacyKyTarget({}, "photo")).toBe("/ky?mode=photo");
   });
-
-  it("drops free text, payload and local diary IDs from the URL", async () => {
-    await KyPage({
-      searchParams: Promise.resolve({
-        q: "足場上の秘密作業",
-        payload: "encoded-private-data",
-        fromDiary: "local-private-id",
-        preset: "ladder",
-      }),
-    });
-    expect(permanentRedirect).toHaveBeenCalledWith("/ky/paper?preset=ladder");
+  it("対応する引き継ぎだけを残し、自由文や下書きIDを落とす", () => {
+    expect(legacyKyTarget({ industry: "construction", topic: "scaffold" })).toBe("/ky?industry=construction&topic=scaffold");
+    expect(legacyKyTarget({ q: "非公開の作業", payload: "private-data", fromDiary: "private-id", preset: "ladder" }))
+      .toBe("/ky?preset=ladder");
   });
 });

@@ -129,12 +129,13 @@ describe("sitemap.xml（柱C-3-3 追補2: 追加した孤立ページと非収�
     expect(has("/features/education")).toBe(true);
   });
 
-  it("KY入力の正規ページ /ky/paper を収載する（robots index:true の実在ページ）", () => {
-    expect(has("/ky/paper")).toBe(true);
+  it("KY入力の正規ページ /ky を収載する", () => {
+    expect(has("/ky")).toBe(true);
   });
 
-  it("非収載境界: /ky は /ky/paper への permanentRedirect スタブのため収載しない", () => {
-    expect(has("/ky")).toBe(false);
+  it("非収載境界: 以前のKY用紙・写真URLは転送のため収載しない", () => {
+    expect(has("/ky/paper")).toBe(false);
+    expect(has("/ky/photo")).toBe(false);
   });
 
   it("非収載境界: /pdf は /ky/paper への permanentRedirect スタブのため収載しない", () => {
@@ -537,9 +538,14 @@ describe("sitemap.xml（逆カバレッジガード: 実在 indexable ページ�
     const byRoute = new Map(staticRoutes);
     const search = byRoute.get("/search");
     const ky = byRoute.get("/ky");
+    const kyPaper = byRoute.get("/ky/paper");
+    const kyPhoto = byRoute.get("/ky/photo");
     const pdf = byRoute.get("/pdf");
     expect(search && isExcludedBySource(search)).toBe(true); // /search は index:false
-    expect(ky && isExcludedBySource(ky)).toBe(true); // /ky はクエリを維持する permanentRedirect
+    expect(ky && isExcludedBySource(ky)).toBe(false);
+    expect(sitemapPaths.has("/ky")).toBe(true);
+    expect(kyPaper && isExcludedBySource(kyPaper)).toBe(true);
+    expect(kyPhoto && isExcludedBySource(kyPhoto)).toBe(true);
     expect(pdf && isExcludedBySource(pdf)).toBe(true); // /pdf は permanentRedirect スタブ
     // 端末設定と、解説本文が未完成の特集は検索用sitemapに載せない。
     expect(sitemapPaths.has("/profile")).toBe(false);

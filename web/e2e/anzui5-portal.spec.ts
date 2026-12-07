@@ -18,7 +18,7 @@ test("資料に掲載した死亡事故のURLと事例からKYへの引継ぎ", 
   const ky = page.getByRole("link", { name: /KYを新規作成/ });
   await expect(ky).toHaveAttribute("data-ky-handoff-ready", "true");
   await ky.click();
-  await expect(page).toHaveURL(/\/ky\/paper$/);
+  await expect(page).toHaveURL(/\/ky\/drafts$/);
   await expect(page.locator("[data-ky-handoff-banner]")).toContainText("事例ID 2023-D-000024");
 });
 
@@ -65,36 +65,31 @@ test("入力したキーワードは似た事例でもPOSTにだけ残す", asyn
   await expect(results).toHaveAttribute("data-result-total", "41");
 });
 
-test("今日の安全は選んだ地域を覚え、気象が未確認でもKYを作れる", async ({ page }) => {
+test("今日の安全は選んだ地域を覚え、前回の現場でKYを書ける", async ({ page }) => {
   await page.addInitScript(() => {
     const root = window as Window & { locationRequests?: number };
     root.locationRequests = 0;
     Object.defineProperty(navigator.geolocation, "getCurrentPosition", {
-      value: (_success: unknown, reject: (error: { code: number; PERMISSION_DENIED: number }) => void) => {
+      value: (_success: unknown, reject: () => void) => {
         root.locationRequests = (root.locationRequests ?? 0) + 1;
-        reject({ code: 1, PERMISSION_DENIED: 1 });
+        reject();
       },
     });
   });
-  await page.route("**/api/weather-risk?*", (route) => route.fulfill({
-    status: 503, json: { error: { code: "UNAVAILABLE", message: "気象を取得できません。" } },
-  }));
+  await page.route("**/api/today-safety?*", (route) => route.fulfill({ status: 503, json: {} }));
   await page.goto("/risk");
-  const region = page.getByLabel("現場の地域を検索");
-  await region.fill("東京都 千代田区");
-  await page.getByRole("button", { name: "この地域を表示" }).click();
+  await page.getByLabel("市区町村・都道府県名").fill("東京都 千代田区");
+  await page.getByRole("button", { name: "東京都 千代田区" }).click();
   await expect(page).toHaveURL(/area=tokyo-chiyoda/);
   await page.goto("/risk");
-  await expect(region).toHaveValue(/千代田区/);
+  await expect(page.getByRole("region", { name: "今日の天気" })).toContainText("千代田区");
   const requests = () => page.evaluate(() => Reflect.get(window, "locationRequests"));
   expect(await requests()).toBe(0);
-  await page.getByRole("button", { name: "現在地で表示" }).click();
-  await expect(page.getByText(/位置情報が許可されていません/)).toBeVisible();
+  await page.getByRole("button", { name: "変える" }).click();
+  await page.getByRole("button", { name: "現在地を使う" }).click();
+  await expect(page.getByText(/現在地を確認できません/)).toBeVisible();
   expect(await requests()).toBe(1);
-  await page.getByLabel("今日の主な作業").selectOption("高所作業");
-  const ky = page.getByRole("link", { name: "この条件でKYを作る" });
-  await expect(ky).toHaveAccessibleDescription("気象・WBGTは未確認");
-  await ky.click();
-  await expect(page.locator("[data-ky-handoff-banner]")).toContainText("今日の現場リスク");
-  await expect(page.getByText("気象・WBGTは未確認", { exact: true })).toBeVisible();
+  await page.goto("/ky");
+  await expect(page.getByRole("button", { name: /千代田区/ })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "作業の内容" })).toBeVisible();
 });

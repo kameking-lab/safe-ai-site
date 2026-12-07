@@ -109,6 +109,7 @@ export const SERVICE_FIRST_ROUTE_CANDIDATE_LIMITS: Readonly<
   "/chatbot": 3,
   "/law-search": 3,
   "/chemical-ra": 3,
+  "/ky": 3,
   "/accidents": 6,
   "/education-certification": 4,
 };

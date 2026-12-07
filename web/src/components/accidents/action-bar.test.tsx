@@ -24,7 +24,7 @@ describe("AccidentActionBar KY handoff", () => {
     const href = screen
       .getByRole("link", { name: /この事故を参考にKYを作る/ })
       .getAttribute("href");
-    expect(href).toBe("/ky/paper");
+    expect(href).toBe("/ky/drafts");
     expect(href).not.toContain(encodeURIComponent(base.title));
     expect(href).not.toContain("?");
     expect(href).not.toMatch(/[?&](?:q|payload|summary|title|fromAccident)=/u);
