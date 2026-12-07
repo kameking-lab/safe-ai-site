@@ -3,18 +3,22 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getInquiryPrefill } from "@/lib/inquiry/topics";
+import { takeInquiryEvents } from "@/lib/inquiry/analytics";
+import { OPTIONAL_TRACKING_CONSENT_KEY } from "@/lib/analytics-privacy";
 import InquiryForm from "./InquiryForm";
 
 const fetchMock = vi.fn();
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 async function select(label: string) {
@@ -94,9 +98,43 @@ describe("/contact form", () => {
     fireEvent.click(screen.getByRole("button", { name: "送信する" }));
     expect(await screen.findByText("INQ-123")).toBeDefined();
     expect(screen.getByText(/通常3営業日/)).toBeDefined();
-    expect(screen.getByText(/受付メールを送信できませんでした/)).toBeDefined();
+    expect(screen.getByRole("heading", { name: "送信内容の控え" })).toBeDefined();
+    expect(screen.getByText("visitor@example.invalid")).toBeDefined();
     expect(fetchMock.mock.calls[0][1].headers["Idempotency-Key"]).toBe(fetchMock.mock.calls[1][1].headers["Idempotency-Key"]);
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ category: "automation", theme: "帳票の自動化" });
     expect(localStorage.length).toBe(0);
+    expect(takeInquiryEvents()).toEqual([]);
+  });
+
+  it("copies and prints the on-screen receipt and queues only consented coarse events", async () => {
+    vi.stubEnv("NEXT_PUBLIC_GA_MEASUREMENT_ID", "G-UNITTEST01");
+    localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, "granted");
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    try {
+      fetchMock.mockResolvedValueOnce(Response.json({ ok: true, referenceId: "INQ-123", confirmationSent: false }));
+      render(<InquiryForm prefill={{ category: "training", theme: "熱中症予防" }} />);
+      await prepare();
+      fireEvent.click(screen.getByRole("button", { name: "送信する" }));
+      await screen.findByRole("heading", { name: "送信内容の控え" });
+      fireEvent.click(screen.getByRole("button", { name: "控えをコピー" }));
+      expect(await screen.findByText("控えをコピーしました。")).toBeDefined();
+      expect(writeText.mock.calls[0][0]).toContain("INQ-123");
+      expect(writeText.mock.calls[0][0]).toContain("visitor@example.invalid");
+      fireEvent.click(screen.getByRole("button", { name: "控えを印刷" }));
+      expect(print).toHaveBeenCalledOnce();
+      const events = takeInquiryEvents();
+      expect(events.map(({ event, service }) => [event, service])).toEqual([
+        ["inquiry_submit_click", "training"], ["generate_lead", "training"],
+      ]);
+      expect(JSON.stringify(events)).not.toMatch(/INQ-123|visitor@|熱中症予防|研修 担当/);
+      expect(takeInquiryEvents()).toEqual([]);
+    } finally {
+      if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+      else Reflect.deleteProperty(navigator, "clipboard");
+      print.mockRestore();
+    }
   });
 });

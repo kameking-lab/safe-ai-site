@@ -7,7 +7,8 @@ import { ArrowRight, CheckCircle, Mail } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
 import { InputWithVoice, TextareaWithVoice } from "@/components/voice-input-field";
 import { inquiryFieldLimits, inquirySchema } from "@/lib/inquiry/schema";
-import { inquiryCategories, inquiryLabels, type InquiryPrefill } from "@/lib/inquiry/topics";
+import { queueInquiryEvent } from "@/lib/inquiry/analytics";
+import { inquiryCategories, inquiryLabels, type InquiryCategory, type InquiryPrefill } from "@/lib/inquiry/topics";
 import {
   clearDraft, draftStorageKey, freshDraft, readDraft, writeDraft,
   type DraftField, type InquiryDraft,
@@ -50,7 +51,12 @@ const formats = {
   undecided: ["未定", "Undecided"],
 } as const;
 
-type Receipt = { referenceId: string; confirmationSent: boolean };
+type Receipt = {
+  referenceId: string;
+  confirmationSent: boolean;
+  category: InquiryCategory;
+  fields: [string, string][];
+};
 type SendError = "delivery" | "rate" | "pending" | "validation";
 
 export default function InquiryForm({
@@ -71,6 +77,7 @@ export default function InquiryForm({
   const [review, setReview] = useState(false);
   const [sending, setSending] = useState(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [copyStatus, setCopyStatus] = useState("");
   const [error, setError] = useState<SendError | null>(null);
   const [validation, setValidation] = useState<string | null>(null);
   const [submissionKey, setSubmissionKey] = useState<string | null>(null);
@@ -128,6 +135,7 @@ export default function InquiryForm({
     setValidation(null);
     setReview(false);
     setReceipt(null);
+    setCopyStatus("");
   }
 
   function payload() {
@@ -156,7 +164,9 @@ export default function InquiryForm({
   }
 
   async function send() {
-    if (submitting.current) return;
+    if (submitting.current || !draft.category) return;
+    const category = draft.category;
+    queueInquiryEvent({ event: "inquiry_submit_click", service: category });
     if (!deliveryAvailable) {
       setError("delivery");
       return;
@@ -169,15 +179,30 @@ export default function InquiryForm({
       const key = submissionKey ?? (Date.now().toString(36) + "." + nonce());
       setSubmissionKey(key);
       writeDraft(storageKey, draft, key);
+      const submitted = payload();
       const response = await fetch("/api/inquiry", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Idempotency-Key": key },
-        body: JSON.stringify(payload()),
+        body: JSON.stringify(submitted),
       });
       const result = await response.json().catch(() => null);
       if (response.ok && result?.ok === true && typeof result.referenceId === "string") {
         clearDraft(storageKey, key);
-        setReceipt({ referenceId: result.referenceId, confirmationSent: result.confirmationSent === true });
+        const values: DraftField[] = ["name", "email", ...fields, "message"];
+        const confirmationSent = result.confirmationSent === true;
+        setReceipt({
+          referenceId: result.referenceId,
+          confirmationSent,
+          category,
+          fields: confirmationSent ? [] : [
+            [l("ご用件", "Reason for contacting us"), inquiryLabels[category][lang]],
+            ...values.filter((field) => draft[field].trim()).map((field): [string, string] => [
+              l(...labels[field]),
+              field === "format" ? formats[draft.format as keyof typeof formats][lang === "ja" ? 0 : 1] : draft[field].trim(),
+            ]),
+          ],
+        });
+        queueInquiryEvent({ event: "generate_lead", service: category });
         return;
       }
       if (response.status === 429) setError("rate");
@@ -232,14 +257,51 @@ export default function InquiryForm({
     : l("送信できませんでした。時間をおいてお試しください。", "We couldn't send your inquiry. Please try again later.");
 
   if (receipt) {
+    const referenceLabel = l("受付番号", "Reference");
+    const returnHref = receipt.category === "training" ? "/services/training"
+      : receipt.category === "automation" || receipt.category === "ai" ? "/services/automation" : "/";
+    const receiptText = [
+      referenceLabel + " " + receipt.referenceId,
+      ...receipt.fields.map(([label, value]) => label + "\n" + value),
+    ].join("\n\n");
+    async function copyReceipt() {
+      try {
+        await navigator.clipboard.writeText(receiptText);
+        setCopyStatus(l("控えをコピーしました。", "Receipt copied."));
+      } catch {
+        setCopyStatus(l("コピーできませんでした。控えを選択してコピーしてください。", "Select the receipt text to copy it."));
+      }
+    }
     return (
-      <section className={card + " space-y-4"} aria-labelledby="inquiry-receipt">
-        <CheckCircle aria-hidden="true" className="size-10 text-emerald-700 dark:text-emerald-300" />
+      <section data-inquiry-receipt className={card + " space-y-4 print:border-0 print:bg-white print:p-0 print:text-black"} aria-labelledby="inquiry-receipt">
+        <CheckCircle aria-hidden="true" className="size-10 text-emerald-700 dark:text-emerald-300 print:hidden" />
         <h2 ref={heading} tabIndex={-1} id="inquiry-receipt" className="text-2xl font-black">{l("お問い合わせを受け付けました", "Inquiry received")}</h2>
-        <p>{l("受付番号", "Reference")} <strong>{receipt.referenceId}</strong></p>
+        <p>{referenceLabel} <strong>{receipt.referenceId}</strong></p>
         <p>{l("通常3営業日を目安に、入力したメールアドレスへご連絡します。", "We usually reply to your email address within three business days.")}</p>
-        {!receipt.confirmationSent && <p>{l("受付メールを送信できませんでした。上の受付番号をお控えください。", "We couldn't send the confirmation email. Please keep your reference number.")}</p>}
-        <button type="button" className={secondary} onClick={reset}>{l("別の問い合わせをする", "Start another inquiry")}</button>
+        {!receipt.confirmationSent && (
+          <div className="space-y-3">
+            <h3 className="text-lg font-bold">{l("送信内容の控え", "Your receipt")}</h3>
+            <dl className="grid gap-3">
+              {receipt.fields.map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-sm font-bold">{label}</dt>
+                  <dd className="mt-1 whitespace-pre-wrap wrap-anywhere">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="flex flex-wrap gap-2 print:hidden">
+              <button type="button" className={secondary} onClick={copyReceipt}>{l("控えをコピー", "Copy receipt")}</button>
+              <button type="button" className={secondary} onClick={() => window.print()}>{l("控えを印刷", "Print receipt")}</button>
+            </div>
+            <p role="status" className="text-sm print:hidden">{copyStatus}</p>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-3 print:hidden">
+          <button type="button" className={secondary} onClick={reset}>{l("別の問い合わせをする", "Start another inquiry")}</button>
+          <Link href={returnHref} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
+            {returnHref === "/" ? l("トップへ戻る", "Back to home") : l("サービス案内へ戻る", "Back to service details")}
+          </Link>
+        </div>
       </section>
     );
   }

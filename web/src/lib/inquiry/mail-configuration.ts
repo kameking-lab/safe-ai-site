@@ -17,17 +17,19 @@ export function getInquiryMailFallback(env: NodeJS.ProcessEnv = process.env) {
 
 export function getInquiryDelivery(env: NodeJS.ProcessEnv = process.env) {
   const to = env.INQUIRY_INBOX?.trim() ?? "";
-  const from = env.NOTIFY_FROM?.trim() ?? "";
+  const from = env.NOTIFY_FROM?.trim() || "onboarding@resend.dev";
   const displayMailbox = from.match(/^[^<>]{1,100}<([^<>]+)>$/);
+  const sender = displayMailbox?.[1]?.trim() ?? from;
   if (
     !externalCredentialedServicesAllowed(env) ||
     !env.RESEND_API_KEY?.trim() ||
     !plainAddress(to) ||
     from.length > 254 ||
     HEADER_CONTROLS.test(from) ||
-    !plainAddress(displayMailbox?.[1]?.trim() ?? from)
+    !plainAddress(sender)
   ) {
     return null;
   }
-  return { to, from };
+  const autoReplyEnabled = env.INQUIRY_AUTOREPLY_ENABLED === "true" && !/@resend\.dev$/i.test(sender);
+  return { to, from, autoReplyEnabled };
 }

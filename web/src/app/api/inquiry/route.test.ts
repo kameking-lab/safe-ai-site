@@ -36,6 +36,7 @@ function request(input: unknown = body, requestKey: string | null = key(), addit
 beforeEach(() => {
   vi.stubEnv("AUTOMATION_CONSULT_STATE_BACKEND", "");
   vi.stubEnv("INQUIRY_INBOX", "owner@example.invalid");
+  vi.stubEnv("INQUIRY_AUTOREPLY_ENABLED", "");
   vi.stubEnv("NOTIFY_FROM", "安全AIポータル <noreply@example.invalid>");
   vi.stubEnv("RESEND_API_KEY", "test-key");
   vi.stubEnv("SAFE_AI_STAGING_MODE", "");
@@ -65,12 +66,24 @@ describe("POST /api/inquiry", () => {
     expect(sendEmailSafeMock).not.toHaveBeenCalled();
   });
 
-  it.each(["INQUIRY_INBOX", "NOTIFY_FROM", "RESEND_API_KEY"])("fails honestly when %s is missing", async (name) => {
+  it.each(["INQUIRY_INBOX", "RESEND_API_KEY"])("fails honestly when %s is missing", async (name) => {
     vi.stubEnv(name, "");
     const response = await POST(request());
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ ok: false, error: { code: "delivery_not_configured" } });
     expect(sendEmailSafeMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "true"])("notifies only the owner with a test sender (autoreply=%s)", async (flag) => {
+    vi.stubEnv("NOTIFY_FROM", "");
+    vi.stubEnv("INQUIRY_AUTOREPLY_ENABLED", flag);
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ok: true, confirmationSent: false });
+    expect(sendEmailSafeMock).toHaveBeenCalledTimes(1);
+    expect(sendEmailSafeMock).toHaveBeenCalledWith(expect.objectContaining({
+      from: "onboarding@resend.dev", to: "owner@example.invalid", replyTo: body.email,
+    }));
   });
 
   it("keeps outbound sending blocked in preview", async () => {
@@ -80,6 +93,7 @@ describe("POST /api/inquiry", () => {
   });
 
   it("sends an owner notification and an acknowledgement only once for the same submission", async () => {
+    vi.stubEnv("INQUIRY_AUTOREPLY_ENABLED", "true");
     const requestKey = key();
     const first = await POST(request(body, requestKey));
     const data = await first.json();
@@ -110,10 +124,11 @@ describe("POST /api/inquiry", () => {
     expect(await failed.json()).toMatchObject({ ok: false });
     expect(sendEmailSafeMock).toHaveBeenCalledTimes(1);
     expect((await POST(request(body, requestKey))).status).toBe(200);
-    expect(sendEmailSafeMock).toHaveBeenCalledTimes(3);
+    expect(sendEmailSafeMock).toHaveBeenCalledTimes(2);
   });
 
   it("keeps a real receipt when only the acknowledgement fails", async () => {
+    vi.stubEnv("INQUIRY_AUTOREPLY_ENABLED", "true");
     sendEmailSafeMock.mockResolvedValueOnce({ delivered: true }).mockResolvedValueOnce({ delivered: false });
     const requestKey = key();
     const first = await POST(request(body, requestKey));
@@ -129,6 +144,6 @@ describe("POST /api/inquiry", () => {
     const limited = await POST(request());
     expect(limited.status).toBe(429);
     expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
-    expect(sendEmailSafeMock).toHaveBeenCalledTimes(10);
+    expect(sendEmailSafeMock).toHaveBeenCalledTimes(5);
   });
 });

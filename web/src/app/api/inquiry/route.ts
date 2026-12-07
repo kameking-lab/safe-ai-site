@@ -122,7 +122,8 @@ export async function POST(request: Request) {
       ["予算感", body.budget],
     ];
     const owner = await sendEmailSafe({
-      ...delivery,
+      from: delivery.from,
+      to: delivery.to,
       tag: "inquiry",
       replyTo: body.email,
       subject: "[安全AIポータル][" + label + "] " + referenceId,
@@ -145,7 +146,7 @@ export async function POST(request: Request) {
 
   // The operator already has the message. An acknowledgement failure must
   // never ask the visitor to send the same inquiry again.
-  const confirmation = await sendEmailSafe({
+  const confirmation = delivery.autoReplyEnabled ? await sendEmailSafe({
     from: delivery.from,
     to: body.email,
     tag: "inquiry-confirmation",
@@ -158,12 +159,12 @@ export async function POST(request: Request) {
       "このメールは自動送信です。お心当たりがない場合は破棄してください。",
     ].join("\n"),
     idempotencyKey: "inquiry.confirmation." + key,
-  }).catch(() => ({ delivered: false as const }));
+  }).catch(() => ({ delivered: false as const })) : null;
   const response = {
     ok: true as const,
     referenceId,
     receivedAt: new Date().toISOString(),
-    confirmationSent: confirmation.delivered,
+    confirmationSent: confirmation?.delivered === true,
   };
   await store.completeIdempotency(stateKey, fingerprint, response).catch(() => false);
   return NextResponse.json(response, { headers: NO_STORE });
