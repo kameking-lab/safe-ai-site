@@ -1,5 +1,6 @@
 "use client";
 
+import { ServiceRegistrations } from "@/components/service-registrations";
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
@@ -254,6 +255,8 @@ export function HomeRelaunch({
           <span className="inline-flex items-center gap-1"><ShieldCheck className="h-4 w-4 text-emerald-300" aria-hidden="true" />登録なしで利用可</span>
         </div>
       </section>
+
+      <ServiceRegistrations className="mx-auto max-w-6xl px-4 py-4 sm:px-6" />
 
       {priorityContent}
 

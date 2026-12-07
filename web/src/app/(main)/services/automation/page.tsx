@@ -1,7 +1,7 @@
 
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { JsonLd, breadcrumbSchema, webPageSchema } from "@/components/json-ld";
+import { JsonLd, breadcrumbSchema, organizationSchema, webPageSchema } from "@/components/json-ld";
 import { ogImageUrl } from "@/lib/og-url";
 import { SITE_URL, withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
 import { parseAutomationConsultationTypePrefill } from "@/lib/automation-consult/prefill";
@@ -44,6 +44,7 @@ export default async function AutomationServicePage({ searchParams }: { searchPa
       <JsonLd schema={[
         webPageSchema({ name: title, description, url, datePublished: "2026-07-23", dateModified: "2026-12-07" }),
         breadcrumbSchema([{ name: "ホーム", url: SITE_URL }, { name: title, url }]),
+        organizationSchema(),
         buildAutomationServiceSchema(),
       ]} />
       <AutomationServiceContent />

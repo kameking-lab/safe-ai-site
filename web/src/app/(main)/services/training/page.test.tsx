@@ -21,6 +21,15 @@ describe("training service", () => {
       });
     }
     expect(container.textContent).toContain("お見積り");
-    expect(container.textContent).not.toMatch(/[0-9,]+円/);
+    expect(container.textContent).toContain("55,000円");
+    expect(container.textContent).toContain("88,000円");
+    expect(screen.getByRole("heading", { name: "料金の目安" })).toBeDefined();
+    const schemas = [...container.querySelectorAll('script[type="application/ld+json"]')]
+      .flatMap((script) => JSON.parse(script.textContent ?? "null"));
+    expect(schemas.map((schema) => schema["@type"])).toEqual(
+      expect.arrayContaining(["Service", "Organization", "FAQPage"]),
+    );
+    expect(schemas.find((schema) => schema["@type"] === "FAQPage").mainEntity).toHaveLength(4);
+    expect(screen.queryByRole("region", { name: "掲載・認定" })).toBeNull();
   });
 });

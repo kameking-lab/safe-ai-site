@@ -89,12 +89,13 @@ describe("業務自動化相談のクロール可能な入口", () => {
       heatSources.match(
         /\/services\/automation\?consultationType=[a-z-]+(?:#consult-form)?/g,
       ) ?? [];
-    expect(queryLinks.length).toBeGreaterThanOrEqual(2);
+    expect(queryLinks).toContain("/services/automation?consultationType=heat-illness-training#consult-form");
+    expect(heatSources).toContain('href="/services/training#pricing"');
     expect(heatSources).toContain(
       "href={`/services/automation?consultationType=${type}#consult-form`}",
     );
     expect(heatSources).toContain('position="heat_hub"');
-    expect(heatSources).toContain("getAutomationConsultAvailability()");
+
     for (const consultationType of REQUIRED_HEAT_PREFILLS) {
       expect(heatSources).toContain(`"${consultationType}"`);
     }

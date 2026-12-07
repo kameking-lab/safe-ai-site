@@ -12,7 +12,7 @@ test.describe("旧料金ページの統合", () => {
     await page.goto("/pricing");
     await expect(page).toHaveURL(/\/services\/automation$/);
     await expect(page.getByRole("heading", { level: 1, name: "業務自動化の外注・業務委託" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "ご相談とお見積り" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "自動化・業務委託を相談する" })).toHaveAttribute("href", "/contact?category=automation");
+    await expect(page.getByRole("heading", { name: "料金の目安" })).toBeVisible();
+    await expect(page.locator("#overview").getByRole("link", { name: "自動化・業務委託を相談する" })).toHaveAttribute("href", "/contact?category=automation");
   });
 });

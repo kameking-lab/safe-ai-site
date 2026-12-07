@@ -127,9 +127,9 @@ test("追加画像には代替テキストがあり、主要画像の表示領�
     '[data-automation-service] [data-feature-mascot-companion="calendar-plan"] img',
   );
   await expect(automationMascot).toHaveCount(0);
-  await expect(page.locator("#pricing li")).toHaveCount(3);
+  await expect(page.locator("#pricing li")).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "ご相談とお見積り" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "料金の目安" })).toBeVisible();
   await expect(page.locator("#overview [data-primary-action]")).toBeVisible();
 });
 

@@ -43,7 +43,7 @@ describe("HeatIllnessPreventionPage", () => {
     expect(container.querySelectorAll('[role="alert"]')).toHaveLength(0);
   });
 
-  it("KY・教材・サイネージ・5種の相談へクロール可能にリンクする", () => {
+  it("KY・教材・サイネージ・受託サービスへクロール可能にリンクする", () => {
     render(<HeatIllnessPreventionPage />);
 
     expect(
@@ -63,8 +63,10 @@ describe("HeatIllnessPreventionPage", () => {
       screen.getByRole("link", { name: "現場の掲示画面を開く" }).getAttribute("href"),
     ).toBe("/signage");
 
+    expect(screen.getByRole("link", { name: "熱中症講習の料金を見る" }).getAttribute("href")).toBe("/services/training#pricing");
+    expect(screen.getByRole("link", { name: "WBGT・気象通知の自動化支援を見る" }).getAttribute("href")).toBe("/services/automation");
+
     for (const type of [
-      "heat-illness-training",
       "safety-education-materials",
       "wbgt-weather-notifications",
       "heat-signage",
@@ -76,7 +78,7 @@ describe("HeatIllnessPreventionPage", () => {
         ),
       ).not.toBeNull();
     }
-    expect(document.body.textContent).toContain("受付停止中");
+    expect(document.body.textContent).not.toContain("受付停止中");
     expect(document.body.textContent).not.toContain("受付準備中");
   });
 

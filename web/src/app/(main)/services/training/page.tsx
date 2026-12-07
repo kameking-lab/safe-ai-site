@@ -1,15 +1,15 @@
-
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowRight, BookOpen, Monitor } from "lucide-react";
+import { JsonLd, organizationSchema } from "@/components/json-ld";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { InquiryTopicLink } from "@/components/inquiry-topic-link";
-import { inquiryHref, inquiryTopics, type InquiryTopic } from "@/lib/inquiry/topics";
+import { ServiceLanding } from "@/components/service-landing";
+import { inquiryTopics, type InquiryTopic } from "@/lib/inquiry/topics";
 import { withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
+import { serviceSchema } from "@/lib/service-schema";
 
 const path = "/services/training";
-const title = "安全・AIの出張講習";
-const description = "安全教育・KY・熱中症予防から、AI活用と生成AIを使った開発演習まで。対象者と業務に合わせて内容を調整し、訪問またはオンラインで実施します。";
+const title = "安全教育・生成AIの出張講習";
+const description = "労働安全コンサルタントによる企業・団体向けの出張講習。安全大会、KY、熱中症、生成AIなどを、自社の仕事を題材に学べます。訪問・オンライン対応はご相談ください。";
 
 export const metadata: Metadata = {
   title,
@@ -21,88 +21,85 @@ export const metadata: Metadata = {
 
 const programs = [
   {
-    name: "安全衛生", icon: BookOpen, topics: [
-      ["safety-training", "新入社員や現場作業者向けに、作業前に見るポイントと事例を学ぶ。"],
-      ["special-education", "社内で実施する特別教育の教材づくり、説明、演習を補助する。"],
-      ["ky-briefing", "自社の作業を題材に危険を洗い出し、朝礼で共有する対策までまとめる。"],
-      ["heat-illness-training", "作業者と管理者それぞれの立場で、作業前の準備と異変時の連絡を確認する。"],
+    name: "現場の安全衛生", topics: [
+      ["safety-training", "安全大会や新入社員研修に。一次資料や事故事例を使い、作業前に確認するポイントを整理します。"],
+      ["special-education", "事業者が行う特別教育の準備を支援します。教材、説明、演習の担当範囲を事前に確認します。"],
+      ["ky-briefing", "自社の作業で危険と対策を出し合い、次の朝礼で共有する行動までまとめます。"],
+      ["heat-illness-training", "始業前の準備と、体調の異変に気づいたときの連絡・対応を、作業者と管理者それぞれの立場で確認します。"],
     ],
   },
   {
-    name: "生成AI", icon: Monitor, topics: [
-      ["ai-utilization-training", "文書の下書きや要約で使い方を試し、入力できる情報と確認手順を整理する。"],
-      ["vibe-coding", "生成AIに要件を伝え、小さな社内ツールを作り、テストして修正する。"],
+    name: "仕事で使う生成AI", topics: [
+      ["ai-utilization-training", "日報の整理や報告書の下書きで演習し、入力してよいデータと出力の確認手順を決めます。"],
+      ["vibe-coding", "生成AIに業務の要件を伝え、小さな社内ツールを試作して、動作確認と修正を体験します。"],
     ],
   },
-] satisfies { name: string; icon: typeof BookOpen; topics: [InquiryTopic, string][] }[];
+] satisfies { name: string; topics: [InquiryTopic, string][] }[];
 
 const questions = [
-  ["テーマや演習の題材は変えられますか？", "はい。たとえば、KYの演習を自社の荷役作業に合わせたり、AI研修を報告書の作成や日報の整理に絞ったりできます。"],
-  ["訪問とオンラインのどちらに対応していますか？", "どちらもご相談いただけます。訪問の場合は開催地域、オンラインの場合は参加環境をお知らせください。"],
-  ["特別教育について、どの範囲を依頼できますか？", "社内実施に向けた教材・説明・演習の補助をご相談いただけます。実施主体、担当範囲、記録や修了証の取り扱いは、お見積り前に確認します。"],
-  ["費用はどのように決まりますか？", "講習内容、所要時間、人数、開催方法、資料の作成範囲を確認してお見積りします。"],
+  { question: "建設業以外でも依頼できますか？", answer: "はい。製造、物流、サービス業など、業種を問わず企業・団体からご相談いただけます。実際の作業や参加者に合わせて題材を選びます。" },
+  { question: "少人数でも、訪問やオンラインで依頼できますか？", answer: "少人数からご相談いただけます。訪問は開催地と日程、オンラインは参加環境を伺い、実施方法を調整します。" },
+  { question: "特別教育はどこまで依頼できますか？", answer: "事業者が社内で実施する際の教材、説明、演習の補助を承ります。実施主体、講師の担当範囲、記録・修了証の扱いをお見積り前に確認します。" },
+  { question: "検討段階でも見積りをお願いできますか？", answer: "はい。おおよその人数、開催地や実施方法、希望テーマが分かる範囲でお知らせください。訪問時の交通費・宿泊費や教材の追加作成は見積りでお知らせします。" },
 ];
 
 export default function TrainingServicePage() {
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-10 px-4 py-6 sm:px-6 sm:py-10">
+    <>
       <PageJsonLd name={title} description={description} path={path} />
-      <header className="rounded-3xl bg-slate-950 px-6 py-8 text-white sm:px-10 sm:py-12">
-        <h1 className="max-w-3xl text-3xl font-black tracking-tight sm:text-5xl">{title}</h1>
-        <p className="mt-4 max-w-2xl leading-7 text-slate-200">{description}</p>
-        <Link href={inquiryHref("training")} prefetch={false} className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl bg-emerald-300 px-5 py-3 font-bold text-slate-950 hover:bg-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300">
-          出張講習を相談する <ArrowRight aria-hidden="true" className="size-4" />
-        </Link>
-      </header>
-
-      <section aria-labelledby="training-programs">
-        <h2 id="training-programs" className="text-2xl font-black">講習テーマ</h2>
-        <p className="mt-2 leading-7 text-slate-700 dark:text-slate-300">企業・工事現場・事業所で、新入社員、現場の作業者、職長・安全衛生担当者、AIを使う部署の研修にご利用いただけます。</p>
-        <div className="mt-5 grid gap-5 lg:grid-cols-2">
-          {programs.map(({ name, icon: Icon, topics }) => (
-            <section key={name} className="rounded-2xl border border-slate-200 p-5 dark:border-slate-700">
-              <h3 className="flex items-center gap-2 text-xl font-black"><Icon aria-hidden="true" className="size-5 text-emerald-700 dark:text-emerald-300" />{name}</h3>
-              <ul className="mt-2 divide-y divide-slate-200 dark:divide-slate-700">
-                {topics.map(([topic, summary]) => (
-                  <li key={topic} className="pt-4 pb-2">
-                    <h4 className="font-bold">{inquiryTopics[topic][1]}</h4>
-                    <p className="mt-1 text-sm leading-6 text-slate-700 dark:text-slate-300">{summary}</p>
-                    <InquiryTopicLink topic={topic} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="training-flow">
-        <h2 id="training-flow" className="text-2xl font-black">ご相談から実施まで</h2>
-        <ol className="mt-4 grid gap-3 sm:grid-cols-3">
-          {[
-            ["テーマ・対象を聞く", "希望テーマ、対象者、人数、日程の目安をお知らせください。"],
-            ["内容を調整してお見積り", "講義・演習の配分、訪問・オンラインの形式、配布資料の範囲を決めます。"],
-            ["講習を実施", "当日の講習と演習を行い、取り決めた資料をお渡しします。"],
-          ].map(([name, detail]) => (
-            <li key={name} className="rounded-xl bg-slate-100 p-4 dark:bg-slate-800">
-              <h3 className="font-bold">{name}</h3>
-              <p className="mt-1 text-sm leading-6 text-slate-700 dark:text-slate-300">{detail}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section aria-labelledby="training-faq">
-        <h2 id="training-faq" className="text-2xl font-black">よくある質問</h2>
-        <div className="mt-3 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-700 dark:border-slate-700">
-          {questions.map(([question, answer]) => (
-            <details key={question} className="px-1">
-              <summary className="min-h-12 cursor-pointer py-3 font-bold">{question}</summary>
-              <p className="pb-4 text-sm leading-7 text-slate-700 dark:text-slate-300">{answer}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-    </div>
+      <JsonLd schema={[organizationSchema(), serviceSchema({
+        path, title, description, category: "training",
+        serviceType: ["出張安全教育", "安全大会の講話", "企業向け生成AI研修"],
+      })]} />
+      <ServiceLanding
+        category="training"
+        title={title}
+        heading="自社の仕事を題材に、翌日から使える講習を。"
+        description="安全大会や社内教育を企画する担当者へ。労働安全コンサルタントと、自社のKYや熱中症対策、日報・報告書での生成AI活用を練習します。企業・団体向けに、業種を問わずご相談いただけます。"
+        action="講習を相談する"
+        problems={[
+          "安全大会で、ふだんの作業に結びつくテーマを選びたい。",
+          "朝礼やKYで、何を確認すればよいかを班でそろえたい。",
+          "生成AIをどの業務で使い、誰が出力を確認するか決めたい。",
+        ]}
+        steps={[
+          { title: "参加者と題材を確認", description: "業種、参加者、人数、希望時期、開催地を伺います。普段の作業や帳票を題材にできます。" },
+          { title: "内容と費用をご提案", description: "講話・演習の時間配分、配布資料と費用をお伝えします。内容と日程を確認してからご依頼いただけます。" },
+          { title: "講習を実施", description: "訪問またはオンラインで講習を行います。演習を振り返り、次の朝礼や日常業務で使う手順を整理します。" },
+        ]}
+        prices={[
+          { title: "安全講話・KY研修", yen: "55,000円", description: "1回60〜90分、20名程度まで。公開教材をもとに、テーマ1件の講話またはKY演習。" },
+          { title: "生成AIの業務活用研修", yen: "88,000円", description: "オンライン1回、約2時間、10名程度まで。日報や報告書など、業務1件を題材にした演習。" },
+        ]}
+        priceNote="人数・時間・開催地域・内容で変わります。訪問時の交通費・宿泊費や資料の追加作成は、お見積りでご案内します。"
+        questions={questions}
+        resources={[
+          { href: "/training/safety-seminars", label: "無料の安全研修スライドを見る" },
+          { href: "/training/ai-seminars", label: "生成AIの公開教材を見る" },
+          { href: "/ky", label: "KY用紙を作る" },
+          { href: "/services/automation", label: "業務自動化の案内を見る" },
+        ]}
+      >
+        <section aria-labelledby="training-programs">
+          <h2 id="training-programs" className="text-2xl font-black">選べる講習テーマ</h2>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {programs.map(({ name, topics }) => (
+              <div key={name} className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+                <h3 className="text-lg font-bold">{name}</h3>
+                <ul className="mt-2 divide-y divide-slate-200 dark:divide-slate-700">
+                  {topics.map(([topic, detail]) => (
+                    <li key={topic} className="py-3">
+                      <h4 className="font-bold">{inquiryTopics[topic][1]}</h4>
+                      <p className="mt-1 text-sm leading-6 text-slate-700 dark:text-slate-200">{detail}</p>
+                      <InquiryTopicLink topic={topic} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      </ServiceLanding>
+    </>
   );
 }

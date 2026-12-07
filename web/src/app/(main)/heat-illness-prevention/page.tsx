@@ -6,7 +6,6 @@ import { PageJsonLd } from "@/components/page-json-ld";
 import { PageContainer } from "@/components/layout";
 import { UsageNotesLink } from "@/components/usage-notes-link";
 import { HEAT_PRIMARY_LINKS } from "@/data/heat-illness-campaign";
-import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
 import { ogImageUrl } from "@/lib/og-url";
 import { withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
 
@@ -53,8 +52,6 @@ const HEAT_AUTOMATION_CONSULTATIONS = [
 ] as const;
 
 export default function HeatIllnessPreventionPage() {
-  const consultAvailability = getAutomationConsultAvailability();
-
   return (
     <PageContainer width="wide">
       <PageJsonLd
@@ -207,13 +204,10 @@ export default function HeatIllnessPreventionPage() {
         <h2 id="heat-consult-title" className="text-2xl font-black text-slate-950">
           講習・資料作成
         </h2>
-        <p className="mt-2 text-sm font-bold text-slate-700" role="status">
-          {consultAvailability.label}
-        </p>
         <AutomationConsultCta
           position="heat_hub"
           consultationType="heat-illness-training"
-          href="/services/automation?consultationType=heat-illness-training#consult-form"
+          href="/services/training#pricing"
           className="mt-3 border-2 border-slate-700 bg-white text-slate-950"
         >
           熱中症講習の料金を見る
@@ -239,6 +233,9 @@ export default function HeatIllnessPreventionPage() {
       </section>
 
       <footer className="mt-10 flex flex-wrap gap-x-5 gap-y-1 border-t border-slate-200 pt-5">
+        <Link href="/services/automation" prefetch={false} className={textLink}>
+          WBGT・気象通知の自動化支援を見る
+        </Link>
         <UsageNotesLink className="text-sky-900" />
         <Link href="/about/data-sources" className={textLink}>
           データの出典

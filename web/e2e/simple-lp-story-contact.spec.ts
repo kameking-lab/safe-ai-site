@@ -81,10 +81,10 @@ test.describe("simple LP, story, and mail contact", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "業務自動化の外注・業務委託",
     );
-    await expect(page.getByRole("heading", { name: "ご相談とお見積り" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "料金の目安" })).toBeVisible();
     await expect(page.locator("#overview [data-primary-action]")).toHaveCount(1);
     await expect(page.locator('#overview [role="alert"]')).toHaveCount(0);
-    await expect(page.locator("#pricing li")).toHaveCount(3);
+    await expect(page.locator("#pricing li")).toHaveCount(1);
     await expect(page.locator("#model-cases li")).toHaveCount(5);
     await expect(page.locator("#model-cases details")).toHaveCount(0);
     await expectNoHorizontalOverflow(page);

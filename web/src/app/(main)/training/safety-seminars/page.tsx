@@ -100,11 +100,16 @@ export default function SafetySeminarLibraryPage() {
               <Link
                 href="/contact?category=training&theme=training-materials"
                 prefetch={false}
+                data-inquiry-category="training"
+                data-inquiry-position="topic"
                 className="ui-press inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-700/30 dark:bg-emerald-300 dark:text-slate-950 dark:hover:bg-emerald-200"
               >
                 カスタマイズ相談
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
+          <Link href="/services/training" prefetch={false} className="ml-3 inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4">
+            出張安全教育の内容と料金を見る
+          </Link>
           <section aria-labelledby="safety-training-usage" className="mt-14 rounded-2xl border border-slate-300 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
             <h2 id="safety-training-usage" className="text-2xl font-black">現場に合わせて教材を使う手順</h2>
             <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-7">

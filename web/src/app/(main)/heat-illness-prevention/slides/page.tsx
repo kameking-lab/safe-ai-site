@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageContainer } from "@/components/layout";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { TaskPageIntro } from "@/components/task-page-intro";
@@ -103,7 +104,12 @@ export default function HeatIllnessSlidesPage() {
       </div>
       <div className="mt-6 rounded-xl border border-slate-200 p-4 print:hidden dark:border-slate-700">
         <h2 className="font-bold">熱中症予防の出張講習・教材カスタマイズ</h2>
-        <InquiryTopicLink topic="heat-illness-training" />
+        <div className="flex flex-wrap gap-x-5">
+          <InquiryTopicLink topic="heat-illness-training" />
+          <Link href="/services/training" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4">
+            出張講習の内容と料金を見る
+          </Link>
+        </div>
       </div>
     </PageContainer>
   );

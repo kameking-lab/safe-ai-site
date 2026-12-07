@@ -431,7 +431,7 @@ test.describe("relevance-guarded task completion", () => {
     const h1 = page.locator("h1").first();
     const cta = page.locator("[data-primary-action]").first();
     await expect(h1).toBeVisible();
-    await expect(page.getByRole("heading", { name: "ご相談とお見積り" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "料金の目安" })).toBeVisible();
     const hero = {
       h1: await h1.boundingBox(),
       cta: await cta.boundingBox(),
@@ -440,7 +440,7 @@ test.describe("relevance-guarded task completion", () => {
     expect(
       hero.cta ? hero.cta.y + hero.cta.height : 999,
     ).toBeLessThanOrEqual(768);
-    await expect(page.locator("#pricing li")).toHaveCount(3);
+    await expect(page.locator("#pricing li")).toHaveCount(1);
     await expect(page.locator("#model-cases li")).toHaveCount(5);
     await expect(page.locator("#overview [role=alert]")).toHaveCount(0);
 

@@ -9,14 +9,14 @@ test.describe("出張講習と業務自動化の窓口", () => {
     await expect(footer.getByRole("link", { name: "業務自動化の外注・業務委託" })).toHaveAttribute("href", "/services/automation");
     await footer.getByRole("link", { name: "業務自動化の外注・業務委託" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "業務自動化の外注・業務委託" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "ご相談とお見積り" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "自動化・業務委託を相談する" })).toHaveAttribute("href", "/contact?category=automation");
+    await expect(page.getByRole("heading", { name: "料金の目安" })).toBeVisible();
+    await expect(page.locator("#overview").getByRole("link", { name: "自動化・業務委託を相談する" })).toHaveAttribute("href", "/contact?category=automation");
   });
 
   test("講習テーマを引き継ぎ、送信できないときも入力を保持する", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/services/training");
-    await expect(page.getByRole("heading", { level: 1, name: "安全・AIの出張講習" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "安全教育・生成AIの出張講習" })).toBeVisible();
     await page.locator('a[href="/contact?category=training&theme=heat-illness-training"]').click();
     await expect(page.getByRole("radio", { name: "出張講習" })).toBeChecked();
     await expect(page.getByRole("textbox", { name: /^テーマ/ })).toHaveValue("熱中症予防");
