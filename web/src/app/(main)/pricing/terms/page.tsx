@@ -21,7 +21,7 @@ export default function ProTermsPage() {
         <div><dt className="font-semibold">提供時期</dt><dd>支払確認後すぐに使えます。</dd></div>
         <div><dt className="font-semibold">解約</dt><dd>{PRO_TERMS_COPY.cancellation}</dd></div>
         <div><dt className="font-semibold">返金</dt><dd>{PRO_TERMS_COPY.refund}</dd></div>
-        <div><dt className="font-semibold">販売者・連絡先</dt><dd>販売者の氏名・住所・電話番号は、ご請求があれば遅滞なく開示します（請求先: <Link href="/contact" className="underline">お問い合わせ</Link>）。</dd></div>
+        <div><dt className="font-semibold">販売者・連絡先</dt><dd>販売業者の名称、代表者の氏名、住所、電話番号は、ご請求があれば書面またはメールで遅滞なく開示します。<Link href="/contact?category=other" prefetch={false} className="underline">開示を請求する</Link></dd></div>
       </dl>
       <nav className="mt-6 flex flex-wrap gap-4 text-sm">
         <Link className="underline" href="/pricing">料金</Link>

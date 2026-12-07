@@ -50,11 +50,10 @@ const textExtensions = new Set([
 const privateRegistration = ["260", "022"].join("");
 const privateFamilyName = String.fromCodePoint(0x91d1, 0x7530);
 const privateFullName = String.fromCodePoint(0x91d1, 0x7530, 0x7fa9, 0x592a);
-const approvedOperator = `${privateFullName.slice(0, 2)} ${privateFullName.slice(2)}（労働安全コンサルタント）`;
-// 2026-12-06 オーナー承認: 情報セキュリティ基本方針の署名（社名・代表者）。
+// 法定表示に必要な社名・代表者名のみ。
 const approvedCompany = `株式会社${privateFamilyName}`;
 const approvedRepresentative = `代表取締役 ${privateFullName.slice(0, 2)} ${privateFullName.slice(2)}`;
-const approvedIdentities = [approvedOperator, approvedCompany, approvedRepresentative];
+const approvedIdentities = [approvedCompany, approvedRepresentative];
 const privateWindowsUser = ["ka", "net"].join("");
 const privateRomanizedName = ["ka", "neta", "-", "yoshita"].join("");
 const privateEmailLocal = ["ken", "shi", ".y", "cc"].join("");
@@ -122,7 +121,7 @@ function walk(directory, { includeExcluded = false } = {}) {
     }
     const fullPath = path.join(directory, entry.name);
     if (entry.isDirectory()) output.push(...walk(fullPath, { includeExcluded }));
-    else if (entry.isFile()) output.push(fullPath);
+    else if (entry.isFile() && !/^\.env(?:\.|$)/u.test(entry.name)) output.push(fullPath);
   }
   return output;
 }
@@ -137,8 +136,11 @@ function isPublicRuntime(file) {
 }
 
 function scanText(file, text, { publicRuntime = false, buildArtifact = false } = {}) {
-  const permitsOperator =
-    repoPath(file) === "web/src/lib/public-operator.ts" || buildArtifact;
+  const relative = repoPath(file);
+  const permitsOperator = relative === "web/src/lib/legal-operator.ts" || (buildArtifact && (
+    /^web\/\.next\/server\/app\/about\/operator(?:\.html$|\.rsc$|\.segments\/)/u.test(relative) ||
+    /^web\/\.next\/server\/(?:chunks\/|app\/\(main\)\/about\/operator\/).*\.js$/u.test(relative)
+  ));
   for (const [label, needle] of globalForbidden) {
     const checked =
       permitsOperator && needle === privateFamilyName
@@ -181,7 +183,7 @@ function walkBuild(directory) {
     }
     const fullPath = path.join(directory, entry.name);
     if (entry.isDirectory()) output.push(...walkBuild(fullPath));
-    else if (entry.isFile()) output.push(fullPath);
+    else if (entry.isFile() && !/^\.env(?:\.|$)/u.test(entry.name)) output.push(fullPath);
   }
   return output;
 }

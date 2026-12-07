@@ -5,6 +5,7 @@ export const OPTIONAL_TRACKING_CONSENT_EVENT =
   "safe-ai:optional-tracking-consent-change";
 
 const SENSITIVE_ROUTE_PREFIXES = [
+  "/about/operator",
   "/account",
   "/admin",
   "/auth",

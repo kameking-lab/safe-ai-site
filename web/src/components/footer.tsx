@@ -1,7 +1,7 @@
 import NextLink from "next/link";
 import { FooterNoteGuides } from "./footer-note-guides";
 import type { ComponentProps } from "react";
-import { PUBLIC_OPERATOR } from "@/lib/public-operator";
+import { OPERATOR_INFO_PATH, PUBLIC_OPERATOR } from "@/lib/public-operator";
 import { FooterStyles } from "./footer-styles";
 import { AppStorePromo } from "./app-store/app-store-promo";
 
@@ -22,6 +22,7 @@ const TRUST_LINKS = [
   { href: "/about/data-sources", label: "データの出典" },
   { href: "/about/quality", label: "情報品質" },
   { href: "/about", label: "サイトについて" },
+  { href: OPERATOR_INFO_PATH, label: "運営者情報" },
   { href: "/about/project-story", label: "プロジェクトについて" },
   { href: "/services/training", label: "安全・AIの出張講習" },
   { href: "/contact", label: "お問い合わせ" },
@@ -41,6 +42,7 @@ export function Footer() {
             <Link href="/terms" className="footer-legal-link">利用規約</Link>
             <Link href="/privacy" className="footer-legal-link">プライバシー</Link>
             <Link href="/pricing/terms" className="footer-legal-link">Pro の条件</Link>
+            <Link href={OPERATOR_INFO_PATH} className="footer-legal-link">運営者情報</Link>
             <Link href="/contact" className="footer-legal-link">お問い合わせ</Link>
           </nav>
         </div>

@@ -33,7 +33,7 @@ describe("公開画面の権威・監修表示境界", () => {
     );
     const privateRegistration = ["260", "022"].join("");
     expect(byline).toContain("運営・開発・監修：${PUBLIC_OPERATOR}");
-    expect(PUBLIC_OPERATOR).toMatch(/^\p{Script=Han}{2} \p{Script=Han}{2}（労働安全コンサルタント）$/u);
+    expect(PUBLIC_OPERATOR).toBe("労働安全コンサルタント（安全AIポータル運営）");
     expect(PUBLIC_OPERATOR).not.toContain(privateRegistration);
   });
 

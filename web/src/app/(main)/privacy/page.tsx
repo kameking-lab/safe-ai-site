@@ -1,3 +1,4 @@
+import { OPERATOR_INFO_PATH } from "@/lib/public-operator";
 import type { Metadata } from "next";
 import { withSiteOpenGraph } from "@/lib/seo-metadata";
 import { PageContainer } from "@/components/layout";
@@ -46,6 +47,8 @@ export default function PrivacyPage() {
           <p className="text-sm leading-7 text-slate-600">
             本サービス「安全AIポータル」（以下「本サービス」）の個人情報取扱窓口は、安全AIポータル編集部（以下「当方」）です。
             個人情報保護に関するお問い合わせは
+            <a className="underline hover:text-emerald-700" href={OPERATOR_INFO_PATH}>運営者情報</a>
+            <span aria-hidden="true"> · </span>
             <a className="underline hover:text-emerald-700" href="/contact">お問い合わせフォーム</a>
             よりご連絡ください。
           </p>

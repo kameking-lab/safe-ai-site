@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { withSiteOpenGraph } from "@/lib/seo-metadata";
 import { PageContainer } from "@/components/layout";
 import { PageJsonLd } from "@/components/page-json-ld";
-import { PUBLIC_COMPANY, PUBLIC_REPRESENTATIVE } from "@/lib/public-operator";
+import { PUBLIC_BRAND, PUBLIC_OPERATOR } from "@/lib/public-operator";
 
 const DESCRIPTION = "安全AIポータルを運営する会社の情報セキュリティ基本方針です。";
 
@@ -63,8 +63,8 @@ export default function SecurityPolicyPage() {
 
       <div className="space-y-1 text-right text-sm text-slate-700">
         <p>制定日 2026年12月6日</p>
-        <p>{PUBLIC_COMPANY}</p>
-        <p>{PUBLIC_REPRESENTATIVE}</p>
+        <p>{PUBLIC_BRAND}</p>
+        <p>{PUBLIC_OPERATOR}</p>
       </div>
 
       <p className="text-sm leading-7 text-slate-600">
