@@ -337,8 +337,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
     },
     {
+      url: "/services/training",
+      lastModified: "2026-12-07",
+      priority: 0.8,
+      changeFrequency: "monthly",
+    },
+    {
       url: "/services/automation",
-      lastModified: "2026-08-01",
+      lastModified: "2026-12-07",
       priority: 0.9,
       changeFrequency: "monthly",
     },

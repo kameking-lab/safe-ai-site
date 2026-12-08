@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
-import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
 import SafetyAiLandingPage, { metadata } from "./page";
 
 describe("/safety-ai simple landing page", () => {
@@ -39,13 +38,7 @@ describe("/safety-ai simple landing page", () => {
     const { container } = render(<SafetyAiLandingPage />);
     const heroLinks = [...container.querySelectorAll('[data-lp-section="hero"] nav a')];
     expect(heroLinks.map((link) => link.getAttribute("href"))).toEqual(["/risk", "/chatbot", "/chemical-ra"]);
-    const availability = getAutomationConsultAvailability();
-    const expectedHref = availability.contactMode === "mail_client"
-      ? "/contact/automation-email"
-      : availability.contactMode === "web_form"
-        ? "/services/automation#consult-form"
-        : "/services/automation";
-    expect(container.querySelector('#customize a[href="' + expectedHref + '"]')).not.toBeNull();
+    expect(container.querySelector('#customize a[href="/services/automation"]')).not.toBeNull();
   });
 
   it("shows six available capabilities with verb-led destinations", () => {
@@ -97,8 +90,8 @@ describe("/safety-ai simple landing page", () => {
 
   it("links automation details and the centralized usage notes without repeating the closing actions", () => {
     render(<SafetyAiLandingPage />);
-    expect(screen.getAllByRole("link", { name: "自動化例・料金を見る" })[0]?.getAttribute("href")).toBe("/services/automation");
-    expect(screen.getAllByRole("link", { name: "自動化例・料金を見る" })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: "自動化・業務委託の案内" })[0]?.getAttribute("href")).toBe("/services/automation");
+    expect(screen.getAllByRole("link", { name: "自動化・業務委託の案内" })).toHaveLength(1);
     expect(screen.queryByRole("link", { name: "このプロジェクトをつくった理由" })).toBeNull();
     expect(screen.getByRole("link", { name: "注意事項" }).getAttribute("href")).toBe("/about/usage-notes");
     expect(screen.queryByRole("heading", { name: "安全な使い方" })).toBeNull();

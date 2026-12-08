@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import Analytics from "@/components/Analytics";
+import Analytics, { trackEvent } from "@/components/Analytics";
+import { discardInquiryEvents, inquiryCtaEvent, queueInquiryEvent } from "@/lib/inquiry/analytics";
 import AdSenseScript from "@/components/AdSenseScript";
 import {
   isAdEligiblePath,
@@ -105,7 +106,16 @@ export function OptionalThirdPartyScripts({
     const onClick = (event: MouseEvent) => {
       const element = event.target instanceof Element ? event.target : null;
       const anchor = element?.closest<HTMLAnchorElement>("a[href]");
-      if (!anchor || !shouldIsolate(anchor.href)) return;
+      if (!anchor) return;
+      if (analyticsEnabled) {
+        const item = inquiryCtaEvent(anchor.dataset.inquiryCategory, anchor.dataset.inquiryPosition);
+        if (item && isOptionalTrackingUrl(window.location.href) && typeof window.gtag === "function") {
+          trackEvent(item.event, { service: item.service, cta_position: item.position }, { omitReferrer: true });
+        } else if (item) {
+          queueInquiryEvent(item);
+        }
+      }
+      if (!shouldIsolate(anchor.href)) return;
       if (
         anchor.hasAttribute("data-transient-chat-handoff") &&
         isExactChatbotUrl(anchor.href) &&
@@ -191,7 +201,7 @@ export function OptionalThirdPartyScripts({
       if (window.history.pushState === guardedPushState) window.history.pushState = originalPushState;
       if (window.history.replaceState === guardedReplaceState) window.history.replaceState = originalReplaceState;
     };
-  }, [configured, adsEnabled]);
+  }, [configured, analyticsEnabled, adsEnabled]);
 
   useEffect(() => {
     if (!configured) return;
@@ -235,6 +245,7 @@ export function OptionalThirdPartyScripts({
       new CustomEvent(OPTIONAL_TRACKING_CONSENT_EVENT, { detail: next }),
     );
     if (next === "denied") {
+      discardInquiryEvents();
       denyGoogleProcessing();
       // Auto Ads keeps running after React unmounts the loader. Reload with
       // the persisted denial so the already-inserted runtime leaves the page.

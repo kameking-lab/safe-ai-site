@@ -110,8 +110,8 @@ describe("HeatIllnessSlidesPage", () => {
     );
     expect(
       screen
-        .getByRole("link", { name: "料金・受付状況を見る" })
+        .getByRole("link", { name: "このテーマで相談" })
         .getAttribute("href"),
-    ).toBe("/services/automation");
+    ).toBe("/contact?category=training&theme=heat-illness-training");
   });
 });

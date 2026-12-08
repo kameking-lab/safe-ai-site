@@ -138,12 +138,14 @@ type VoiceMicButtonProps = {
   className?: string;
   /** 対象欄が読み上げだけで一意に分かる名前。 */
   targetLabel?: string;
+  targetLabelId?: string;
 };
 
 export function VoiceMicButton({
   onFinalText,
   className,
   targetLabel = "入力欄",
+  targetLabelId,
 }: VoiceMicButtonProps) {
   const { listening, error, canUse, start, stop, cancel } = useSpeechToText();
   const [transcript, setTranscript] = useState("");
@@ -224,10 +226,11 @@ export function VoiceMicButton({
         type="button"
         data-compact-text
         aria-label={
-          listening
-            ? `${targetLabel}の音声入力を停止`
-            : `${targetLabel}を音声入力`
+          targetLabelId
+            ? (listening ? "音声入力を停止" : "音声で入力")
+            : (listening ? `${targetLabel}の音声入力を停止` : `${targetLabel}を音声入力`)
         }
+        aria-describedby={targetLabelId}
         className={
           className ??
           `min-h-[44px] min-w-[44px] rounded-full border px-[6px] py-[8px] text-[12px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
@@ -282,7 +285,8 @@ export function VoiceMicButton({
               value={transcript}
               readOnly={fixing}
               onChange={(event) => setTranscript(event.target.value)}
-              aria-label={`${targetLabel}の音声認識候補`}
+              aria-label={targetLabelId ? "音声認識候補" : `${targetLabel}の音声認識候補`}
+              aria-describedby={targetLabelId}
               className="mt-1 min-h-20 w-full rounded-lg border border-slate-300 p-2 text-base text-slate-950"
             />
           </label>
@@ -354,6 +358,7 @@ export function VoiceMicButton({
 
 type InputWithVoiceProps = React.InputHTMLAttributes<HTMLInputElement> & {
   voiceLabel?: string;
+  voiceLabelId?: string;
   onVoiceFinalText?: (nextValue: string) => void;
   preservePreHydrationInput?: boolean;
 };
@@ -363,6 +368,7 @@ export function InputWithVoice({
   onChange,
   className,
   voiceLabel,
+  voiceLabelId,
   onVoiceFinalText,
   preservePreHydrationInput = false,
   ...rest
@@ -406,6 +412,7 @@ export function InputWithVoice({
       />
       <VoiceMicButton
         targetLabel={voiceLabel ?? rest["aria-label"] ?? "入力欄"}
+        targetLabelId={voiceLabelId}
         onFinalText={(text) => {
           const next = v ? `${v} ${text}` : text;
           const ev = { target: { value: next } } as React.ChangeEvent<HTMLInputElement>;
@@ -419,6 +426,7 @@ export function InputWithVoice({
 
 type TextareaWithVoiceProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
   voiceLabel?: string;
+  voiceLabelId?: string;
   onVoiceFinalText?: (nextValue: string) => void;
 };
 
@@ -427,6 +435,7 @@ export function TextareaWithVoice({
   onChange,
   className,
   voiceLabel,
+  voiceLabelId,
   onVoiceFinalText,
   ...rest
 }: TextareaWithVoiceProps) {
@@ -442,6 +451,7 @@ export function TextareaWithVoice({
       <div className="shrink-0">
         <VoiceMicButton
           targetLabel={voiceLabel ?? rest["aria-label"] ?? "入力欄"}
+          targetLabelId={voiceLabelId}
           onFinalText={(text) => {
             const next = v ? `${v}\n${text}` : text;
             const ev = { target: { value: next } } as React.ChangeEvent<HTMLTextAreaElement>;

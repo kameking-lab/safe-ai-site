@@ -7,7 +7,7 @@ vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
 vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
 
 describe("/training/ai-seminars/ai-chat-work", () => {
-  it("20枚、音声、全文原稿、7成果物、3件だけの相談CTAを表示する", () => {
+  it("20枚、音声、全文原稿、7成果物、テーマ付きの相談CTAを表示する", () => {
     const { container } = render(<AiChatWorkSeminarPage />);
     expect(screen.getByRole("heading", { level: 1, name: "AIチャット仕事術" })).toBeTruthy();
     expect(screen.getByText("20枚")).toBeTruthy();
@@ -22,7 +22,7 @@ describe("/training/ai-seminars/ai-chat-work", () => {
     expect(screen.getByRole("link", { name: "5問クイズ・解答解説" })).toBeTruthy();
     expect(container.querySelectorAll('a[download][href^="/training/ai-seminars/ai-chat-work/downloads/"]')).toHaveLength(7);
     const custom = container.querySelector("#ai-customize-title")?.closest("section");
-    expect(custom?.querySelectorAll("a")).toHaveLength(3);
+    expect(custom?.querySelector("a")?.getAttribute("href")).toBe("/contact?category=training&theme=ai-chat-work");
     expect(courseJson.slides).toHaveLength(20);
     expect(courseJson.exercises).toHaveLength(3);
   });

@@ -75,42 +75,31 @@ test.describe("simple LP, story, and mail contact", () => {
     await expectNoHorizontalOverflow(page);
   });
 
-  test("automation first view states price and method, with only three primary cases", async ({ page }) => {
+  test("automation first view shows the scope and a consultation action", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto("/services/automation", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "業務自動化・講習を",
+      "業務自動化の外注・業務委託",
     );
-    await expect(page.getByText("初回30分は無料", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(/33,000円/).first()).toBeVisible();
-    await expect(page.locator("#overview [role=status]")).toContainText(
-      /Webフォーム受付中|メール相談受付中|受付停止中/,
-    );
+    await expect(page.getByRole("heading", { name: "料金の目安" })).toBeVisible();
     await expect(page.locator("#overview [data-primary-action]")).toHaveCount(1);
     await expect(page.locator('#overview [role="alert"]')).toHaveCount(0);
-    await expect(page.locator("#pricing [data-primary-pricing] > article")).toHaveCount(3);
-    await expect(page.locator("#model-cases article")).toHaveCount(3);
+    await expect(page.locator("#pricing li")).toHaveCount(1);
+    await expect(page.locator("#model-cases li")).toHaveCount(5);
     await expect(page.locator("#model-cases details")).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
   });
 
-  test("contact route is noindex/no-store and exposes a selectable no-JS template", async ({ page, request }) => {
-    const response = await request.get("/contact/automation-email/draft?message=must-not-be-read");
-    expect(response.status()).toBe(405);
+  test("legacy contact drafts redirect without forwarding query text", async ({ page, request }) => {
+    const response = await request.get("/contact/automation-email/draft?message=must-not-be-read", { maxRedirects: 0 });
+    expect(response.status()).toBe(303);
     expect(response.headers()["cache-control"]).toContain("no-store");
-    expect(response.headers()["x-robots-tag"]).toContain("noindex");
-
+    expect(response.headers().location).toMatch(/\/contact\?category=automation$/);
     await page.goto("/contact/automation-email", { waitUntil: "domcontentloaded" });
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-      "content",
-      /noindex.*nofollow.*noarchive/i,
-    );
-    await expect(page.getByRole("textbox", { name: "コピー用の相談テンプレート" })).toBeVisible();
-    const html = await page.content();
-    expect(html).not.toMatch(/primary@gmail|audit@outlook/i);
+    await expect(page.getByRole("radio", { name: "自動化・業務委託" })).toBeChecked();
   });
 
-  test("JavaScript-disabled pages retain text, links, and the manual copy fallback", async ({ browser, baseURL }) => {
+  test("JavaScript-disabled pages retain text, links, and the email fallback", async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto(new URL("/safety-ai", baseURL).toString(), {
@@ -122,8 +111,8 @@ test.describe("simple LP, story, and mail contact", () => {
     await page.goto(new URL("/contact/automation-email", baseURL).toString(), {
       waitUntil: "domcontentloaded",
     });
-    await expect(page.getByRole("textbox", { name: "コピー用の相談テンプレート" })).toBeVisible();
-    await expect(page.getByText(/上の宛先・件名・本文を選択/)).toBeVisible();
+    await expect(page.getByText(/フォームを利用するにはJavaScriptを有効に/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "safe-ai-playwright-never-send@gmail.com" })).toHaveAttribute("href", "mailto:safe-ai-playwright-never-send@gmail.com");
     await context.close();
   });
 

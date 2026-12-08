@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { InquiryTopicLink } from "@/components/inquiry-topic-link";
 import {
   ArrowRight,
   CheckCircle2,
@@ -256,15 +257,7 @@ export default function AiChatWorkSeminarPage() {
         <h2 id="ai-customize-title" className="text-3xl font-black">御社の業務に合わせてAI研修を作り直します</h2>
         <p className="mt-3 max-w-4xl leading-7 text-slate-700 dark:text-slate-200">使用中のAIサービス、業務例、社内ルールを反映し、60・90・120分、オンライン・出張講習、バイブコーディング、AI利用規程、業務自動化、社内ツール試作へ調整します。</p>
         <div className="mt-5 flex flex-wrap gap-3">
-          {[
-            ["AI研修をカスタマイズ", "training-materials"],
-            ["出張・オンライン講習", "training"],
-            ["AI業務自動化を相談", "ai-utilization"],
-          ].map(([label, type]) => (
-            <Link key={label} href={`/services/automation?consultationType=${type}#consult-form`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-950 px-4 py-3 font-black text-white hover:bg-slate-800 dark:bg-sky-300 dark:text-slate-950">
-              {label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          ))}
+          <InquiryTopicLink topic="ai-chat-work" />
         </div>
       </section>
     </PageContainer>

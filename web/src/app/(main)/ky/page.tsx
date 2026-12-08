@@ -57,6 +57,10 @@ export default async function KyPage({
       <PhotoKy key={scope ?? "local"} scope={scope} initialMode={mode} initialAreaId={areaId}
         initialHistory={params.view === "records"}
         pro={rights?.plan === "pro" && rights.syncState === "verified"} cloud={isKyCloudConfigured()} />
+      <nav aria-label="KYの関連サービス" className="mx-auto flex max-w-6xl flex-wrap gap-x-5 px-4 py-3 text-sm font-bold print:hidden">
+        <Link href="/services/training" prefetch={false} className="inline-flex min-h-11 items-center underline underline-offset-4">KY・朝礼の出張講習</Link>
+        <Link href="/services/automation" prefetch={false} className="inline-flex min-h-11 items-center underline underline-offset-4">KY・点検帳票の自動化支援</Link>
+      </nav>
       <noscript>
         <style>{`[data-ky-creator] { display: none !important; }`}</style>
         <Link href="/ky/drafts">印刷用のKY用紙を開く</Link>

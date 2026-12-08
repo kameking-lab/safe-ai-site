@@ -19,7 +19,6 @@ import {
   withSiteOpenGraph,
   withSiteTwitter,
 } from "@/lib/seo-metadata";
-import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
 import { UsageNotesLink } from "@/components/usage-notes-link";
 
 const PATH = "/safety-ai";
@@ -137,19 +136,6 @@ function CtaLink({
 }
 
 export default function SafetyAiLandingPage() {
-  const availability = getAutomationConsultAvailability();
-  const consultationHref =
-    availability.contactMode === "mail_client"
-      ? "/contact/automation-email"
-      : availability.contactMode === "web_form"
-        ? "/services/automation#consult-form"
-        : "/services/automation";
-  const consultationLabel =
-    availability.contactMode === "mail_client"
-      ? "メールで相談する"
-      : availability.contactMode === "web_form"
-        ? "自社向けに相談する"
-        : "自動化例・料金を見る";
   return (
     <>
       <JsonLd
@@ -307,8 +293,8 @@ export default function SafetyAiLandingPage() {
               書式や運用が違う業務は、現場の話を聞きながら個別に調整します。標準機能を試してから、必要な範囲だけ相談できます。
              </p>
              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-               <Link href={consultationHref} className="ui-press inline-flex min-h-11 items-center font-bold text-cyan-200 underline underline-offset-4">
-                 {consultationLabel}
+               <Link href="/services/automation" className="ui-press inline-flex min-h-11 items-center font-bold text-cyan-200 underline underline-offset-4">
+                 自動化・業務委託の案内
                </Link>
                <UsageNotesLink className="text-cyan-200" />
                <Link

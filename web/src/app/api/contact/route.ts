@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 const NO_STORE_HEADERS = {
   "Cache-Control": "no-store",
   Deprecation: "true",
-  Link: '</services/automation#consult-form>; rel="alternate"',
+  Link: '</contact?category=automation>; rel="alternate"',
 };
 
 /**
@@ -19,8 +19,8 @@ export async function POST(_request: Request) {
       ok: false,
       error: "endpoint_retired",
       message:
-        "この送信経路は廃止しました。業務相談は保護された専用フォームをご利用ください。",
-      canonicalPath: "/services/automation#consult-form",
+        "お問い合わせフォームをご利用ください。",
+      canonicalPath: "/contact?category=automation",
     },
     { status: 410, headers: NO_STORE_HEADERS },
   );

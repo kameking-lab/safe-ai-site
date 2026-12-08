@@ -20,13 +20,25 @@ for (const { path, label } of pages) {
   });
 }
 
-test("サイト概要の監修者名に続けて資格を表示する @smoke", async ({ page }) => {
+test("サイト概要は肩書きで監修を示し、氏名はnoindexの運営者情報を開くと表示する @smoke", async ({ page }) => {
   await page.goto("/about");
-  const byline = page.locator("main header").getByRole("paragraph").filter({
-    has: page.getByRole("link", { name: /運営・開発・監修/ }),
-  });
-  await expect(byline).toContainText("労働安全コンサルタント");
-  await expect(byline.getByText("土木・登録番号4840／一級土木施工管理技士")).toBeVisible();
+  const header = page.locator("main header");
+  await expect(header.getByRole("link", { name: "運営・開発・監修：労働安全コンサルタント（安全AIポータル運営）", exact: true }))
+    .toHaveAttribute("href", "/about/project-story");
+  await header.getByRole("link", { name: "運営者情報", exact: true }).click();
+  await expect(page).toHaveURL(/\/about\/operator$/u);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /\bnoindex\b/u);
+  const details = page.getByRole("main").locator("details");
+  const representative = details.locator("dd").filter({ hasText: /^代表取締役\s+\S/u });
+  await expect(representative).toHaveCount(1);
+  await expect(representative).toBeHidden();
+  await details.getByText("運営者情報を開く", { exact: true }).click();
+  await expect(representative).toBeVisible();
+  const representativeName = (await representative.innerText()).replace(/^代表取締役\s+/u, "");
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/about$/u);
+  await expect(page.locator("body")).not.toContainText(representativeName);
 });
 
 test("法令検索は初期フォームと第61条の正本確認導線をSSRで表示する @smoke", async ({

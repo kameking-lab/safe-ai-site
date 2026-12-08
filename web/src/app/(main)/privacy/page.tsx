@@ -1,3 +1,4 @@
+import { OPERATOR_INFO_PATH } from "@/lib/public-operator";
 import type { Metadata } from "next";
 import { withSiteOpenGraph } from "@/lib/seo-metadata";
 import { PageContainer } from "@/components/layout";
@@ -46,6 +47,8 @@ export default function PrivacyPage() {
           <p className="text-sm leading-7 text-slate-600">
             本サービス「安全AIポータル」（以下「本サービス」）の個人情報取扱窓口は、安全AIポータル編集部（以下「当方」）です。
             個人情報保護に関するお問い合わせは
+            <a className="underline hover:text-emerald-700" href={OPERATOR_INFO_PATH}>運営者情報</a>
+            <span aria-hidden="true"> · </span>
             <a className="underline hover:text-emerald-700" href="/contact">お問い合わせフォーム</a>
             よりご連絡ください。
           </p>
@@ -59,11 +62,7 @@ export default function PrivacyPage() {
           <ul className="ml-4 space-y-1 text-sm text-slate-600">
             <li className="list-disc">
               <span className="font-semibold text-slate-700">お問い合わせフォーム（/contact）</span>
-              から取得する情報：カテゴリ、件名、本文、お名前（任意）、メールアドレス（任意・返信希望時）、業種（任意）、個人情報取扱いへの同意。法人・自動化・講習相談は専用ページの受付方法へ案内します。
-            </li>
-            <li className="list-disc">
-              <span className="font-semibold text-slate-700">業務自動化相談フォーム（/services/automation）</span>
-              から取得する情報：返信先メールアドレス、相談内容、呼び名（任意）、希望時期（任意）、相談種別・送信元ページ。入力内容は相談への回答と見積案内のため、メール配信サービスを経由して運営者へ送信します。入力した返信先への自動受付メールは送信しません。受付基盤が準備中のときは個人情報入力欄を表示せず、取得しません
+              から取得する情報は、ご用件、お名前、メールアドレス、本文、任意で入力した会社名・電話番号・希望時期・人数・地域・実施方法・予算感・テーマです。送信確定後、メール配信サービスを経由して運営者へ通知します。受付メールの配信が有効な場合は入力されたメールアドレスへ送信し、受付メールが送信されなかった場合は完了画面に控えを表示します。
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">アクセスログ</span>
@@ -71,7 +70,7 @@ export default function PrivacyPage() {
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">Cookie・ローカルストレージ</span>
-              ：表示言語、表示サイズ、ふりがな表示設定、KY用紙・打合せ・安全記録のドラフト、選択地点、テーマ設定などの利用者設定・現場記録
+              ：表示言語、表示サイズ、ふりがな表示設定、KY用紙・打合せ・安全記録のドラフト、選択地点、テーマ設定などの利用者設定・現場記録。お問い合わせの下書きもブラウザに一時保存し、フォームから消去できます
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">AI 機能の入力内容</span>
@@ -225,7 +224,7 @@ export default function PrivacyPage() {
               <span className="font-semibold text-slate-700">分析（Analytics）</span>
               ：本サービスでは、利用傾向の把握および機能改善のため、環境変数
               <code className="mx-1 rounded bg-slate-100 px-1 text-xs text-slate-700">NEXT_PUBLIC_GA_MEASUREMENT_ID</code>
-              が設定されている場合に Google Analytics 4（GA4）を導入することがあります。GA4 は利用者が任意 Cookie を許可した後にだけ読み込まれ、`_ga` 等の Cookie によりページ閲覧の統計情報（匿名化された利用者識別子、ページパス、滞在時間など）が Google LLC（米国）へ送信されます。URLの検索語・クエリ文字列は送信せず、検索・AI・アカウント等の機微な入力画面は計測対象外です。業務自動化相談ページでは、同意後に限り、サービス・料金の閲覧、モデルケースの選択、CTA、フォーム開始・受付完了・受付停止表示の大分類だけを計測します。名前、メール、会社名、相談本文、受付番号および入力したツール名は送信しません。導入の有無は本ページ末尾の「現在の Cookie 利用状況」で確認できます。GA4 のデータ取扱いは
+              が設定されている場合に Google Analytics 4（GA4）を導入することがあります。GA4 は利用者が任意 Cookie を許可した後にだけ読み込まれ、`_ga` 等の Cookie によりページ閲覧の統計情報（匿名化された利用者識別子、ページパス、滞在時間など）が Google LLC（米国）へ送信されます。URLの検索語・クエリ文字列は送信せず、検索・AI・アカウント等の機微な入力画面は計測対象外です。お問い合わせに関する計測では、同意後に限り、相談ボタンのクリックや受付完了を、用件などの大分類で集計します。お問い合わせ画面での送信操作と受付完了は同じタブに一時保持し、30分以内に計測対象ページを開いた場合に送信します。名前、メール、会社名、相談本文、受付番号および入力したツール名は送信しません。導入の有無は本ページ末尾の「現在の Cookie 利用状況」で確認できます。GA4 のデータ取扱いは
               <a className="ml-0.5 underline hover:text-emerald-700" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google プライバシーポリシー</a>
               に従います。
             </li>

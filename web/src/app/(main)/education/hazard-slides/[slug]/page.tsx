@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
+import { InquiryTopicLink } from "@/components/inquiry-topic-link";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { HazardSlideDeck } from "@/components/hazard-slides/slide-deck";
 import { PageJsonLd } from "@/components/page-json-ld";
@@ -100,6 +101,7 @@ export default async function HazardSlidePage({ params }: { params: Params }) {
       </div>
 
       <HazardSlideDeck summary={summary} />
+      <div className="no-print mt-4"><InquiryTopicLink hazard={summary.slug} /></div>
 
       <nav aria-label="他の型のスライド" className="no-print mt-8">
         <p className="text-sm font-semibold text-slate-700">他の型のスライド</p>

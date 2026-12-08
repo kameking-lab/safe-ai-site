@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { withSiteOpenGraph } from "@/lib/seo-metadata";
 import { PageContainer } from "@/components/layout";
-import { PUBLIC_COMPANY } from "@/lib/public-operator";
+import { PUBLIC_OPERATOR } from "@/lib/public-operator";
 
 import { PageJsonLd } from "@/components/page-json-ld";
 export const metadata: Metadata = {
@@ -35,8 +35,7 @@ export default function SecurityPage() {
           <h1 className="text-xl font-bold text-slate-900">セキュリティ</h1>
           <p className="mt-2 text-sm text-slate-500">最終更新日: 2026年7月22日</p>
           <p className="mt-3 text-sm leading-7 text-slate-600">
-            安全AIポータルは{PUBLIC_COMPANY}（代表1名）が運営しています。大企業と同じ認証は持っていませんが、
-            利用可能な技術的措置を誠実に実施し、現状と計画を公開します。
+            {PUBLIC_OPERATOR}が、当サイトのセキュリティ対策と今後の計画を公開します。
           </p>
           <p className="mt-2 text-sm leading-7 text-slate-600">
             方針は

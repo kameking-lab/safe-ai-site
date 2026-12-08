@@ -1,5 +1,6 @@
 "use client";
 
+import { ServiceRegistrations } from "@/components/service-registrations";
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
@@ -74,10 +75,10 @@ const MAIN_SERVICES = [
     softAccent: "#c8b9df",
   },
   {
-    href: "/contact/automation-email",
-    title: "自動化相談",
-    description: "帳票、集計、研修資料、通知などの定型業務を見本つきで相談。",
-    action: "メールで相談",
+    href: "/services/automation",
+    title: "自動化・業務委託",
+    description: "帳票、集計、定型通知の自動化を、仕組みづくりから引き継ぎまで。",
+    action: "業務委託を見る",
     icon: Workflow,
     mascot: "/mascot/mascot-tablet-dx.webp",
     mascotAlt: "タブレットを使って仕事の自動化を考えるチワワ",
@@ -254,6 +255,8 @@ export function HomeRelaunch({
           <span className="inline-flex items-center gap-1"><ShieldCheck className="h-4 w-4 text-emerald-300" aria-hidden="true" />登録なしで利用可</span>
         </div>
       </section>
+
+      <ServiceRegistrations className="mx-auto max-w-6xl px-4 py-4 sm:px-6" />
 
       {priorityContent}
 

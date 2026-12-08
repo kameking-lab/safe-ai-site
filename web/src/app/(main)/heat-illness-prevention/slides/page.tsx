@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageContainer } from "@/components/layout";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { TaskPageIntro } from "@/components/task-page-intro";
 import { ContextualNextActions } from "@/components/contextual-next-actions";
 import { HEAT_ILLNESS_FIELD_BRIEFING } from "@/data/heat-illness-learning/slides";
 import { HeatIllnessSlides } from "./heat-illness-slides";
-import { AutomationServicePromo } from "@/components/automation/automation-service-promo";
-import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
+import { InquiryTopicLink } from "@/components/inquiry-topic-link";
 
 const PAGE_PATH = "/heat-illness-prevention/slides";
 const TITLE = "熱中症を防ぐ現場ブリーフィング";
@@ -102,15 +102,14 @@ export default function HeatIllnessSlidesPage() {
           ]}
         />
       </div>
-      <div className="print:hidden">
-        <AutomationServicePromo
-          position="heat_slides"
-          availability={getAutomationConsultAvailability()}
-          title="この教材を現場向け講習資料へ整える相談ができます"
-          description="対象者、時間、現場条件に合わせたスライド、講師台本、配布資料、確認クイズを必要な範囲だけ相談できます。"
-          cta="熱中症講習・資料作成を相談する"
-          href="/services/automation?consultationType=training-materials#consult-form"
-        />
+      <div className="mt-6 rounded-xl border border-slate-200 p-4 print:hidden dark:border-slate-700">
+        <h2 className="font-bold">熱中症予防の出張講習・教材カスタマイズ</h2>
+        <div className="flex flex-wrap gap-x-5">
+          <InquiryTopicLink topic="heat-illness-training" />
+          <Link href="/services/training" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4">
+            出張講習の内容と料金を見る
+          </Link>
+        </div>
       </div>
     </PageContainer>
   );
