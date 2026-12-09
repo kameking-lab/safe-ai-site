@@ -22,6 +22,35 @@ final class AnzenPurchaseUITests: XCTestCase {
         print("ANZEN_STEP \(attachment.name ?? name)")
     }
 
+    /// Visible labels from one accessibility snapshot (a single query, unlike live elements).
+    private func labels(_ root: XCUIApplication, limit: Int) -> String {
+        guard let top = try? root.snapshot() else { return "<no snapshot>" }
+        var out: [String] = []; var queue: [XCUIElementSnapshot] = [top]
+        while !queue.isEmpty && out.count < limit {
+            let node = queue.removeFirst()
+            if !node.label.isEmpty { out.append("\(node.elementType.rawValue):\(node.label)") }
+            queue.append(contentsOf: node.children)
+        }
+        return String(out.joined(separator: " | ").prefix(1500))
+    }
+
+    /// One line per screen so the CI log tail shows what the test could see.
+    private func describe(_ tag: String) {
+        print("ANZEN_SEEN \(tag) webViews=\(app.webViews.count) alerts=\(springboard.alerts.count) \(labels(app, limit: 120))")
+    }
+
+    /// System permission prompts (notifications, location) sit above the app. Decline them.
+    private func declineSystemAlerts() {
+        for _ in 0..<3 {
+            let alert = springboard.alerts.firstMatch
+            guard alert.exists else { return }
+            print("ANZEN_ALERT \(alert.label)")
+            let no = alert.buttons.matching(NSPredicate(format: "label IN {'許可しない','Don’t Allow',\"Don't Allow\",'今はしない','Not Now'}")).firstMatch
+            if no.exists { no.tap() } else { alert.buttons.element(boundBy: 0).tap() }
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+        }
+    }
+
     private func element(_ predicate: NSPredicate, in root: XCUIApplication) -> XCUIElement? {
         let match = root.descendants(matching: .any).matching(predicate).firstMatch
         return match.exists ? match : nil
@@ -53,14 +82,18 @@ final class AnzenPurchaseUITests: XCTestCase {
         app.launchArguments += ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
         app.launch()
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 60), "web view did not load")
-        RunLoop.current.run(until: Date().addingTimeInterval(4))
+        RunLoop.current.run(until: Date().addingTimeInterval(6))
+        declineSystemAlerts()
         capture("launched")
+        describe("launched")
 
         XCTAssertTrue(tapWebControl("Pro"), "Pro link in the top bar not found")
         // The price appears once StoreKit answers; the button works before that as well.
         let priced = wait(for: NSPredicate(format: "label BEGINSWITH %@", "Proにする（月額"), in: [app], timeout: 30)
         print("ANZEN_BUTTON \(priced?.label ?? "<none>")")
+        declineSystemAlerts()
         capture("pro-screen")
+        describe("pro-screen")
 
         XCTAssertTrue(tapWebControl("Proにする", prefix: true), "「Proにする」 button not found")
         let started = Date()
@@ -75,9 +108,10 @@ final class AnzenPurchaseUITests: XCTestCase {
         let sheet = wait(for: sheetMarker, in: [springboard, app], timeout: 30)
         let seconds = Date().timeIntervalSince(started)
         capture(sheet == nil ? "NO-PURCHASE-SHEET" : "purchase-sheet")
+        if sheet != nil { print("ANZEN_SHEET \(labels(springboard, limit: 60))") }
         if sheet == nil {
-            print("ANZEN_APP_TREE \(app.debugDescription.prefix(6000))")
-            print("ANZEN_SPRINGBOARD_TREE \(springboard.debugDescription.prefix(6000))")
+            describe("no-sheet")
+            print("ANZEN_SPRINGBOARD \(labels(springboard, limit: 60))")
         }
         print("ANZEN_RESULT sheet=\(sheet != nil) seconds=\(String(format: "%.1f", seconds)) marker=\(sheet?.label ?? "<none>")")
         XCTAssertNotNil(sheet, "Apple's purchase sheet did not open after tapping 「Proにする」")
@@ -100,8 +134,7 @@ final class AnzenPurchaseUITests: XCTestCase {
         print("ANZEN_RESULT pro=\(pro != nil)")
         capture(pro == nil ? "after-purchase-not-pro" : "pro-active")
         if pro == nil {
-            let status = app.descendants(matching: .staticText).allElementsBoundByIndex.prefix(80).map { $0.label }.filter { !$0.isEmpty }
-            print("ANZEN_TEXT \(status.joined(separator: " | "))")
+            describe("after-purchase-not-pro")
         }
 
         XCTAssertTrue(tapWebControl("購入を復元"), "「購入を復元」 not found")

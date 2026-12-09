@@ -50,4 +50,6 @@ PY
   ls "$out/$kind-shots" | tee -a "$out/summary.txt"
   [ "$code" -eq 0 ] || status=1
 done
+echo "===== ANZEN SUMMARY (both devices) ====="
+grep -E '^ANZEN_(DEVICE|SEEN|ALERT|BUTTON|MISSING|RESULT|SHEET|SPRINGBOARD|EXIT)' "$out/summary.txt" | cut -c1-1600
 exit $status
