@@ -5,7 +5,8 @@ import { SITE } from './api';
 import { invalidateMemberReads, memberGeneration, suspendMemberReads } from './member-generation';
 import {bounded,billingDiagnostic} from './billing-diagnostics';
 type VaultOptions={purpose?:'login'};
-const nativeVault=registerPlugin<{get(options?:VaultOptions):Promise<{value?:string}>;set(options:{value:string}&VaultOptions):Promise<void>;clear(options?:VaultOptions):Promise<void>}>('NativeVault');
+// Native get() resolves undefined (not {}) when the Keychain item is absent, as on every fresh install.
+const nativeVault=registerPlugin<{get(options?:VaultOptions):Promise<{value?:string}|undefined>;set(options:{value:string}&VaultOptions):Promise<void>;clear(options?:VaultOptions):Promise<void>}>('NativeVault');
 const vaultBoundary=storageBoundary();
 const vault={
   get:(options?:VaultOptions)=>vaultBoundary.read(()=>nativeVault.get(options)),
@@ -46,7 +47,7 @@ async function initializeVault(){
   initialized??=(async()=>{const key='anzen.install.session-initialized';if(!(await Preferences.get({key})).value){await vault.clear();await vault.clear({purpose:'login'});await Preferences.set({key,value:'1'});}})().catch(error=>{initialized=undefined;throw error;});
   return initialized;
 }
-async function readLogin(){if(!Capacitor.isNativePlatform())return pendingLogin;await initializeVault();return (await vault.get({purpose:'login'})).value??null;}
+async function readLogin(){if(!Capacitor.isNativePlatform())return pendingLogin;await initializeVault();return (await vault.get({purpose:'login'}))?.value??null;}
 export async function hasPendingLogin(){const pending=await readLogin();const age=Date.now()-Number(pending?.split(':')[2]);return completing.size>0 || (!loginDismissed&&!!pending&&Number.isFinite(age)&&age>=0&&age<600000);}
 // Keep the PKCE proof for a late callback, but let a dismissed browser be reopened.
 export async function dismissLogin(){if(completing.size||!await readLogin()||completing.size)return;loginDismissed=true;window.dispatchEvent(new Event('anzen-login-dismissed'));}
@@ -61,8 +62,8 @@ export async function sessionToken():Promise<string|null> {
     await initializeVault();
     // Retry the read only. No network request or chat is replayed.
     let value:string|null;
-    try{value=(await vault.get()).value??null;}
-    catch(error){if((error as {code?:string}).code==='UNIMPLEMENTED')throw error;await new Promise(resolve=>setTimeout(resolve,100));value=(await vault.get()).value??null;}
+    try{value=(await vault.get())?.value??null;}
+    catch(error){if((error as {code?:string}).code==='UNIMPLEMENTED')throw error;await new Promise(resolve=>setTimeout(resolve,100));value=(await vault.get())?.value??null;}
     if(epoch!==tokenEpoch)return sessionToken();
     cachedToken=value;return value;
   })();

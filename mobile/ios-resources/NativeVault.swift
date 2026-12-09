@@ -27,7 +27,9 @@ public class NativeVaultPlugin: CAPPlugin, CAPBridgedPlugin {
         request[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
         let status = SecItemCopyMatching(request as CFDictionary, &result)
-        if status == errSecItemNotFound { call.resolve(); return }
+        // Capacitor sends `undefined` to JS for resolve() without data. A missing
+        // item must still be an object so a signed-out install can create a guest.
+        if status == errSecItemNotFound { call.resolve([:]); return }
         guard status == errSecSuccess, let data = result as? Data,
               let value = String(data: data, encoding: .utf8) else {
             call.reject("Secure session storage unavailable"); return
@@ -79,7 +81,7 @@ public class NativeStoreReceiptPlugin: CAPPlugin, CAPBridgedPlugin {
                     return
                 }
             }
-            call.resolve()
+            call.resolve([:])
         }
     }
 }

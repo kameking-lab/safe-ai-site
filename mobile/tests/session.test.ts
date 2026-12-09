@@ -1,8 +1,9 @@
 import { afterEach,beforeEach,describe,expect,it,vi } from 'vitest';
-const mock=vi.hoisted(()=>({vault:new Map<string,string>(),prefs:new Map<string,string>(),storage:vi.fn(async(_operation:string)=>{}),request:vi.fn(),open:vi.fn(),close:vi.fn(),recover:vi.fn(async()=>{}),forget:vi.fn(async()=>{}),restore:vi.fn(async()=>({})),config:vi.fn(async()=>({ready:true}))}));
+const mock=vi.hoisted(()=>({absent:undefined as undefined|{value?:string},vault:new Map<string,string>(),prefs:new Map<string,string>(),storage:vi.fn(async(_operation:string)=>{}),request:vi.fn(),open:vi.fn(),close:vi.fn(),recover:vi.fn(async()=>{}),forget:vi.fn(async()=>{}),restore:vi.fn(async()=>({})),config:vi.fn(async()=>({ready:true}))}));
 vi.mock('../src/lib/billing',()=>({billing:{recoverSession:mock.recover,forget:mock.forget,restore:mock.restore,config:mock.config}}));
 vi.mock('@capacitor/core',()=>({Capacitor:{isNativePlatform:()=>true},CapacitorHttp:{request:(r:{url:string})=>r.url.endsWith('/diagnostics')?Promise.resolve({status:200,data:{ok:true}}):mock.request(r)},registerPlugin:()=>({
-  get:vi.fn(async(options?:{purpose?:string})=>{await mock.storage('vault.get');return {value:mock.vault.get(options?.purpose??'session')};}),
+  // Mirrors NativeVault: a missing Keychain item resolves undefined, not {value:undefined}.
+  get:vi.fn(async(options?:{purpose?:string})=>{await mock.storage('vault.get');const key=options?.purpose??'session';return mock.vault.has(key)?{value:mock.vault.get(key)}:mock.absent;}),
   set:vi.fn(async({purpose,value}:{purpose?:string;value:string})=>{await mock.storage('vault.set');mock.vault.set(purpose??'session',value);}),
   clear:vi.fn(async(options?:{purpose?:string})=>{await mock.storage('vault.clear');mock.vault.delete(options?.purpose??'session');}),
 })}));
@@ -13,6 +14,15 @@ beforeEach(()=>{
   mock.storage.mockReset().mockResolvedValue(undefined);
   vi.resetModules();vi.clearAllMocks();mock.vault.clear();mock.prefs.clear();mock.open.mockResolvedValue(undefined);mock.close.mockResolvedValue(undefined);vi.stubGlobal('window',{dispatchEvent:vi.fn()});
   mock.request.mockImplementation(async({url})=>({url,status:200,data:url.endsWith('/start')?{flow,authorizeUrl:`${site}/api/mobile/v1/auth/authorize?flow=${flow}`}:{token}}));
+});
+it.each([['undefined (Capacitor resolve() without data)',undefined],['an empty object',{}]] as const)('creates a guest for a purchase on a fresh install when the missing Keychain item resolves %s',async(_label,absent)=>{
+ mock.absent=absent;const session=await import('../src/lib/session');
+ expect(await session.sessionToken()).toBeNull();
+ const guest='c'.repeat(43);mock.request.mockImplementation(async({url})=>({url,status:200,data:{token:guest,guest:true}}));
+ expect(await session.ensureSession()).toBe(guest);
+ expect(mock.request).toHaveBeenCalledWith(expect.objectContaining({url:`${site}/api/mobile/v1/auth/guest`}));
+ expect(await session.isGuestSession()).toBe(true);
+ mock.absent=undefined;
 });
 it('shares one cold Keychain read and retries a transient read before returning a credential',async()=>{
  const session=await import('../src/lib/session');mock.prefs.set('anzen.install.session-initialized','1');mock.vault.set('session',token);

@@ -23,7 +23,9 @@ export async function installNativeTestBridge(context:BrowserContext,signedIn=fa
         }
         if(plugin==='Preferences'||plugin==='NativeVault'){
           const store=plugin==='Preferences'?prefs:vault;const key=options?.key??options?.purpose??'session';
-          if(method==='get')return {value:store.get(key)??null};
+          // Before build 29 the real NativeVault resolved undefined for a missing item.
+          // The fixed plugin resolves {}; both must let a signed-out install buy.
+          if(method==='get')return store.has(key)?{value:store.get(key)}:plugin==='NativeVault'?undefined:{value:null};
           if(method==='set')store.set(key,options.value);else store.delete(key);return {};
         }
         if(plugin==='CapacitorHttp'){
