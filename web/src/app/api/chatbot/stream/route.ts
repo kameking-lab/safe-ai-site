@@ -1,4 +1,4 @@
-import { withProviderBudget, type ProviderUsage } from "@/lib/mobile/usage";
+import { productionAiAllowed, withProviderBudget, type ProviderUsage } from "@/lib/mobile/usage";
 import { withUsage } from "@/lib/mobile/usage";
 /**
  * P0-001 (usability-audit-day2-2026-05-24):
@@ -48,6 +48,7 @@ import { stripAnswerTailBlocks } from "@/lib/chatbot-answer-format";
 import {
   buildAllowedCitations,
   buildPromptWithWhitelist,
+  verifiedConclusionFromServiceFirst,
 } from "@/lib/chatbot-prompt-builder";
 import { validateCitations } from "@/lib/chatbot-citation-validator";
 import { buildFallbackDecision } from "@/lib/chatbot-fallback-logic";
@@ -398,7 +399,9 @@ async function handlePost(request: Request) {
   let rate;
   try {
     rate = await checkRateLimit(getClientIp(request));
-  } catch {
+  } catch (error) {
+    const code=error instanceof Error&&error.message==='shared_hmac_unavailable'?'SHARED_HMAC_UNAVAILABLE':error instanceof Error&&error.message==='shared_rate_result_invalid'?'SHARED_RATE_RESULT_INVALID':'SHARED_STATE_UNAVAILABLE';
+    console.warn('[chatbot-stream]',JSON.stringify({stage:'rate_limit',code}));
     return new Response(
       JSON.stringify({
         error:
@@ -425,13 +428,13 @@ async function handlePost(request: Request) {
   }
 
   const lawCategory: LawCategoryFilter = body?.lawCategory ?? "all";
-  const apiKey = legalChatAiAllowed()
+  const apiKey = productionAiAllowed() && legalChatAiAllowed()
     ? process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY
     : null;
 
   // P1-1 (chatbot-deep-audit 2026-05-26): stream 経路でもレスポンスキャッシュを使う。
   // 履歴付きリクエストは直前ターンの文脈が回答に影響するため bypass（非stream route と同条件）。
-  const cacheableRequest = !body?.history || body.history.length === 0;
+  const cacheableRequest = productionAiAllowed() && (!body?.history || body.history.length === 0);
   const cKey = cacheableRequest
     ? cacheKey(
         retrievalQuery,
@@ -711,6 +714,13 @@ async function handlePost(request: Request) {
                     context,
                     mlitContext: buildMlitContext(mlitMatches),
                     allowed: allowedCitations,
+                    verifiedConclusion: verifiedConclusionFromServiceFirst(
+                      buildServiceFirstLegalAnswer({
+                        query: retrievalQuery,
+                        articles: relevantArticles,
+                        now: legalAnswerNow,
+                      }),
+                    ),
                   }));
               // 予約から逐次受信・精算までを同じawait内に置く。
               // AsyncIteratorの取得だけで費用処理を完了させない。
@@ -775,6 +785,7 @@ async function handlePost(request: Request) {
             ...generationMeta,
           });
         } catch (err) {
+          console.warn('[chatbot-stream]',JSON.stringify({stage:'provider',code:err instanceof Error&&['AI_BUDGET_STOPPED','AI_BUDGET_FREE_PAUSED','OPERATION_RELEASED'].includes(err.message)?err.message:'PROVIDER_FAILED'}));
           if (cancelled || request.signal.aborted) {
             if (!cancelled) controller.close();
             return;
@@ -924,6 +935,7 @@ async function handlePost(request: Request) {
         send("meta", payload);
         controller.close();
       } catch (_err) {
+        console.warn('[chatbot-stream]',JSON.stringify({stage:'stream',code:'STREAM_FAILED'}));
         if (cancelled || request.signal.aborted) {
           if (!cancelled) controller.close();
           return;
@@ -957,4 +969,17 @@ async function handlePost(request: Request) {
   });
 }
 
-export async function POST(request: Request) { return withUsage(request, "law_chat", handlePost); }
+export async function POST(request: Request) {
+  try {
+    const response=await withUsage(request, "law_chat", handlePost);
+    if(!response.ok){
+      const value=await response.clone().json().catch(()=>null);
+      const code=value?.error?.code;
+      console.warn('[chatbot-stream]',JSON.stringify({stage:'response',status:response.status,code:typeof code==='string'&&/^[A-Z_]{1,60}$/.test(code)?code:'CHAT_REQUEST_REJECTED'}));
+    }
+    return response;
+  }catch(error){
+    console.warn('[chatbot-stream]',JSON.stringify({stage:'request',code:'CHAT_UNHANDLED_FAILURE'}));
+    throw error;
+  }
+}

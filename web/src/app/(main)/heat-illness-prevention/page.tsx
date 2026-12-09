@@ -1,3 +1,4 @@
+import { HeatAreaStatus } from "./heat-area-status";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AutomationConsultCta } from "@/components/automation/automation-consult-cta";
@@ -5,7 +6,6 @@ import { PageJsonLd } from "@/components/page-json-ld";
 import { PageContainer } from "@/components/layout";
 import { UsageNotesLink } from "@/components/usage-notes-link";
 import { HEAT_PRIMARY_LINKS } from "@/data/heat-illness-campaign";
-import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
 import { ogImageUrl } from "@/lib/og-url";
 import { withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
 
@@ -38,8 +38,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-const primaryButton =
-  "inline-flex min-h-[44px] items-center justify-center rounded-xl bg-orange-700 px-5 py-3 text-center text-sm font-black text-white hover:bg-orange-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-300 forced-colors:border-2 forced-colors:border-[LinkText] forced-colors:bg-[Canvas] forced-colors:text-[LinkText]";
 const secondaryButton =
   "inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-slate-700 bg-white px-5 py-3 text-center text-sm font-black text-slate-950 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-300 forced-colors:border-[LinkText] forced-colors:bg-[Canvas] forced-colors:text-[LinkText]";
 const textLink =
@@ -49,13 +47,11 @@ const HEAT_AUTOMATION_CONSULTATIONS = [
   ["熱中症講習の資料作成", "heat-illness-training"],
   ["安全教育資料", "safety-education-materials"],
   ["WBGT・気象通知", "wbgt-weather-notifications"],
-  ["熱中症サイネージ", "heat-signage"],
+  ["掲示画面の熱中症対策", "heat-signage"],
   ["KY・帳票", "ky-document-automation"],
 ] as const;
 
 export default function HeatIllnessPreventionPage() {
-  const consultAvailability = getAutomationConsultAvailability();
-
   return (
     <PageContainer width="wide">
       <PageJsonLd
@@ -75,9 +71,6 @@ export default function HeatIllnessPreventionPage() {
         <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
           職場の熱中症対策
         </h1>
-        <p className="mt-2 text-base leading-7 text-slate-700">
-          地域を選び、WBGTと行動を確認します。
-        </p>
       </header>
 
       <section
@@ -85,41 +78,13 @@ export default function HeatIllnessPreventionPage() {
         className="mt-5 rounded-2xl border border-slate-300 bg-white p-4 sm:p-5"
       >
         <h2 id="heat-current-title" className="text-lg font-black text-slate-950">
-          現在値
+          今日の暑さ指数（WBGT）
         </h2>
-        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-          <div>
-            <dt className="text-xs font-bold text-slate-600">地域</dt>
-            <dd className="mt-1 font-black text-slate-950">未選択</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold text-slate-600">WBGT</dt>
-            <dd className="mt-1 font-black text-slate-950">未取得</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold text-slate-600">情報種別</dt>
-            <dd className="mt-1 font-black text-slate-950">未取得</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold text-slate-600">警戒状態</dt>
-            <dd className="mt-1 font-black text-slate-950">未判定</dd>
-          </div>
-        </dl>
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <Link
-            href="/risk"
-            data-primary-action=""
-            className={primaryButton}
-          >
-            地域を選んで確認
-          </Link>
-          <Link
-            href="/ky/paper?topic=heat-illness"
-            className={secondaryButton}
-          >
-            熱中症KYを作る
-          </Link>
-        </div>
+        <HeatAreaStatus />
+        <noscript>
+          <style>{`[data-heat-area-picker]{display:none}`}</style>
+          <a href="https://www.wbgt.env.go.jp/" className={textLink}>環境省で地域の暑さ指数を確認</a>
+        </noscript>
       </section>
 
       <section aria-labelledby="today-actions" className="mt-8">
@@ -158,7 +123,7 @@ export default function HeatIllnessPreventionPage() {
           </Link>
         </nav>
         <Link href="/signage" className={`${textLink} mt-2`}>
-          サイネージで表示
+          現場の掲示画面を開く
         </Link>
       </section>
 
@@ -239,13 +204,10 @@ export default function HeatIllnessPreventionPage() {
         <h2 id="heat-consult-title" className="text-2xl font-black text-slate-950">
           講習・資料作成
         </h2>
-        <p className="mt-2 text-sm font-bold text-slate-700" role="status">
-          {consultAvailability.label}
-        </p>
         <AutomationConsultCta
           position="heat_hub"
           consultationType="heat-illness-training"
-          href="/services/automation?consultationType=heat-illness-training#consult-form"
+          href="/services/training#pricing"
           className="mt-3 border-2 border-slate-700 bg-white text-slate-950"
         >
           熱中症講習の料金を見る
@@ -271,6 +233,9 @@ export default function HeatIllnessPreventionPage() {
       </section>
 
       <footer className="mt-10 flex flex-wrap gap-x-5 gap-y-1 border-t border-slate-200 pt-5">
+        <Link href="/services/automation" prefetch={false} className={textLink}>
+          WBGT・気象通知の自動化支援を見る
+        </Link>
         <UsageNotesLink className="text-sky-900" />
         <Link href="/about/data-sources" className={textLink}>
           データの出典

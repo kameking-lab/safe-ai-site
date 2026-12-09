@@ -8,6 +8,7 @@ const provider = vi.hoisted(() => ({
   delays: [0, 0, 0],
   fail: false,
   calls: 0,
+  sandbox: false,
   settled: false,
   settlementDelay: 0,
   settlementFail: false,
@@ -53,6 +54,7 @@ vi.mock("@google/genai", () => ({
 }));
 
 vi.mock("@/lib/mobile/usage", () => ({
+  productionAiAllowed: () => !provider.sandbox,
   withUsage: async (request: Request, _feature: string, run: (request: Request) => Promise<Response>) => run(request),
   withProviderBudget: async (run: () => Promise<unknown>, _bound: unknown, readUsage?: () => unknown) => {
     provider.order.push("reserve");
@@ -77,7 +79,7 @@ beforeEach(() => {
   Object.assign(provider, {
     text: "作業前に手すりと作業床の状態を確認してください。",
     finishReason: "STOP", delays: [0, 0, 0], fail: false,
-    calls: 0, settled: false, settlementDelay: 0, settlementFail: false, usage: undefined, order: [],
+    calls: 0, sandbox: false, settled: false, settlementDelay: 0, settlementFail: false, usage: undefined, order: [],
     signal: undefined, waitForAbort: false,
   });
   vi.stubEnv("VERCEL_ENV", "development");
@@ -130,15 +132,30 @@ function meta(frames: Frame[]) {
 }
 
 describe("法令チャットの逐次送信", () => {
+  it("本番の共有HMAC設定不足を本文や秘密値なしの理由コードで記録する",async()=>{
+    vi.stubEnv('NODE_ENV','production');vi.stubEnv('SHARED_STATE_HMAC_SECRET','');vi.stubEnv('AUTOMATION_CONSULT_STATE_HASH_SECRET','');
+    vi.spyOn(console,'warn').mockImplementation(()=>{});
+    const response=await POST(new Request('http://localhost/api/chatbot/stream',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:'足場の手すりの高さは？',privacyConfirmed:true})}));
+    expect(response.status).toBe(503);
+    expect(console.warn).toHaveBeenCalledWith('[chatbot-stream]',JSON.stringify({stage:'rate_limit',code:'SHARED_HMAC_UNAVAILABLE'}));
+  });
   it("模擬応答の初文字と全体時間を測る", async () => {
     provider.delays = [40, 100, 100];
     provider.settlementDelay = 60;
-    const result = await readResponse();
+    let sawFirstText = false;
+    const result = await readResponse(undefined, (frame) => {
+      if (frame.event === "text" && !sawFirstText) {
+        sawFirstText = true;
+        expect(provider.order).not.toContain("chunk-2");
+        expect(provider.settled).toBe(false);
+      }
+    });
     const first = result.frames.find((frame) => frame.event === "text")!;
     process.stdout.write(JSON.stringify({ benchmark: "anz-stream", firstTextMs: +first.at.toFixed(1), totalMs: +result.total.toFixed(1) }) + "\n");
     expect(meta(result.frames)?.answer).toContain("手すりと作業床");
     expect(provider.settled).toBe(true);
     expect(first.data.provisional).toBe(true);
+    expect(sawFirstText).toBe(true);
     expect(result.total - first.at).toBeGreaterThan(150);
     expect(provider.order.indexOf("settled")).toBeGreaterThan(provider.order.indexOf("chunk-2"));
   });
@@ -291,5 +308,17 @@ describe("法令チャットの逐次送信", () => {
     expect(meta(second.frames)?.answer).toBe(meta(first.frames)?.answer);
     expect(provider.calls).toBe(1);
     expect(second.frames.filter((frame) => frame.event === "text").every((frame) => !frame.data.provisional)).toBe(true);
+  });
+  it("Sandboxでは本番回答が保存済みでもローカルの根拠を返す", async () => {
+    const production = meta((await readResponse()).frames);
+    expect(production?.answer).toContain(provider.text);
+    provider.sandbox = true;
+    const local = meta((await readResponse()).frames);
+    expect(local?.sources.length).toBeGreaterThan(0);
+    expect(local?.answer).not.toBe(production?.answer);
+    expect(provider.calls).toBe(1);
+    provider.sandbox = false;
+    expect(meta((await readResponse()).frames)?.answer).toBe(production?.answer);
+    expect(provider.calls).toBe(1);
   });
 });

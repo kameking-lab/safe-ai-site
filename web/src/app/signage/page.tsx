@@ -549,7 +549,7 @@ export default function SignagePage() {
       <noscript>
         <style>{`[data-signage-live]{display:none!important}`}</style>
         <section className="mx-auto flex min-h-[70vh] w-full max-w-3xl flex-col justify-center rounded-2xl border-2 border-amber-400 bg-slate-950 p-6 text-white">
-          <h1 className="text-3xl font-black">安全サイネージ</h1>
+          <h1 className="text-3xl font-black">現場の掲示画面</h1>
           <p className="mt-4 text-xl font-black text-amber-200" role="status">
             最新情報を取得できません
           </p>
@@ -596,7 +596,7 @@ export default function SignagePage() {
 
       {!isKiosk ? (
         <section
-          aria-label="サイネージの開始と現在状態"
+          aria-label="掲示画面の開始と現在状態"
           className="relative shrink-0 overflow-clip rounded-2xl border-2 border-sky-400 bg-[linear-gradient(115deg,#082f49_0%,#020617_46%,#172554_100%)] p-3 shadow-xl"
         >
           <div
@@ -615,7 +615,6 @@ export default function SignagePage() {
 
             <div className="grid grid-cols-2 gap-1.5">
               <div className="rounded-lg border border-slate-600 bg-slate-950/70 px-3 py-2">
-                <p className="text-[10px] font-bold text-slate-400">現在の状態</p>
                 <p className="mt-0.5 text-xs font-black text-white">{conclusion.label}</p>
               </div>
               <div className="rounded-lg border border-slate-600 bg-slate-950/70 px-3 py-2">
@@ -653,10 +652,13 @@ export default function SignagePage() {
         currentHumidityPct={bundle?.hourly?.[0]?.humidityPct}
       />
 
-      <SignageHeatSpecial
-        state={heatDisplayState}
-        emphasis={isHeatCampaignSeason ? "seasonal" : "standard"}
-      />
+      {/* 夏季（5/1〜9/30）以外は、手動で緊急にしたときだけ出す。冬に熱中症の札が大きく出ないようにする。 */}
+      {(isHeatCampaignSeason || heatDisplayState === "emergency") && (
+        <SignageHeatSpecial
+          state={heatDisplayState}
+          emphasis={isHeatCampaignSeason ? "seasonal" : "standard"}
+        />
+      )}
 
       {!isKiosk && (
         <fieldset className="rounded-lg border border-slate-600 bg-slate-950/60 px-3 py-2 text-xs text-slate-100">
@@ -759,7 +761,7 @@ export default function SignagePage() {
             position="signage"
             className="min-h-[44px] rounded border border-emerald-400 bg-emerald-800 px-2.5 py-1 text-[11px] text-white hover:bg-emerald-700"
           >
-            安全サイネージの導入を相談する
+            現場の掲示画面の導入を相談する
           </AutomationConsultCta>
           <button
             type="button"
@@ -780,7 +782,7 @@ export default function SignagePage() {
             title="全国の警報・地震を詳細地図で監視（台風・地震時）。TV用の全画面表示は地図内から切替できます"
             className="flex min-h-[44px] items-center rounded border border-sky-400 bg-sky-700 px-2 py-1 text-[11px] font-bold text-white hover:bg-sky-600"
           >
-            <MapIcon className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />地図サイネージ（警報・地震）
+            <MapIcon className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />地図の掲示画面（警報・地震）
           </Link>
         </div>
       </div>
@@ -1234,7 +1236,7 @@ export default function SignagePage() {
           returnFocusSelector="[data-signage-settings-trigger]"
         >
           <h2 id="presentation-settings-title" className="pr-24 text-2xl font-black text-white">
-            サイネージ設定・詳細
+            設定・詳細
           </h2>
           <p className="mt-2 text-sm leading-6 text-slate-300">
             表示中の地点、手動運用状態、全国の警報地図、編集・管理画面をここで確認します。
@@ -1296,7 +1298,7 @@ export default function SignagePage() {
             </div>
           </section>
 
-          <nav aria-label="サイネージの編集と管理" className="mt-6 grid gap-2 sm:grid-cols-2">
+          <nav aria-label="掲示画面の編集と管理" className="mt-6 grid gap-2 sm:grid-cols-2">
             <Link href="/signage/map" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-sky-400 bg-sky-900 px-3 text-sm font-black text-white">
               詳細地図を開く
             </Link>

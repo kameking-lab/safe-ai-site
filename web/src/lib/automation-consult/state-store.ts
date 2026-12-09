@@ -158,6 +158,7 @@ function parseSuccess(value: unknown): AutomationConsultSuccess | null {
     ok: true,
     referenceId: parsed.referenceId,
     receivedAt: parsed.receivedAt,
+    ...(typeof parsed.confirmationSent === "boolean" ? { confirmationSent: parsed.confirmationSent } : {}),
     ...(parsed.deliveryMode === "dry-run" || parsed.deliveryMode === "queued"
       ? { deliveryMode: parsed.deliveryMode }
       : {}),
@@ -422,6 +423,10 @@ export class PostgresAutomationConsultStateStore
 }
 
 const memoryStore = new MemoryAutomationConsultStateStore();
+
+export function getLocalInquiryStateStore(): AutomationConsultStateStore {
+  return memoryStore;
+}
 
 /**
  * Preview dry-runだけで使うprocess-local state。外部KVへ書き込まず、

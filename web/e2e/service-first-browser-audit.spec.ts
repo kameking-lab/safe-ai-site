@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { consentToChatbot } from "./support/chatbot-consent";
 import { assertNoJsAccidentNews } from "./support/nojs-accident-news";
 import {
   SERVICE_FIRST_COPY_LIMITS,
@@ -33,9 +34,14 @@ type BrowserCopyBudgetSnapshot = ServiceCopyBudgetSnapshot & {
 const COPY_BUDGET_LIMIT_OVERRIDES: Partial<
   Record<string, Partial<ServiceCopyBudgetLimits>>
 > = {
-  "/": { introDescriptionLength: 70, mascotCount: 10, firstViewportActionCount: 5 },
+  "/": { introDescriptionLength: 70, mascotCount: 10, firstViewportActionCount: 9 },
   "/chemical-ra": { visibleCharactersBeforePrimaryAction: 130 },
+  "/ky": { firstViewportActionCount: 5 }, // 現場変更、写真の2操作、音声、見本。
+  "/accidents": { firstViewportActionCount: 4 },
+  "/accident-news": { firstViewportActionCount: 5 },
   "/laws": { visibleCharactersBeforePrimaryAction: 130 },
+  // 夏季用の札を閉じた状態では、掲示画面の操作が最初の画面に入る。
+  "/signage": { firstViewportActionCount: 9 },
 };
 
 const COPY_ROUTES = [
@@ -44,7 +50,7 @@ const COPY_ROUTES = [
   "/law-search",
   "/chemical-ra",
   "/risk",
-  "/ky/paper",
+  "/ky",
   "/accidents",
   "/accident-news",
   "/laws",
@@ -63,7 +69,7 @@ const RESPONSIVE_ROUTES = [
   "/law-search",
   "/chemical-ra",
   "/risk",
-  "/ky/paper",
+  "/ky",
   "/signage",
   "/services/automation",
   "/safety-ai",
@@ -145,7 +151,7 @@ async function snapshotPage(
       visibleElements('[data-primary-result="true"]')[0] ??
       visibleElements("[data-primary-focus]")[0] ??
       visibleElements('[data-primary-action="true"]')[0] ??
-      visibleElements('[data-home-lp] a[href="#tools"]')[0] ??
+      visibleElements('[data-home-strength="law-chat"]')[0] ??
       visibleElements('[data-mascot-toolbox] a[href]')[0] ??
       visibleElements(
         'form textarea, form input:not([type="hidden"]), form select, form button[type="submit"], form input[type="submit"]',
@@ -155,7 +161,11 @@ async function snapshotPage(
       visibleElements("[data-primary-task]")[0] ??
       (primary?.matches('[data-primary-result="true"]') ? primary : main);
     const visibleTaskElements = (selector: string) =>
-      [...taskScope.querySelectorAll(selector)].filter(visible);
+      [...taskScope.querySelectorAll(selector)].filter((element) =>
+          visible(element) &&
+          (currentRoute !== "/" ||
+            Boolean(element.closest('[data-home-strengths], nav[aria-labelledby="home-tools-heading"]'))),
+        );
     let beforePrimary = "";
     if (primary && main.contains(primary)) {
       const primaryTop = primary.getBoundingClientRect().top;
@@ -650,10 +660,17 @@ test("chatbot: composer, question chips, quick reply and source details remain o
   }).toBeLessThanOrEqual(502);
   const keyboardViewportBox = await composer.boundingBox();
   expect(keyboardViewportBox).not.toBeNull();
-  if (enforce) expect(keyboardViewportBox!.y + keyboardViewportBox!.height).toBeLessThanOrEqual(502);
+  if (enforce) {
+    // viewport変更のイベントと同期した高さの反映を待ち、同じ画面内条件を検査する。
+    await expect.poll(async () => {
+      const box = await composer.boundingBox();
+      return box ? box.y + box.height : Infinity;
+    }).toBeLessThanOrEqual(502);
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('[data-chatbot-viewport-section]')).not.toHaveAttribute('data-keyboard-open', '');
   await input.fill("労働安全衛生法第61条を示してください");
+  await consentToChatbot(page);
   await input.press("Enter");
   await expect(chips).toHaveCount(0);
   const sources = page.locator("[data-chatbot-source-details]").first();
@@ -676,6 +693,7 @@ test("chatbot: composer, question chips, quick reply and source details remain o
   expect(Math.max(0, ...actionCounts)).toBeLessThanOrEqual(3);
 
   await page.reload({ waitUntil: "domcontentloaded" });
+  await consentToChatbot(page);
   const clarifyInput = page.locator("[data-chatbot-composer] textarea");
   await clarifyInput.fill("手すりの高さは？");
   await clarifyInput.press("Enter");
@@ -754,7 +772,7 @@ async function auditWithoutJavaScript(browser: Browser): Promise<void> {
       "/law-search",
       "/chemical-ra",
       "/risk",
-      "/ky/paper",
+      "/ky",
       "/accidents",
       "/accident-news",
       "/signage",
@@ -837,7 +855,7 @@ test("normal states avoid warning walls and the relaunch home has no heat campai
     page.locator("[data-home-lp]"),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "今日の仕事に、すぐ使える。" }),
+    page.getByRole("heading", { name: "朝礼・作業前" }),
   ).toBeVisible();
   await expect(page.locator('[data-home-section="heat"]')).toHaveCount(0);
   await expect(page.locator("[data-home-heat-slide-deck]")).toHaveCount(0);

@@ -60,12 +60,12 @@ test("モバイルのスキップリンクと下部5操作をキーボードだ�
     name: "モバイル ボトムナビゲーション",
   });
   await expect(mobileNav.getByRole("link")).toHaveCount(5);
-  const chemical = mobileNav.getByRole("link", { name: "化学RA" });
+  const chemical = mobileNav.getByRole("link", { name: "化学物質" });
   await expect(chemical).toHaveAttribute("href", "/chemical-ra");
   await chemical.focus();
   await expect(chemical).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(mobileNav.getByRole("link", { name: "法令AI" })).toBeFocused();
+  await expect(mobileNav.getByRole("link", { name: "法律AI" })).toBeFocused();
   await page.screenshot({ path: resolve(screenshotRoot, "mobile-bottom-nav-390px.png"), fullPage: true, caret: "initial" });
 });
 

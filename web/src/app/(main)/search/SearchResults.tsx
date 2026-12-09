@@ -457,7 +457,7 @@ export function SearchResults() {
         ) : loading ? (
           <ul className="space-y-2" aria-hidden="true">
             {Array.from({ length: 6 }).map((_, i) => (
-              <li key={i} className="h-16 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800" />
+              <li key={i} className="h-16 ui-skel rounded-lg bg-slate-100 dark:bg-slate-800" />
             ))}
           </ul>
         ) : results.length === 0 ? (
@@ -474,8 +474,6 @@ export function SearchResults() {
           <>
             <p className="mb-2 text-xs text-slate-500 dark:text-slate-400" aria-live="polite">
               「{submittedQuery}」の検索結果 {resultCount}件
-              {rankedResults.length !== allResults.length &&
-                `（canonical重複 ${rankedResults.length - allResults.length}件を統合）`}
               {rankedResults.length >= RESULT_LIMIT && '（上位のみ表示）'}
             </p>
             {groupedResults.destinations.length > 0 ? (

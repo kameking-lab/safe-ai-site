@@ -5,6 +5,7 @@ const ROUTES = [
   "/search?q=%E5%AE%89%E8%A1%9B%E6%B3%95%E7%AC%AC61%E6%9D%A1",
   "/chatbot",
   "/chemical-ra",
+  "/fatal-accidents/2023-D-000024",
   "/e-learning",
   "/signage",
   "/automation-consult",
@@ -109,4 +110,38 @@ test("development compatibility and Preview strict candidate CSP have zero viola
   // This count is the promotion gate for production strict enforcement.
   expect(cspMessages).toEqual([]);
   expect(cspAuditIssues).toEqual([]);
+});
+
+test("写真からKYの顔検出Workerが本番CSP下でWASMを実行できる", async ({ page }) => {
+  test.skip(process.env.PLAYWRIGHT_SERVER_MODE !== "production", "本番ビルドのCSPを検証");
+  const response = await page.goto("/ky/photo");
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "KYを作る", exact: true })).toBeVisible();
+  const script = scriptDirective(response?.headers()["content-security-policy"] ?? "");
+  expect(script).toContain("'strict-dynamic'");
+  expect(script).toContain("'wasm-unsafe-eval'");
+  expect(script).not.toContain("'unsafe-eval'");
+
+  // Run the actual worker, model and WASM without logging in or submitting a photo.
+  const workerResult = await page.evaluate(async () => {
+    const bitmap = await createImageBitmap(new ImageData(64, 64));
+    const worker = new Worker("/mediapipe/photo-face-worker.mjs", { type: "module" });
+    try {
+      return await new Promise<unknown>((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error("Face detection timed out")), 20_000);
+        worker.onmessage = ({ data }) => {
+          clearTimeout(timeout);
+          resolve(data);
+        };
+        worker.onerror = ({ message }) => {
+          clearTimeout(timeout);
+          reject(new Error(message || "Face worker failed"));
+        };
+        worker.postMessage(bitmap, [bitmap]);
+      });
+    } finally {
+      worker.terminate();
+    }
+  });
+  expect(workerResult).toEqual({ boxes: [] });
 });

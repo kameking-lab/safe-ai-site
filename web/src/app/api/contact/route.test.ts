@@ -33,7 +33,7 @@ describe("retired legacy contact path", () => {
     expect(await response.json()).toMatchObject({
       ok: false,
       error: "endpoint_retired",
-      canonicalPath: "/services/automation#consult-form",
+      canonicalPath: "/contact?category=automation",
     });
   });
 

@@ -23,6 +23,7 @@ type DataExportToolbarProps = {
   /** 共有URL（省略時は現在ページのURL） */
   shareUrl?: string;
   className?: string;
+  showLead?: boolean;
 };
 
 type Feedback = "csv" | "copy" | "share" | null;
@@ -34,6 +35,7 @@ export function DataExportToolbar({
   shareTitle,
   shareUrl,
   className = "",
+  showLead = true,
 }: DataExportToolbarProps) {
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [message, setMessage] = useState("");
@@ -106,14 +108,14 @@ export function DataExportToolbar({
   };
 
   const btn =
-    "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-emerald-400 hover:bg-emerald-50";
+    "ui-press inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:border-emerald-400 hover:bg-emerald-50";
 
   return (
     <div
       className={`flex flex-wrap items-center gap-2 print:hidden ${className}`}
       aria-label="この集計データの出力"
     >
-      <span className="text-xs font-semibold text-portal-muted">会議資料に：</span>
+      {showLead && <span className="text-xs font-semibold text-portal-muted">会議資料に：</span>}
       <button type="button" onClick={handleCsv} className={btn} data-export-primary-action="true">
         {feedback === "csv" ? (
           <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />

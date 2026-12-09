@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "@/lib/toast";
+
 import { useEffect, useMemo, useState } from "react";
 import { Printer, Download, Save, FilePlus2, FolderOpen } from "lucide-react";
 import {
@@ -89,6 +91,7 @@ export function InspectionClient() {
   function handleSave() {
     setList(saveInspection(build()));
     setSavedNote("この端末に保存しました。");
+    toast("この端末に保存しました");
   }
   function handleNew() {
     const now = new Date();
@@ -142,24 +145,24 @@ export function InspectionClient() {
 
   return (
     <div className="space-y-6">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="機種">
+            <select value={equipKind} onChange={(e) => changeKind(e.target.value as EquipKind)} className="min-h-11 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm">
+              {KIND_ORDER.map((k) => <option key={k} value={k}>{EQUIP_KIND_JA[k]}</option>)}
+            </select>
+          </Field>
+          <Field label="点検日"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="min-h-11 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" /></Field>
+          <Field label="現場"><Inp value={site} onChange={setSite} placeholder="例: ○○現場" /></Field>
+          <Field label="点検者"><Inp value={inspector} onChange={setInspector} placeholder="例: オペ 山田" /></Field>
+          <Field label="機種・機番"><Inp value={equipName} onChange={setEquipName} placeholder="例: 0.7m3 バックホウ #2" /></Field>
+        </div>
+      </section>
+
       {/* 結論カード（柱0）: 使用不可の機械が1台でもあれば赤（停止の文法）で最上部に */}
       {date !== "" && (
         <ConclusionCard {...inspectionConclusion(list.length, unusableSaved)} className="print:hidden" />
       )}
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="点検日"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" /></Field>
-          <Field label="現場"><Inp value={site} onChange={setSite} placeholder="例: ○○現場" /></Field>
-          <Field label="点検者"><Inp value={inspector} onChange={setInspector} placeholder="例: オペ 山田" /></Field>
-          <Field label="機種">
-            <select value={equipKind} onChange={(e) => changeKind(e.target.value as EquipKind)} className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm">
-              {KIND_ORDER.map((k) => <option key={k} value={k}>{EQUIP_KIND_JA[k]}</option>)}
-            </select>
-          </Field>
-          <Field label="機種・機番"><Inp value={equipName} onChange={setEquipName} placeholder="例: 0.7m3 バックホウ #2" /></Field>
-        </div>
-      </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -211,7 +214,7 @@ export function InspectionClient() {
             </div>
             {ngCount > 0 && usable && <p className="mt-2 text-[11px] font-semibold text-rose-600">不良があります。是正するまで使用不可の検討を。</p>}
           </div>
-          <Field label="異常時の措置"><textarea value={abnormalAction} onChange={(e) => setAbnormalAction(e.target.value)} rows={2} className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" placeholder="例: ○○を交換・修理依頼。完了まで立入禁止表示。" /></Field>
+          <Field label="異常時の措置"><textarea value={abnormalAction} onChange={(e) => setAbnormalAction(e.target.value)} rows={2} className="min-h-11 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" placeholder="例: ○○を交換・修理依頼。完了まで立入禁止表示。" /></Field>
         </div>
         <div className="mt-3">
           <Field label="備考"><Inp value={note} onChange={setNote} placeholder="例: 次回オイル交換予定" /></Field>
@@ -222,7 +225,7 @@ export function InspectionClient() {
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2 print:hidden">
-          <button type="button" onClick={handleSave} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 min-h-[44px] px-3 py-2 text-xs font-bold text-white hover:bg-blue-700"><Save className="h-3.5 w-3.5" aria-hidden="true" /> この端末に保存</button>
+          <button type="button" onClick={handleSave} className="ui-press inline-flex items-center gap-1 rounded-lg bg-blue-600 min-h-[44px] px-3 py-2 text-xs font-bold text-white hover:bg-blue-700"><Save className="h-3.5 w-3.5" aria-hidden="true" /> この端末に保存</button>
           <button type="button" onClick={handlePrint} className="inline-flex items-center gap-1 rounded-lg bg-slate-700 min-h-[44px] px-3 py-2 text-xs font-bold text-white hover:bg-slate-800"><Printer className="h-3.5 w-3.5" aria-hidden="true" /> 点検表を印刷</button>
           <button type="button" onClick={handleCsv} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 min-h-[44px] px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"><Download className="h-3.5 w-3.5" aria-hidden="true" /> CSV出力</button>
           <button type="button" onClick={handleNew} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 min-h-[44px] px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"><FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" /> 新規</button>
@@ -301,6 +304,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function Inp({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
-    <input type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} autoComplete="off" className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400" />
+    <input type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} autoComplete="off" className="min-h-11 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400" />
   );
 }

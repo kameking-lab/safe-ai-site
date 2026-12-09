@@ -170,7 +170,7 @@ export function WeatherRiskCard({
             id="worktype-select-loading"
             value={workType}
             onChange={(event) => onWorkTypeChange(event.target.value as WorkType)}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900"
+            className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900"
           >
             <option value="高所作業">高所作業</option>
             <option value="電気作業">電気作業</option>
@@ -178,9 +178,10 @@ export function WeatherRiskCard({
             <option value="一般作業">一般作業</option>
           </select>
         </div>
-        <p className="mt-2 text-sm text-slate-600">
-          地域と作業内容にあわせて、最新のリスクと朝礼要点を読み込み中です。
-        </p>
+        <div className="mt-2 space-y-2" role="status">
+          <span className="sr-only">気象・警報を読み込み中</span>
+          <div aria-hidden="true" className="ui-skel h-10 rounded-lg" />
+        </div>
       </section>
     );
   }
@@ -206,7 +207,7 @@ export function WeatherRiskCard({
             id="worktype-select-error"
             value={workType}
             onChange={(event) => onWorkTypeChange(event.target.value as WorkType)}
-            className="mt-1 w-full rounded-lg border border-rose-300 bg-white px-3 py-2.5 text-sm text-slate-900"
+            className="mt-1 min-h-11 w-full rounded-lg border border-rose-300 bg-white px-3 py-2.5 text-sm text-slate-900"
           >
             <option value="高所作業">高所作業</option>
             <option value="電気作業">電気作業</option>
@@ -239,7 +240,7 @@ export function WeatherRiskCard({
             id="worktype-select-empty"
             value={workType}
             onChange={(event) => onWorkTypeChange(event.target.value as WorkType)}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900"
+            className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900"
           >
             <option value="高所作業">高所作業</option>
             <option value="電気作業">電気作業</option>

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { consentToChatbot } from "./support/chatbot-consent";
 
 test.describe("チャットボット", () => {
   test("ページが表示される @smoke", async ({ page }) => {
@@ -44,6 +45,7 @@ test.describe("チャットボット", () => {
     test(`${width}pxでも入力欄がbottom navに隠れない`, async ({ page }) => {
       await page.setViewportSize({ width, height: 720 });
       await page.goto("/chatbot");
+      await consentToChatbot(page);
       const composer = page.locator("[data-chatbot-composer]");
       await expect(composer).toBeVisible();
       const box = await composer.boundingBox();
@@ -86,11 +88,12 @@ test.describe("チャットボット", () => {
     });
     await page.goto("/chatbot");
 
+    await consentToChatbot(page);
     const example = page.locator("[data-chatbot-question-chip]").first();
-    const exampleQuestion = await example.innerText();
+    await expect(example).toHaveText("電気作業の資格");
     await example.click();
     await expect(page.locator("[data-chatbot-composer] textarea")).toHaveValue(
-      exampleQuestion,
+      "電気作業の資格は？",
     );
     expect(requestCount).toBe(0);
     await page.locator('[data-chatbot-composer] button[type="submit"]').click();
@@ -205,6 +208,7 @@ test.describe("チャットボット", () => {
       .toBe(true);
     await input.fill("足場の条件を確認したい");
     await expect(input).toBeFocused();
+    await consentToChatbot(page);
     await composer.locator('button[type="submit"]').click();
     await expect.poll(() => requests).toBe(1);
     await expect(page.getByText("足場の条件を確認します。［1］")).toBeVisible();

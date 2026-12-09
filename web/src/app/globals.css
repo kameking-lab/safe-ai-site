@@ -1,5 +1,6 @@
 @import "tailwindcss" source(none);
 @import "./tailwind-route-source-exclusions.css";
+@import "./ui-motion.css";
 
 /* Generate utilities from shipped application sources only. Test files and
    snapshots must not grow the production stylesheet. */
@@ -11,6 +12,9 @@
 @source not "../**/__snapshots__";
 /* Literal SSR CSS is already complete; it must not generate Tailwind utilities. */
 @source not "../components/home/home-lp-critical-css.ts";
+@source not "../components/home/home-front-page-critical-css.ts";
+@source not "../components/ky-photo/photo-critical-css.ts";
+@source not "../components/risk/today-safety-critical-css.ts";
 /* Admin utilities are emitted by the two admin layouts, not sent to public routes. */
 @source not "../app/admin";
 @source not "../app/(main)/admin";

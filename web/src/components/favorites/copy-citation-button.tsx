@@ -6,11 +6,12 @@
  *
  * navigator.clipboard.writeText を使い、成功時に 1.5 秒間「✓ コピー済」
  * 表示に切り替える。Clipboard API が使えない環境 (古いブラウザ・iframe等)
- * では console.error のみで黙って fallback。
+ * ではコピーできなかったことを通知する。
  */
 
 import { useCallback, useState } from "react";
 import { Clipboard, Check } from "lucide-react";
+import { toast } from "@/lib/toast";
 
 type CopyCitationButtonProps = {
   /** 整形済みの引用テキスト (formatArticleCitation / formatNoticeCitation 通過後) */
@@ -29,15 +30,16 @@ export function CopyCitationButton({
 
   const handleClick = useCallback(async () => {
     if (typeof navigator === "undefined" || !navigator.clipboard) {
-      console.error("[copy-citation] Clipboard API unavailable");
+      toast("引用をコピーできませんでした", "error");
       return;
     }
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
+      toast("引用をコピーしました");
       window.setTimeout(() => setCopied(false), 1500);
-    } catch (err) {
-      console.error("[copy-citation] copy failed:", err);
+    } catch {
+      toast("引用をコピーできませんでした", "error");
     }
   }, [text]);
 
@@ -48,7 +50,7 @@ export function CopyCitationButton({
         onClick={handleClick}
         aria-label={copied ? "コピーしました" : label}
         title={copied ? "コピーしました" : label}
-        className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border transition ${
+        className={`ui-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border transition ${
           copied
             ? "border-emerald-300 bg-emerald-50 text-emerald-700"
             : "border-slate-200 bg-white text-slate-400 hover:border-emerald-300 hover:text-emerald-700"
@@ -69,7 +71,7 @@ export function CopyCitationButton({
       onClick={handleClick}
       aria-label={copied ? "コピーしました" : label}
       title={label}
-      className={`inline-flex min-h-[44px] items-center gap-1 rounded-lg border px-3 py-1 text-[11px] font-semibold transition ${
+      className={`ui-press inline-flex min-h-[44px] items-center gap-1 rounded-lg border px-3 py-1 text-[11px] font-semibold transition ${
         copied
           ? "border-emerald-300 bg-emerald-50 text-emerald-800"
           : "border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"

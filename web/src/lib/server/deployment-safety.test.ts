@@ -3,6 +3,7 @@ import {
   externalCredentialedServicesAllowed,
   externalGenerativeAiAllowed,
   isPreviewSafetyMode,
+  proFeatureAiAllowed,
   shouldBlockPreviewRequest,
 } from "./deployment-safety";
 
@@ -152,5 +153,18 @@ describe("preview deployment safety", () => {
         production,
       ),
     ).toBe(false);
+  });
+});
+
+describe("Pro機能のAIスイッチ", () => {
+  const env = (e: Record<string, string>) => ({ NODE_ENV: "test", ...e }) as NodeJS.ProcessEnv;
+  it("PRO_FEATURE_AI_ENABLED だけで有効になり、サイト全体の生成は立たない", () => {
+    expect(proFeatureAiAllowed(env({ VERCEL_ENV: "production", PRO_FEATURE_AI_ENABLED: "true" }))).toBe(true);
+    expect(externalGenerativeAiAllowed(env({ VERCEL_ENV: "production", PRO_FEATURE_AI_ENABLED: "true" }))).toBe(false);
+    expect(proFeatureAiAllowed(env({ VERCEL_ENV: "production", GEMINI_EXTERNAL_AI_ENABLED: "true" }))).toBe(true);
+    expect(proFeatureAiAllowed(env({ VERCEL_ENV: "production" }))).toBe(false);
+  });
+  it("プレビューでは立てても使わない", () => {
+    expect(proFeatureAiAllowed(env({ VERCEL_ENV: "preview", PRO_FEATURE_AI_ENABLED: "true" }))).toBe(false);
   });
 });

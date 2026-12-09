@@ -71,12 +71,17 @@ export default function AiSeminarLibraryPage() {
                 公開中教材 {PUBLISHED_AI_SEMINARS.length}件
               </span>
               <Link
-                href="/services/automation?consultationType=training-materials#consult-form"
+                href="/contact?category=training&theme=ai-utilization-training"
                 prefetch={false}
+                data-inquiry-category="training"
+                data-inquiry-position="topic"
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-700/30 dark:bg-sky-400 dark:text-slate-950"
               >
                 カスタマイズ相談
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link href="/services/training#pricing" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4">
+                企業向け生成AI研修の内容と料金を見る
               </Link>
             </div>
             <FeatureMascotCompanion

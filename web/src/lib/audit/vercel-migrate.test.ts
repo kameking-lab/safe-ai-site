@@ -24,8 +24,8 @@ const production = { VERCEL: "1", VERCEL_ENV: "production", VERCEL_DEPLOYMENT_ID
 const pushedSchema = () => ({ tables: new Set(["User", "Subscription", "Account"]), columns: new Set(["User.id", "Subscription.planName"]) });
 
 describe("vercel-migrate gate", () => {
-  it("the repository holds exactly the three owner-approved migrations", () => {
-    expect(APPROVED_MIGRATIONS).toEqual(["20261103000000_ios3b_shared_entitlements", "202611040001_ios3c_review_fixes", "202611110001_owner_billing_decisions"]);
+  it("the repository holds exactly the approved migrations", () => {
+    expect(APPROVED_MIGRATIONS).toEqual(["20261103000000_ios3b_shared_entitlements", "202611040001_ios3c_review_fixes", "202611110001_owner_billing_decisions", "202611190001_apple_guest_identity", "202611200001_stripe_event_ledger"]);
     expect(files.map((file) => file.name)).toEqual([...APPROVED_MIGRATIONS]);
   });
 
@@ -49,10 +49,12 @@ describe("vercel-migrate gate", () => {
     }
   });
 
-  it("with migration history allows the complete set, billing decisions after the ledger, or none", () => {
+  it("allows the complete set, ordered migrations after the ledger, or none", () => {
     expect(pendingMigrations(files, [])).toEqual([...APPROVED_MIGRATIONS]);
     expect(pendingMigrations(files, files.map(applied))).toEqual([]);
-    expect(pendingMigrations(files, files.slice(0,2).map(applied))).toEqual(["202611110001_owner_billing_decisions"]);
+    expect(pendingMigrations(files, files.slice(0,2).map(applied))).toEqual(APPROVED_MIGRATIONS.slice(2));
+    expect(pendingMigrations(files, files.slice(0,3).map(applied))).toEqual(["202611190001_apple_guest_identity", "202611200001_stripe_event_ledger"]);
+    expect(() => pendingMigrations(files, [files[0], files[1], files[3]].map(applied))).toThrow(/Unexpected pending/);
     expect(() => pendingMigrations(files, [applied(files[0])])).toThrow(/Unexpected pending migrations: 202611040001_ios3c_review_fixes/);
     expect(() => pendingMigrations([...files, { name: "20261201000000_extra", sql: "SELECT 1;" }], [])).toThrow(/Unexpected pending.*no deploy attempted/);
     expect(() => pendingMigrations([...files].reverse(), [])).toThrow(/Unexpected pending/);
@@ -79,6 +81,7 @@ describe("vercel-migrate gate", () => {
     expect(objects[1].columns).toHaveLength(9);
     expect(objects[2].tables).toEqual(['MobileOperationsAlert']);
     expect(objects[2].columns).toEqual(['MobileBudgetMonth.salesPausedAt']);
+    expect(objects[3]).toEqual({ tables: [], columns: ['MobileIdentity.appleGuestAppUserId'] });
   });
 
   it("without history (db push database) applies only when none of the approved objects exist", () => {
@@ -96,7 +99,8 @@ describe("vercel-migrate gate", () => {
 });
 
 type Row = Record<string, unknown>;
-function simulate(state: { history: Row[] | null; tables: Set<string>; columns: Set<string> }, outputs: Record<string, { status: number; output: string }> = {}) {
+type PrismaResult = { status: number | null; output: string };
+function simulate(state: { history: Row[] | null; tables: Set<string>; columns: Set<string> }, outputs: Record<string, PrismaResult | PrismaResult[]> = {}) {
   const calls: string[] = [];
   const db = {
     async $queryRawUnsafe(sql: string): Promise<Row[]> {
@@ -113,7 +117,8 @@ function simulate(state: { history: Row[] | null; tables: Set<string>; columns: 
   const prisma = (args: string[]) => {
     const command = args.slice(0, args.indexOf("--schema")).join(" ");
     calls.push(command);
-    if (outputs[command]) return outputs[command];
+    const override = outputs[command];
+    if (override) return Array.isArray(override) ? override.shift()! : override;
     if (command === "db execute --file approved.sql") {
       for (const file of files) { const o = migrationObjects(file.sql); o.tables.forEach((t) => state.tables.add(t)); o.columns.forEach((c) => state.columns.add(c)); }
     } else if (command.startsWith("migrate resolve --applied ")) {
@@ -123,7 +128,7 @@ function simulate(state: { history: Row[] | null; tables: Set<string>; columns: 
       state.history = files.map(applied);
     } else if (command === "migrate status") {
       const pending = files.filter((file) => !state.history?.some((row) => row.migration_name === file.name));
-      return pending.length ? { status: 1, output: `Following migrations have not yet been applied:\n${pending.map((f) => f.name).join("\n")}` } : { status: 0, output: "Database schema is up to date!" };
+      return pending.length ? { status: 1, output: `Following migration${pending.length > 1 ? "s" : ""} have not yet been applied:\n${pending.map((f) => f.name).join("\n")}` } : { status: 0, output: "Database schema is up to date!" };
     }
     return { status: 0, output: "" };
   };
@@ -132,9 +137,63 @@ function simulate(state: { history: Row[] | null; tables: Set<string>; columns: 
 }
 
 describe("vercel-migrate dry run against a simulated database", () => {
-  it("applies only billing decisions when both existing ledger migrations are already applied",async()=>{
-    const sim=simulate({history:files.slice(0,2).map(applied),...pushedSchema()});
-    await expect(sim.run()).resolves.toEqual({mode:'deploy',applied:['202611110001_owner_billing_decisions']});
+  it.each(["migration", "migrations"])("accepts Prisma's %s heading for the approved pending billing migration", async (noun) => {
+    const sim = simulate({ history: files.slice(0, 4).map(applied), ...pushedSchema() }, {
+      "migrate status": [
+        { status: 1, output: `Following ${noun} have not yet been applied:\n${APPROVED_MIGRATIONS[4]}` },
+        { status: 0, output: "Database schema is up to date!" },
+      ],
+    });
+    await expect(sim.run()).resolves.toEqual({ mode: "deploy", applied: [APPROVED_MIGRATIONS[4]] });
+    expect(sim.calls).toEqual(["migrate status", "migrate deploy", "migrate status"]);
+  });
+
+  it.each<PrismaResult>([
+    { status: 0, output: `Following migration have not yet been applied:\n${APPROVED_MIGRATIONS[2]}` },
+    { status: null, output: `Following migration have not yet been applied:\n${APPROVED_MIGRATIONS[2]}` },
+    { status: 1, output: "Database schema is up to date!" },
+    { status: 1, output: `Connection failed: ${APPROVED_MIGRATIONS[2]}` },
+    { status: 1, output: "Following migration have not yet been applied:\n20261201000000_extra" },
+    { status: 1, output: "Following migrations have not yet been applied:" },
+  ])("stops before deploy on an inconsistent pending status: %j", async (result) => {
+    const sim = simulate({ history: files.slice(0, 2).map(applied), ...pushedSchema() }, { "migrate status": result });
+    await expect(sim.run()).rejects.toThrow(/Prisma migrate status failed/);
+    expect(sim.calls).toEqual(["migrate status"]);
+    expect(sim.state.history).toHaveLength(2);
+  });
+
+  it.each<PrismaResult>([
+    { status: 1, output: `Following migration have not yet been applied:\n${APPROVED_MIGRATIONS[2]}` },
+    { status: 1, output: "Database schema is up to date!" },
+    { status: 0, output: `Following migrations have not yet been applied:\n${APPROVED_MIGRATIONS[2]}` },
+  ])("still requires a clean status after deployment: %j", async (result) => {
+    const sim = simulate({ history: files.slice(0, 4).map(applied), ...pushedSchema() }, {
+      "migrate status": [
+        { status: 1, output: `Following migration have not yet been applied:\n${APPROVED_MIGRATIONS[4]}` },
+        result,
+      ],
+    });
+    await expect(sim.run()).rejects.toThrow(/Prisma migrate status failed/);
+    expect(sim.calls).toEqual(["migrate status", "migrate deploy", "migrate status"]);
+  });
+
+  it.each(["migration", "migrations"])("does not treat a %s pending heading as up to date", async (noun) => {
+    const sim = simulate({ history: files.map(applied), ...pushedSchema() }, {
+      "migrate status": { status: 0, output: `Following ${noun} have not yet been applied:\n${APPROVED_MIGRATIONS[2]}` },
+    });
+    await expect(sim.run()).rejects.toThrow(/Prisma migrate status failed/);
+    expect(sim.calls).toEqual(["migrate status"]);
+  });
+
+  it("applies the guest column when all earlier migrations are already applied",async()=>{
+    const sim=simulate({history:files.slice(0,3).map(applied),...pushedSchema()});
+    await expect(sim.run()).resolves.toEqual({mode:'deploy',applied:['202611190001_apple_guest_identity','202611200001_stripe_event_ledger']});
+    expect(sim.calls).toEqual(['migrate status','migrate deploy','migrate status']);
+  });
+
+  it("applies only the Stripe event ledger when the guest column is already applied",async()=>{
+    const sim=simulate({history:files.slice(0,4).map(applied),...pushedSchema()});
+    await expect(sim.run()).resolves.toEqual({mode:'deploy',applied:['202611200001_stripe_event_ledger']});
     expect(sim.calls).toEqual(['migrate status','migrate deploy','migrate status']);
   });
   it("db push database: applies the approved SQL once in one transaction, then baselines the history", async () => {

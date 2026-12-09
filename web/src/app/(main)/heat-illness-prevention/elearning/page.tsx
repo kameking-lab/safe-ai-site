@@ -179,7 +179,7 @@ export default function HeatIllnessElearningPage() {
               href: "/heat-illness-prevention/slides",
               label: "教育スライドを見る",
             },
-            { href: "/signage", label: "サイネージに表示する" },
+            { href: "/signage", label: "現場の掲示画面を開く" },
             {
               href: "/heat-illness-prevention",
               label: "今日のリスクへ戻る",

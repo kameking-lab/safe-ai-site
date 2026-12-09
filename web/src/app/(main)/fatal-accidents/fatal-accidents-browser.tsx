@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useNativeQuery } from '@/lib/use-native-query';
 import { filterSeriousCasesPage } from '@/lib/accident-news/serious-cases';
 import { Printer } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { TransientChatLink } from "@/components/home-safety-cockpit/transient-chat-link";
-import { ConclusionCard } from "@/components/ui/conclusion-card";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { FatalCaseActions } from "@/components/fatal-accidents/fatal-case-actions";
 import type {
   SeriousCase,
   SeriousCaseFilters,
@@ -16,6 +16,8 @@ import {
   FatalAccidentsFilter,
   type SelectedFilters,
 } from "./fatal-accidents-filter";
+import { buildFatalAccidentsPageHref } from "./fatal-accidents-url";
+import { FatalSimilarCases } from "./fatal-similar-cases";
 
 const PAGE_SIZE = 30;
 
@@ -24,40 +26,27 @@ type BrowserResult = SeriousCasePage & {
   pageCount: number;
 };
 
-export function buildFatalAccidentsPageHref(
-  selected: Pick<SelectedFilters, "industry" | "type" | "year">,
-  page: number,
-): string {
-  const params = new URLSearchParams();
-  if (selected.industry) params.set("industry", selected.industry);
-  if (selected.type) params.set("type", selected.type);
-  if (selected.year) params.set("year", selected.year);
-  if (page > 1) params.set("page", String(page));
-  const query = params.toString();
-  return query ? `/fatal-accidents?${query}` : "/fatal-accidents";
-}
-
 export function FatalAccidentsBrowser({
-  children,
   options,
   selected:initialSelected,
   initialResult,
   initialPage,
   initialPageCount,
-  corpusTotal,
-  corpusYearRange,
+  related,
 }: {
-  children?: ReactNode;
   options: SeriousCaseFilters;
   selected: SelectedFilters;
   initialResult: SeriousCasePage;
   initialPage: number;
   initialPageCount: number;
-  corpusTotal: number;
-  corpusYearRange: string;
+  related?: { seed: SeriousCase; cases: SeriousCase[] };
 }) {
   const nativeQuery=useNativeQuery();
   const selected=nativeQuery?{industry:nativeQuery.get('industry')??'',type:nativeQuery.get('type')??'',year:nativeQuery.get('year')??'',q:nativeQuery.get('q')??''}:initialSelected;
+  const router = useRouter();
+  const [navigating, startTransition] = useTransition();
+  const [appliedKeyword, setAppliedKeyword] = useState(selected.q);
+  const [failed, setFailed] = useState(false);
   const [keyword, setKeyword] = useState(selected.q);
   const [result, setResult] = useState<BrowserResult>({
     ...initialResult,
@@ -65,25 +54,35 @@ export function FatalAccidentsBrowser({
     pageCount: initialPageCount,
   });
   const [isPending, setIsPending] = useState(false);
-  useEffect(()=>{
-    if(!nativeQuery)return;
-    const page=Math.max(1,Number(nativeQuery.get('page'))||1);
-    const data=filterSeriousCasesPage({industry:selected.industry||undefined,type:selected.type||undefined,year:Number(selected.year)||undefined,q:selected.q||undefined,limit:PAGE_SIZE,offset:(page-1)*PAGE_SIZE});
-    setKeyword(selected.q);setResult({...data,page,pageCount:Math.max(1,Math.ceil(data.total/PAGE_SIZE))});
-  },[nativeQuery,selected.industry,selected.type,selected.year,selected.q]);
+  const pending = isPending || navigating;
   const abortRef = useRef<AbortController | null>(null);
   const fixedFilterKey = `${selected.industry}\u0000${selected.type}\u0000${selected.year}`;
   const previousFixedFilterKey = useRef(fixedFilterKey);
+  const resultRoute = buildFatalAccidentsPageHref(selected, initialPage);
+  const previousResultRoute = useRef(resultRoute);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
+    // A focus-only navigation preserves results fetched through POST and their page.
+    if (previousResultRoute.current === resultRoute) return;
+    previousResultRoute.current = resultRoute;
+    abortRef.current?.abort();
+    setAppliedKeyword(selected.q);
+    setFailed(false);
     setResult({
       ...initialResult,
       page: initialPage,
       pageCount: initialPageCount,
     });
-  }, [initialPage, initialPageCount, initialResult]);
+  }, [initialPage, initialPageCount, initialResult, resultRoute, selected.q]);
+  // Native static pages: run after the route reset above so local results win over the empty build-time list.
+  useEffect(()=>{
+    if(!nativeQuery)return;
+    const page=Math.max(1,Number(nativeQuery.get('page'))||1);
+    const data=filterSeriousCasesPage({industry:selected.industry||undefined,type:selected.type||undefined,year:Number(selected.year)||undefined,q:selected.q||undefined,limit:PAGE_SIZE,offset:(page-1)*PAGE_SIZE});
+    setKeyword(selected.q);setAppliedKeyword(selected.q);setFailed(false);setResult({...data,page,pageCount:Math.max(1,Math.ceil(data.total/PAGE_SIZE))});
+  },[nativeQuery,selected.industry,selected.type,selected.year,selected.q]);
 
   const search = useCallback(
     async (page = 1, query = keyword) => {
@@ -91,10 +90,11 @@ export function FatalAccidentsBrowser({
       const controller = new AbortController();
       abortRef.current = controller;
       setIsPending(true);
+      setFailed(false);
       try {
         if(process.env.NEXT_PUBLIC_ANZEN_NATIVE==='true'){
           const data=filterSeriousCasesPage({industry:selected.industry||undefined,type:selected.type||undefined,year:Number(selected.year)||undefined,q:query||undefined,limit:PAGE_SIZE,offset:(page-1)*PAGE_SIZE});
-          setResult({...data,page,pageCount:Math.max(1,Math.ceil(data.total/PAGE_SIZE))});return;
+          setResult({...data,page,pageCount:Math.max(1,Math.ceil(data.total/PAGE_SIZE))});setAppliedKeyword(query.trim());return;
         }
         const response = await fetch("/api/accident-news/search", {
           method: "POST",
@@ -110,10 +110,12 @@ export function FatalAccidentsBrowser({
         });
         if (!response.ok) throw new Error("search_failed");
         const next = (await response.json()) as BrowserResult;
+        if (controller.signal.aborted) return;
         setResult(next);
-      } catch (error) {
-        if (!(error instanceof DOMException && error.name === "AbortError")) {
-          setResult((current) => current);
+        setAppliedKeyword(query.trim());
+      } catch {
+        if (!controller.signal.aborted) {
+          setFailed(true);
         }
       } finally {
         if (abortRef.current === controller) {
@@ -133,50 +135,16 @@ export function FatalAccidentsBrowser({
 
   const clear = () => {
     setKeyword("");
-    void search(1, "");
+    if (selected.year || selected.type || selected.industry || selected.q) {
+      startTransition(() => router.push("/fatal-accidents", { scroll: false }));
+    } else {
+      void search(1, "");
+    }
   };
-  const hasFilter = Boolean(
-    selected.industry || selected.type || selected.year || keyword.trim(),
-  );
-  const filterChips = [
-    selected.industry,
-    selected.type,
-    selected.year && `${selected.year}年`,
-    keyword.trim() && `「${keyword.trim()}」`,
-  ]
-    .filter(Boolean)
-    .join("・");
-  const resultStart = result.total === 0 ? 0 : (result.page - 1) * PAGE_SIZE + 1;
-  const resultEnd = Math.min(result.page * PAGE_SIZE, result.total);
+  const hasFilter = Boolean(selected.industry || selected.type || selected.year || keyword || appliedKeyword);
 
   return (
     <>
-      {hasFilter ? (
-        result.total > 0 ? (
-          <ConclusionCard
-            tone="info"
-            value={result.total}
-            unit="件"
-            title="該当事例"
-            description={`${filterChips} に該当。各カードから対策質問・類似事例・KYへ進めます。`}
-          />
-        ) : (
-          <ConclusionCard
-            tone="warning"
-            title="該当なし"
-            description={`${filterChips} に該当する事例がありません。条件を変えてお試しください。`}
-          />
-        )
-      ) : (
-        <ConclusionCard
-          tone="info"
-          value={corpusTotal.toLocaleString()}
-          unit="件"
-          title="死亡事故データベース"
-          description={`厚労省の死亡災害データ（${corpusYearRange}・匿名）。業種・事故型・起因物分類・年で類型検索できます。`}
-        />
-      )}
-
       <div id="fatal-accidents-search" className="mt-3 scroll-mt-24">
         <FatalAccidentsFilter
           options={options}
@@ -184,28 +152,53 @@ export function FatalAccidentsBrowser({
           keyword={keyword}
           onKeywordChange={setKeyword}
           onKeywordSearch={() => void search(1)}
-          onClear={clear}
-          keywordPending={isPending}
+          pending={pending}
+          startTransition={startTransition}
         />
       </div>
 
-      {children}
-
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-600" aria-live="polite">
-          該当 <span className="font-bold text-sky-800">{result.total}</span> 件
-          {result.total > 0 ? `（${resultStart}〜${resultEnd}件目）` : ""}
-        </p>
-      </div>
-
+      {related && (
+        <FatalSimilarCases
+          key={`${related.seed.id}:${resultRoute}`}
+          seed={related.seed}
+          initialCases={related.cases}
+          selected={selected}
+          appliedKeyword={appliedKeyword}
+          page={initialPage}
+        />
+      )}
+      <section aria-label="検索結果" aria-busy={pending}
+        className="mt-3 rounded-xl border border-portal-border bg-portal-surface p-3">
+        <div className="flex items-center justify-between gap-2">
+          <p role="status" className={pending ? "opacity-50" : ""}>
+            <span className="text-4xl font-black tabular-nums">{result.total.toLocaleString()}</span>
+            <span className="ml-1 font-bold">件</span>
+          </p>
+          <button type="button" onClick={clear} data-fatal-accidents-js-only=""
+            disabled={!hasFilter} className="ui-press min-h-11 px-2 text-xs font-bold underline disabled:invisible">
+            条件クリア
+          </button>
+        </div>
+        {result.topTypes.length > 0 && (
+          <ul aria-label="事故型の内訳 上位3種" className={`mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-portal-muted ${pending ? "opacity-50" : ""}`}>
+            {result.topTypes.map(({ value, count }) => <li key={value}>{value} {count}件</li>)}
+          </ul>
+        )}
+      </section>
+      {failed && <p role="alert" className="mt-2 text-sm">検索結果を更新できませんでした。もう一度検索してください。</p>}
       <ul
         className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3"
+        aria-busy={pending}
         data-fatal-accidents-results
         data-result-count={result.cases.length}
         data-result-total={result.total}
       >
         {result.cases.map((item) => (
-          <FatalAccidentCard key={item.id} item={item} />
+          <FatalAccidentCard
+            key={item.id}
+            item={item}
+            similarHref={`${buildFatalAccidentsPageHref(selected, initialPage, item.id)}#fatal-similar-cases`}
+          />
         ))}
       </ul>
 
@@ -228,8 +221,8 @@ export function FatalAccidentsBrowser({
         >
           <button
             type="button"
-            disabled={result.page <= 1 || isPending}
-            onClick={() => void search(result.page - 1)}
+            disabled={result.page <= 1 || pending}
+            onClick={() => void search(result.page - 1, appliedKeyword)}
             className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 disabled:opacity-40"
           >
             ← 前の{PAGE_SIZE}件
@@ -239,8 +232,8 @@ export function FatalAccidentsBrowser({
           </span>
           <button
             type="button"
-            disabled={result.page >= result.pageCount || isPending}
-            onClick={() => void search(result.page + 1)}
+            disabled={result.page >= result.pageCount || pending}
+            onClick={() => void search(result.page + 1, appliedKeyword)}
             className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 disabled:opacity-40"
           >
             次の{PAGE_SIZE}件 →
@@ -290,9 +283,9 @@ export function FatalAccidentsBrowser({
   );
 }
 
-function FatalAccidentCard({ item }: { item: SeriousCase }) {
+function FatalAccidentCard({ item, similarHref }: { item: SeriousCase; similarHref: string }) {
   return (
-    <li className="rounded-xl border border-slate-200 bg-white p-3">
+    <li id={`fatal-case-${item.id}`} className="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-3">
       <div className="flex flex-wrap items-center gap-2 text-[11px]">
         {item.type && (
           <span className="rounded-full bg-rose-100 px-2 py-0.5 font-bold text-rose-800">{item.type}</span>
@@ -302,7 +295,13 @@ function FatalAccidentCard({ item }: { item: SeriousCase }) {
         )}
         <span className="text-slate-500">{item.year}年{item.month ? `${item.month}月` : ""}</span>
       </div>
-      <p className="mt-1 text-sm leading-snug text-slate-800">{item.description}</p>
+      <p className="mt-1 text-sm leading-snug text-slate-800">
+        {item.detailPath ? (
+          <Link href={item.detailPath} prefetch={false} className="underline underline-offset-4">
+            {item.description}
+          </Link>
+        ) : item.description}
+      </p>
       <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
         {item.cause && <span>起因物分類: {item.cause}</span>}
         {item.workplaceSize && <span>規模: {item.workplaceSize}</span>}
@@ -310,20 +309,11 @@ function FatalAccidentCard({ item }: { item: SeriousCase }) {
           <span className="font-semibold text-rose-700">同種事故 収録{item.sameTypeTotal}件</span>
         )}
       </div>
-      <div className="mt-1.5 flex flex-wrap gap-x-3 text-[11px]">
-        <TransientChatLink
-          question={`${item.industry ?? ""}の${item.type ?? "災害"}を防ぐための労働安全衛生法上の措置と関連条文は？`}
-          className="font-semibold text-blue-700 hover:underline"
-        >
-          AIに対策を質問 →
-        </TransientChatLink>
-        <Link href={`/fatal-accidents?focus=${encodeURIComponent(item.id)}`} className="font-semibold text-orange-700 hover:underline">
+      <FatalCaseActions item={item}>
+        <Link href={similarHref} prefetch={false} className="ui-press inline-flex min-h-11 items-center font-semibold text-orange-700 hover:underline">
           似た事例 →
         </Link>
-        <Link href="/ky/paper" className="font-semibold text-emerald-700 hover:underline">
-          KYを新規作成 →
-        </Link>
-      </div>
+      </FatalCaseActions>
     </li>
   );
 }

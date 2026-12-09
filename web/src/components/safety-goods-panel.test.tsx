@@ -7,7 +7,7 @@ const directory=()=>{ const summary=screen.getByText('用品名が分かると�
 describe('SafetyGoodsPanel',()=>{
  it('先頭に作業の絵を置き、用品一覧は折り畳む',()=>{
   render(<SafetyGoodsPanel/>);
-  expect(screen.getByRole('heading',{name:'絵から選んで、ひとつずつ確認'})).toBeDefined();
+  expect(screen.getByRole('heading',{name:'何の作業・危険に備えますか？'})).toBeDefined();
   expect(screen.getByText('用品名が分かるときは、カテゴリから探す').parentElement?.hasAttribute('open')).toBe(false);
   directory();expect(screen.getByRole('searchbox',{name:'用品名・作業から探す'})).toBeDefined();
   expect(screen.getByRole('heading',{name:'安全課題から新技術を探す'})).toBeDefined();

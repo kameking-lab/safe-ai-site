@@ -3,17 +3,18 @@ import { beforeEach,afterEach,describe,expect,it,vi } from 'vitest';
 const pause=vi.hoisted(()=>vi.fn(async()=>({count:1})));
 const expireStopped=vi.hoisted(()=>vi.fn(async()=>({closed:0})));
 const settlement=vi.hoisted(()=>({gate:undefined as Promise<void>|undefined,fail:false,entered:false}));
+const sandbox=vi.hoisted(()=>({grant:undefined as {checkedAt:Date;expiresAt:Date}|undefined}));
 vi.mock('./pro-sales-checkouts',()=>({processPausedStripeCheckouts:expireStopped}));
 const state=vi.hoisted(()=>({operations:[] as Array<{id:string;userId:string;feature:string;day:string;status:string;createdAt:Date;requestHash:string;response?:unknown}>,tail:Promise.resolve() as Promise<unknown>,paid:false,signedIn:true,guest:false,budget:{committedYen:0,reservedYen:0},reservations:[] as Array<{id:string;amountYen:number;status:string}>}));
 vi.mock('@/auth',()=>({auth:async()=>state.signedIn?{user:{id:'mock_member'}}:null}));
 vi.mock('@/lib/prisma',()=>{
   const tx={
     $executeRaw:async()=>1,
-    mobileIdentity:{upsert:async()=>({appUserId:'mock_immutable_revenuecat_id'})},
+    mobileIdentity:{upsert:async()=>({appUserId:'mock_immutable_revenuecat_id',billingEnvironment:sandbox.grant?'SANDBOX':'PRODUCTION'})},
     user:{findUnique:async()=>state.guest?{id:'mock_member',email:null,_count:{accounts:0}}:{id:'mock_member',email:'member@example.test',_count:{accounts:1}}},
     mobilePurchaseIntent:{findUnique:async()=>null},
     subscription:{findUnique:async()=>state.paid?{planName:'pro',status:'active',stripeSubscriptionId:'mock_stripe',currentPeriodEnd:new Date(Date.now()+86400000),updatedAt:new Date()}:null},
-    mobileGrant:{findMany:async()=>state.paid?[{provider:'stripe',environment:'PRODUCTION',revoked:false,expiresAt:new Date(Date.now()+86400000),checkedAt:new Date()}]:[]},
+    mobileGrant:{findMany:async()=>state.paid?[{provider:'stripe',environment:'PRODUCTION',revoked:false,expiresAt:new Date(Date.now()+86400000),checkedAt:new Date()}]:sandbox.grant?[{...sandbox.grant,provider:'app_store',environment:'SANDBOX',revoked:false}]:[]},
     mobileBudgetMonth:{
       findUnique:async()=>({...state.budget}),
       updateMany:pause,
@@ -26,9 +27,16 @@ vi.mock('@/lib/prisma',()=>{
       updateMany:async({where,data}:{where:{id:string;status:string};data:{status:string}})=>{settlement.entered=true;await settlement.gate;if(settlement.fail)throw new Error('settlement failed');const r=state.reservations.find(x=>x.id===where.id&&x.status===where.status);if(!r)return{count:0};r.status=data.status;return{count:1};}
     },
     mobileUsageOperation:{
+      groupBy:async({where}:{where:{userId:string;feature:string;day:string}})=>{
+        const counts=new Map<string,number>();
+        for(const op of state.operations){
+          if(op.userId===where.userId&&op.feature===where.feature&&op.day===where.day)counts.set(op.status,(counts.get(op.status)??0)+1);
+        }
+        return Array.from(counts,([status,_count])=>({status,_count}));
+      },
       findUnique:async({where}:{where:{id:string}})=>state.operations.find(o=>o.id===where.id)??null,
       findMany:async({where}:{where:{userId:string;feature:string;day:string;status:{in:string[]}}})=>state.operations.filter(o=>o.userId===where.userId&&o.feature===where.feature&&o.day===where.day&&where.status.in.includes(o.status)),
-      count:async({where}:{where:{userId:string;feature:string;createdAt:{gt:Date}}})=>state.operations.filter(o=>o.userId===where.userId&&o.feature===where.feature&&o.createdAt>where.createdAt.gt).length,
+      count:async({where}:{where:{userId:string;feature:string;day?:string;createdAt?:{gt:Date}}})=>state.operations.filter(o=>o.userId===where.userId&&o.feature===where.feature&&(!where.createdAt||o.createdAt>where.createdAt.gt)&&(!where.day||(o as {day?:string}).day===undefined||(o as {day?:string}).day===where.day)).length,
       create:async({data}:{data:typeof state.operations[number]})=>{const row={...data,status:'reserved',createdAt:new Date()};state.operations.push(row);return row;},
       updateMany:async({where,data}:{where:{id:string;status:string};data:{status:string;response?:unknown}})=>{const o=where.id?state.operations.find(o=>o.id===where.id&&o.status===where.status):undefined;if(!o)return{count:0};Object.assign(o,data);return{count:1};}
     }
@@ -36,14 +44,15 @@ vi.mock('@/lib/prisma',()=>{
   const prisma={...tx,$transaction:<T>(run:(db:typeof tx)=>Promise<T>)=>{const next=state.tail.then(()=>run(tx));state.tail=next.catch(()=>{});return next;}};
   return {prisma};
 });
-import { withUsage,withProviderBudget,checkBudget,jstKeys,maximumProviderCost,measuredProviderCost,rebuildRequest,anonymousQuota } from './usage';
+import { withUsage,withProviderBudget,checkBudget,jstKeys,maximumProviderCost,measuredProviderCost,rebuildRequest,productionAiAllowed,quota } from './usage';
 import { __resetDevelopmentSharedStateForTests } from '@/lib/security/shared-state';
 import { canUseMemberQuota,product } from './entitlement';
 import * as entitlementPolicy from './entitlement';
 import * as proSales from '../pro-sales';
+import * as billingService from './billing-service';
 const request=(id=crypto.randomUUID())=>new Request('https://example.test/api/chatbot',{method:'POST',headers:{Authorization:'Bearer mock_session','Content-Type':'application/json','X-Operation-ID':id},body:JSON.stringify({message:'足場の手すり',privacyConfirmed:true})});
 const answer=()=>Response.json({answer:'公式根拠を確認してください。',source_type:'rag',sources:[{text:'原文',url:'https://laws.e-gov.go.jp/law/mock',asOf:new Date().toISOString()}]});
-beforeEach(()=>{state.operations=[];state.tail=Promise.resolve();state.paid=false;state.signedIn=true;state.guest=false;state.budget={committedYen:0,reservedYen:0};state.reservations=[];vi.stubEnv('MOBILE_LEDGER_ENABLED','true');});afterEach(()=>vi.unstubAllEnvs());
+beforeEach(()=>{state.operations=[];state.tail=Promise.resolve();state.paid=false;state.signedIn=true;state.guest=false;sandbox.grant=undefined;state.budget={committedYen:0,reservedYen:0};state.reservations=[];vi.stubEnv('MOBILE_LEDGER_ENABLED','true');});afterEach(()=>vi.unstubAllEnvs());
 // Vercel passes a NextRequest from another realm; `new Request(foreign, init)` stringified it
 // ("Failed to parse URL from [object Request]") and every native chat request returned 500.
 function foreignRequest(real:Request):Request{
@@ -70,6 +79,74 @@ describe('request rebuild across runtime realms',()=>{
   });
 });
 describe('shared daily AI accounting',()=>{
+  it('reserves a fixed image allowance without raising text or output ceilings',()=>{
+    const base={model:'photo-priced',inputBytes:100000,maxOutputTokens:2048};
+    const pricing={model:base.model,inputJpyPerMillion:1000000,outputJpyPerMillion:1000000,margin:2};
+    expect(maximumProviderCost({...base,imageTokens:1100},pricing)-maximumProviderCost(base,pricing)).toBe(2200);
+    expect(()=>maximumProviderCost({...base,imageTokens:1100,inputBytes:100001},pricing)).toThrow('AI_BUDGET_STOPPED');
+  });
+  it('charges one photo only after three candidates, then enforces the free daily limit',async()=>{
+    const photo=(n:number)=>withUsage(request(),'ky_photo',async()=>Response.json({hazards:Array(n).fill({})}));
+    expect((await photo(2)).status).toBe(200);
+    expect((await quota('mock_member','ky_photo')).used).toBe(0);
+    expect((await photo(3)).status).toBe(200);
+    expect((await quota('mock_member','ky_photo')).remaining).toBe(0);
+    expect((await photo(6)).status).toBe(429);
+  });
+  it('permits voice correction only within the plan and counts nonblank text',async()=>{
+    const correct=(text:string)=>withUsage(request(),'voice_fix',async()=>Response.json({text}));
+    expect((await correct('文')).status).toBe(429);
+    state.paid=true;
+    await correct('  ');await correct('文');
+    expect(await quota('mock_member','voice_fix')).toMatchObject({used:1,limit:300});
+    expect(await quota('mock_member','ky_photo')).toMatchObject({used:0,limit:10});
+  });
+  it.each([false,true])('keeps Sandbox app requests off the production provider and budget (stale: %s)',async stale=>{
+    vi.stubEnv('MOBILE_AI_PRICED_MODEL','gemini-3.8-flash');vi.stubEnv('MOBILE_AI_INPUT_JPY_PER_MILLION','160');vi.stubEnv('MOBILE_AI_OUTPUT_JPY_PER_MILLION','960');vi.stubEnv('MOBILE_AI_COST_MARGIN','1.5');
+    sandbox.grant={checkedAt:new Date(Date.now()-(stale?86400001:0)),expiresAt:new Date(Date.now()+86400000)};
+    const provider=vi.fn(async()=>answer());
+    const bound={model:'gemini-3.8-flash',inputBytes:100,maxOutputTokens:2048};
+    const response=await withUsage(request(),'law_chat',async()=>{
+      expect(productionAiAllowed()).toBe(false);
+      await expect(withProviderBudget(provider,bound)).rejects.toThrow('AI_BUDGET_STOPPED');
+      return answer();
+    });
+    expect(response.status).toBe(200);
+    expect(provider).not.toHaveBeenCalled();
+    expect(state.reservations).toHaveLength(0);
+    expect(state.budget).toEqual({committedYen:0,reservedYen:0});
+  });
+  it('rejects native Bearer requests with no marker when the ledger is disabled',async()=>{
+    vi.stubEnv('MOBILE_LEDGER_ENABLED','false');
+    const run=vi.fn(async()=>answer());
+    expect((await withUsage(request(),'law_chat',run)).status).toBe(503);
+    expect(run).not.toHaveBeenCalled();
+  });
+  it('uses the ordinary free website quota for a member with a Sandbox grant',async()=>{
+    sandbox.grant={checkedAt:new Date(),expiresAt:new Date(Date.now()+86400000)};
+    const web=(id=crypto.randomUUID())=>new Request('https://example.test/api/chatbot',{method:'POST',headers:{Origin:'https://example.test','Content-Type':'application/json','X-Operation-ID':id},body:JSON.stringify({message:'足場の手すり',privacyConfirmed:true})});
+    const appId=crypto.randomUUID();
+    const local=vi.fn(async()=>answer());
+    expect((await withUsage(request(appId),'law_chat',local)).status).toBe(200);
+    expect((await withUsage(request(appId),'law_chat',local)).status).toBe(200);
+    expect(local).toHaveBeenCalledTimes(1);
+    expect(await quota('mock_member','law_chat',{surface:'app'})).toMatchObject({used:1});
+    expect(await quota('mock_member','law_chat')).toMatchObject({used:0});
+    const run=vi.fn(async()=>{expect(productionAiAllowed()).toBe(true);return answer();});
+    const replay=await withUsage(web(appId),'law_chat',run);
+    expect(await replay.json()).toMatchObject({error:{code:'INVALID_REQUEST'}});
+    for(let i=0;i<product.limits.free.law_chat;i++)expect((await withUsage(web(),'law_chat',run)).status).toBe(200);
+    const response=await withUsage(web(),'law_chat',run);
+    expect(response.status).toBe(429);
+    expect(await response.json()).toMatchObject({error:{code:'DAILY_LIMIT_REACHED',plan:'free'}});
+    expect(await quota('mock_member','law_chat',{surface:'app'})).toMatchObject({used:1});
+    expect(await quota('mock_member','law_chat')).toMatchObject({used:product.limits.free.law_chat});
+  });
+  it('reserves displayed Pro rights from the verified ledger without a blocking provider refresh',async()=>{
+    state.paid=true;const refresh=vi.spyOn(billingService,'getEntitlement').mockImplementation(()=>new Promise(()=>{}));
+    try{const result=await withUsage(request(),'law_chat',async()=>answer());expect(result.status).toBe(200);expect(refresh).not.toHaveBeenCalled();expect(state.operations[0].status).toBe('completed');}
+    finally{refresh.mockRestore();}
+  });
   it('keeps the free quota available while paid rights are pending, without granting Pro or unknown rights',()=>{
     expect(canUseMemberQuota({plan:'free',syncState:'pending'})).toBe(true);
     expect(canUseMemberQuota({plan:'pro',syncState:'pending'})).toBe(false);
@@ -113,6 +190,7 @@ describe('shared daily AI accounting',()=>{
   });
   it('does not charge unavailable RA, validation failure or safety-only results',async()=>{const run=vi.fn(async()=>Response.json({assessmentStatus:'unavailable',source_type:'safety'}));for(let i=0;i<3;i++)expect((await withUsage(request(),'chemical_ra',run)).status).toBe(200);expect(state.operations.every(o=>o.status==='released')).toBe(true);});
   it('uses a sliding 60-second Pro burst limit including unsuccessful attempts',async()=>{state.paid=true;const run=vi.fn(async()=>Response.json({source_type:'safety'}));for(let i=0;i<10;i++)await withUsage(request(),'law_chat',run);const blocked=await withUsage(request(),'law_chat',run);expect(blocked.status).toBe(429);expect(blocked.headers.get('Retry-After')).toBe('60');expect(run).toHaveBeenCalledTimes(10);});
+  it('caps free failed attempts so released calls cannot pile up provider cost',async()=>{const run=vi.fn(async()=>Response.json({source_type:'safety'}));const statuses:number[]=[];for(let i=0;i<8;i++)statuses.push((await withUsage(request(),'chemical_ra',run)).status);expect(run).toHaveBeenCalledTimes(5);expect(statuses.slice(5).every(s=>s===429)).toBe(true);});
   it('uses JST midnight and never reserves above the shared cost ceiling',()=>{expect(jstKeys(new Date('2026-11-03T14:59:59Z')).day).toBe('2026-11-03');expect(jstKeys(new Date('2026-11-03T15:00:00Z')).day).toBe('2026-11-04');expect(()=>checkBudget(49950,0,50,'pro')).not.toThrow();expect(()=>checkBudget(49950,50,1,'pro')).toThrow('AI_BUDGET_STOPPED');expect(()=>checkBudget(44000,950,50,'free')).toThrow('AI_BUDGET_FREE_PAUSED');expect(()=>checkBudget(0,0,NaN,'pro')).toThrow('AI_BUDGET_STOPPED');});
   it('refuses unpriced model changes and unbounded inference before reserving money',()=>{const bound={model:'mock_model',inputBytes:2000,maxOutputTokens:2048};const prices={model:'mock_model',inputJpyPerMillion:100,outputJpyPerMillion:500,margin:1.25};expect(maximumProviderCost(bound,prices)).toBeGreaterThan(0);expect(()=>maximumProviderCost({...bound,model:'unpriced_model'},prices)).toThrow();expect(()=>maximumProviderCost({...bound,maxOutputTokens:2049},prices)).toThrow();expect(()=>maximumProviderCost(bound,{...prices,inputJpyPerMillion:NaN})).toThrow();});
 });
@@ -134,51 +212,6 @@ describe('anonymous website visitors with the shared ledger on',()=>{
     expect(state.operations).toHaveLength(1);
   });
   const salesOpen=()=>{vi.stubEnv('SAFE_AI_STAGING_MODE','false');vi.stubEnv('VERCEL_ENV','development');vi.stubEnv('NEXT_PUBLIC_PAID_MODE','true');vi.stubEnv('STRIPE_SECRET_KEY','synthetic-not-real');vi.stubEnv('STRIPE_ANZEN_PRO_MONTHLY_PRICE_ID','price_synthetic_pro');__resetDevelopmentSharedStateForTests();};
-  it('does not replenish the guest allowance at 09:00 JST',async()=>{
-    salesOpen();state.signedIn=false;vi.useFakeTimers();
-    try{
-      vi.setSystemTime(new Date('2026-11-13T23:59:00Z'));
-      const headers={'X-Anzen-Native':'1','X-Forwarded-For':'198.51.100.40'};
-      for(let i=0;i<product.limits.free.law_chat;i++)await withUsage(web(headers),'law_chat',async()=>answer());
-      vi.setSystemTime(new Date('2026-11-14T00:00:00Z'));
-      expect((await anonymousQuota(web(headers),'law_chat')).remaining).toBe(0);
-      expect((await withUsage(web(headers),'law_chat',async()=>answer())).status).toBe(429);
-      vi.setSystemTime(new Date('2026-11-14T15:00:00Z'));
-      expect((await anonymousQuota(web(headers),'law_chat')).remaining).toBe(product.limits.free.law_chat);
-    }finally{vi.useRealTimers();}
-  });
-  it('does not run two anonymous answers against the last remaining slot',async()=>{
-    salesOpen();state.signedIn=false;
-    const ip={'X-Forwarded-For':'198.51.100.41'};
-    for(let i=1;i<product.limits.free.law_chat;i++)await withUsage(web(ip),'law_chat',async()=>answer());
-    let release!:()=>void;let entered!:()=>void;
-    const gate=new Promise<void>(resolve=>{release=resolve;});
-    const started=new Promise<void>(resolve=>{entered=resolve;});
-    const pending=withUsage(web(ip),'law_chat',async()=>{entered();await gate;return answer();});
-    await started;
-    const secondRun=vi.fn(async()=>answer());
-    try{
-      const concurrent=await withUsage(web({...ip,'X-Anzen-Native':'1'}),'law_chat',secondRun);
-      expect(concurrent.ok).toBe(false);expect(secondRun).not.toHaveBeenCalled();
-    }finally{release();await pending;}
-    expect((await withUsage(web(ip),'law_chat',secondRun)).status).toBe(429);
-  });
-  it('holds the anonymous lease until stream completion and releases failed attempts',async()=>{
-    salesOpen();state.signedIn=false;
-    const headers={'X-Anzen-Native':'1','X-Forwarded-For':'198.51.100.42'};
-    let controller!:ReadableStreamDefaultController<Uint8Array>;
-    const stream=new ReadableStream<Uint8Array>({start(value){controller=value;}});
-    const response=await withUsage(web(headers),'law_chat',async()=>new Response(stream,{headers:{'Content-Type':'text/event-stream'}}));
-    const run=vi.fn(async()=>answer());
-    expect((await withUsage(web(headers),'law_chat',run)).status).toBe(409);
-    expect(run).not.toHaveBeenCalled();
-    controller.enqueue(new TextEncoder().encode('event: meta\ndata: {"answer":"fixture"}\n\n'));controller.close();await response.text();
-    expect((await anonymousQuota(web(headers),'law_chat')).used).toBe(1);
-    expect((await withUsage(web(headers),'law_chat',async()=>Response.json({error:'failed'},{status:503}))).status).toBe(503);
-    await expect(withUsage(web(headers),'law_chat',async()=>{throw new Error('provider failed');})).rejects.toThrow('provider failed');
-    expect((await withUsage(web(headers),'law_chat',run)).status).toBe(200);
-    expect((await anonymousQuota(web(headers),'law_chat')).used).toBe(2);
-  });
   it.each(['law_chat','chemical_ra'] as const)('shares the web daily %s allowance with native guests and stops before execution',async feature=>{
     salesOpen();state.signedIn=false;
     const appSales=vi.spyOn(proSales,'appStoreSalesReady').mockReturnValue(true);

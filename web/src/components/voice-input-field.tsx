@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { readProPlan } from "@/lib/use-pro-plan";
 
 type SpeechErrorEvent = { error?: string; message?: string };
 
@@ -141,36 +143,87 @@ type VoiceMicButtonProps = {
   className?: string;
   /** 対象欄が読み上げだけで一意に分かる名前。 */
   targetLabel?: string;
+  targetLabelId?: string;
 };
 
 export function VoiceMicButton({
   onFinalText,
   className,
   targetLabel = "入力欄",
+  targetLabelId,
 }: VoiceMicButtonProps) {
   const { listening, error, canUse, start, stop, cancel } = useSpeechToText();
   const [transcript, setTranscript] = useState("");
   const [showPrivacy, setShowPrivacy] = useState(false);
+  const [pro, setPro] = useState(false);
+  const [beforeFix, setBeforeFix] = useState<string | null>(null);
+  const [fixing, setFixing] = useState(false);
+  const [fixError, setFixError] = useState("");
+  const fixedFor = useRef("");
+  // 録音が終わった直後の1回だけ補正する。候補欄を手で直しても補正は呼ばない（打つたびに回数を使わない）。
+  const pendingFix = useRef(false);
+
+  // Pro：話し終わったら、認識した文をそのままAIで整えて出す。元の文は1回押せば戻せる。
+  useEffect(() => {
+    const original = transcript.trim();
+    if (!pro || listening || !original || !pendingFix.current || beforeFix !== null || fixedFor.current === original) return;
+    pendingFix.current = false;
+    fixedFor.current = original;
+    let alive = true;
+    void (async () => {
+      await Promise.resolve();
+      if (!alive) return;
+      setFixing(true);
+      setFixError("");
+      const response = await fetch("/api/voice/correct", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: original, consent: true }),
+      }).catch(() => null);
+      const body = (await response?.json().catch(() => null)) as { text?: string; error?: { message?: string } } | null;
+      if (!alive) return;
+      setFixing(false);
+      if (body?.text && body.text !== original) {
+        fixedFor.current = body.text;
+        setBeforeFix(original);
+        setTranscript(body.text);
+      } else if (body?.error) {
+        setFixError(body.error.message ?? "AIで整えられませんでした。");
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [pro, listening, transcript, beforeFix]);
+
+  const begin = () => {
+    // 音声を使うときにだけ Pro かどうかを確かめる（音声を使わないページでは問い合わせない）。
+    void readProPlan().then(setPro);
+    setTranscript("");
+    setBeforeFix(null);
+    setFixError("");
+    fixedFor.current = "";
+    pendingFix.current = true;
+    setShowPrivacy(true);
+    start((text) => {
+      if (text) setTranscript(text);
+    });
+  };
 
   const toggle = () => {
     if (listening) {
       stop();
       return;
     }
-    setTranscript("");
-    setShowPrivacy(true);
-    start((text) => {
-      if (text) setTranscript(text);
-    });
+    begin();
   };
 
-  const retry = () => {
-    setTranscript("");
-    setShowPrivacy(true);
-    start((text) => {
-      if (text) setTranscript(text);
-    });
-  };
+  const retry = begin;
+  const geminiNotice = (
+    <>
+      Google Geminiで処理します。 <Link href="/privacy" className="underline">プライバシーポリシー</Link>
+    </>
+  );
 
   return (
     <span className="relative inline-flex w-[44px] shrink-0 flex-col items-end gap-[4px]">
@@ -178,10 +231,11 @@ export function VoiceMicButton({
         type="button"
         data-compact-text
         aria-label={
-          listening
-            ? `${targetLabel}の音声入力を停止`
-            : `${targetLabel}を音声入力`
+          targetLabelId
+            ? (listening ? "音声入力を停止" : "音声で入力")
+            : (listening ? `${targetLabel}の音声入力を停止` : `${targetLabel}を音声入力`)
         }
+        aria-describedby={targetLabelId}
         className={
           className ??
           `min-h-[44px] min-w-[44px] rounded-full border px-[6px] py-[8px] text-[12px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
@@ -231,14 +285,17 @@ export function VoiceMicButton({
           className="absolute right-0 top-12 z-50 w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-sky-300 bg-white p-3 text-left shadow-lg"
         >
           <label className="block text-xs font-bold text-slate-800">
-            認識候補を確認
+            {fixing ? "AIで整えています…" : beforeFix !== null ? "AIで整えた文" : "認識候補を確認"}
             <textarea
               value={transcript}
+              readOnly={fixing}
               onChange={(event) => setTranscript(event.target.value)}
-              aria-label={`${targetLabel}の音声認識候補`}
+              aria-label={targetLabelId ? "音声認識候補" : `${targetLabel}の音声認識候補`}
+              aria-describedby={targetLabelId}
               className="mt-1 min-h-20 w-full rounded-lg border border-slate-300 p-2 text-base text-slate-950"
             />
           </label>
+          {pro && <span className="mt-1 block text-xs text-slate-600">{geminiNotice}</span>}
           <span className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
@@ -252,6 +309,19 @@ export function VoiceMicButton({
             >
               確定
             </button>
+            {beforeFix !== null && (
+              <button
+                type="button"
+                onClick={() => {
+                  fixedFor.current = beforeFix;
+                  setTranscript(beforeFix);
+                  setBeforeFix(null);
+                }}
+                className="min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800"
+              >
+                元に戻す
+              </button>
+            )}
             <button
               type="button"
               onClick={retry}
@@ -270,11 +340,12 @@ export function VoiceMicButton({
               キャンセル
             </button>
           </span>
+          {fixError && <span className="mt-1 block text-xs font-bold text-rose-700" role="status">{fixError}</span>}
         </span>
       )}
-      {showPrivacy && !transcript && !listening && (
-        <span className="absolute right-0 top-12 z-40 w-[min(16rem,calc(100vw-2rem))] rounded-lg border border-slate-200 bg-white p-2 text-[10px] leading-snug text-slate-600 shadow">
-          ブラウザー・OSの音声認識を使用。音声はアプリに保存・送信しません。
+      {showPrivacy && !transcript && (pro || !listening) && (
+        <span className="absolute right-0 top-full z-40 mt-1 w-[min(16rem,calc(100vw-2rem))] rounded-lg border border-slate-200 bg-white p-2 text-[10px] leading-snug text-slate-600 shadow">
+          {pro ? geminiNotice : "ブラウザー・OSの音声認識を使用。音声はアプリに保存・送信しません。"}
         </span>
       )}
       {error && (
@@ -292,6 +363,7 @@ export function VoiceMicButton({
 
 type InputWithVoiceProps = React.InputHTMLAttributes<HTMLInputElement> & {
   voiceLabel?: string;
+  voiceLabelId?: string;
   onVoiceFinalText?: (nextValue: string) => void;
   preservePreHydrationInput?: boolean;
 };
@@ -301,6 +373,7 @@ export function InputWithVoice({
   onChange,
   className,
   voiceLabel,
+  voiceLabelId,
   onVoiceFinalText,
   preservePreHydrationInput = false,
   ...rest
@@ -344,6 +417,7 @@ export function InputWithVoice({
       />
       <VoiceMicButton
         targetLabel={voiceLabel ?? rest["aria-label"] ?? "入力欄"}
+        targetLabelId={voiceLabelId}
         onFinalText={(text) => {
           const next = v ? `${v} ${text}` : text;
           const ev = { target: { value: next } } as React.ChangeEvent<HTMLInputElement>;
@@ -357,6 +431,7 @@ export function InputWithVoice({
 
 type TextareaWithVoiceProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
   voiceLabel?: string;
+  voiceLabelId?: string;
   onVoiceFinalText?: (nextValue: string) => void;
 };
 
@@ -365,6 +440,7 @@ export function TextareaWithVoice({
   onChange,
   className,
   voiceLabel,
+  voiceLabelId,
   onVoiceFinalText,
   ...rest
 }: TextareaWithVoiceProps) {
@@ -380,6 +456,7 @@ export function TextareaWithVoice({
       <div className="shrink-0">
         <VoiceMicButton
           targetLabel={voiceLabel ?? rest["aria-label"] ?? "入力欄"}
+          targetLabelId={voiceLabelId}
           onFinalText={(text) => {
             const next = v ? `${v}\n${text}` : text;
             const ev = { target: { value: next } } as React.ChangeEvent<HTMLTextAreaElement>;

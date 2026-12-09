@@ -37,6 +37,20 @@ export function externalGenerativeAiAllowed(
   );
 }
 
+/**
+ * 写真からKY・事故事例AI・音声のAI補正（どれも月間原価台帳 withProviderBudget を通る）を、
+ * サイト全体の GEMINI_EXTERNAL_AI_ENABLED を立てずに有効にするスイッチ。
+ */
+export function proFeatureAiAllowed(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (!externalCredentialedServicesAllowed(env)) return false;
+  return (
+    env.PRO_FEATURE_AI_ENABLED?.trim().toLowerCase() === "true" ||
+    env.GEMINI_EXTERNAL_AI_ENABLED?.trim().toLowerCase() === "true"
+  );
+}
+
 const PREVIEW_SAFE_MUTATION_PATHS = new Set([
   "/contact/automation-email/draft",
   "/api/accident-news/search",

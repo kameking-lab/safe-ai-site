@@ -15,7 +15,7 @@ test.describe("安全研修ライブラリ", () => {
     await expect(publishedCards).toHaveCount(3);
     expect(
       await publishedCards
-        .getByRole("link", { name: "今すぐ見る" })
+        .getByRole("link")
         .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
     ).toEqual([
       `${HUB}/safety-management-basics-osh-law`,
@@ -284,23 +284,22 @@ test.describe("安全研修ライブラリ", () => {
     await context.close();
   });
 
-  test("相談CTAは既存フォームへ固定queryだけを渡す", async ({ page }) => {
+  test("相談CTAは共通フォームへ用件とテーマを渡す", async ({ page }) => {
     await page.goto(DETAIL);
     const links = page.locator("#customize-title ~ p + div a");
-    await expect(links).toHaveCount(3);
+    await expect(links).toHaveCount(2);
     const hrefs = await links.evaluateAll((anchors) =>
       anchors.map((anchor) => anchor.getAttribute("href") ?? ""),
     );
     for (const rawHref of hrefs) {
       const href = new URL(rawHref, "https://www.anzen-ai-portal.jp");
-      expect(href.pathname).toBe("/services/automation");
-      expect([...href.searchParams.keys()]).toEqual(["consultationType"]);
-      expect(href.hash).toBe("#consult-form");
+      expect(href.pathname).toBe("/contact");
+      expect([...href.searchParams.keys()]).toEqual(["category", "theme"]);
       await page.goto(rawHref);
-      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/u);
+      await expect(page.getByRole("textbox", { name: /^テーマ/ })).not.toHaveValue("");
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",
-        "https://www.anzen-ai-portal.jp/services/automation",
+        /\/contact$/,
       );
     }
   });

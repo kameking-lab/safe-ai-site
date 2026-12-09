@@ -21,9 +21,10 @@ describe("/chemical-ra JavaScriptなしの表示", () => {
 
   it("通常JS領域をno-JS時だけ隠し、fallbackをheader直後に置く", () => {
     const page = readFileSync(resolve(process.cwd(), "src/app/(main)/chemical-ra/page.tsx"), "utf8");
-    expect(page).toContain('<div id="chemical-ra-js">');
+    const jsRegion = page.search(/<div id="chemical-ra-js"[^>]*>/);
+    expect(jsRegion).toBeGreaterThan(0);
     expect(page).toContain("#chemical-ra-js { display: none !important; }");
     expect(page).toContain("<ChemicalRaNoScriptFallback />");
-    expect(page.indexOf("<ChemicalRaNoScriptFallback />")).toBeLessThan(page.indexOf('<div id="chemical-ra-js">'));
+    expect(page.indexOf("<ChemicalRaNoScriptFallback />")).toBeLessThan(jsRegion);
   });
 });

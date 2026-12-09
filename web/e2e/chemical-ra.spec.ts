@@ -5,6 +5,7 @@ async function choose(page: Page, group: string, option: RegExp) {
 }
 
 async function answerBasics(page: Page) {
+  await choose(page, "製品の状態", /^液体$/);
   await choose(page, "1回（1日）に扱う量", /中量/);
   await choose(page, "換気", /窓・換気扇/);
   await page.getByLabel(/1日の作業時間/).selectOption("8");
@@ -42,17 +43,20 @@ test.describe("化学物質リスクアセスメント", () => {
     await page.getByLabel("物質名またはCAS番号").fill("トルエン");
     await page.getByRole("button", { name: /トルエン.*CAS 108-88-3/ }).click();
     await expect(page.getByRole("list", { name: "判定する物質" })).toContainText("トルエン");
+    const amountGroup = page.getByRole("radiogroup", { name: "1回（1日）に扱う量" });
+    await page.getByRole("button", { name: "あと4つ" }).click();
+    await expect(amountGroup.getByRole("radio").first()).toBeFocused();
     await answerBasics(page);
     await choose(page, "皮膚に付く範囲", /両手の手のひら/);
 
     const result = page.locator("section", { has: page.getByRole("heading", { name: "③ リスクレベル" }) });
     await expect(result.getByText("いちばん高いリスクレベル")).toBeVisible();
     await expect(result.getByRole("heading", { name: "レベルを下げるには" })).toBeVisible();
-    await result.getByRole("button", { name: "この条件にする" }).first().click();
+    await result.getByRole("button", { name: "この条件で再判定" }).first().click();
     await expect(result.getByText(/対策後の条件にしました/)).toBeVisible();
 
     await result.getByLabel("記録の名前（作業名）").fill("e2e 小分け作業");
-    await result.getByRole("button", { name: "保存" }).click();
+    await result.getByRole("button", { name: "保存", exact: true }).click();
     await expect(page.getByRole("heading", { name: "保存した記録（1）" })).toBeVisible();
     // 判定・保存は端末内。入力内容をサーバーへ送らない
     expect(posts.filter((url) => !url.includes("/_next/") && !url.includes("vitals"))).toEqual([]);

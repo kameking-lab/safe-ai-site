@@ -11,6 +11,7 @@ export interface ChipOption<T extends string | number> {
 
 /** 片手で押しやすい選択チップ（radio と同じ意味のボタン群） */
 export function ChoiceChips<T extends string | number>({
+  id,
   label,
   options,
   value,
@@ -19,6 +20,7 @@ export function ChoiceChips<T extends string | number>({
   required = false,
   description,
 }: {
+  id?: string;
   label: string;
   options: ReadonlyArray<ChipOption<T>>;
   value: T | null;
@@ -27,11 +29,11 @@ export function ChoiceChips<T extends string | number>({
   required?: boolean;
   description?: string;
 }) {
-  const id = useId();
+  const descriptionId = useId();
   const grid = columns === 1 ? "grid-cols-1" : columns === 3 ? "grid-cols-3" : "grid-cols-2";
   const missing = required && value === null;
   return (
-    <fieldset className="min-w-0" aria-describedby={description ? `${id}-d` : undefined}>
+    <fieldset id={id} className="min-w-0" aria-describedby={description ? descriptionId : undefined}>
       <legend className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
         {label}
         {missing && (
@@ -41,7 +43,7 @@ export function ChoiceChips<T extends string | number>({
         )}
       </legend>
       {description && (
-        <p id={`${id}-d`} className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+        <p id={descriptionId} className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
           {description}
         </p>
       )}
@@ -56,7 +58,7 @@ export function ChoiceChips<T extends string | number>({
               aria-checked={selected}
               disabled={option.disabled}
               onClick={() => onChange(option.value)}
-              className={`flex min-h-12 flex-col items-start justify-center rounded-xl border px-3 py-2 text-left text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
+              className={`flex min-h-12 flex-col items-start justify-center rounded-xl border px-3 py-2 text-left text-sm font-semibold ui-press disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
                 selected
                   ? "border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-600"
                   : "border-slate-300 bg-white text-slate-800 hover:border-emerald-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"

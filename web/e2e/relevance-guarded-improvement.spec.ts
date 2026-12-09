@@ -4,8 +4,8 @@ const FOCUS_TARGETS = [
   ["/chatbot", '[aria-label="質問入力"]'],
   ["/chemical-ra", "#chemical-onebox-input"],
   ["/law-search", '[aria-label="法令フリーワード検索"]'],
-  ["/risk", 'form[data-official-area-resolver] input[role="combobox"]'],
-  ["/ky/paper", "#ky-work-description"],
+  ["/risk", '#today-area'],
+  ["/ky", "#ky-work-description"],
 ] as const;
 
 const TARGET_ROUTES = [
@@ -14,7 +14,7 @@ const TARGET_ROUTES = [
   "/chatbot",
   "/law-search",
   "/chemical-ra",
-  "/ky/paper",
+  "/ky",
   "/safety-diary",
   "/accident-news",
   "/accidents",
@@ -71,7 +71,7 @@ test.describe("relevance-guarded task completion", () => {
       const target = page.locator(targetSelector).first();
       await expect(target, route).toBeVisible();
       if (route === "/risk") {
-        await expect(target).toHaveAccessibleName("現場の地域を検索");
+        await expect(target).toHaveAccessibleName("市区町村・都道府県名");
       }
       await expect(page.locator("main [role=alert]"), route).toHaveCount(0);
       await target.focus();
@@ -116,39 +116,29 @@ test.describe("relevance-guarded task completion", () => {
 
     await page.goto("/risk", { waitUntil: "domcontentloaded" });
     await waitForClientReady(page);
-    const resolver = page.locator('[data-official-area-resolver="shared"]');
-    const input = resolver.getByRole("combobox");
+    const input = page.getByLabel("市区町村・都道府県名");
+    const resolver = page.locator("#today-safety-place");
     for (const query of queries) {
       await input.fill(query);
-      await expect(resolver.getByRole("option"), query).toHaveCount(1);
-      await input.press("Escape");
+      await expect(resolver.getByRole("listitem"), query).toHaveCount(1);
     }
 
     await input.fill("中央区");
-    await expect
-      .poll(() => resolver.getByRole("option").count())
-      .toBeGreaterThan(1);
-    await resolver.getByRole("button", { name: "この地域を表示" }).click();
+    await expect.poll(() => resolver.getByRole("listitem").count()).toBeGreaterThan(1);
     await expect(page).not.toHaveURL(/area=/);
-    expect(await resolver.getByRole("option").count()).toBeGreaterThan(1);
-    await expect(input).toHaveAttribute("aria-expanded", "true");
-
     await input.fill("大阪市北区");
-    await resolver.getByRole("button", { name: "この地域を表示" }).click();
-    await expect(page).toHaveURL(/area=osaka-osaka/);
-    await expect(input).toHaveValue("大阪府 大阪市");
+    await resolver.getByRole("button", { name: "大阪府 大阪市" }).click();
+    await expect(page).toHaveURL(/\/risk\?area=osaka-osaka/);
 
     await page.goto("/chatbot", { waitUntil: "domcontentloaded" });
     await page.goBack({ waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/risk\?area=osaka-osaka/);
-    await expect(input).toHaveValue("大阪府 大阪市");
-    await expect(resolver.getByRole("combobox")).toHaveCount(1);
+    await expect(page.getByRole("region", { name: "今日の天気" })).toContainText("大阪市");
 
-    await page.goto("/ky/paper", { waitUntil: "domcontentloaded" });
-    await waitForClientReady(page);
-    const kyLocation = page.locator("#ky-location");
-    await kyLocation.fill("横浜 港北");
-    await expect(page.getByText(/横浜市 → 神奈川県の警戒区域/)).toBeVisible();
+    await page.goto("/ky", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: /大阪市/ }).click();
+    await page.getByLabel("住所から登録").fill("横浜 港北");
+    await expect(page.getByRole("button", { name: "神奈川県 横浜市を登録" })).toBeVisible();
   });
 
   test("横断検索は機能5件・文書20件・その他20件に制限し、本文をURLへ載せずページ送りする", async ({
@@ -276,7 +266,7 @@ test.describe("relevance-guarded task completion", () => {
     await expect(
       page.locator('#mobile-site-menu a[href="/features"]:visible'),
     ).toHaveCount(0);
-    await expect(page.locator('[data-home-menu-features]')).toBeHidden();
+    await expect(details.getByRole("link", { name: "全機能一覧", exact: true })).toBeHidden();
     await expect(
       page.locator(
         'nav[data-mobile-nav="bottom"] a[href="/features"]',
@@ -290,23 +280,12 @@ test.describe("relevance-guarded task completion", () => {
       )
       .toBe(true);
 
-    await page.evaluate(() => {
-      const menu = document.getElementById("mobile-site-menu")!;
-      const focusable = [...menu.querySelectorAll<HTMLElement>("a,button")].filter(
-        (element) => element.offsetParent !== null,
-      );
-      focusable.at(-1)?.focus();
-    });
+    const menu = page.locator("#mobile-site-menu");
+    const settings = menu.locator("details > summary");
+    await settings.focus();
+    await expect(settings).toBeFocused();
     await page.keyboard.press("Tab");
-    expect(
-      await page.evaluate(() => {
-        const menu = document.getElementById("mobile-site-menu")!;
-        const first = [...menu.querySelectorAll<HTMLElement>("a,button")].find(
-          (element) => element.offsetParent !== null,
-        );
-        return document.activeElement === first;
-      }),
-    ).toBe(true);
+    await expect(menu.getByRole("link", { name: "今日の安全", exact: true })).toBeFocused();
 
     await page.keyboard.press("Escape");
     await expect(details).not.toHaveAttribute("open", "");
@@ -348,7 +327,7 @@ test.describe("relevance-guarded task completion", () => {
     await menuSummary.click();
     await page
       .getByRole("region", {
-        name: "モバイルサイトメニュー。Escキーで閉じます",
+        name: "サイトメニュー。Escキーで閉じます",
       })
       .getByRole("link", { name: "法令検索", exact: true })
       .click();
@@ -445,15 +424,14 @@ test.describe("relevance-guarded task completion", () => {
     );
   });
 
-  test("自動化相談は1024 heroとメールfallbackから完遂できる", async ({ page }) => {
+  test("自動化相談は1024幅でも主操作とメール連絡先を確認できる", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto("/services/automation", { waitUntil: "domcontentloaded" });
     await waitForClientReady(page);
     const h1 = page.locator("h1").first();
     const cta = page.locator("[data-primary-action]").first();
     await expect(h1).toBeVisible();
-    await expect(page.locator("body")).toContainText("初回30分");
-    await expect(page.locator("body")).toContainText("33,000円から");
+    await expect(page.getByRole("heading", { name: "料金の目安" })).toBeVisible();
     const hero = {
       h1: await h1.boundingBox(),
       cta: await cta.boundingBox(),
@@ -462,32 +440,17 @@ test.describe("relevance-guarded task completion", () => {
     expect(
       hero.cta ? hero.cta.y + hero.cta.height : 999,
     ).toBeLessThanOrEqual(768);
-    await expect(page.locator("#pricing [data-primary-pricing] > article")).toHaveCount(3);
-    await expect(page.locator("#model-cases article")).toHaveCount(3);
+    await expect(page.locator("#pricing li")).toHaveCount(1);
+    await expect(page.locator("#model-cases li")).toHaveCount(5);
     await expect(page.locator("#overview [role=alert]")).toHaveCount(0);
-    await expect(page.locator("#pricing details")).not.toHaveAttribute("open", "");
 
     await page.goto("/contact/automation-email", {
       waitUntil: "domcontentloaded",
     });
-    const fallback = page.getByRole("textbox", {
-      name: "コピー用の相談テンプレート",
-    });
+    const fallback = page.getByRole("link", { name: "safe-ai-playwright-never-send@gmail.com" });
     await expect(fallback).toBeVisible();
-    await expect(fallback).toHaveAttribute("readonly", "");
-    await expect(
-      page.getByRole("textbox", { name: "コピー用の宛先" }),
-    ).toHaveValue("safe-ai-playwright-never-send@gmail.com");
-    await expect(
-      page.getByRole("textbox", { name: "コピー用の件名" }),
-    ).toHaveValue("安全AIポータル｜業務自動化・講習の相談");
-    await expect(page.locator("body")).not.toContainText(
-      "safe-ai-playwright-never-send@outlook.com",
-    );
-    await expect(page.locator("body")).toContainText(
-      "メールアプリが開かない場合",
-    );
-    await expect(page.locator("body")).not.toContainText("送信済み");
+    await expect(fallback).toHaveAttribute("href", "mailto:safe-ai-playwright-never-send@gmail.com");
+    await expect(page.locator("body")).not.toContainText("safe-ai-playwright-never-send@outlook.com");
   });
 
   test("未確認事故は404/noindex/canonicalなし/JSON-LDなし、照合済みだけ200", async ({

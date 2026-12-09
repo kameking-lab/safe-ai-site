@@ -18,11 +18,11 @@ test.describe("ビジュアルKYT", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /その書類、\s*AIに任せて、\s*現場に行こう。/,
+        name: "朝礼・作業前",
       }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "今日の仕事に、すぐ使える。" }),
+      page.getByRole("heading", { name: "朝礼・作業前" }),
     ).toBeVisible();
     await page.getByRole("link", { name: "すべての機能を見る", exact: true }).click();
     await expect(page).toHaveURL(/\/features$/);

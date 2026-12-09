@@ -7,6 +7,7 @@ type LazyChartProps = {
   className?: string;
   style?: React.CSSProperties;
   rootMargin?: string;
+  placeholderClassName?: string;
 };
 
 /**
@@ -15,7 +16,13 @@ type LazyChartProps = {
  * recharts panels — off-screen charts no longer pay React reconciliation
  * cost at first paint.
  */
-export function LazyChart({ children, className, style, rootMargin = "200px" }: LazyChartProps) {
+export function LazyChart({
+  children,
+  className,
+  style,
+  rootMargin = "200px",
+  placeholderClassName = "animate-pulse bg-slate-100",
+}: LazyChartProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -44,7 +51,7 @@ export function LazyChart({ children, className, style, rootMargin = "200px" }: 
   return (
     <div ref={ref} className={className} style={style}>
       {visible ? children : (
-        <div className="h-full w-full animate-pulse rounded bg-slate-100" aria-hidden="true" />
+        <div className={`h-full w-full rounded ${placeholderClassName}`} aria-hidden="true" />
       )}
     </div>
   );

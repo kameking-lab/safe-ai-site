@@ -6,22 +6,18 @@ const readSource = (path: string) =>
   readFileSync(resolve(process.cwd(), path), "utf8");
 
 describe("事故分析ダッシュボードの公開表示", () => {
-  it("リード直後に全国速報と収録個票の期間・母数を区別して表示する", () => {
-    const source = readSource("src/app/(main)/accidents-analytics/analytics-page-view.tsx");
-    const leadIndex = source.indexOf(
-      "最新の全国傾向と収録済み死亡災害個票を分け",
-    );
-    const cautionIndex = source.indexOf("data-analytics-scope-caution");
-    const dashboardIndex = source.indexOf("<AnalyticsDashboard");
-
-    expect(leadIndex).toBeGreaterThan(-1);
-    expect(cautionIndex).toBeGreaterThan(leadIndex);
-    expect(cautionIndex).toBeLessThan(dashboardIndex);
-    expect(source).toContain("発生対象 {official.occurredThrough} まで");
-    expect(source).toContain("報告締切 {official.reportAsOf}");
-    expect(source).toContain("構成比の分母は事故型条件だけを除いた件数");
-    expect(source).toContain("欠損値を除きます");
-    expect(source).toContain("発生率やリスクの高さを示すものではありません");
+  it("グラフに発生率の注意を残し、分母・期間・欠損値・出典をページ下部の開閉欄にまとめる", () => {
+    const source = readSource("src/app/(main)/accidents-analytics/AnalyticsDashboardImpl.tsx");
+    expect(source.match(/発生率ではありません/g)).toHaveLength(1);
+    expect(source.match(/数え方と出典/g)).toHaveLength(1);
+    const sourceIndex = source.indexOf("数え方と出典");
+    expect(sourceIndex).toBeGreaterThan(source.indexOf("<RiskVisualSummary"));
+    const details = source.slice(sourceIndex);
+    expect(details).toContain("事故型条件だけを除いた件数");
+    expect(details).toContain("yearRangeLabel(yearOptions)");
+    expect(details).toContain("欠損値を除いて集計");
+    expect(details).toContain("厚生労働省・死亡災害データベース");
+    expect(details).toContain("事例検索は別のデータベース");
   });
 
   it("事故分析への残存導線を現行の名称と12種類表記に統一する", () => {
@@ -47,9 +43,7 @@ describe("事故分析ダッシュボードの公開表示", () => {
     expect(source).toContain(
       "formatNumber(aggregates.meta.datasetCases)",
     );
-    expect(source).toContain(
-      "formatNumber(aggregates.meta.filteredCases)",
-    );
+    expect(source.match(/formatNumber\(aggregates.meta.filteredCases\)/g)).toHaveLength(1);
     expect(source).toContain(
       "SOURCE_LABELS[aggregates.meta.filters.source]",
     );
@@ -68,12 +62,11 @@ describe("事故分析ダッシュボードの公開表示", () => {
     );
 
     expect(page).toContain('firstParam(params.view) === "flash"');
-    expect(page).toContain("収録事例の2019〜2024年系列には接続していません");
     expect(dashboard.indexOf("<RiskVisualSummary")).toBeLessThan(
-      dashboard.indexOf('title="サマリーKPI"'),
+      dashboard.indexOf('title="集計指標"'),
     );
     expect(dashboard).toContain("router.push(");
     expect(dashboard).not.toContain("収録事例中の死亡災害比率");
-    expect(dashboard).toContain("事故型条件だけを除いた事例");
+    expect(dashboard).toContain("事故型条件だけを除いた件数");
   });
 });

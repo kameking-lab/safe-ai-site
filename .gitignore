@@ -195,3 +195,7 @@ Desktop.ini
 # Local relogin/chemical RA captures; retain the verification note in git.
 /research/anz-tf4/*
 !/research/anz-tf4/README.md
+
+# Individual captures stay local. The owner comparison is tracked in owner.png.
+/research/anzui/*.jpg
+/research/anzui/home-before-after.png

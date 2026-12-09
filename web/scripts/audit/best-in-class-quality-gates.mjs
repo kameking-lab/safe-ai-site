@@ -173,7 +173,7 @@ const suitesByGate = {
     "src/components/ky-paper/heat-illness-ky-start.test.tsx",
     "src/lib/ky/deep-link-prefill.test.ts",
     "src/lib/automation-consult/prefill.test.ts",
-    "src/app/(main)/services/automation/AutomationConsultForm.test.tsx",
+    "src/app/(main)/contact/InquiryForm.test.tsx",
     "src/app/(main)/services/automation/AutomationServiceContent.test.tsx",
     "src/components/automation/automation-entry-points.test.ts",
   ],

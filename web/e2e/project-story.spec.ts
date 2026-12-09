@@ -53,21 +53,19 @@ test.describe("project story and landing-page separation", () => {
     }
   });
 
-  test("LP keeps one primary CTA and at most two secondary CTAs in the first view", async ({
+  test("LP keeps three direct tool links in the first view", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto("/safety-ai");
 
-    await expect(page.locator('[data-lp-section="hero"] [data-hero-primary]')).toHaveCount(1);
-    await expect(page.locator('[data-lp-section="hero"] [data-primary-action]')).toHaveCount(1);
-    await expect(page.locator('[data-lp-section="hero"] [data-hero-secondary]')).toHaveCount(2);
+    await expect(page.locator('[data-lp-section="hero"] nav a')).toHaveCount(3);
     await expect(page.locator('[data-lp-section="hero"] [role=alert]')).toHaveCount(0);
 
     for (const label of [
-      "今すぐ使う",
-      "できることを見る",
-      "自社向けに相談する",
+      "WBGTを見る",
+      "法令を聞く",
+      "リスクを判定",
     ]) {
       const link = page
         .locator('[data-lp-section="hero"]')

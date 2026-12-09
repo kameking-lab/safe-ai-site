@@ -60,6 +60,9 @@ describe("Gemini production model policy", () => {
         "src/app/api/chatbot/route.ts",
         "src/app/api/chatbot/stream/route.ts",
         "src/app/api/construction-calc/route.ts",
+        "src/app/api/ky/photo-analyze/route.ts",
+        "src/app/api/fatal-accidents/ai-cause/route.ts",
+        "src/app/api/voice/correct/route.ts",
         "src/lib/ky/gemini-suggest.ts",
       ].sort(),
     );

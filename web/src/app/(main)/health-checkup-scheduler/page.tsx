@@ -34,7 +34,7 @@ export default function HealthCheckupSchedulerPage() {
       <header>
         <p className="inline-flex items-center gap-2 rounded-full border border-rose-400 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-900">
           <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-          fail-closed・判定／印刷停止
+          判定・印刷停止
         </p>
         <div className="mt-4 flex items-center gap-3">
           <Stethoscope className="h-8 w-8 text-rose-800" aria-hidden="true" />
@@ -42,12 +42,6 @@ export default function HealthCheckupSchedulerPage() {
             健康診断スケジューラは期限計算の再検証中です
           </h1>
         </div>
-        <p className="mt-4 text-sm leading-7 text-slate-700">
-          旧「繁忙期回避」機能は、健診予定を法定期限より後へ移動できました。
-          期限判定も日を無視した月差比較で、約1か月の超過を見逃す場合がありました。
-          不正日付の厳密検証も不足していたため、健診要否の判定、年間最適化、
-          結果ページ、PDF・印刷、検索、構造化データ、サイトマップを停止しました。
-        </p>
       </header>
 
       <section className="mt-6 rounded-2xl border-2 border-rose-400 bg-rose-50 p-5">
@@ -64,11 +58,17 @@ export default function HealthCheckupSchedulerPage() {
         href="https://laws.e-gov.go.jp/law/347AC0000000057"
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-lg bg-slate-900 px-5 py-3 text-sm font-bold text-white hover:bg-slate-700"
+        className="ui-press mt-6 inline-flex min-h-12 items-center gap-2 rounded-lg bg-slate-900 px-5 py-3 text-sm font-bold text-white hover:bg-slate-700"
       >
         <ExternalLink className="h-4 w-4" aria-hidden="true" />
         e-Gov 労働安全衛生法を確認
       </a>
+        <p className="mt-4 text-sm leading-7 text-slate-700">
+          旧「繁忙期回避」機能は、健診予定を法定期限より後へ移動できました。
+          期限判定も日を無視した月差比較で、約1か月の超過を見逃す場合がありました。
+          不正日付の厳密検証も不足していたため、健診要否の判定、年間最適化、
+          結果ページ、PDF・印刷、検索、構造化データ、サイトマップを停止しました。
+        </p>
       <p className="mt-4 text-xs leading-6 text-slate-600">
         状態更新日: 2026年7月24日。再公開には実日付比較、不正日付拒否、期限後移動の禁止、
         対象制度別の公式境界ゴールドケースが必要です。

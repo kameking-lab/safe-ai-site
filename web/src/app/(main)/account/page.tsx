@@ -160,7 +160,7 @@ export default async function AccountPage({ searchParams }: Props) {
         {sdsHistoryFailed ? (
           <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
             {!prisma || !userId
-              ? "保存済みの検索履歴を読み込めません。サイト機能は引き続き無料で利用できます。"
+              ? "保存済みの検索履歴を読み込めません。"
               : "履歴の読み込みに失敗しました。時間をおいてページを再読み込みしてください。"}
           </p>
         ) : sdsHistory.length === 0 ? (

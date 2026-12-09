@@ -14,40 +14,34 @@ const MAIN_ROUTES = [
 
 test.describe("新しい安全AIポータルのホーム", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
-  test("PCで原点、チワワ、7つの既存道具への入口を表示する", async ({
+  test("PCで主要機能と朝礼・作業前の道具を表示する", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
 
     const heroHeading = page.getByRole("heading", { level: 1 });
-    await expect(heroHeading).toContainText("その書類、");
-    await expect(heroHeading).toContainText("現場に行こう。");
+    await expect(heroHeading).toHaveText("朝礼・作業前");
     await expect(
       page.getByRole("heading", {
         level: 2,
-        name: "今日の仕事に、すぐ使える。",
+        name: "KYを作る",
       }),
     ).toBeVisible();
     await expect(page.getByText("今日の熱中症リスク")).toHaveCount(0);
 
-    await expect(page.getByRole("img", { name: "緑のヘルメットをかぶった安全わんこ", exact: true })).toBeVisible();
-    const heroMascot = page.locator("[data-pet-static]");
+    const heroMascot = page.locator("[data-home-strength=law-chat] img");
     await expect(heroMascot).toBeVisible();
-    await expect(heroMascot).toHaveAttribute(
-      "src",
-      "/mascot/anzen-wanko-v1/static.webp",
-    );
     await expect(heroMascot).toHaveJSProperty("complete", true);
     await expect.poll(() => heroMascot.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 
     const mainCards = page
-      .locator('#tools a[data-lp-tool]');
-    await expect(mainCards).toHaveCount(7);
+      .locator("[data-home-strength]");
+    await expect(mainCards).toHaveCount(3);
     const cardHrefs = await mainCards.evaluateAll((links) =>
       links.map((link) => link.getAttribute("href")),
     );
-    expect(cardHrefs).toEqual(["/chatbot", "/chemical-database", "/laws", "/accident-news", "/accidents-analytics", "/tools/construction-calculators", "/goods"]);
+    expect(cardHrefs).toEqual(["/chatbot", "/chemical-ra", "/fatal-accidents"]);
   });
 
   test("スマホで横にはみ出さず、季節機能を固定ナビから外す", async ({
@@ -58,7 +52,7 @@ test.describe("新しい安全AIポータルのホーム", () => {
 
     await expect(
       page.getByRole("heading", { level: 1 }),
-    ).toContainText("現場に行こう。");
+    ).toHaveText("朝礼・作業前");
     expect(
       await page.evaluate(
         () =>
@@ -70,7 +64,7 @@ test.describe("新しい安全AIポータルのホーム", () => {
       name: "モバイル ボトムナビゲーション",
     });
     await expect(
-      mobileNavigation.getByRole("link", { name: /化学RA/u }),
+      mobileNavigation.getByRole("link", { name: /化学物質/u }),
     ).toBeVisible();
     await expect(
       mobileNavigation.getByRole("link", { name: /熱中症/u }),

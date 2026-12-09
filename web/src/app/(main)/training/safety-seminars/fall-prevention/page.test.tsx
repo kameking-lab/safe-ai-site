@@ -6,7 +6,7 @@ vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
 vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
 
 describe("/training/safety-seminars/fall-prevention", () => {
-  it("H1、20枚、注意、ダウンロード、3件だけの相談CTAをSSR表示する", () => {
+  it("H1、20枚、注意、ダウンロード、テーマ付きの相談CTAをSSR表示する", () => {
     const { container } = render(<FallPreventionSeminarPage />);
     expect(container.querySelector("main")).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: /墜落・転落防止と/u })).toBeTruthy();
@@ -18,7 +18,10 @@ describe("/training/safety-seminars/fall-prevention", () => {
     expect(screen.getByRole("link", { name: "参加者配布用1枚資料" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "5問クイズ・解答解説" })).toBeTruthy();
     const custom = container.querySelector("#customize-title")?.closest("section");
-    expect(custom?.querySelectorAll("a")).toHaveLength(3);
+    expect([...custom!.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual([
+      "/contact?category=training&theme=fall-prevention",
+      "/contact?category=automation&theme=manuals",
+    ]);
     expect(container.textContent).toContain("LearningResource");
   });
 

@@ -21,13 +21,16 @@ test("統計の対応条件を事例検索へ渡し、解除できる", async ({
   await page.goto(`/accidents-analytics?${params}`, { waitUntil: "domcontentloaded" });
 
   const handoff = page.getByTestId("analytics-case-handoff");
-  const link = handoff.getByRole("link", { name: "この条件に対応する事例を探す" });
+  const link = handoff.getByRole("link", { name: "この条件で事例検索" });
   await expect(link).toHaveAttribute("href", /acc_industries=construction/);
   await expect(link).toHaveAttribute("href", /acc_hazard=fall/);
   await expect(link).toHaveAttribute("href", /acc_year=2024/);
   await expect(link).toHaveAttribute("href", /acc_severity=/);
-  await expect(handoff).toContainText("引き継げない条件: 月: 1");
-  await expect(handoff).toContainText("統計の対象件数と事例検索の件数は一致しません");
+  const sourceToggle = page.locator("summary").filter({ hasText: "数え方と出典" });
+  await sourceToggle.click();
+  const sources = sourceToggle.locator("..");
+  await expect(sources.getByText("引き継げない条件：月: 1")).toBeVisible();
+  await expect(sources.getByText(/統計の対象件数と事例検索の件数は一致しません/)).toBeVisible();
 
   await link.click();
   await expect(page).toHaveURL(/\/accidents\?/);

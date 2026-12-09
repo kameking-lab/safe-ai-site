@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { FatalAccidentsFilter } from "../fatal-accidents/fatal-accidents-filter";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 // The latest-report list lives in a client component so the iOS app can refresh it.
 const source = ["page.tsx", "latest-news-client.tsx"]
@@ -44,12 +49,18 @@ describe("事故速報と死亡事故データベースの役割分離", () => {
     expect(fatalSource).toContain("死亡事故データベース");
     expect(fatalSource).toContain("<FatalAccidentsBrowser");
     expect(browserSource).toContain("<FatalAccidentsFilter");
-    expect(filterSource).toContain('data-primary-action="true"');
-    expect(filterSource).toContain('action="/fatal-accidents"');
-    expect(filterSource).toContain('name="industry"');
-    expect(filterSource).toContain('name="type"');
-    expect(filterSource).toContain('name="year"');
-    expect(filterSource).toContain("<noscript>");
+    const html = renderToStaticMarkup(createElement(FatalAccidentsFilter, {
+      options: { industries: [], types: [], years: [] },
+      selected: { industry: "", type: "", year: "", q: "" },
+      keyword: "", pending: false,
+      onKeywordChange: vi.fn(), onKeywordSearch: vi.fn(), startTransition: vi.fn(),
+    }));
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const form = doc.querySelector('form[action="/fatal-accidents"][method="get"]');
+    expect(form?.querySelector('button[type="submit"][data-primary-action="true"]')).toBeTruthy();
+    expect(Array.from(form!.querySelectorAll("select"), (select) => select.name)).toEqual(["industry", "type", "year"]);
+    expect(form!.querySelector('input[name]')).toBeNull();
+    expect(doc.querySelector("noscript")).toBeTruthy();
     expect(filterSource).not.toContain('params.set("q"');
     expect(fatalSource).not.toContain("<TaskPageIntro");
   });

@@ -33,7 +33,7 @@ const SOURCES: Source[] = [
     license: "気象庁ホームページ コンテンツ利用ルール（出典明記で利用可）",
     url: "https://www.jma.go.jp/bosai/warning/",
     description: "府県予報区ごとの警報・注意報・特別警報のJSON公開データ。",
-    usedFor: ["サイネージ地図", "サイネージダッシュボード", "リスク予測"],
+    usedFor: ["掲示画面の地図", "現場の掲示画面", "リスク予測"],
   },
   {
     id: "jma-forecast",
@@ -43,7 +43,7 @@ const SOURCES: Source[] = [
     license: "気象庁ホームページ コンテンツ利用ルール（出典明記で利用可）",
     url: "https://www.jma.go.jp/bosai/forecast/",
     description: "都道府県予報区単位の天気・気温予報。",
-    usedFor: ["サイネージ地図"],
+    usedFor: ["掲示画面の地図"],
   },
   {
     id: "jma-quake",
@@ -53,7 +53,7 @@ const SOURCES: Source[] = [
     license: "気象庁ホームページ コンテンツ利用ルール（出典明記で利用可）",
     url: "https://www.jma.go.jp/bosai/quake/",
     description: "震度速報・震源・各地の震度。最大震度5弱以上は速報モーダル表示。",
-    usedFor: ["サイネージ地図", "地震速報モーダル"],
+    usedFor: ["掲示画面の地図", "地震速報モーダル"],
   },
   {
     id: "gsi-tile",
@@ -62,8 +62,8 @@ const SOURCES: Source[] = [
     updateFreq: "随時",
     license: "国土地理院コンテンツ利用規約（出典明記で利用可）",
     url: "https://maps.gsi.go.jp/development/ichiran.html",
-    description: "サイネージ地図の背景タイルとして利用。",
-    usedFor: ["サイネージ地図"],
+    description: "掲示画面の地図の背景タイルとして利用。",
+    usedFor: ["掲示画面の地図"],
   },
   {
     id: "open-meteo",
@@ -72,8 +72,8 @@ const SOURCES: Source[] = [
     updateFreq: "1時間ごと",
     license: "データはCC BY 4.0（出典明記）。無料APIは非商用向け。APIサービスの商用利用条件は公式利用規約を確認してください",
     url: "https://open-meteo.com/en/terms",
-    description: "サイネージの時間別気温・降水量・風速の取得。",
-    usedFor: ["サイネージ時間別ストリップ"],
+    description: "掲示画面の時間別気温・降水量・風速の取得。",
+    usedFor: ["掲示画面の時間別予報"],
   },
   {
     id: "mhlw",
@@ -93,7 +93,7 @@ const SOURCES: Source[] = [
     license: "各記事元の利用条件に従う（リンクで誘導）",
     url: "https://news.google.com/",
     description: "労働災害・建設事故関連ニュースの一覧表示。",
-    usedFor: ["サイネージダッシュボード"],
+    usedFor: ["現場の掲示画面"],
   },
   {
     id: "news-auto-nhk",
@@ -143,7 +143,7 @@ export default function DataSourcesPage() {
         </p>
         <h1 className="mt-2 text-3xl font-extrabold">データソース一覧</h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-700">
-          本サイトおよびサイネージ機能で利用している外部データの出典・更新頻度・利用条件を公開しています。各データの利用条件に従い、適切な出典表記を行っています。
+          本サイトおよび現場の掲示画面で利用している外部データの出典・更新頻度・利用条件を公開しています。各データの利用条件に従い、適切な出典表記を行っています。
         </p>
         <p className="mt-2 text-xs font-semibold text-slate-600">
           運用状態の基準日: 2026-07-29 JST

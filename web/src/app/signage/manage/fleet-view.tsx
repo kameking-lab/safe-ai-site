@@ -48,13 +48,13 @@ export function SignageFleetView({records,organizationName,unavailable}:SignageF
   return (
     <main className="min-h-screen bg-slate-100 px-3 py-4 text-slate-950 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-[1600px]">
-        <nav className="mb-4 flex flex-wrap gap-2 print:hidden" aria-label="サイネージ操作">
+        <nav className="mb-4 flex flex-wrap gap-2 print:hidden" aria-label="掲示画面の操作">
           <Link
             href="/signage"
             className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-bold text-white"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            サイネージ表示へ
+            現場の掲示画面を開く
           </Link>
           <Link
             href="/"
@@ -71,7 +71,7 @@ export function SignageFleetView({records,organizationName,unavailable}:SignageF
             </span>
             <div>
               <p className="text-xs font-bold text-cyan-900">認証必須・実端末のみ</p>
-              <h1 className="text-2xl font-black">サイネージ多拠点管理</h1>
+              <h1 className="text-2xl font-black">掲示画面の多拠点管理</h1>
             </div>
           </div>
           <p className="mt-3 max-w-5xl text-sm leading-7 text-slate-700">
@@ -91,7 +91,7 @@ export function SignageFleetView({records,organizationName,unavailable}:SignageF
                 <h2 className="font-bold text-amber-950">端末未登録・接続未確認</h2>
                 <p className="mt-2 text-sm leading-6 text-amber-900">
                   認証、組織権限、共有DB、実端末登録を確認できないため、運用中とは表示しません。
-                  公開サイネージ画面はPreview用途として利用できますが、この管理画面の実端末には数えません。
+                  公開の掲示画面はPreview用途として利用できますが、この管理画面の実端末には数えません。
                 </p>
                 <p className="mt-2 text-xs text-amber-800">接続状態: {unavailable}</p>
               </div>

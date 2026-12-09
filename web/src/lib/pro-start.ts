@@ -4,6 +4,8 @@ import product from "@/lib/mobile/product-policy";
 export const PRO_MONTHLY_PRICE_YEN = product.monthlyPrice;
 export const FREE_DAILY_CHAT = product.limits.free.law_chat;
 export const PRO_DAILY_CHAT = product.limits.pro.law_chat;
+export const FREE_DAILY_KY_PHOTO = product.limits.free.ky_photo;
+export const PRO_DAILY_KY_PHOTO = product.limits.pro.ky_photo;
 
 /** 購入後に戻す先。サイト内の相対パスだけを許し、外部URL・プロトコル相対・制御文字は捨てる。 */
 export function safeReturnPath(value: unknown): string | null {

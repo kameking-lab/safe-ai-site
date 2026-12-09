@@ -43,7 +43,13 @@ export default function EquipmentFinderPage() {
               >
                 商品単位の検索・推薦は利用できません
               </h1>
+              <Link href="/goods" className="ui-press mt-2 inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4">
+                <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+                安全用品のカテゴリを見る
+              </Link>
               <p className="mt-3 text-sm leading-7">
+                商品適合を断定しないカテゴリ案内です。購入前に最新仕様を確認してください。
+
                 {EQUIPMENT_CATALOG_QUARANTINE.note}
                 商品の適合性は、対象作業・有害要因・使用条件に応じて、メーカーの最新資料、
                 SDS、法令・公的資料と、保護具に詳しい担当者による確認が必要です。
@@ -83,25 +89,7 @@ export default function EquipmentFinderPage() {
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </span>
             </Link>
-            <Link
-              href="/goods"
-              className="group min-h-11 rounded-xl border border-sky-300 bg-white p-4 text-slate-900 shadow-sm hover:border-sky-500"
-            >
-              <span className="flex items-center gap-2 font-bold">
-                <ShoppingBag
-                  className="h-5 w-5 text-sky-700"
-                  aria-hidden="true"
-                />
-                安全用品のカテゴリを見る
-              </span>
-              <span className="mt-2 block text-sm leading-6 text-slate-600">
-                商品適合を断定しないカテゴリ案内です。購入前に最新仕様を確認してください。
-              </span>
-              <span className="mt-2 inline-flex items-center gap-1 text-sm font-bold text-sky-800">
-                安全グッズへ
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </span>
-            </Link>
+
           </div>
         </section>
 

@@ -36,6 +36,19 @@ export function AccidentHubNav({ current }: AccidentHubNavProps) {
   const publicItems = NAV_ITEMS.filter((item) =>
     isPublicRouteAvailable(item.href),
   );
+  if (current === "fatal-accidents") {
+    const labels = { "accident-news": "事故速報", "fatal-accidents": "死亡事例", "accidents-analytics": "事故統計" };
+    return (
+      <nav aria-label="事故情報ナビ" className="mt-2 grid grid-cols-3 border-b border-portal-border text-center text-sm font-bold">
+        {publicItems.map(({ id, href }) => (
+          <a key={id} href={href} aria-current={id === current ? "page" : undefined}
+            className="ui-press flex min-h-11 items-center justify-center border-b-2 border-transparent aria-[current=page]:border-current aria-[current=page]:text-brand-primary">
+            {labels[id]}
+          </a>
+        ))}
+      </nav>
+    );
+  }
   const active = publicItems.find((it) => it.id === current);
   return (
     <nav aria-label="事故情報ナビ" className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">

@@ -11,6 +11,8 @@ import {
   sanitizeAnalyticsParams,
 } from '@/lib/analytics-privacy';
 
+import { takeInquiryEvents } from "@/lib/inquiry/analytics";
+
 declare global {
   interface Window {
     gtag?: (...args: unknown[]) => void;
@@ -20,7 +22,11 @@ declare global {
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
-export function trackEvent(action: string, params?: Record<string, unknown>) {
+export function trackEvent(
+  action: string,
+  params?: Record<string, unknown>,
+  options?: { omitReferrer: boolean },
+) {
   if (
     !GA_ID ||
     typeof window === 'undefined' ||
@@ -29,23 +35,41 @@ export function trackEvent(action: string, params?: Record<string, unknown>) {
     hasPrivacySignalOptOut() ||
     !isOptionalTrackingUrl(window.location.href)
   ) return;
-  window.gtag('event', action, sanitizeAnalyticsParams(params));
+  const safe = sanitizeAnalyticsParams(params);
+  if (options?.omitReferrer) {
+    const location = sanitizedAnalyticsLocation(window.location.href);
+    if (!location) return;
+    window.gtag('event', action, { ...safe, ...location, page_referrer: "" });
+    return;
+  }
+  window.gtag('event', action, safe);
 }
 
 function PageviewTracker({ ready }: { ready: boolean }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!ready || !GA_ID || typeof window === 'undefined' || !window.gtag || !hasOptionalTrackingConsent() || hasPrivacySignalOptOut()) return;
-    const location = sanitizedAnalyticsLocation(window.location.href);
-    if (!location) return;
-    window.gtag('consent', 'update', {
-      analytics_storage: 'granted',
-      ad_storage: 'denied',
-      ad_user_data: 'denied',
-      ad_personalization: 'denied',
-    });
-    window.gtag('event', 'page_view', { ...location, send_to: GA_ID });
+    function sendPageview() {
+      if (!ready || !GA_ID || typeof window === 'undefined' || !window.gtag || !hasOptionalTrackingConsent() || hasPrivacySignalOptOut()) return;
+      const location = sanitizedAnalyticsLocation(window.location.href);
+      if (!location) return;
+      window.gtag('consent', 'update', {
+        analytics_storage: 'granted',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+      });
+      window.gtag('event', 'page_view', { ...location, send_to: GA_ID });
+      for (const { event, service, position } of takeInquiryEvents()) {
+        trackEvent(event, { service, ...(position ? { cta_position: position } : {}) }, { omitReferrer: true });
+      }
+    }
+    function restorePageview(event: PageTransitionEvent) {
+      if (event.persisted) sendPageview();
+    }
+    sendPageview();
+    window.addEventListener("pageshow", restorePageview);
+    return () => window.removeEventListener("pageshow", restorePageview);
   }, [pathname, ready]);
 
   return null;

@@ -12,7 +12,7 @@ function fixture(message: string, count: number, content: string): string {
   return `<main><h1>国内の死亡事故速報</h1>
     <section aria-labelledby="latest-report-heading">
       <div><h2 id="latest-report-heading">直近の報道</h2>${count ? "" : `<p>${message}</p>`}<span>掲載 ${count}記事</span></div>
-      ${count ? `<div><p>報道・内容未確認。公表日時は記事の掲載日時であり、事故発生日ではありません。発生経緯・原因・法的評価は一次資料で未確認です。</p><p>掲載件数は報道記事の数です。同じ事故の続報を含む場合があり、全国の事故発生件数ではありません。</p></div>` : ""}
+      ${count ? `<details><summary>報道の内容は未確認です。 詳しく</summary><p>報道・内容未確認。公表日時は記事の掲載日時であり、事故発生日ではありません。発生経緯・原因・法的評価は一次資料で未確認です。</p><p>掲載件数は報道記事の数です。同じ事故の続報を含む場合があり、全国の事故発生件数ではありません。</p></details>` : ""}
       ${content}
     </section></main>`;
 }
@@ -20,7 +20,7 @@ function fixture(message: string, count: number, content: string): string {
 const report = `<li data-accident-origin="reported-unverified">
   <p>記事公表 <time datetime="2026-10-13T01:00:00.000Z">2026/10/13 10:00</time> JST</p>
   <h3><a href="https://example.invalid/report">テスト用の報道見出し</a></h3>
-  <p>報道媒体：テスト媒体</p><div><a href="https://example.invalid/report">元記事で確認する</a></div>
+  <p>報道媒体：テスト媒体</p>
 </li>`;
 
 test("no-JS: 記事ありでは共通注意と各カードの日時・媒体・元記事を検証する", async ({ page }) => {
@@ -55,7 +55,7 @@ test("no-JS: カードから媒体または元記事確認が欠ければ拒否�
   await expect(assertNoJsAccidentNews(page, { timeoutMs: 200 })).rejects.toThrow();
 
   await page.setContent(fixture("公表日時順。", 1,
-    `<ol data-accident-news-results data-result-count="1">${report.replace("元記事で確認する", "詳細")}</ol>`));
+    `<ol data-accident-news-results data-result-count="1">${report.replace('href="https://example.invalid/report"', 'href="/details"')}</ol>`));
   await expect(assertNoJsAccidentNews(page, { timeoutMs: 200 })).rejects.toThrow();
 });
 

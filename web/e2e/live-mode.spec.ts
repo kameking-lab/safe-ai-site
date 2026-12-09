@@ -83,7 +83,10 @@ test.describe("live mode", () => {
     await expect(summary.locator('a[href*="001736054.pdf"]')).toBeVisible();
 
     await page.getByRole("button", { name: "質問チャット" }).click();
-    await expect(page.getByText("名前や住所などは書かなくても使えます。", { exact: false }).first()).toBeVisible();
+    const processingNote = page.locator("[data-ai-processing-note]");
+    await expect(processingNote).toBeVisible();
+    await expect(processingNote).toContainText("文章はGoogle Geminiで処理します");
+    await expect(processingNote.getByRole("link", { name: "プライバシー" })).toHaveAttribute("href", "/privacy#external-services");
     await page.getByRole("textbox", { name: "質問入力", exact: true }).fill("施行日はいつですか");
     const chatbotResponsePromise = page.waitForResponse(
       (response) =>
@@ -103,89 +106,23 @@ test.describe("live mode", () => {
     await expect(page.getByText("施行日はいつですか")).toBeVisible();
   });
 
-  test("正常系: 今日の安全で公式警報・予報・KY導線を確認できる @smoke", async ({ page }) => {
-    const now = new Date().toISOString();
-    const todayJst = new Intl.DateTimeFormat("sv-SE", {
-      timeZone: "Asia/Tokyo",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date());
-    await page.route("**/api/weather-risk?area=tokyo-shinjuku", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          snapshot: {
-            regionName: "東京都 新宿区",
-            date: todayJst,
-            overview: "晴れ",
-            temperatureCelsius: 30,
-            windSpeedMs: 4,
-            precipitationMm: 0,
-            alerts: [],
-          },
-          provider: "open-meteo",
-          fetchedAt: now,
-          officialWarning: {
-            status: "live",
-            warnings: [],
-            headline: null,
-            fetchedAt: now,
-            reportAt: now,
-            sourceUrl: "https://www.jma.go.jp/bosai/warning/",
-          },
-          current: {
-            temperatureCelsius: 30,
-            relativeHumidityPercent: 60,
-            targetAt: now,
-          },
-        }),
-      }),
-    );
-    await page.route("**/api/wbgt?area=tokyo-shinjuku", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          areaId: "tokyo-shinjuku",
-          areaLabel: "東京都 新宿区",
-          prefectureIso: "JP-13",
-          scopeLabel:
-            "東京都内の提供地点最大。作業地点のJIS適合計による実測ではありません。",
-          wbgt: {
-            status: "estimated",
-            mode: "official-estimated-current",
-            valueCelsius: 28.5,
-            targetAt: now,
-            createdAt: null,
-            stationCount: 11,
-            expectedStationCount: 11,
-            stale: false,
-            label: "公式提供・実況推定（都道府県内最大）",
-          },
-          alerts: {
-            heatAlert: "inactive",
-            specialHeatAlert: "inactive",
-            targetDate: todayJst,
-            reportAt: now,
-          },
-          retrievedAt: now,
-          degraded: false,
-          provider: "環境省 熱中症予防情報サイト",
-          sourceUrl: "https://www.wbgt.env.go.jp/",
-          dataServiceUrl: "https://www.wbgt.env.go.jp/data_service.php",
-        }),
-      }),
-    );
+  test("正常系: 今日の安全で公式警報と日予報を確認できる @smoke", async ({ page }) => {
+    const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date());
+    const dateTime = new Date().toISOString();
+    await page.route("**/api/today-safety?area=tokyo-shinjuku*", (route) => route.fulfill({
+      json: {
+        areaId: "tokyo-shinjuku", retrievedAt: dateTime, forecastAt: dateTime, warningScope: "新宿区",
+        warning: { level: "normal", names: [], dry: false, rainEndedAt: null, reportAt: dateTime },
+        days: [{ date, overview: "晴れ", high: 25, low: 15, wind: 3, rain: 0, sunset: "17:00" }],
+        early: { risks: [], reportAt: dateTime },
+        quake: { event: null, retrievedAt: dateTime },
+      },
+    }));
     await page.goto("/risk?area=tokyo-shinjuku");
-    await expect(page.getByRole("heading", { name: "今日の安全を確認" })).toBeVisible();
-    await expect(page.getByLabel("現場の地域")).toBeVisible();
-    await expect(page.getByText(/予報提供元: Open-Meteo/)).toBeVisible();
-    await expect(
-      page.getByText(/取得成功・選択地域に発表中の警報等なし/),
-    ).toBeVisible();
-    await expect(page.getByRole("link", { name: "この条件でKYを作る" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "今日の安全" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "晴れ 25℃" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "今日の安全の目安" }).getByRole("listitem").first()).toContainText("発表なし");
+    await expect(page.getByRole("link", { name: "この条件でKYを作る" })).toHaveCount(0);
   });
 
   test("安全系: URL の任意 ingest payload を無視し、検証済み収録データだけを返す @smoke", async ({ page }) => {

@@ -7,6 +7,8 @@
   "ignoreCommand": "bash scripts/vercel-ignore-build.sh",
   "git": {
     "deploymentEnabled": {
+      "cx/anzui-20261205": false,
+      "cx/anz-tf3-20261114": false,
       "cx/anz-speed-20261114": false,
       "automation/storage-gate/*": false
     }

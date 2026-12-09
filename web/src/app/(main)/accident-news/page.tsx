@@ -28,7 +28,6 @@ export const metadata: Metadata = {
 
 export const revalidate = 3_600;
 
-
 export default async function AccidentNewsPage({
   searchParams,
 }: {
@@ -41,30 +40,24 @@ export default async function AccidentNewsPage({
 
   return (
     <>
-      <AccidentHubNav current="accident-news" />
       <PageContainer width="wide">
         <PageJsonLd name="国内の死亡事故速報" description={DESCRIPTION} path="/accident-news" />
 
         <header className="pt-6 sm:pt-9">
-          <p className="text-xs font-black tracking-[.16em] text-rose-700">RECENT REPORTS</p>
           <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
                 国内の死亡事故速報
           </h1>
-          <a
-            href="#latest-report-heading"
-            data-primary-action="true"
-            className="mt-4 inline-flex min-h-11 items-center gap-1 rounded-xl bg-rose-700 px-4 py-2 text-sm font-black text-white hover:bg-rose-600"
-          >
-            直近の報道を見る
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </a>
+        </header>
+
+        <LatestNewsSection latestNews={latestNews} />
+
+        <div className="mb-6">
           <p data-page-description className="mt-3 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">
             直近14日の日本国内の労働中の死亡事故報道を、新しい順に掲載します。見出しにない原因や法的評価は補いません。
           </p>
           <LatestNewsMeta latestNews={latestNews} />
-        </header>
-
-        <LatestNewsSection latestNews={latestNews} />
+      <AccidentHubNav current="accident-news" />
+        </div>
 
         <section aria-labelledby="verified-case-heading" className="mb-8">
           <h2 id="verified-case-heading" className="text-xl font-black text-slate-950">一次資料で確認した過去事例</h2>

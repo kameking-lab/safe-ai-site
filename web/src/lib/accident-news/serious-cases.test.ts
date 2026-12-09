@@ -67,6 +67,16 @@ describe("P0-1 重大災害事例ブラウザ（匿名・データセット出�
     }
   });
 
+  it("本文のある事例を、本文の無い事例より先に並べる", () => {
+    const empty = "この収録データに発生状況の本文はありません。";
+    const { cases, total } = filterSeriousCasesPage({ limit: 5000 });
+    expect(cases.length).toBe(total);
+    expect(cases[0].description).not.toBe(empty);
+    const firstEmpty = cases.findIndex((c) => c.description === empty);
+    expect(firstEmpty).toBeGreaterThan(0);
+    expect(cases.slice(firstEmpty).every((c) => c.description === empty)).toBe(true);
+  });
+
   it("SSRページングでも総件数を保持し、隣接ページを重複させない", () => {
     const first = filterSeriousCasesPage({ limit: 30, offset: 0 });
     const second = filterSeriousCasesPage({ limit: 30, offset: 30 });
@@ -76,9 +86,30 @@ describe("P0-1 重大災害事例ブラウザ（匿名・データセット出�
     const firstIds = new Set(first.cases.map((item) => item.id));
     expect(second.cases.some((item) => firstIds.has(item.id))).toBe(false);
   });
+
+  it("事故型の内訳は表示ページにかかわらず検索条件に一致した全件を数える", () => {
+    const query = { industry: "建設業", q: "塗装", limit: 1 };
+    const first = filterSeriousCasesPage(query);
+    expect(first.total).toBe(41);
+    expect(first.topTypes).toHaveLength(3);
+    expect(first.topTypes[0]).toEqual({ value: "墜落、転落", count: 34 });
+    expect(filterSeriousCasesPage({ ...query, offset: 30 }).topTypes).toEqual(first.topTypes);
+    const byType = filterSeriousCasesPage({ ...query, type: "はさまれ、巻き込まれ" });
+    expect(byType.topTypes).toEqual([{ value: "はさまれ、巻き込まれ", count: byType.total }]);
+    expect(filterSeriousCasesPage({ q: "該当なしTEST" }).topTypes).toEqual([]);
+  });
 });
 
 describe("P2-2 類似事例サジェスト・補助", () => {
+  it("類似事例は業種とキーワードの両方を引き継ぐ", () => {
+    const filters = { industry: "建設業", q: "塗装" };
+    const matches = filterSeriousCases(filters);
+    const related = findSimilarSeriousCases(matches[0], 6, filters);
+    expect(related).toHaveLength(6);
+    const matchIds = new Set(matches.map(({ id }) => id));
+    expect(related.every(({ id }) => id !== matches[0].id && matchIds.has(id))).toBe(true);
+  });
+
   it("getSeriousCaseById で取得でき、findSimilarが同種を返す", () => {
     const seed = filterSeriousCases({ limit: 1 })[0];
     expect(seed).toBeTruthy();

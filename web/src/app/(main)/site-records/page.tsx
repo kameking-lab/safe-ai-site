@@ -58,7 +58,7 @@ const GROUPS: ToolGroup[] = [
   {
     heading: "日々・都度に作成する記録",
     tools: [
-      { href: "/ky/paper", title: "KY用紙（危険予知）", desc: "4ラウンド法の危険予知活動シート。AI提案・音声入力・印刷・保存に対応。", icon: ClipboardList, color: "sky" },
+      { href: "/ky/paper", title: "KY用紙", desc: "4ラウンド法の危険予知活動シート。AI提案・音声入力・印刷・保存に対応。", icon: ClipboardList, color: "sky" },
       { href: "/safety-diary", title: "安全工程打合せ書", desc: "各社マトリクス・点検8カテゴリ・翌日複製・印刷に対応する独自の作成補助。", icon: FileSpreadsheet, color: "indigo" },
       { href: "/site-records/induction", title: "新規入場者 受入教育 記録", desc: "安衛法59条・安衛則35条の教育項目＋現場ルールをチェックして実施記録を作成。名簿CSV・受講記録の印刷に対応。", icon: UserPlus, color: "emerald", badge: "NEW" },
       { href: "/site-records/procedure", title: "作業手順書 作成", desc: "手順×危険（急所）×対策の3列で作業手順書を作成。使用機械・必要資格も記載し、印刷・CSV。", icon: ListOrdered, color: "indigo", badge: "NEW" },
@@ -79,7 +79,7 @@ const GROUPS: ToolGroup[] = [
     heading: "集計・年間計画",
     tools: [
       { href: "/site-records/monthly", title: "月次安全衛生レポート（自動集計）", desc: "パトロール・ヒヤリ・点検・教育・委員会・WBGTの当月分を自動集計し、月次報告を1枚で作成・印刷。元請提出・委員会資料に。", icon: CalendarRange, color: "emerald", badge: "NEW" },
-      { href: "/site-records/calendar", title: "年間 安全衛生カレンダー", desc: "全国安全週間・労働衛生週間・季節リスク・毎月の法定義務を月別に一覧。今月やることが一目で分かり各ツールへ。", icon: CalendarDays, color: "sky", badge: "NEW" },
+      { href: "/site-records/calendar", title: "年間カレンダー", desc: "全国安全週間・労働衛生週間・季節リスク・毎月の法定義務を月別に一覧。今月やることが一目で分かり各ツールへ。", icon: CalendarDays, color: "sky", badge: "NEW" },
     ],
   },
   {
@@ -117,14 +117,13 @@ const COLOR: Record<string, string> = {
 function ToolCard({ t }: { t: Tool }) {
   const Icon = t.icon;
   return (
-    <Link href={t.href} className={`group relative rounded-2xl border bg-white p-5 shadow-sm transition ${COLOR[t.color] ?? COLOR.sky}`}>
+    <Link href={t.href} className={`ui-press group relative min-h-11 rounded-2xl border bg-white p-5 shadow-sm transition ${COLOR[t.color] ?? COLOR.sky}`}>
       {t.badge && (
         <span className="absolute right-3 top-3 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">{t.badge}</span>
       )}
       <Icon className="h-7 w-7" aria-hidden="true" />
       <h2 className="mt-3 text-base font-bold text-slate-900">{t.title}</h2>
       <p className="mt-1 text-sm leading-6 text-slate-600">{t.desc}</p>
-      <p className="mt-3 text-xs font-semibold group-hover:underline">開く →</p>
     </Link>
   );
 }
@@ -135,33 +134,13 @@ export default function SiteRecordsPage() {
       <PageJsonLd name="現場の安全記録キット" description={_desc} path="/site-records" />
       <PageHeader
         title="現場の安全記録キット"
-        description="公開中の安全記録作成ツールを一覧表示。法令・社内ルールに沿った記録づくりを補助します。正式記録として採用する前に管理者が確認してください。"
+        description="正式な記録にする前に管理者が確認してください。"
         icon={ClipboardList}
         iconColor="emerald"
         mascotVariant="stamp-doc"
       />
 
       <RecordsOverview />
-
-      {/* ダッシュボード間の役割分担の明示: 作る・管理する=この画面 / TVに掲示する=サイネージ。
-          記録の要対応がサイネージへ自動掲示されることは、ここで案内しないとユーザーが知る術がない。 */}
-      <section className="mt-4 flex flex-col gap-2 rounded-2xl border border-sky-200 bg-sky-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="flex items-center gap-1.5 text-sm font-bold text-sky-900">
-            <Tv className="h-4 w-4" aria-hidden="true" />
-            事務所のTV・モニターに掲示する
-          </h2>
-          <p className="mt-1 text-xs leading-5 text-sky-800/80">
-            この端末で付けた記録の要対応（未是正の指摘・重大ヒヤリ・使用不可の機械など）は、朝礼サイネージの「現場の安全状態」に自動で掲示されます（同じ端末・同じブラウザで開いた場合）。
-          </p>
-        </div>
-        <Link
-          href="/signage"
-          className="shrink-0 rounded-xl border border-sky-300 bg-white px-4 py-2.5 text-center text-sm font-bold text-sky-700 transition hover:border-sky-500 hover:bg-sky-50"
-        >
-          サイネージを開く →
-        </Link>
-      </section>
 
       {PUBLIC_GROUPS.map((g) => (
         <section key={g.heading} className="mt-8">
@@ -173,6 +152,26 @@ export default function SiteRecordsPage() {
           </div>
         </section>
       ))}
+
+      {/* ダッシュボード間の役割分担の明示: 作る・管理する=この画面 / TVに掲示する=サイネージ。
+          記録の要対応がサイネージへ自動掲示されることは、ここで案内しないとユーザーが知る術がない。 */}
+      <section className="mt-4 flex flex-col gap-2 rounded-2xl border border-sky-200 bg-sky-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-sky-900">
+            <Tv className="h-4 w-4" aria-hidden="true" />
+            事務所のTV・モニターに掲示する
+          </h2>
+          <p className="mt-1 text-xs leading-5 text-sky-800/80">
+            この端末で付けた記録の要対応（未是正の指摘・重大ヒヤリ・使用不可の機械など）は、掲示画面の「現場の安全状態」に自動で掲示されます（同じ端末・同じブラウザで開いた場合）。
+          </p>
+        </div>
+        <Link
+          href="/signage"
+          className="shrink-0 rounded-xl border border-sky-300 bg-white px-4 py-2.5 text-center text-sm font-bold text-sky-700 transition hover:border-sky-500 hover:bg-sky-50"
+        >
+          現場の掲示画面を開く →
+        </Link>
+      </section>
 
       {/* 文字ダイエット（柱0-0）: 注意書きは消さず折りたたみ詳細へ格納 */}
       <CollapsibleDetail summary="保存先とご利用上の注意" className="mt-8">

@@ -5,12 +5,15 @@
  * 被災者氏名を含まない）。死亡＝重大災害として、業種/事故型/年で類型検索し、同種事故頻度を
  * 添える。会社名・発注者は扱わない（法的リスク回避、docs/accident-news-deep-audit-2026-05-26/04）。
  *
- * 出典は収録データごとに保持する。ただしローカルIDから公式Excelの
- * 行へ逆引きする対応表は未整備であり、追跡性はデータセット単位に限る。
+ * 検索全体の出典はデータセット単位。原典照合済み事例には公式Excelの
+ * 行番号を確認できる個別ページを案内する。
  */
 import deathsCompact from "@/data/deaths-mhlw/compact.json";
 import { withoutEmergencyNumberSentences } from "@/lib/accident-news/public-record-display";
 import { load2024Records } from "@/lib/accidents-analytics/loader";
+import { getVerifiedFatalRecord } from "@/lib/seo/fatal-records";
+
+const NO_NARRATIVE = "この収録データに発生状況の本文はありません。";
 
 export type DeathRecord = {
   id: string;
@@ -43,7 +46,7 @@ const additionalRecords: DeathRecord[] = load2024Records().map((record) => ({
   dataset: "death-opendata",
   year: record.year,
   month: record.month,
-  description: record.description ?? "この収録データに発生状況の本文はありません。",
+  description: record.description ?? NO_NARRATIVE,
   industry: record.industry?.majorName ?? null,
   industryMedium: record.industry?.mediumName ?? null,
   cause: record.cause?.majorName ?? null,
@@ -100,24 +103,27 @@ export type SeriousCaseFilters = {
   years: number[];
 };
 
+function mostFrequent(counts: Record<string, number>, limit: number): FilterOption[] {
+  return Object.entries(counts)
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, "ja"))
+    .slice(0, limit);
+}
+
 /** フィルタUI用の選択肢（件数降順、最大件数で抑制）。 */
 export function getSeriousCaseFilters(maxEach = 30): SeriousCaseFilters {
-  const toOptions = (m: Record<string, number>) =>
-    Object.entries(m)
-      .map(([value, count]) => ({ value, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, maxEach);
   const years = Array.from(new Set((compact.entries ?? []).map((e) => e.year)))
     .filter((y) => Number.isFinite(y))
     .sort((a, b) => b - a);
   return {
-    industries: toOptions(INDUSTRY_COUNTS),
-    types: toOptions(TYPE_COUNTS),
+    industries: mostFrequent(INDUSTRY_COUNTS, maxEach),
+    types: mostFrequent(TYPE_COUNTS, maxEach),
     years,
   };
 }
 
 export type SeriousCase = DeathRecord & {
+  detailPath?: string;
   /** 同一事故型の収録総数（背景＝同種事故頻度） */
   sameTypeTotal: number;
   /** 同一業種の収録総数 */
@@ -130,6 +136,8 @@ export type SeriousCaseQuery = {
   year?: number;
   q?: string;
   limit?: number;
+  /** 既定は本文のある事例を先に（一覧で空の事例が先頭に来ないように）。新着の扱いでは "newest"。 */
+  order?: "text-first" | "newest";
   offset?: number;
 };
 
@@ -181,6 +189,7 @@ export function getSeriousCaseById(id: string): SeriousCase | null {
   if (!r) return null;
   return {
     ...r,
+    detailPath: getVerifiedFatalRecord(r.id) ? `/fatal-accidents/${r.id}` : undefined,
     sameTypeTotal: r.type ? (TYPE_COUNTS[r.type] ?? 0) : 0,
     sameIndustryTotal: r.industry ? (INDUSTRY_COUNTS[r.industry] ?? 0) : 0,
   };
@@ -193,13 +202,15 @@ export function getSeriousCaseById(id: string): SeriousCase | null {
 export function findSimilarSeriousCases(
   seed: Pick<DeathRecord, "id" | "type" | "industry" | "cause" | "description">,
   limit = 6,
+  filters: SeriousCaseQuery = {},
 ): SeriousCase[] {
   const seedTokens = new Set(
     (seed.description ?? "").match(/[一-龥々]{2,6}|[ァ-ヴー]{2,8}/g) ?? [],
   );
   const scored: { r: DeathRecord; s: number }[] = [];
+  const matchesFilters = seriousCaseMatcher(filters);
   for (const r of compact.entries ?? []) {
-    if (r.id === seed.id) continue;
+    if (r.id === seed.id || !matchesFilters(r)) continue;
     let s = 0;
     if (seed.type && r.type === seed.type) s += 3;
     if (seed.industry && r.industry === seed.industry) s += 2;
@@ -214,6 +225,7 @@ export function findSimilarSeriousCases(
   scored.sort((a, b) => b.s - a.s || b.r.year - a.r.year);
   return scored.slice(0, limit).map(({ r }) => ({
     ...r,
+    detailPath: getVerifiedFatalRecord(r.id) ? `/fatal-accidents/${r.id}` : undefined,
     sameTypeTotal: r.type ? (TYPE_COUNTS[r.type] ?? 0) : 0,
     sameIndustryTotal: r.industry ? (INDUSTRY_COUNTS[r.industry] ?? 0) : 0,
   }));
@@ -221,8 +233,18 @@ export function findSimilarSeriousCases(
 
 export type SeriousCasePage = {
   cases: SeriousCase[];
+  topTypes: FilterOption[];
   total: number;
 };
+
+function seriousCaseMatcher({ industry, type, year, q }: SeriousCaseQuery) {
+  const keyword = q?.trim();
+  return (record: DeathRecord) =>
+    (!industry || record.industry === industry) &&
+    (!type || record.type === type) &&
+    (!year || record.year === year) &&
+    (!keyword || matchesQuery(record, keyword));
+}
 
 /**
  * 条件で重大災害事例を絞り込み、総件数と指定範囲を返す。
@@ -231,24 +253,21 @@ export type SeriousCasePage = {
 export function filterSeriousCasesPage(
   query: SeriousCaseQuery = {},
 ): SeriousCasePage {
-  const { industry, type, year, q, limit = 120, offset = 0 } = query;
-  const qTrim = (q ?? "").trim();
-  const filtered = (compact.entries ?? []).filter((r) => {
-    if (industry && r.industry !== industry) return false;
-    if (type && r.type !== type) return false;
-    if (year && r.year !== year) return false;
-    if (qTrim && !matchesQuery(r, qTrim)) return false;
-    return true;
-  });
-  filtered.sort((a, b) => b.year - a.year || (b.month ?? 0) - (a.month ?? 0));
+  const { limit = 120, offset = 0, order = "text-first" } = query;
+  const filtered = (compact.entries ?? []).filter(seriousCaseMatcher(query));
+  // 本文のある事例を先に出す（2024年分は本文が無いため、新しい順だけだと空の事例が先頭に並ぶ）。
+  const hasText = (r: (typeof filtered)[number]) => (order === "newest" || r.description !== NO_NARRATIVE ? 1 : 0);
+  filtered.sort((a, b) => hasText(b) - hasText(a) || b.year - a.year || (b.month ?? 0) - (a.month ?? 0));
   const safeOffset = Math.max(0, Math.trunc(offset));
   const safeLimit = Math.max(0, Math.trunc(limit));
   return {
     total: filtered.length,
+    topTypes: mostFrequent(countMap(filtered, "type"), 3),
     cases: filtered
       .slice(safeOffset, safeOffset + safeLimit)
       .map((r) => ({
         ...r,
+        detailPath: getVerifiedFatalRecord(r.id) ? `/fatal-accidents/${r.id}` : undefined,
         sameTypeTotal: r.type ? (TYPE_COUNTS[r.type] ?? 0) : 0,
         sameIndustryTotal: r.industry
           ? (INDUSTRY_COUNTS[r.industry] ?? 0)

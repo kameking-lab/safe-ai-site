@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAtJst": "2026-11-09T12:50:08+09:00",
+  "generatedAtJst": "2026-12-07T14:25:21+09:00",
   "algorithm": "sha256(sorted lines: <canonical-file-sha256><two spaces><repo-relative-path><LF>); CRLF in .ts/.json/.jsonl is normalized to LF; all other files are raw",
   "excludes": [
     "test files",
@@ -25,9 +25,9 @@
         "web/src/data/law-revisions",
         "web/src/data/law-navi"
       ],
-      "fileCount": 73,
-      "bytes": 7980989,
-      "manifestSha256": "9d31316f514371a935b89a9dac8ee08c810295b4496a481126b93b9a934ab6d6"
+      "fileCount": 74,
+      "bytes": 8017751,
+      "manifestSha256": "2309cc8a5dc4cee7a718d5ef2f835bb022d1a8f9faea4381b116c291c1c5a19e"
     },
     {
       "id": "verified-notices-and-circulars",

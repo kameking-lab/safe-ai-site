@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { CalendarDays } from "lucide-react";
 import { PageContainer } from "@/components/layout";
-import { PageHeader } from "@/components/page-header";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { ogImageUrl } from "@/lib/og-url";
 import { SafetyCalendarClient } from "./safety-calendar-client";
@@ -27,13 +25,8 @@ export default function SafetyCalendarPage() {
   return (
     <PageContainer width="wide">
       <PageJsonLd name="年間 安全衛生カレンダー" description={_desc} path="/site-records/calendar" />
-      <PageHeader
-        title="年間 安全衛生カレンダー"
-        description="全国安全週間・労働衛生週間・季節リスク・毎月の法定義務を月別に一覧。今月やることが一目で分かり、各ツールへ進めます。"
-        icon={CalendarDays}
-        iconColor="emerald"
-      />
-      <div className="mt-6">
+      <h1 className="text-2xl font-black text-slate-950 dark:text-white sm:text-3xl">年間 安全衛生カレンダー</h1>
+      <div className="mt-3">
         <SafetyCalendarClient />
       </div>
     </PageContainer>

@@ -67,7 +67,6 @@ export default function GlossaryPage() {
 
   return (
     <>
-    <LawHubNav current="glossary" />
     <PageContainer>
       <PageJsonLd name="労働安全用語集" description="労働安全衛生に関する専門用語をわかりやすく解説。条文・通達・現場用語を一覧から検索。" path="/glossary" />
       {/* SEO: DefinedTermSet */}
@@ -115,7 +114,7 @@ export default function GlossaryPage() {
                 type="button"
                 disabled={!hasTerms}
                 onClick={() => scrollToRow(row)}
-                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-3 py-1.5 text-sm font-bold transition ${
+                className={`ui-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-3 py-1.5 text-sm font-bold transition ${
                   activeRow === row
                     ? "bg-indigo-600 text-white"
                     : hasTerms
@@ -131,10 +130,9 @@ export default function GlossaryPage() {
       )}
 
       {/* Term count */}
-      <p className="mb-4 text-xs text-slate-500">
-        {filtered.length}件表示
-      </p>
+      {search && <p role="status" className="mb-4 text-xs text-slate-500">{filtered.length}件表示</p>}
 
+    <LawHubNav current="glossary" />
       {/* Term list */}
       <div className="space-y-8">
         {grouped.map(({ row, terms }) => (

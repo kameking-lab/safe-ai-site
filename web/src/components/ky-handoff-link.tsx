@@ -21,6 +21,7 @@ type Props = {
   className?: string;
   prefetch?: ComponentProps<typeof Link>["prefetch"];
   onClick?: ComponentProps<typeof Link>["onClick"];
+  "aria-describedby"?: string;
   "data-primary-action"?: string;
 };
 
@@ -37,7 +38,7 @@ export function KyHandoffLink({
 
   return (
     <Link
-      href="/ky/paper"
+      href="/ky/drafts"
       prefetch={prefetch}
       className={`${className ?? ""} ${isClientReady ? "" : "pointer-events-none"}`.trim()}
       data-ky-handoff-ready={String(isClientReady)}
@@ -59,7 +60,7 @@ export function KyHandoffLink({
         const staged = writeKyHandoff(createKyHandoffPayload(handoff));
         if (!staged) return;
         event.preventDefault();
-        router.push("/ky/paper");
+        router.push("/ky/drafts");
       }}
       {...dataProps}
     >

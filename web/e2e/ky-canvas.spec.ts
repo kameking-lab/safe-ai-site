@@ -44,7 +44,7 @@ async function warmKyHandoffDestination(page: Page) {
   // memory-only handoff. Compile the destination before testing the real
   // source-to-destination transition; production builds do not have this HMR
   // boundary.
-  await page.goto("/ky/paper", { waitUntil: "domcontentloaded" });
+  await page.goto("/ky/drafts", { waitUntil: "domcontentloaded" });
   await expect(
     page.getByRole("heading", { level: 1, name: "KYを作る" }),
   ).toBeVisible({ timeout: 30_000 });
@@ -148,7 +148,7 @@ test.describe("KY zero-friction builder", () => {
 
   test("390px: starts in the first viewport with no fixed-nav overlap", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await expect(page.getByRole("heading", { level: 1, name: "KYを作る" })).toBeVisible();
     await expect(page.getByText("最近の下書きはありません")).toBeVisible();
     const work = page.locator("#ky-work-description");
@@ -178,7 +178,7 @@ test.describe("KY zero-friction builder", () => {
   });
 
   test("work input shows verified hazards without an analysis button", async ({ page }) => {
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     const started = Date.now();
     await page.locator("#ky-work-description").fill(WORK);
     await expect(
@@ -194,7 +194,7 @@ test.describe("KY zero-friction builder", () => {
   });
 
   test("hazard selection immediately shows concrete measures and deselection removes only selection", async ({ page }) => {
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await page.locator("#ky-work-description").fill(WORK);
     const hazard = page.getByRole("checkbox", {
       name: "危険候補「墜落・転落」を選択",
@@ -214,7 +214,7 @@ test.describe("KY zero-friction builder", () => {
   });
 
   test("manual hazard and manual measure stay editable and uniquely labelled", async ({ page }) => {
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await page.getByRole("textbox", { name: "手入力の危険", exact: true }).fill("仮置き材の転倒");
     await page.getByRole("button", { name: "危険を追加", exact: true }).click();
     await expect(page.getByRole("textbox", { name: "危険1の内容", exact: true })).toHaveValue(
@@ -233,7 +233,7 @@ test.describe("KY zero-friction builder", () => {
   });
 
   test("verified measures matched to a manual hazard keep verified provenance", async ({ page }) => {
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await page
       .getByRole("textbox", { name: "手入力の危険", exact: true })
       .fill("足場から墜落する危険");
@@ -263,7 +263,7 @@ test.describe("KY zero-friction builder", () => {
       }
     });
     const todayJst = await mockWeather(page);
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await page.getByLabel("作業日", { exact: true }).fill(todayJst);
     await page.locator("#ky-location").fill("中央区");
     await expect(page.getByText(/同名地域です/)).toBeVisible();
@@ -290,7 +290,7 @@ test.describe("KY zero-friction builder", () => {
         });
       }
     });
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await page.getByText("メンバーを追加・管理").click();
     await page.getByRole("textbox", { name: "メンバー名", exact: true }).fill("山田");
     await page.getByRole("textbox", { name: "メンバーの役割", exact: true }).fill("職長");
@@ -321,7 +321,7 @@ test.describe("KY zero-friction builder", () => {
   });
 
   test("legacy worker master imports locally and every member remains selectable", async ({ page }) => {
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await page.evaluate(() => {
       localStorage.setItem(
         "safe-ai:ky-workers:v1",
@@ -350,7 +350,7 @@ test.describe("KY zero-friction builder", () => {
   });
 
   test("one PDF action downloads a safe draft PDF with a valid header", async ({ page }) => {
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await selectFallAndMeasure(page);
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "PDFで保存" }).click();
@@ -368,7 +368,7 @@ test.describe("KY zero-friction builder", () => {
   });
 
   test("a single long text field is split across multiple A4 PDF pages", async ({ page }) => {
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await page.getByRole("textbox", { name: "備考", exact: true }).fill(
       "長文の現場確認事項。".repeat(500),
     );
@@ -379,7 +379,7 @@ test.describe("KY zero-friction builder", () => {
   });
 
   test("explicit member confirmation never auto-approves candidates", async ({ page }) => {
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await page.getByText("メンバーを追加・管理").click();
     await page.getByRole("textbox", { name: "メンバー名", exact: true }).fill("山田");
     await page.getByRole("textbox", { name: "メンバーの役割", exact: true }).fill("職長");
@@ -447,7 +447,7 @@ test.describe("KY zero-friction builder", () => {
     ];
     for (const item of cases) {
       if ("session" in item && item.session) {
-        await page.goto("/ky/paper");
+        await page.goto("/ky/drafts");
         await page.evaluate((handoff) => {
           const createdAt = new Date();
           sessionStorage.setItem(
@@ -474,125 +474,13 @@ test.describe("KY zero-friction builder", () => {
     }
   });
 
-  test("risk CTA carries the displayed WBGT snapshot without a second KY fetch", async ({ page }) => {
-    await trackKyHandoffSessionWrites(page);
-    const now = new Date();
-    const targetAt = new Date(now.getTime() - 2 * 60_000).toISOString();
-    const retrievedAt = new Date(now.getTime() - 60_000).toISOString();
-    const todayJst = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Tokyo",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(now);
-    let weatherRequests = 0;
-    let wbgtRequests = 0;
-    await page.route("**/api/weather-risk?area=tokyo-shinjuku*", (route) => {
-      weatherRequests += 1;
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          provider: "open-meteo",
-          fetchedAt: retrievedAt,
-          snapshot: {
-            regionName: "東京都 新宿区",
-            date: todayJst,
-            overview: "晴れ",
-            temperatureCelsius: 34,
-            windSpeedMs: 3,
-            precipitationMm: 0,
-            alerts: [],
-          },
-          current: {
-            temperatureCelsius: 31.2,
-            relativeHumidityPercent: 71,
-            targetAt,
-          },
-          officialWarning: {
-            status: "live",
-            warnings: [],
-            headline: null,
-            fetchedAt: retrievedAt,
-            reportAt: retrievedAt,
-            sourceUrl: "https://www.jma.go.jp/bosai/warning/",
-          },
-        }),
-      });
-    });
-    await page.route("**/api/wbgt?area=tokyo-shinjuku*", (route) => {
-      wbgtRequests += 1;
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          areaId: "tokyo-shinjuku",
-          areaLabel: "東京都 新宿区",
-          prefectureIso: "JP-13",
-          scopeLabel: "東京都内提供地点",
-          provider: "環境省 熱中症予防情報サイト",
-          sourceUrl: "https://www.wbgt.env.go.jp/",
-          dataServiceUrl: "https://www.wbgt.env.go.jp/data_service.php",
-          retrievedAt,
-          degraded: false,
-          wbgt: {
-            status: "estimated",
-            mode: "official-estimated-current",
-            valueCelsius: 30.7,
-            label: "推定値",
-            targetAt,
-            createdAt: targetAt,
-            stale: false,
-            stationCount: 2,
-            expectedStationCount: 2,
-          },
-          alerts: {
-            heatAlert: "active",
-            specialHeatAlert: "inactive",
-            targetDate: todayJst,
-            reportAt: retrievedAt,
-          },
-        }),
-      });
-    });
-
+  test("今日の安全の前回の現場を新しいKYで使える", async ({ page }) => {
+    await page.route("**/api/today-safety?*", (route) => route.fulfill({ status: 503, json: {} }));
     await page.goto("/risk?area=tokyo-shinjuku");
-    await expect(page.getByText("30.7℃", { exact: true })).toBeVisible();
-    const kyLink = page.getByRole("link", { name: "この条件でKYを作る" });
-    await expect(kyLink).toHaveAttribute("href", "/ky/paper");
-    const weatherRequestsBeforeHandoff = weatherRequests;
-    const wbgtRequestsBeforeHandoff = wbgtRequests;
-    expect(weatherRequestsBeforeHandoff).toBeGreaterThanOrEqual(1);
-    expect(wbgtRequestsBeforeHandoff).toBeGreaterThanOrEqual(1);
-    await kyLink.click();
-    await expect(page).toHaveURL(/\/ky\/paper$/);
-    expect(new URL(page.url()).search).toBe("");
-    expect(await kyHandoffSessionWriteCount(page)).toBe(0);
-    await expect
-      .poll(() =>
-        page.evaluate(() =>
-          sessionStorage.getItem("safe-ai:ky-handoff:v1"),
-        ),
-      )
-      .toBeNull();
-    await expect(page.getByText("WBGT 30.7℃・推定")).toBeVisible();
-    const targetLabel = new Intl.DateTimeFormat("ja-JP", {
-      timeZone: "Asia/Tokyo",
-      month: "numeric",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(targetAt));
-    const retrievedLabel = new Intl.DateTimeFormat("ja-JP", {
-      timeZone: "Asia/Tokyo",
-      month: "numeric",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(retrievedAt));
-    await expect(page.getByText(new RegExp(`WBGT対象: ${targetLabel} / WBGT取得: ${retrievedLabel}`))).toBeAttached();
-    expect(weatherRequests).toBe(weatherRequestsBeforeHandoff);
-    expect(wbgtRequests).toBe(wbgtRequestsBeforeHandoff);
+    await expect(page.getByRole("region", { name: "今日の天気" })).toContainText("新宿区");
+    await expect(page.getByRole("link", { name: "この条件でKYを作る" })).toHaveCount(0);
+    await page.goto("/ky");
+    await expect(page.getByRole("button", { name: /新宿区/ })).toBeVisible();
   });
 
   test("reviewed accident CTA click reaches an unconfirmed KY candidate", async ({ page }) => {
@@ -640,7 +528,7 @@ test.describe("KY zero-friction builder", () => {
     await page.getByRole("button", { name: "まとめへ進む" }).click();
     const summary = page.locator('section[aria-labelledby="summary-heading"]');
     const link = summary.getByRole("link", { name: "この問題でKYを作る" });
-    await expect(link).toHaveAttribute("href", "/ky/paper");
+    await expect(link).toHaveAttribute("href", "/ky/drafts");
     await expect(link).toHaveAttribute("data-ky-handoff-ready", "true", {
       timeout: 30_000,
     });
@@ -652,7 +540,7 @@ test.describe("KY zero-friction builder", () => {
       )
       .toBeNull();
     await link.click();
-    await expect(page).toHaveURL(/\/ky\/paper$/, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/ky\/drafts$/, { timeout: 30_000 });
     const target = new URL(page.url());
     expect([...target.searchParams.keys()]).toEqual([]);
     expect(decodeURIComponent(page.url())).not.toContain("開いた作業床端部");
@@ -705,9 +593,9 @@ test.describe("KY zero-friction builder", () => {
     await page.getByLabel("記録の名前（作業名）").fill(workDraft);
     const link = page.getByRole("link", { name: "この作業条件をKYへ" });
     await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute("href", "/ky/paper");
+    await expect(link).toHaveAttribute("href", "/ky/drafts");
     await link.click();
-    await expect(page).toHaveURL(/\/ky\/paper$/);
+    await expect(page).toHaveURL(/\/ky\/drafts$/);
     expect(new URL(page.url()).search).toBe("");
     expect(await kyHandoffSessionWriteCount(page)).toBe(0);
     await expect
@@ -729,7 +617,7 @@ test.describe("KY zero-friction builder", () => {
   });
 
   test("one-shot accident candidates survive autosave and draft resume", async ({ page }) => {
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await page.evaluate(() => {
       const createdAt = new Date();
       sessionStorage.setItem(
@@ -762,7 +650,7 @@ test.describe("KY zero-friction builder", () => {
       ),
     ).toBeNull();
 
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await page.getByRole("button", { name: "前回の続き" }).click();
     await expect(page.locator("[data-ky-handoff-banner]")).toContainText(
       "候補として読み込みました",
@@ -796,7 +684,7 @@ test.describe("KY zero-friction builder", () => {
     ];
     for (const viewport of viewports) {
       await page.setViewportSize(viewport);
-      await page.goto("/ky/paper");
+      await page.goto("/ky/drafts");
       await expect(page.getByRole("heading", { level: 1, name: "KYを作る" })).toBeVisible();
       expect(
         await page.evaluate(
@@ -815,7 +703,7 @@ test.describe("KY zero-friction builder", () => {
 
   test("mobile keyboard space selection and short viewport do not hide the active control", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 500 });
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await page.locator("#ky-work-description").fill(WORK);
     const hazard = page.getByRole("checkbox", {
       name: "危険候補「墜落・転落」を選択",
@@ -833,7 +721,7 @@ test.describe("KY zero-friction builder", () => {
   });
 
   test("offline mode keeps editing, local save and PDF download available", async ({ page, context }) => {
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await context.setOffline(true);
     await expect(
       page.locator("#ky-paper-start").getByRole("alert").filter({ hasText: "オフラインモード" }),
@@ -849,7 +737,7 @@ test.describe("KY zero-friction builder", () => {
   test("JavaScript disabled keeps a printable A4-style HTML fallback", async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await expect(page.getByRole("heading", { name: "KYを作る（印刷用HTML）" })).toBeVisible();
     await expect(page.locator("#ky-paper-start")).toBeHidden();
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
@@ -861,14 +749,22 @@ test.describe("KY zero-friction builder", () => {
   test("400% text, forced colors and reduced motion remain one-column and operable", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 844 });
     await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
-    await page.goto("/ky/paper");
+    await page.goto("/ky/drafts");
     await page.addStyleTag({ content: "html { font-size: 400% !important; }" });
     await expect(page.locator("#ky-work-description")).toBeVisible();
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      ),
-    ).toBeLessThanOrEqual(2);
+    const overflow = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      const spill = document.documentElement.scrollWidth - width;
+      if (spill <= 2) return { spill, elements: [] };
+      const elements = [...document.querySelectorAll<HTMLElement>("body *")]
+        .filter((element) => element.checkVisibility() && !element.closest("details:not([open])"))
+        .filter((element) => element.getBoundingClientRect().right > width + 2 ||
+          element.getBoundingClientRect().left + element.scrollWidth > width + 2)
+        .slice(0, 12)
+        .map((element) => [element.tagName, element.id, element.className]);
+      return { spill, elements };
+    });
+    expect(overflow.spill, JSON.stringify(overflow.elements)).toBeLessThanOrEqual(2);
     await page.locator("#ky-work-description").fill("足場作業");
     await expect(page.getByRole("checkbox", { name: /危険候補/ }).first()).toBeVisible({
       timeout: 2_000,

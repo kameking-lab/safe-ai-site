@@ -23,4 +23,22 @@ describe("確認済み厚労省一次資料", () => {
     expect(notice.text).toMatch(/船舶石綿含有資材調査者/);
     expect(notice.text).toMatch(/工作物石綿事前調査者/);
   });
+
+  it("墜落制止用器具の選定要件（厚労省リーフレット）の逐語本文hash・公式URLを保持する", () => {
+    const leaflet = verifiedPrimaryNoticeArticles.find(
+      ({ lawShort }) => lawShort === "墜落制止用器具リーフレット",
+    );
+    if (!leaflet) throw new Error("墜落制止用器具リーフレットがありません");
+    expect(createHash("sha256").update(leaflet.text).digest("hex")).toBe(
+      leaflet.sourceHash,
+    );
+    expect(leaflet.sourceUrl).toMatch(/^https:\/\/www\.mhlw\.go\.jp\//);
+    expect(leaflet).toMatchObject({
+      sourceKind: "mhlw-official-primary",
+      verificationStatus: "primary-source-verified",
+    });
+    expect(leaflet.text).toContain("フルハーネス型を使用することが原則");
+    expect(leaflet.text).toContain("（高さが6.75ｍ以下）は、胴ベルト型（一本つり）を使用することができます");
+    expect(leaflet.text).toContain("一般的な建設作業の場合は５ｍを超える箇所");
+  });
 });

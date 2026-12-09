@@ -3,6 +3,7 @@
 import { AiProcessingNote } from "@/components/ai-processing-note";
 
 import type { RefObject } from "react";
+import { ChevronDown } from "lucide-react";
 import { ErrorNotice } from "@/components/error-notice";
 import { InputWithVoice } from "@/components/voice-input-field";
 import { EasyJapaneseText } from "@/components/easy-japanese-text";
@@ -104,7 +105,7 @@ export function ChatPanel({
                         <button
                           key={`${reply.label}-${reply.prompt}`}
                           type="button"
-                          className="min-h-11 rounded-full border border-slate-300 bg-white px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                          className="ui-press min-h-11 rounded-full border border-slate-300 bg-white px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
                           onClick={() => onChatInputChange(reply.prompt)}
                         >
                           {reply.label}
@@ -113,11 +114,12 @@ export function ChatPanel({
                     </div>
                   )}
                   {(message.sources?.length ?? 0) > 0 && (
-                    <details className="mt-2 border-t border-slate-100 pt-2">
-                      <summary className="min-h-11 cursor-pointer py-2 text-xs font-bold text-slate-700">
+                    <details className="group mt-2 border-t border-slate-100 pt-2">
+                      <summary className="ui-press flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2 text-xs font-bold text-slate-700">
                         根拠 {message.sources!.length}件
+                        <ChevronDown aria-hidden="true" className="h-4 w-4 group-open:rotate-180 motion-safe:transition-transform" />
                       </summary>
-                      <ol className="list-decimal space-y-3 pl-5">
+                      <ol className="ui-reveal list-decimal space-y-3 pl-5 group-not-open:[animation-name:none]">
                         {message.sources!.map((source) => {
                           const url = officialSourceUrl(source);
                           return (
@@ -133,7 +135,7 @@ export function ChatPanel({
                                   href={url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="mt-1 inline-flex min-h-11 items-center text-xs font-medium text-blue-700 underline"
+                                  className="ui-press mt-1 inline-flex min-h-11 items-center text-xs font-medium text-blue-700 underline"
                                 >
                                   公式原文
                                 </a>
@@ -175,10 +177,10 @@ export function ChatPanel({
           type="button"
           disabled={isSending}
           onClick={onSend}
-          className={`shrink-0 rounded-lg px-4 py-2 text-sm font-medium text-white transition ${
+          className={`ui-press shrink-0 rounded-lg px-4 py-2 text-sm font-medium text-white ${
             isSending
               ? "cursor-not-allowed bg-emerald-300"
-              : "bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99]"
+              : "bg-emerald-600 hover:bg-emerald-700"
           }`}
         >
           {isSending ? "送信中..." : "送信"}

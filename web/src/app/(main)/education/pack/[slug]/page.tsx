@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Calculator } from "lucide-react";
+import { inquiryTopicHref, isInquiryTopic } from "@/lib/inquiry/topics";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { EduSlideDeck } from "@/components/education-pack/edu-slide-deck";
@@ -58,7 +59,8 @@ export default async function EduPackDeckPage({ params }: { params: Params }) {
     .map((h) => getHazardTypeSummary(h))
     .filter((s): s is HazardTypeSummary => Boolean(s));
 
-  const contactHref = "/services/automation#consult-form";
+  const theme = deck.slug === "necchu" ? "heat-illness-training" : deck.slug;
+  const contactHref = inquiryTopicHref(isInquiryTopic(theme) ? theme : "training-materials");
   const pageUrl = `${SITE}/education/pack/${deck.slug}`;
 
   return (
@@ -141,7 +143,7 @@ export default async function EduPackDeckPage({ params }: { params: Params }) {
           href={contactHref}
           className="mt-3 inline-flex min-h-[44px] items-center rounded-xl bg-amber-600 px-4 text-sm font-bold text-white hover:bg-amber-700"
         >
-          カスタマイズ・出張講習を相談する
+          このテーマで相談
         </Link>
       </div>
     </>

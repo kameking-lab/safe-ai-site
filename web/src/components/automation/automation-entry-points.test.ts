@@ -34,13 +34,8 @@ function source(relativePath: string): string {
 }
 
 describe("業務自動化相談のクロール可能な入口", () => {
-  it("ホームでは道具の入口→原点→自動化相談→最新情報をSSRで届ける", () => {
+  it("ホームでは朝礼・検索・最新情報の順に並び、相談は共通フッターに置く", () => {
     const markup = renderToStaticMarkup(createElement(HomeLP, {
-      availability: {
-        status: "paused", accepting: false, webFormEnabled: false,
-        contactMode: null, intakeMode: null, retentionDays: null,
-        label: "受付停止中", message: "停止中",
-      },
       latestNews: {
         status: "unavailable", checkedAt: "2026-10-08T00:00:00Z", items: [],
         sourceLabel: "公開RSS", sourceUrl: "https://news.google.com/", message: "未取得",
@@ -49,12 +44,12 @@ describe("業務自動化相談のクロール可能な入口", () => {
     const document = new DOMParser().parseFromString(markup, "text/html");
     const sections = [...document.querySelectorAll("[data-home-lp] > section")];
     expect(sections.map((section) => section.getAttribute("aria-labelledby"))).toEqual([
-      "home-lp-title", "home-tools-heading", "home-origin-heading",
-      "home-consult-heading", "home-news-heading",
+      "home-lp-title", "home-search-heading", "home-news-heading",
     ]);
-    expect(document.querySelector('a[href="#tools"]')).not.toBeNull();
-    expect(document.querySelector('a[href="#consult"]')).not.toBeNull();
-    expect(document.querySelector('#consult a')?.getAttribute("href")).toBe("/services/automation");
+    expect(document.querySelector('a[href="/ky?mode=text"]')).not.toBeNull();
+    expect(document.querySelector('a[href^="/services/automation"]')).toBeNull();
+    expect(source("src/components/footer.tsx")).toContain("業務自動化の外注・業務委託");
+
   });
 
   it.each(REQUIRED_ENTRY_FILES)(
@@ -62,7 +57,7 @@ describe("業務自動化相談のクロール可能な入口", () => {
     (relativePath) => {
       const text = source(relativePath);
       expect(
-        /\/services\/automation|AutomationServicePromo|AutomationConsultCta/.test(
+        /\/services\/automation|AutomationServicePromo|AutomationConsultCta|InquiryTopicLink/.test(
           text,
         ),
       ).toBe(true);
@@ -94,12 +89,13 @@ describe("業務自動化相談のクロール可能な入口", () => {
       heatSources.match(
         /\/services\/automation\?consultationType=[a-z-]+(?:#consult-form)?/g,
       ) ?? [];
-    expect(queryLinks.length).toBeGreaterThanOrEqual(2);
+    expect(queryLinks).toContain("/services/automation?consultationType=heat-illness-training#consult-form");
+    expect(heatSources).toContain('href="/services/training#pricing"');
     expect(heatSources).toContain(
       "href={`/services/automation?consultationType=${type}#consult-form`}",
     );
     expect(heatSources).toContain('position="heat_hub"');
-    expect(heatSources).toContain("getAutomationConsultAvailability()");
+
     for (const consultationType of REQUIRED_HEAT_PREFILLS) {
       expect(heatSources).toContain(`"${consultationType}"`);
     }

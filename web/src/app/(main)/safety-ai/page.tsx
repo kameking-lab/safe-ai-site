@@ -19,7 +19,6 @@ import {
   withSiteOpenGraph,
   withSiteTwitter,
 } from "@/lib/seo-metadata";
-import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
 import { UsageNotesLink } from "@/components/usage-notes-link";
 
 const PATH = "/safety-ai";
@@ -128,6 +127,7 @@ function CtaLink({
       href={href}
       prefetch={false}
       data-lp-cta=""
+      data-primary-action={href === "/risk" ? "true" : undefined}
       className={`inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-center font-black [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-700/30 ${className}`}
     >
       {children}
@@ -136,19 +136,6 @@ function CtaLink({
 }
 
 export default function SafetyAiLandingPage() {
-  const availability = getAutomationConsultAvailability();
-  const consultationHref =
-    availability.contactMode === "mail_client"
-      ? "/contact/automation-email"
-      : availability.contactMode === "web_form"
-        ? "/services/automation#consult-form"
-        : "/services/automation";
-  const consultationLabel =
-    availability.contactMode === "mail_client"
-      ? "メールで相談する"
-      : availability.contactMode === "web_form"
-        ? "自社向けに相談する"
-        : "自動化例・料金を見る";
   return (
     <>
       <JsonLd
@@ -175,7 +162,7 @@ export default function SafetyAiLandingPage() {
         <section
           data-lp-section="hero"
           aria-labelledby="safety-ai-title"
-          className="relative isolate border-b-2 border-slate-900 px-4 py-10 sm:px-6 sm:py-14 dark:border-slate-600"
+          className="relative isolate border-b-2 border-slate-900 px-4 py-5 sm:px-6 sm:py-7 dark:border-slate-600"
         >
           <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-40 -z-10 h-[30rem] w-[30rem] rounded-full bg-orange-300/40 blur-3xl forced-colors:hidden" />
           <div className="mx-auto grid max-w-6xl gap-7 lg:grid-cols-[minmax(0,1fr)_13rem] lg:items-center">
@@ -187,24 +174,14 @@ export default function SafetyAiLandingPage() {
                 安全情報を、現場で使える行動へ。
               </h1>
               <p className="mt-5 max-w-3xl text-base font-semibold leading-7 text-slate-700 dark:text-slate-200 sm:text-lg">WBGT、法令、化学物質、事故、教育を一つの場所で確認できます。</p>
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <span data-hero-primary="" data-primary-action="true">
-                  <CtaLink href="/" className="w-full bg-emerald-800 text-white shadow-[4px_4px_0_#0f172a] hover:bg-emerald-900 sm:w-auto">
-                    今すぐ使う
-                    <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              <nav aria-label="主な機能" data-primary-task className="mt-3 flex flex-wrap gap-2">
+                {CAPABILITIES.slice(0, 3).map((item) => (
+                  <CtaLink key={item.href} href={item.href} className="ui-press border border-emerald-800 bg-white text-emerald-900 hover:bg-emerald-50 dark:bg-emerald-100 dark:text-emerald-950">
+                    {item.cta}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </CtaLink>
-                </span>
-                <span data-hero-secondary="" data-secondary-action="true">
-                  <CtaLink href="#available" className="w-full border-2 border-slate-800 bg-white text-slate-950 hover:bg-slate-100 sm:w-auto">
-                    できることを見る
-                  </CtaLink>
-                </span>
-                <span data-hero-secondary="" data-secondary-action="true">
-                  <CtaLink href={consultationHref} className="w-full border-2 border-sky-800 bg-sky-50 text-sky-950 hover:bg-sky-100 sm:w-auto">
-                    {consultationLabel}
-                  </CtaLink>
-                </span>
-              </div>
+                ))}
+              </nav>
             </div>
             <div className="mx-auto rounded-[2rem] border-2 border-slate-900 bg-white/80 p-3 shadow-[7px_7px_0_#f59e0b] dark:bg-slate-900">
               <Mascot
@@ -224,6 +201,18 @@ export default function SafetyAiLandingPage() {
             <h2 id="available-title" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
               必要な機能を、その場で開く
             </h2>
+            <ul className="mt-7 grid border-y-2 border-slate-900 sm:grid-cols-2 lg:grid-cols-3 dark:border-slate-500">
+              {CAPABILITIES.slice(0, 3).map((item, index) => {
+                const Icon = item.icon;
+                return (
+                  <li key={item.title} className={`p-5 ${index % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-emerald-50 dark:bg-emerald-950/30"}`}>
+                    <Icon className="h-7 w-7 text-emerald-800 dark:text-emerald-300" aria-hidden="true" />
+                    <h3 className="mt-3 text-lg font-black">{item.title}</h3>
+                    <p className="mt-2 min-h-12 text-sm leading-6 text-slate-700 dark:text-slate-200">{item.description}</p>
+                  </li>
+                );
+              })}
+            </ul>
             <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-700 dark:text-slate-200">
               確認したい機能を直接開けます。数量・勾配・座標の概算は
               <Link href="/tools/construction-calculators" className="mx-1 font-black text-emerald-800 underline underline-offset-4 dark:text-emerald-300">
@@ -236,22 +225,6 @@ export default function SafetyAiLandingPage() {
               </Link>
               から編集・ダウンロードできます。
             </p>
-            <ul className="mt-7 grid border-y-2 border-slate-900 sm:grid-cols-2 lg:grid-cols-3 dark:border-slate-500">
-              {CAPABILITIES.slice(0, 3).map((item, index) => {
-                const Icon = item.icon;
-                return (
-                  <li key={item.title} className={`p-5 ${index % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-emerald-50 dark:bg-emerald-950/30"}`}>
-                    <Icon className="h-7 w-7 text-emerald-800 dark:text-emerald-300" aria-hidden="true" />
-                    <h3 className="mt-3 text-lg font-black">{item.title}</h3>
-                    <p className="mt-2 min-h-12 text-sm leading-6 text-slate-700 dark:text-slate-200">{item.description}</p>
-                    <Link href={item.href} prefetch={false} data-lp-cta="" className="mt-3 inline-flex min-h-11 items-center gap-2 font-black text-emerald-800 underline decoration-2 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-emerald-300">
-                      {item.cta}
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
           </div>
         </section>
 
@@ -320,6 +293,9 @@ export default function SafetyAiLandingPage() {
               書式や運用が違う業務は、現場の話を聞きながら個別に調整します。標準機能を試してから、必要な範囲だけ相談できます。
              </p>
              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+               <Link href="/services/automation" className="ui-press inline-flex min-h-11 items-center font-bold text-cyan-200 underline underline-offset-4">
+                 自動化・業務委託の案内
+               </Link>
                <UsageNotesLink className="text-cyan-200" />
                <Link
                  href="/about/project-story"

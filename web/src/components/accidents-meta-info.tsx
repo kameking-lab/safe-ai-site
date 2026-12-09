@@ -16,19 +16,17 @@ export function AccidentsMetaInfo({ total, mhlw, curated, synthetic, preliminary
   const isEn = language === "en";
   return (
     <>
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] text-slate-600">
-        {isEn ? `${total} cases (` : `収録 ${total} 件（`}
-        <span className="font-semibold text-emerald-700">
+      <span className="flex w-fit max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs leading-5 text-slate-600">
+        <strong className="whitespace-nowrap">{isEn ? `${total} cases` : `収録 ${total}件`}</strong>
+        <span className="whitespace-nowrap font-semibold text-emerald-700">
           {isEn
             ? `primary-source verified ${mhlw}`
             : `一次資料照合済み ${mhlw}`}
         </span>
-        ／<span className="font-semibold text-sky-700">編集済み {curated}</span>
+        <span className="whitespace-nowrap font-semibold text-sky-700">{isEn ? "edited" : "編集済み"} {curated}</span>
         {preliminary > 0 ? (
-          <>
-            ／
             <span
-              className="font-semibold text-orange-700"
+              className="whitespace-nowrap font-semibold text-orange-700"
               title={
                 isEn
                   ? "Representative pattern cases derived from MHLW monthly preliminary tallies — not individual records."
@@ -37,17 +35,12 @@ export function AccidentsMetaInfo({ total, mhlw, curated, synthetic, preliminary
             >
               {isEn ? `representative ${preliminary}` : `想定例 ${preliminary}`}
             </span>
-          </>
         ) : null}
         {synthetic > 0 ? (
-          <>
-            ／
-            <span className="font-semibold text-amber-700">
+            <span className="whitespace-nowrap font-semibold text-amber-700">
               {isEn ? `learning examples ${synthetic}` : `架空の学習例 ${synthetic}`}
             </span>
-          </>
         ) : null}
-        {isEn ? ")" : "）"}
       </span>
     </>
   );

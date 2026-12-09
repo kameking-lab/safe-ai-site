@@ -13,7 +13,7 @@ describe("HeatIllnessPreventionPage", () => {
       }),
     ).toBeDefined();
     for (const heading of [
-      "現在値",
+      "今日の暑さ指数（WBGT）",
       "今日行うこと",
       "KY・教育",
       "緊急時",
@@ -30,16 +30,10 @@ describe("HeatIllnessPreventionPage", () => {
   it("未取得を安全表示せず、WBGTの3区分を必要時に確認できる", () => {
     const { container } = render(<HeatIllnessPreventionPage />);
     const current = screen
-      .getByRole("heading", { name: "現在値" })
+      .getByRole("heading", { name: "今日の暑さ指数（WBGT）" })
       .closest("section") as HTMLElement;
 
-    expect(current.textContent).toContain("地域未選択");
-    expect(current.textContent).toContain("WBGT未取得");
-    expect(current.textContent).toContain("情報種別未取得");
-    expect(current.textContent).toContain("警戒状態未判定");
-    expect(current.textContent).not.toContain(
-      "取得できないときは「安全」「警報なし」と判定しません",
-    );
+    expect(within(current).getByRole("combobox", { name: "現場の地域" })).toBeDefined();
     expect(container.textContent).not.toContain("取得できないため安全");
     const details = screen.getByText("WBGTの情報種別").closest("details");
     expect(details?.open).toBe(false);
@@ -49,7 +43,7 @@ describe("HeatIllnessPreventionPage", () => {
     expect(container.querySelectorAll('[role="alert"]')).toHaveLength(0);
   });
 
-  it("KY・教材・サイネージ・5種の相談へクロール可能にリンクする", () => {
+  it("KY・教材・サイネージ・受託サービスへクロール可能にリンクする", () => {
     render(<HeatIllnessPreventionPage />);
 
     expect(
@@ -66,11 +60,13 @@ describe("HeatIllnessPreventionPage", () => {
         .getAttribute("href"),
     ).toBe("/heat-illness-prevention/elearning");
     expect(
-      screen.getByRole("link", { name: "サイネージで表示" }).getAttribute("href"),
+      screen.getByRole("link", { name: "現場の掲示画面を開く" }).getAttribute("href"),
     ).toBe("/signage");
 
+    expect(screen.getByRole("link", { name: "熱中症講習の料金を見る" }).getAttribute("href")).toBe("/services/training#pricing");
+    expect(screen.getByRole("link", { name: "WBGT・気象通知の自動化支援を見る" }).getAttribute("href")).toBe("/services/automation");
+
     for (const type of [
-      "heat-illness-training",
       "safety-education-materials",
       "wbgt-weather-notifications",
       "heat-signage",
@@ -82,7 +78,7 @@ describe("HeatIllnessPreventionPage", () => {
         ),
       ).not.toBeNull();
     }
-    expect(document.body.textContent).toContain("受付停止中");
+    expect(document.body.textContent).not.toContain("受付停止中");
     expect(document.body.textContent).not.toContain("受付準備中");
   });
 

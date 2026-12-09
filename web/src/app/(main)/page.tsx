@@ -8,7 +8,6 @@ import {
 } from "@/components/json-ld";
 import { ogImageUrl } from "@/lib/og-url";
 import { withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
-import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
 import { loadHomeLatestAccidentNews } from "@/lib/home/home-accident-server";
 
 export const revalidate = 3_600;
@@ -40,7 +39,6 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const automationConsultAvailability = getAutomationConsultAvailability();
   const latestAccidentNews = await loadHomeLatestAccidentNews();
   return (
     <div>
@@ -75,7 +73,7 @@ export default async function HomePage() {
           </ul>
         </nav>
       </noscript>
-      <HomeLP availability={automationConsultAvailability} latestNews={latestAccidentNews} />
+      <HomeLP latestNews={latestAccidentNews} />
     </div>
   );
 }

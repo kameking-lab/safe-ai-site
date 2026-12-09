@@ -14,6 +14,8 @@ import {
   filterKyExamples,
 } from "@/data/ky-examples";
 import { ConclusionCard } from "@/components/ui/conclusion-card";
+import { WorkplaceShare } from "@/components/workplace-share";
+import { workplaceShareUrl } from "@/lib/workplace-share";
 
 export function KyExamplesBrowser() {
   const [industry, setIndustry] = useState<KyIndustryId | "">("");
@@ -37,15 +39,9 @@ export function KyExamplesBrowser() {
           </h1>
           <p className="mt-1 text-sm text-slate-600">
             建設・製造・運輸・医療福祉・サービスの5業種×10作業別に整理した
-            {KY_EXAMPLES.length}件のサイト独自モデルケースです。
+            {KY_EXAMPLES.length}件の架空の学習例です。
           </p>
         </header>
-
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
-          <span className="font-bold">架空の学習例</span>
-          <span aria-hidden="true"> ・ </span>
-          現場条件に合わせて編集してください。
-        </p>
 
         <Filters
           industry={industry}
@@ -54,6 +50,18 @@ export function KyExamplesBrowser() {
           onWorkType={setWorkType}
         />
 
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          現場条件に合わせて編集してください。
+        </p>
+
+          <div className="mt-3">
+            <WorkplaceShare
+              kind="ky"
+              title="KY事例データベース"
+              summary={"業種・作業種別で探せるKYモデルケース（架空の学習例）\n出典：安全AIポータル"}
+              url={workplaceShareUrl("/ky-examples")}
+            />
+          </div>
         {/* 結論カード（柱0）: 該当事例の件数を3秒で。0件は絞り込み変更へ誘導。 */}
         <div className="mt-4">
           {filtered.length === 0 ? (
@@ -85,7 +93,8 @@ export function KyExamplesBrowser() {
           {filtered.map((ex) => (
             <li
               key={ex.id}
-              className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+              id={ex.id}
+              className="flex scroll-mt-24 flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm target:border-emerald-600"
             >
               <div className="flex flex-wrap gap-1.5">
                 <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
@@ -193,7 +202,7 @@ function Chip(props: {
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`min-h-[44px] rounded-full border px-4 py-2 text-xs font-semibold transition ${
+      className={`ui-press min-h-[44px] rounded-full border px-4 py-2 text-xs font-semibold transition ${
         selected
           ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
           : "border-slate-300 bg-white text-slate-700 hover:border-emerald-400 hover:bg-emerald-50"

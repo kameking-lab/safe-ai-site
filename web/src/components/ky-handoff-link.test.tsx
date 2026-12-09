@@ -55,11 +55,11 @@ describe("KyHandoffLink", () => {
       </KyHandoffLink>,
     );
     const link = screen.getByRole("link", { name: "この暑さでKYを作る" });
-    expect(link.getAttribute("href")).toBe("/ky/paper");
+    expect(link.getAttribute("href")).toBe("/ky/drafts");
     expect(link.getAttribute("href")).not.toContain(work);
     expect(window.sessionStorage.getItem(KY_HANDOFF_STORAGE_KEY)).toBeNull();
     fireEvent.click(link);
-    expect(router.push).toHaveBeenCalledWith("/ky/paper");
+    expect(router.push).toHaveBeenCalledWith("/ky/drafts");
     expect(JSON.stringify(router.push.mock.calls)).not.toContain(work);
     expect(window.sessionStorage.getItem(KY_HANDOFF_STORAGE_KEY)).toBeNull();
     expect(window.localStorage.length).toBe(0);
@@ -77,9 +77,9 @@ describe("KyHandoffLink", () => {
       label: "事故",
       handoff: {
         source: "accident" as const,
-        accidentId: "mhlw-2024-001",
-        accidentType: "chemical" as const,
-        workCategory: "chemical" as const,
+        accidentId: "2023-D-000024",
+        accidentType: "fall" as const,
+        workCategory: "construction" as const,
       },
     },
     {
@@ -97,7 +97,7 @@ describe("KyHandoffLink", () => {
   ])("keeps the $label payload out of the destination URL", ({ label, handoff }) => {
     render(<KyHandoffLink handoff={handoff}>{label}</KyHandoffLink>);
     expect(screen.getByRole("link", { name: label }).getAttribute("href")).toBe(
-      "/ky/paper",
+      "/ky/drafts",
     );
   });
 });

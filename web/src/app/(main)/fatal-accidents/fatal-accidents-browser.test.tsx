@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import {
   FatalAccidentsBrowser,
-  buildFatalAccidentsPageHref,
 } from "./fatal-accidents-browser";
+import { buildFatalAccidentsPageHref } from "./fatal-accidents-url";
 import type { SeriousCase } from "@/lib/accident-news/serious-cases";
 
 const push = vi.fn();
@@ -61,6 +61,7 @@ describe("FatalAccidentsBrowser URL privacy", () => {
       json: async () => ({
         cases: [privateCase],
         total: 1,
+        topTypes: [{ value: "墜落、転落", count: 1 }],
         page: 1,
         pageCount: 1,
       }),
@@ -75,11 +76,9 @@ describe("FatalAccidentsBrowser URL privacy", () => {
           years: [2023],
         }}
         selected={{ industry: "建設業", type: "", year: "", q: "" }}
-        initialResult={{ cases: [initialCase], total: 1 }}
+        initialResult={{ cases: [initialCase], total: 1, topTypes: [] }}
         initialPage={1}
         initialPageCount={1}
-        corpusTotal={100}
-        corpusYearRange="2019〜2023年"
       />,
     );
 

@@ -104,10 +104,12 @@ describe("post-launch contrast regressions", () => {
   });
 
   it("uses the accessible brand tokens in the audited shared surfaces", () => {
-    expect(footerSource).toContain('className="footer-eyebrow"');
+    expect(footerSource).toContain('className="ui-press footer-consult-link"');
     expect(footerStylesSource).toMatch(
-      /\.footer-eyebrow\s*\{[^}]*color:\s*var\(--accent-cool-on-dark\)/u,
+      /\.footer-shell\s*\{[^}]*background:var\(--secondary-solid\);color:white/u,
     );
+    expect(contrast("#ffffff", "#6d28d9")).toBeGreaterThanOrEqual(4.5);
+    expect(footerStylesSource).toContain("background:var(--ai-solid);font-weight:900");
     expect(whatsNewSource).toContain("bg-semantic-success-solid");
     expect(whatsNewSource).not.toContain("bg-emerald-600 text-white");
     expect(lawsSource).toContain("bg-semantic-caution-solid");
@@ -129,11 +131,13 @@ describe("post-launch contrast regressions", () => {
       "html.dark :where(.bg-white):not([class*=\"dark:bg-\"])",
     );
     expect(safetyAiSource).toContain(
-      "border-2 border-sky-800 bg-sky-50 text-sky-950",
+      "border-emerald-800 bg-white text-emerald-900",
     );
     expect(heatSafetySpecialSource).toContain(
       "portal-light-ink border-orange-400 bg-orange-500",
     );
+    expect(safetyAiSource).toMatch(/className="bg-sky-950[^"]*">\s*<h3 className="[^"]*text-cyan-200"/);
+    expect(contrast("#a2f4fd", "#052f4a")).toBeGreaterThanOrEqual(4.5);
     expect(visualKySource).toContain(
       "portal-light-ink absolute left-3 top-3",
     );

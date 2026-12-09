@@ -32,8 +32,9 @@ export function ProUpsellCard({
       className={`rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-slate-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-50 ${className}`}
     >
       <p className="font-semibold">{message}</p>
-      <p className="mt-1">Pro：法令AIチャット1日50回、アプリの警報10地点と通知。ウェブとアプリで合算します。</p>
-      {native ? <button type="button" data-pro-start="" className={buttonClass} onClick={()=>void native.start()}>
+      {/* アプリの Pro はアプリで提供している範囲だけを書く（購入画面の説明と一致させる）。 */}
+      <p className="mt-1">{native ? "Pro：法令AIチャット1日50回、アプリの警報10地点と通知。ウェブとアプリで合算します。" : "Pro：写真からKY・記録3年保管、法令AIチャット、事故の原因と対策のAI、AIで整える音声入力。ウェブとアプリで共通です。"}</p>
+      {native ? <button type="button" data-pro-start="" aria-disabled={native.busy || undefined} className={buttonClass} onClick={()=>void native.start()}>
         {native.busy?"購入を準備中…":native.retry?"再試行":native.price?`月額${native.price}で続ける`:"月額プランで続ける"}
       </button> : <Link href={proStartHref(returnTo)} data-pro-start="" className={buttonClass}>
         { `月額${PRO_MONTHLY_PRICE_YEN.toLocaleString("ja-JP")}円で続ける` }

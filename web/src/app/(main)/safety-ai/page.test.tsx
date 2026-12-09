@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
-import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
 import SafetyAiLandingPage, { metadata } from "./page";
 
 describe("/safety-ai simple landing page", () => {
@@ -35,27 +34,11 @@ describe("/safety-ai simple landing page", () => {
     expect(textLength).toBeLessThanOrEqual(1400);
   });
 
-  it("keeps one primary and at most two supporting hero actions", () => {
+  it("links the three main tasks directly and keeps the consultation in its own section", () => {
     const { container } = render(<SafetyAiLandingPage />);
-    expect(container.querySelectorAll("[data-hero-primary]")).toHaveLength(1);
-    expect(container.querySelectorAll("[data-hero-secondary]")).toHaveLength(2);
-    expect(container.querySelectorAll('[data-primary-action="true"]')).toHaveLength(1);
-    expect(container.querySelectorAll('[data-secondary-action="true"]')).toHaveLength(2);
-    expect(container.querySelectorAll("[data-lp-cta]")).toHaveLength(9);
-    for (const section of container.querySelectorAll("[data-lp-section]")) {
-      expect(section.querySelectorAll("[data-lp-cta]").length).toBeLessThanOrEqual(3);
-    }
-    expect(screen.getAllByRole("link", { name: "今すぐ使う" })[0]?.getAttribute("href")).toBe("/");
-    expect(screen.getByRole("link", { name: "できることを見る" }).getAttribute("href")).toBe("#available");
-    const consultation = container.querySelectorAll("[data-hero-secondary] a")[1];
-    const availability = getAutomationConsultAvailability();
-    const expected = availability.contactMode === "mail_client"
-      ? ["メールで相談する", "/contact/automation-email"]
-      : availability.contactMode === "web_form"
-        ? ["自社向けに相談する", "/services/automation#consult-form"]
-        : ["自動化例・料金を見る", "/services/automation"];
-    expect(consultation?.textContent).toContain(expected[0]);
-    expect(consultation?.getAttribute("href")).toBe(expected[1]);
+    const heroLinks = [...container.querySelectorAll('[data-lp-section="hero"] nav a')];
+    expect(heroLinks.map((link) => link.getAttribute("href"))).toEqual(["/risk", "/chatbot", "/chemical-ra"]);
+    expect(container.querySelector('#customize a[href="/services/automation"]')).not.toBeNull();
   });
 
   it("shows six available capabilities with verb-led destinations", () => {
@@ -107,8 +90,8 @@ describe("/safety-ai simple landing page", () => {
 
   it("links automation details and the centralized usage notes without repeating the closing actions", () => {
     render(<SafetyAiLandingPage />);
-    expect(screen.getAllByRole("link", { name: "自動化例・料金を見る" })[0]?.getAttribute("href")).toBe("/services/automation");
-    expect(screen.getAllByRole("link", { name: "自動化例・料金を見る" })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: "自動化・業務委託の案内" })[0]?.getAttribute("href")).toBe("/services/automation");
+    expect(screen.getAllByRole("link", { name: "自動化・業務委託の案内" })).toHaveLength(1);
     expect(screen.queryByRole("link", { name: "このプロジェクトをつくった理由" })).toBeNull();
     expect(screen.getByRole("link", { name: "注意事項" }).getAttribute("href")).toBe("/about/usage-notes");
     expect(screen.queryByRole("heading", { name: "安全な使い方" })).toBeNull();
