@@ -111,6 +111,64 @@ workflows:
         submit_to_testflight: false
         submit_to_app_store: false
 
+  # Tags only (no branch, so no Vercel build). Unsigned simulator build, no upload.
+  # Gate before every App Review submission: Apple's purchase sheet must open on a
+  # fresh, signed-out iPad and iPhone with the real app code and production API.
+  anzen-ios-sim-purchase:
+    name: Anzen AI - Simulator purchase sheet check (iPad + iPhone)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    working_directory: mobile
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "anzen-simtest-*"
+          include: true
+      cancel_previous_builds: false
+    environment:
+      vars:
+        BUILD_NUMBER: "1"
+        ANZEN_APNS_ENVIRONMENT: development
+        CI: "true"
+        NEXT_TELEMETRY_DISABLED: "1"
+        CAPACITOR_TELEMETRY_DISABLED: "1"
+      node: "22.23.4"
+      xcode: latest
+    scripts:
+      - name: Install locked app and canonical web dependencies
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR/web"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install prisma generate --no-hints
+          cd "$CM_BUILD_DIR/mobile"
+          npm ci --no-audit --no-fund
+          gem install xcodeproj -v 1.27.0 --no-document
+      - name: Typecheck, test and bundle local screens (outbound network blocked)
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR/mobile"
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Generate native project with UI test target and StoreKit configuration
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR/mobile"
+          npm run ios:prepare
+          ruby scripts/configure-uitests.rb
+      - name: Fresh signed-out install, tap Pro, Apple purchase sheet, buy, restore
+        script: |
+          cd "$CM_BUILD_DIR/mobile"
+          bash scripts/sim-purchase-test.sh
+    artifacts:
+      - $CM_BUILD_DIR/mobile/build/sim/summary.txt
+      - $CM_BUILD_DIR/mobile/build/sim/devices.txt
+      - $CM_BUILD_DIR/mobile/build/sim/*-xcodebuild.log
+      - $CM_BUILD_DIR/mobile/build/sim/ipad-shots/*.png
+      - $CM_BUILD_DIR/mobile/build/sim/iphone-shots/*.png
+
   # Listing tags only. Existing signed IPA workflow is unchanged.
   anzen-asc-metadata:
     name: Anzen AI - App Store listing and screenshots
