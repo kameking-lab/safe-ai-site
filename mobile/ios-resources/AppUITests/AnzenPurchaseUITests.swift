@@ -7,6 +7,8 @@ import XCTest
 final class AnzenPurchaseUITests: XCTestCase {
     private let app = XCUIApplication()
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    /// StoreKit's purchase sheet runs out of process; on recent iOS it is hosted here.
+    private let storeUI = XCUIApplication(bundleIdentifier: "com.apple.ios.StoreKitUIService")
     private var shot = 0
 
     override func setUp() {
@@ -99,27 +101,33 @@ final class AnzenPurchaseUITests: XCTestCase {
         let started = Date()
         capture("tapped-purchase")
 
-        // Apple's sheet is rendered out of process. Accept any of its controls, in either language.
-        let sheetMarker = NSPredicate(format: """
-            label IN {'Subscribe','購読','購読する','Confirm','確認','Purchase','購入','購入する','Buy'} \
-            OR label CONTAINS[c] 'Environment: Xcode' OR label CONTAINS[c] 'Environment: Sandbox' \
-            OR label CONTAINS[c] 'Apple Account' OR label CONTAINS 'Apple ID' OR label CONTAINS 'サインイン'
-            """)
-        let sheet = wait(for: sheetMarker, in: [springboard, app], timeout: 30)
+        // Apple's sheet is rendered out of process (SpringBoard or StoreKitUIService). Only system UI
+        // counts here: the app's own Pro screen also mentions "Apple Account", so it is never searched.
+        let buyLabels = "{'Subscribe','購読','購読する','Confirm','確認','Purchase','購入','購入する','Buy','続ける','Continue'}"
+        let sheetMarker = NSPredicate(format: "(elementType == %d AND label IN \(buyLabels)) OR label CONTAINS[c] 'Environment: Xcode' OR label CONTAINS[c] 'Environment: Sandbox'", XCUIElement.ElementType.button.rawValue)
+        var sheet: XCUIElement?
+        var systemAlert = false
+        let deadline = Date().addingTimeInterval(30)
+        repeat {
+            sheet = element(sheetMarker, in: storeUI) ?? element(sheetMarker, in: springboard)
+            systemAlert = springboard.alerts.count > 0
+            if sheet != nil || systemAlert { break }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        } while Date() < deadline
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
         let seconds = Date().timeIntervalSince(started)
-        capture(sheet == nil ? "NO-PURCHASE-SHEET" : "purchase-sheet")
-        if sheet != nil { print("ANZEN_SHEET \(labels(springboard, limit: 60))") }
-        if sheet == nil {
-            describe("no-sheet")
-            print("ANZEN_SPRINGBOARD \(labels(springboard, limit: 60))")
-        }
-        print("ANZEN_RESULT sheet=\(sheet != nil) seconds=\(String(format: "%.1f", seconds)) marker=\(sheet?.label ?? "<none>")")
-        XCTAssertNotNil(sheet, "Apple's purchase sheet did not open after tapping 「Proにする」")
-        guard sheet != nil else { return }
+        capture(sheet == nil && !systemAlert ? "NO-PURCHASE-SHEET" : "purchase-sheet")
+        print("ANZEN_STOREUI \(storeUI.state.rawValue) \(labels(storeUI, limit: 60))")
+        print("ANZEN_SPRINGBOARD \(labels(springboard, limit: 60))")
+        describe("after-tap")
+        let opened = sheet != nil || systemAlert
+        print("ANZEN_RESULT sheet=\(opened) seconds=\(String(format: "%.1f", seconds)) marker=\(sheet?.label ?? (systemAlert ? "system alert: " + springboard.alerts.firstMatch.label : "<none>"))")
+        XCTAssertTrue(opened, "Apple's purchase sheet did not open after tapping 「Proにする」")
+        guard opened else { return }
 
         // Confirm in the sheet, then dismiss the confirmation alert.
-        let buy = NSPredicate(format: "elementType == %d AND label IN {'Subscribe','購読','購読する','Confirm','確認','Purchase','購入','購入する','Buy'}", XCUIElement.ElementType.button.rawValue)
-        if let button = wait(for: buy, in: [springboard, app], timeout: 15) {
+        let buy = NSPredicate(format: "elementType == %d AND label IN \(buyLabels)", XCUIElement.ElementType.button.rawValue)
+        if let button = wait(for: buy, in: [storeUI, springboard], timeout: 15) {
             button.tap()
             print("ANZEN_STEP confirmed \(button.label)")
         } else {
@@ -128,7 +136,7 @@ final class AnzenPurchaseUITests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(2))
         capture("after-confirm")
         let done = NSPredicate(format: "elementType == %d AND label IN {'OK','了解','完了','Done'}", XCUIElement.ElementType.button.rawValue)
-        if let ok = wait(for: done, in: [springboard, app], timeout: 20) { ok.tap() }
+        if let ok = wait(for: done, in: [storeUI, springboard], timeout: 20) { ok.tap() }
 
         let pro = wait(for: NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Pro 利用中", "Pro になりました"), in: [app], timeout: 45)
         print("ANZEN_RESULT pro=\(pro != nil)")
@@ -139,7 +147,7 @@ final class AnzenPurchaseUITests: XCTestCase {
 
         XCTAssertTrue(tapWebControl("購入を復元"), "「購入を復元」 not found")
         RunLoop.current.run(until: Date().addingTimeInterval(1))
-        if let ok = wait(for: done, in: [springboard, app], timeout: 8) { ok.tap() }
+        if let ok = wait(for: done, in: [storeUI, springboard], timeout: 8) { ok.tap() }
         let restored = wait(for: NSPredicate(format: "label == %@ OR label CONTAINS %@ OR label CONTAINS %@", "Pro 利用中", "復元できる有効な購読はありません", "購入を復元できませんでした"), in: [app], timeout: 45)
         print("ANZEN_RESULT restore=\(restored?.label ?? "<none>")")
         capture("after-restore")

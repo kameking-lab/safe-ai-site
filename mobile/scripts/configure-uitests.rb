@@ -12,6 +12,12 @@ app = project.targets.find { |item| item.name == 'App' } or abort 'App target mi
 FileUtils.mkdir_p('ios/App/AppUITests')
 FileUtils.cp('ios-resources/AppUITests/AnzenPurchaseUITests.swift', 'ios/App/AppUITests/AnzenPurchaseUITests.swift')
 FileUtils.cp('ios-resources/Anzen.storekit', 'ios/App/App/Anzen.storekit')
+# Xcode resolves the scheme's relative StoreKit path from a base that is not documented.
+# CI-only copies at every candidate base make '../../App/Anzen.storekit' resolve either way.
+['ios/App/App.xcodeproj/App', 'App', 'ios/App'].each do |dir|
+  FileUtils.mkdir_p(dir)
+  FileUtils.cp('ios-resources/Anzen.storekit', File.join(dir, 'Anzen.storekit'))
+end
 
 ui = project.targets.find { |item| item.name == 'AppUITests' }
 ui ||= project.new_target(:ui_test_bundle, 'AppUITests', :ios, '16.0')
@@ -52,3 +58,4 @@ storekit = '../../App/Anzen.storekit'
 end
 scheme.save_as(project_path, 'App', true)
 puts "Configured AppUITests and StoreKit configuration #{storekit}"
+puts File.read(File.join(scheme_dir, 'App.xcscheme')).lines.grep(/StoreKit|TestAction|LaunchAction/).join
