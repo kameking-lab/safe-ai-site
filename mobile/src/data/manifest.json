@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "packedFrom": "repository public data only",
-  "seedSha256": "62038c3f26c985c80812dd1151bbef736f65c04cc18593400f120fafa20c09ba",
+  "seedSha256": "47a53b808d60574c4eb737cac0e1f4b2deb031b3bc5c4838484314b357649e56",
   "sources": [
     {
       "path": "web/src/data/law-revisions/egov-revisions.json",
-      "sha256": "884b7c30f39b99b204ec40297c5d0ac63691ac20d17ae06da1f5c26cc17305d8"
+      "sha256": "03b442c58398373072575b13d1218695311db3e16e87d0ba128aee1ed7d8f633"
     },
     {
       "path": "web/src/data/accidents/monthly-sokuhou.json",
-      "sha256": "0ed321dd406d776eb39aed067b7fc48c695c141333d277bf79531fa929cf13c0"
+      "sha256": "40f9d2b8f3bd26590d6abc862afa614b706797ddba528c00da0497df6a262dc3"
     },
     {
       "path": "web/src/data/aggregates-mhlw/accidents-by-year.json",
@@ -22,8 +22,8 @@
   ],
   "rights": "出典を明記した政府公開データの加工。報道本文・画像・個人データは同梱しない。再配布と最新版確認は公開前に所有者が確認。",
   "sourceDates": {
-    "revisions": "2026-11-09T03:50:08.363Z",
+    "revisions": "2026-12-07T05:25:21.925Z",
     "statistics": "2026-04-18T16:55:37.648827+00:00",
-    "monthly": "2026-10-15T03:56:03.273Z"
+    "monthly": "2026-11-15T05:39:38.388Z"
   }
 }

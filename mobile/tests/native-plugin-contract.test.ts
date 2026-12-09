@@ -11,11 +11,13 @@ const files = (directory: string): string[] => readdirSync(new URL(directory, mo
 // Source-contract checks, not a Swift compiler. Keep the explicit array type:
 // Capacitor's Obj-C method initializer has unspecified nullability, so inferred
 // array elements can be optional and fail CAPBridgedPlugin conformance.
-const nativeFiles = files("ios-resources").filter(path => /\.(swift|m|mm|h)$/.test(path));
+// The simulator UI test (ios-resources/AppUITests) is XCTest code, not an app plugin.
+const uiTests = /(^|\/)ios-resources\/AppUITests\//;
+const nativeFiles = files("ios-resources").filter(path => /\.(swift|m|mm|h)$/.test(path) && !uiTests.test(path));
 // Inventory repository-owned native files as well as the canonical source tree.
 // Generated ios/, dependencies and exported web assets are excluded by Git ignores.
 const ownedNative = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '--', '*.swift', '*.m', '*.mm', '*.h'],
-  { cwd: new URL('../../', import.meta.url), encoding: 'utf8' }).trim().split(/\r?\n/).filter(Boolean).sort();
+  { cwd: new URL('../../', import.meta.url), encoding: 'utf8' }).trim().split(/\r?\n/).filter(path => path && !uiTests.test(path)).sort();
 const plugins = nativeFiles.flatMap(file => {
   const source = read(file);
   const classes = [...source.matchAll(/(?:public\s+)?class\s+(\w+)\s*:\s*([^\{]+)\{/g)];
