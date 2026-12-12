@@ -1,37 +1,41 @@
 {
-  "localRetrievedOn": "2026-12-12",
-  "verifiedOn": "2026-11-17",
+  "verifiedOn": "2026-12-12",
   "termsUrl": "https://www.mhlw.go.jp/chosakuken/index.html",
   "files": [
     {
       "year": 2019,
       "url": "https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r01.xlsx",
       "sha256": "5a94a1b45b7d9944ae8b37391d7d8113efefbedba928fdf9bd8aeef937819e49",
-      "matched": 632
+      "matched": 632,
+      "archiveUrl": "https://warp.ndl.go.jp/20261102/20261014010651/https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r01.xlsx"
     },
     {
       "year": 2020,
       "url": "https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r02.xlsx",
       "sha256": "a5717a42e7dd5d3805912e421586e61024463bb9d8395758d4e361104dce5365",
-      "matched": 547
+      "matched": 547,
+      "archiveUrl": "https://warp.ndl.go.jp/20261102/20261014010644/https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r02.xlsx"
     },
     {
       "year": 2021,
       "url": "https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r03.xlsx",
       "sha256": "865f5a70d4a5ac6a554391ea587cc4b1ad3d991b9181b6b7c1b661f4bcbfd8a9",
-      "matched": 567
+      "matched": 567,
+      "archiveUrl": "https://warp.ndl.go.jp/20261102/20261014010640/https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r03.xlsx"
     },
     {
       "year": 2022,
       "url": "https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r04.xlsx",
       "sha256": "51d39b645885d54f1b7a3b9ac170ff1a76a4070039d86ae9af4be9ed20de7b6a",
-      "matched": 529
+      "matched": 529,
+      "archiveUrl": "https://warp.ndl.go.jp/20261102/20261014010637/https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r04.xlsx"
     },
     {
       "year": 2023,
       "url": "https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r05.xlsx",
       "sha256": "f696113942af7a088b27f14d169d65a0955961bcfa6911430fb866b52f0f67c7",
-      "matched": 613
+      "matched": 613,
+      "archiveUrl": "https://warp.ndl.go.jp/20261102/20261014010635/https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r05.xlsx"
     }
   ],
   "records": {
@@ -14732,5 +14736,9 @@
         "quote": "167"
       }
     ]
+  },
+  "causeDefinition": {
+    "url": "https://anzeninfo.mhlw.go.jp/yougo/yougo13_1.html",
+    "verifiedOn": "2026-12-12"
   }
 }

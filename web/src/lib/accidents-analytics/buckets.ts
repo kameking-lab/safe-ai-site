@@ -1,3 +1,8 @@
+/** 原票の 0 は人数と解釈せず、集計キーを変えずに表示だけ補足する。 */
+export function workplaceSizeLabel(value: string) {
+  return value === "0" ? "原票値 0（意味未確認）" : value;
+}
+
 /** 原票は保持し、画面の絞り込み・集計だけで同じ人数帯を揃える。 */
 export function normalizeWorkplaceSize(value: string | null | undefined): string | null {
   const trimmed = value?.trim();

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageContainer } from "@/components/layout/page-container";
 import data from "@/data/aggregates-mhlw/verified-deaths.json";
+import { workplaceSizeLabel } from "@/lib/accidents-analytics/buckets";
 import { fatalRecordDescription, fatalRecordSource, getVerifiedFatalRecord } from "@/lib/seo/fatal-records";
 import { withSiteAlternates, withSiteOpenGraph } from "@/lib/seo-metadata";
 import { analysisPaths, FatalAnalysisNav, groupUrl, labels, type AnalysisAxis } from "./analysis-nav";
@@ -68,7 +69,12 @@ function CrossAnalysis({ profile, axis }: { profile: Profile; axis: AnalysisAxis
         <h3 className={heading}>{profile.label}で記録された{labels[other]}と起因物</h3>
         <p className="my-3 text-sm leading-6">「{first.label}」と「{first.cause}」の組み合わせは{format(first.count)}件です。
           {next && <>同じ{profile.label}で{labels[other]}を「{next.label}」に変えると、起因物で最多の「{next.cause}」は{format(next.count)}件です。</>}
-          起因物は個票の分類で、事故の直接原因を示すものではありません。</p>
+        </p>
+        <p className="mb-3 text-sm leading-6">
+          起因物とは、災害のもとになった機械や装置などのことです。個々の事故の直接原因を特定するには、発生状況や調査結果も確認してください。
+          <a className="text-teal-800 underline" href={data.causeDefinition.url}>厚生労働省「起因物」</a>
+          （確認日 {data.causeDefinition.verifiedOn}）
+        </p>
         <CrossTable rows={profile.combinations.slice(0, visibleRows)} other={other} />
         {profile.combinations.length > visibleRows && (
           <details className="mt-2">
@@ -96,10 +102,13 @@ function Method({ axis }: { axis: AnalysisAxis }) {
         <p>記述の短い事例や照合できなかった事例が含まれず、年や分類で偏りが生じます。同じ災害に複数の個票があっても統合していません。労働者数や作業時間を分母にした発生率や危険度の比較には使えません。</p>
         <p>業種と起因物は大分類、事故の型は読点などの表記を統一しました。規模は桁区切りの違いをまとめ、人数帯の形でない値は意味を補わず原表記を残しました。月・時間帯は対象年を通算しています。</p>
         <p>構成比の分母は一覧では照合済み全体、内訳では選択中の{labels[axis]}の件数です。端数は丸めています。棒の長さは表ごとの最大件数を基準にしています。組み合わせは該当があるものを表示し、事例は各組のID順で{axis === "industry" ? "最後" : "最初"}の個票を選びました。</p>
-        <p>個票の原典照合日 {data.verifiedOn}<br />保存済み個票の取得・再集計日 {data.retrievedOn}</p>
-        <div className="flex flex-wrap gap-x-4 gap-y-2">{data.files.map((file) => (
-          <a className="font-semibold text-teal-800 underline" key={file.year} href={file.url}>{file.year}年（Excel）</a>
-        ))}</div>
+        <p>国立国会図書館のWARPに保存された厚生労働省のExcelと個票を照合しました（確認日 {data.verifiedOn}）。</p>
+        <ul className="space-y-2">{data.files.map((file) => (
+          <li key={file.year} className="flex flex-wrap gap-x-4 text-teal-800">
+            <a className="font-semibold underline" href={file.url}>{file.year}年（Excel）</a>
+            <a className="underline" href={file.archiveUrl}>{file.year}年の保存版（Excel）</a>
+          </li>
+        ))}</ul>
       </div>
     </section>
   );
@@ -134,7 +143,9 @@ export function VerifiedAnalysis({ axis, group }: { axis: AnalysisAxis; group?: 
           <YearTable profile={profile} />
           <div className={panel}><Distribution title="発生月" rows={profile.months} /></div>
           <div className={panel}><Distribution title="発生時間帯（時）" rows={profile.times} /></div>
-          <div className={panel}><Distribution title="事業場規模" rows={profile.sizes} /></div>
+          <div className={panel}><Distribution title="事業場規模" rows={profile.sizes.map((row) => ({
+            ...row, label: workplaceSizeLabel(row.label),
+          }))} /></div>
           <div className={`${panel} xl:col-span-2`}><Distribution title={`${labels[other]}別の件数`} rows={profile.breakdown} axis={other} /></div>
         </div>
       </section>

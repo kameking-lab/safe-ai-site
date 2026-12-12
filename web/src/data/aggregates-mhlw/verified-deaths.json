@@ -1,28 +1,36 @@
 {
   "total": 2279,
   "minimumLength": 80,
-  "retrievedOn": "2026-12-12",
-  "verifiedOn": "2026-11-17",
+  "verifiedOn": "2026-12-12",
+  "causeDefinition": {
+    "url": "https://anzeninfo.mhlw.go.jp/yougo/yougo13_1.html",
+    "verifiedOn": "2026-12-12"
+  },
   "files": [
     {
       "year": 2019,
-      "url": "https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r01.xlsx"
+      "url": "https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r01.xlsx",
+      "archiveUrl": "https://warp.ndl.go.jp/20261102/20261014010651/https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r01.xlsx"
     },
     {
       "year": 2020,
-      "url": "https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r02.xlsx"
+      "url": "https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r02.xlsx",
+      "archiveUrl": "https://warp.ndl.go.jp/20261102/20261014010644/https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r02.xlsx"
     },
     {
       "year": 2021,
-      "url": "https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r03.xlsx"
+      "url": "https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r03.xlsx",
+      "archiveUrl": "https://warp.ndl.go.jp/20261102/20261014010640/https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r03.xlsx"
     },
     {
       "year": 2022,
-      "url": "https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r04.xlsx"
+      "url": "https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r04.xlsx",
+      "archiveUrl": "https://warp.ndl.go.jp/20261102/20261014010637/https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r04.xlsx"
     },
     {
       "year": 2023,
-      "url": "https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r05.xlsx"
+      "url": "https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r05.xlsx",
+      "archiveUrl": "https://warp.ndl.go.jp/20261102/20261014010635/https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r05.xlsx"
     }
   ],
   "source": {

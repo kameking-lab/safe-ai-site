@@ -28,7 +28,8 @@ describe("照合済み死亡災害の分析", () => {
         const row = byId.get(record.id)!;
         expect(source.url).toBe(file.url);
         expect(source.position).toContain(String(source.row));
-        expect(source.localRetrievedOn).toBe(data.retrievedOn);
+        expect(source.verifiedOn).toBe(data.verifiedOn);
+        expect(source.archiveUrl).toBe(file.archiveUrl);
         expect(source.quote).toBe(row.accidentType.name);
         expect([row.year, row.month, row.description, row.industry.majorName, row.industry.mediumName,
           row.cause.majorName, row.workplaceSize, row.occurrenceTime]).toEqual([
@@ -91,6 +92,14 @@ describe("照合済み死亡災害の分析", () => {
     expect(html).toContain(`${profile.label}の内訳`);
     expect(html).toContain(data.source.url);
     expect(html).toContain("発生率");
+    expect(html).toContain("原票値 0（意味未確認）");
+    expect(html).toContain("災害のもとになった機械や装置");
+    expect(html).toContain(data.causeDefinition.url);
+    expect(html).toContain(data.verifiedOn);
+    for (const file of data.files) {
+      expect(html).toContain(`href="${file.url}"`);
+      expect(html).toContain(`href="${file.archiveUrl}"`);
+    }
     for (const row of profile.combinations) expect(html).toContain(`/fatal-accidents/${row.exampleId}`);
   });
 });

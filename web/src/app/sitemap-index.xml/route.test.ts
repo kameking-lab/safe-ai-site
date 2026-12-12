@@ -64,7 +64,7 @@ describe("GET /sitemap-index.xml", () => {
     expect(map[`${BASE}/sitemap.xml`]).toBe(f.siteFreshest);
     expect(map[`${BASE}/sitemap-articles.xml`]).toBe(f.freshestArticle);
     expect(map[`${BASE}/sitemap-accidents.xml`]).toBeUndefined();
-    expect(map[`${BASE}/sitemap-fatal-accidents.xml`]).toBe("2026-11-17");
+    expect(map[`${BASE}/sitemap-fatal-accidents.xml`]).toBe("2026-12-12");
     expect(map[`${BASE}/sitemap-circulars.xml`]).toBe("2026-08-02");
     expect(map[`${BASE}/sitemap-equipment.xml`]).toBeUndefined();
     expect(map[`${BASE}/sitemap-chemicals.xml`]).toBe(f.chemicalsDataUpdated);

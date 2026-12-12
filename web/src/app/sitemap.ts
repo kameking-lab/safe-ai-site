@@ -1,5 +1,4 @@
 import type { MetadataRoute } from "next";
-import verifiedDeaths from "@/data/aggregates-mhlw/verified-deaths.json";
 import { PAID_MODE } from "@/lib/paid-mode";
 import {
   FEATURE_CATEGORIES,
@@ -116,13 +115,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: "/fatal-accidents/by-industry",
-      lastModified: verifiedDeaths.retrievedOn,
+      lastModified: routeContentChangedOn("/fatal-accidents/by-industry"),
       priority: 0.8,
       changeFrequency: "monthly",
     },
     {
       url: "/fatal-accidents/by-type",
-      lastModified: verifiedDeaths.retrievedOn,
+      lastModified: routeContentChangedOn("/fatal-accidents/by-type"),
       priority: 0.8,
       changeFrequency: "monthly",
     },

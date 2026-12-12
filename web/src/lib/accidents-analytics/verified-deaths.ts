@@ -75,8 +75,8 @@ export function aggregateVerifiedDeaths(records: VerifiedFatalRecord[], evidence
   });
   return {
     total: rows.length, minimumLength: MIN_FATAL_DESCRIPTION_LENGTH,
-    retrievedOn: evidence.localRetrievedOn, verifiedOn: evidence.verifiedOn,
-    files: evidence.files.map(({ year, url }) => ({ year, url })),
+    verifiedOn: evidence.verifiedOn, causeDefinition: evidence.causeDefinition,
+    files: evidence.files.map(({ year, url, archiveUrl }) => ({ year, url, archiveUrl })),
     source, official,
     years: counts(rows, "year", years),
     industry: profiles("industry"), type: profiles("type"),

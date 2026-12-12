@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { workplaceSizeLabel } from "@/lib/accidents-analytics/buckets";
 import {
   filterSeriousCases,
   getGeneralMeasures,
@@ -84,7 +85,7 @@ export default async function AccidentNewsPrintPage({
               <span className="text-slate-500">
                 {c.year}年{c.month ? `${c.month}月` : ""}
               </span>
-              {c.workplaceSize && <span className="text-slate-500">規模:{c.workplaceSize}</span>}
+              {c.workplaceSize && <span className="text-slate-500">規模:{workplaceSizeLabel(c.workplaceSize)}</span>}
             </div>
             <p className="mt-1 leading-snug">{c.description}</p>
             <div className="mt-1 text-[12px] text-slate-600">
