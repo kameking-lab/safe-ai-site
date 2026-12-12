@@ -3,73 +3,54 @@ import {
   assess,
   calculateWBGT,
   determineRiskLevel,
-  estimateNaturalWetBulb,
+  estimateWetBulb,
   getRecommendations,
 } from "@/lib/wbgt-engine";
 
-describe("estimateNaturalWetBulb (Stull 2011)", () => {
-  it("matches the well-known textbook example T=25 RH=50 ≈ 18.3 °C", () => {
-    const tnwb = estimateNaturalWetBulb(25, 50);
-    expect(tnwb).toBeGreaterThan(17.5);
-    expect(tnwb).toBeLessThan(19);
+describe("estimateWetBulb (Stull 2011)", () => {
+  it("evaluates the approximation at 25 °C and 50% humidity", () => {
+    const tnwb = estimateWetBulb(25, 50);
+    expect(tnwb).toBeCloseTo(17.998, 3);
   });
 
   it("approaches air temperature as humidity nears 100 %", () => {
     const t = 30;
-    const tnwb = estimateNaturalWetBulb(t, 99);
+    const tnwb = estimateWetBulb(t, 99);
     expect(Math.abs(tnwb - t)).toBeLessThan(0.5);
   });
 
-  it("rejects out-of-range humidity", () => {
-    expect(() => estimateNaturalWetBulb(25, -5)).toThrow();
-    expect(() => estimateNaturalWetBulb(25, 120)).toThrow();
+  it.each([
+    [25, -5], [25, 120], [25, 4.9], [25, 100], [25, NaN],
+    [-10, 5], [9.9, 5], [50.1, 50], [NaN, 50], [Infinity, 50],
+  ])("rejects unsupported inputs %s °C, %s%%", (airTempC, humidity) => {
+    expect(() => estimateWetBulb(airTempC, humidity)).toThrow(RangeError);
+  });
+
+  it.each([[10, 5], [50, 99]])("accepts the limits %s °C, %s%%", (airTempC, humidity) => {
+    expect(Number.isFinite(estimateWetBulb(airTempC, humidity))).toBe(true);
   });
 });
 
 describe("calculateWBGT", () => {
-  it("uses the outdoor formula when globe temperature is provided", () => {
-    const r = calculateWBGT({
-      airTempC: 32,
-      humidity: 70,
-      globeTempC: 42,
-      environment: "outdoor",
+  const base = { airTempC: 25, humidity: 50, globeTempC: 35, hasSolarLoad: true };
+
+  it.each([
+    [true, "with-solar-load", 22.1],
+    [false, "without-solar-load", 23.1],
+  ] as const)("日射の有無（%s）で黒球温度と気温の重みを切り替える", (hasSolarLoad, formula, wbgt) => {
+    expect(calculateWBGT({ ...base, hasSolarLoad })).toEqual({
+      formula, wetBulbC: 18, globeTempUsedC: 35, wbgt,
     });
-    // 0.7*Tnwb + 0.2*42 + 0.1*32
-    // Tnwb ~ 27.5, so WBGT ~ 0.7*27.5 + 8.4 + 3.2 = 30.85
-    expect(r.formula).toBe("outdoor-with-globe");
-    expect(r.wbgt).toBeGreaterThan(29);
-    expect(r.wbgt).toBeLessThan(33);
   });
 
-  it("uses the indoor formula and Ta+1 estimate when no globe temperature", () => {
-    const r = calculateWBGT({
-      airTempC: 30,
-      humidity: 75,
-      environment: "indoor",
-    });
-    expect(r.formula).toBe("indoor-estimated");
-    expect(r.globeTempUsedC).toBeCloseTo(31, 1);
-    // 0.7*Tnwb + 0.3*31, Tnwb ~ 26.5, so WBGT ~ 27.85
-    expect(r.wbgt).toBeGreaterThan(26);
-    expect(r.wbgt).toBeLessThan(30);
+  it.each([true, false])("日射の有無（%s）にかかわらず黒球温度を補完しない", (hasSolarLoad) => {
+    for (const globeTempC of [NaN, Infinity]) {
+      expect(() => calculateWBGT({ ...base, hasSolarLoad, globeTempC })).toThrow(RangeError);
+    }
   });
 
-  it("returns a Liljegren-style estimate for outdoor with no globe", () => {
-    const r = calculateWBGT({
-      airTempC: 33,
-      humidity: 65,
-      windSpeedMps: 1,
-      solarRadiationWm2: 800,
-      environment: "outdoor",
-    });
-    expect(r.formula).toBe("outdoor-estimated");
-    expect(r.globeTempUsedC).toBeGreaterThan(r.naturalWetBulbC);
-  });
-
-  it("throws on absurd air temperatures", () => {
-    expect(() =>
-      calculateWBGT({ airTempC: -50, humidity: 50, environment: "outdoor" }),
-    ).toThrow();
+  it("rejects temperatures outside the approximation range", () => {
+    expect(() => calculateWBGT({ ...base, airTempC: -50 })).toThrow(RangeError);
   });
 });
 
@@ -127,7 +108,7 @@ describe("assess", () => {
         airTempC: 34,
         humidity: 80,
         globeTempC: 45,
-        environment: "outdoor",
+        hasSolarLoad: true,
       },
       "heavy",
       "acclimatized",
@@ -137,13 +118,13 @@ describe("assess", () => {
     expect(result.recommendation.coolingMeasures.length).toBeGreaterThan(0);
   });
 
-  it("handles indoor moderate work with no globe measurement", () => {
+  it("handles moderate work without solar load", () => {
     const result = assess(
-      { airTempC: 28, humidity: 70, environment: "indoor" },
+      { airTempC: 28, humidity: 70, hasSolarLoad: false, globeTempC: 29 },
       "moderate",
       "non-acclimatized",
     );
-    expect(result.wbgt.formula).toBe("indoor-estimated");
+    expect(result.wbgt.formula).toBe("without-solar-load");
     expect(result.risk.label).toBeDefined();
   });
 });

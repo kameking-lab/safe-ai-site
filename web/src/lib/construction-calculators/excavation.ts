@@ -103,7 +103,7 @@ export function calculateExcavation(input: ExcavationInput): CalculationOutcome 
     rounding,
     assumptions: [
       "法勾配は水平/鉛直の比で入力する。",
-      input.shape === "sloped-trench" ? "法付き溝は幅方向の両側だけが同じ勾配で広がり、延長方向の端面は鉛直とする。" : "法付き掘削は四辺が同じ勾配で連続的に広がるものとして積分する。",
+      input.shape === "vertical" ? "鉛直掘削は側面が鉛直な直方体とする。" : input.shape === "sloped-trench" ? "法付き溝は幅方向の両側だけが同じ勾配で広がり、延長方向の端面は鉛直とする。" : "法付き掘削は四辺が同じ勾配で連続的に広がるものとして積分する。",
       "余掘り、土量変化、締固めはこの計算に含めない。",
     ],
   });

@@ -1,3 +1,4 @@
+import { workedExamples } from "@/data/construction-calculators/worked-examples";
 import { additionalQuantitySpecs, calculateAdditionalQuantity } from "./additional-quantity";
 import { describe, expect, it } from "vitest";
 import {
@@ -232,5 +233,21 @@ describe("formula-specific invariants", () => {
     expect(percent.ok).toBe(false);
     expect(rise.ok).toBe(false);
     expect(tinyPercent.ok).toBe(false);
+  });
+});
+
+describe("公開ページの手計算例", () => {
+  it.each(constructionCalculatorRegistry)("$slug の答え・単位・説明を照合する", (definition) => {
+    const example = workedExamples[definition.slug];
+    expect(definition.outputDefinitions).toContainEqual(
+      expect.objectContaining({ key: example.output, unit: example.unit }),
+    );
+    expect(definition.formula.join("").trim()).not.toBe("");
+    expect(definition.assumptions.join("").trim()).not.toBe("");
+    expect(definition.sources.some((source) => source.title && source.locator)).toBe(true);
+    const outcome = calculators[definition.slug](example.input);
+    if (!outcome.ok) throw new Error(JSON.stringify(outcome.errors));
+    expect(outcome.result.rawOutputs[example.output]).toBeCloseTo(example.answer, 9);
+    expect(outcome.result.outputs[example.output]).toBe(example.answer);
   });
 });

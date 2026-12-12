@@ -63,3 +63,22 @@ describe("リスキリングの1人分経費助成の参考式", () => {
     expect(estimateReskillingCost({ ...BASE, ...invalid })).toBeNull();
   });
 });
+
+it.each([
+  [399_999, 299_900, 100_099],
+  [400_000, 300_000, 100_000],
+  [400_002, 300_000, 100_002],
+])("中小企業・対面10時間の対象経費%s円で100円未満切捨てと上限を検算", (cost, amount, remainingCost) => {
+  expect(estimateReskillingCost({ ...BASE, eligibleCostPerPerson: cost }))
+    .toMatchObject({ amount, remainingCost });
+});
+
+it.each([
+  [499, 200, 299],
+  [500, 300, 200],
+  [501, 300, 201],
+])("大企業・eラーニングの対象経費%s円は助成率を掛けた後に切り捨てる", (cost, amount, remainingCost) => {
+  expect(estimateReskillingCost({
+    ...BASE, companySize: "large", method: "elearning", eligibleCostPerPerson: cost,
+  })).toMatchObject({ amount, remainingCost });
+});

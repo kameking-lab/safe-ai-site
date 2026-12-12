@@ -1,3 +1,4 @@
+import { arithmeticChecks } from "@/lib/construction-calc/arithmetic-checks";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -46,6 +47,7 @@ export default async function ConstructionCalcDetailPage({
   const { slug } = await params;
   const calc = getCalculator(slug);
   if (!calc) notFound();
+  const check = arithmeticChecks[slug];
   const related = (calc.relatedSlugs ?? [])
     .map((s) => getCalculator(s))
     .filter((c): c is NonNullable<typeof c> => c !== undefined);
@@ -73,6 +75,13 @@ export default async function ConstructionCalcDetailPage({
         {/* 根拠・注意・免責は入力に依存しないためサーバーレンダリング（本番HTMLに実在＝SEO/LCP要件）。
             印刷時は計算書（CalcReportSheet）側に同内容が入るため print:hidden で二重表示を避ける。 */}
         <div className="mt-4 space-y-4 print:hidden">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm leading-6 dark:border-slate-700 dark:bg-slate-800">
+            <h2 className="font-bold">計算式・前提と検算例</h2>
+            <p className="mt-2">{check.formula}</p>
+            <p className="mt-2">{check.assumption}</p>
+            <p className="mt-3 border-t pt-3">手計算の例（入力とは別の仮定）</p>
+            <p>{check.example}</p>
+          </section>
           <CalcBasisSection basis={calc.basis} />
           <CalcRelatedSection related={related} />
           <CalcCautionsSection cautions={calc.cautions} />

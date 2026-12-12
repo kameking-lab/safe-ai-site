@@ -76,6 +76,14 @@ describe("RISK_RANK", () => {
 });
 
 describe("recordToCsv", () => {
+  it("屋外の日陰と日射の記録がない旧データを区別する", () => {
+    const record = makeRecord();
+    record.entries[0].hasSolarLoad = false;
+    const rows = recordToCsv(record).split("\r\n");
+    expect(rows[1]).toContain("屋外（日射なし）");
+    expect(rows[2]).toContain(",屋外,");
+  });
+
   it("ヘッダー＋行数が一致し、和名変換される", () => {
     const csv = recordToCsv(makeRecord());
     const lines = csv.split("\r\n");
