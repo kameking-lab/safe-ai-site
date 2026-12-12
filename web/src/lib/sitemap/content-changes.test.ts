@@ -2,13 +2,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import sitemap from "@/app/sitemap";
 import { lawRevisionCores } from "@/data/mock/law-revisions";
 import { verifiedLawArticles } from "@/data/laws/verified-corpus";
-import {
+import { computeSitemapFreshness } from "./freshness";
+import * as contentChanges from "./content-changes";
+
+const {
   LAWS_REVISION_LIST_LAST_VERIFIED_ON,
   LAWS_REVISION_LIST_VERSIONS,
   ROUTE_CONTENT_CHANGES,
   lawRevisionListFingerprint,
   lawsRevisionListChangedOn,
-} from "./content-changes";
+} = contentChanges;
 
 const ROUTES = ["/laws", "/chatbot", "/chemical-ra", "/chemical-database", "/chemical-ra/product-search"];
 
@@ -28,6 +31,26 @@ function lastmodAt(now: string): Record<string, string> {
 afterEach(() => vi.useRealTimers());
 
 describe("sitemap lastmod は実際の内容変更日だけを使う", () => {
+  it.each(["/fatal-accidents/by-industry", "/fatal-accidents/by-type"] as const)(
+    "%s の実更新日を本体と索引に反映し、再取得では進めない",
+    (route) => {
+      const original = ROUTE_CONTENT_CHANGES[route].changedOn;
+      const entry = () => sitemap().find((item) => new URL(item.url).pathname === route);
+      expect(entry()?.lastModified).toBe(original);
+      // 取得日と実更新日が同じ日でも、取得日への依存を検出する。
+      const changedOn = vi.spyOn(contentChanges, "routeContentChangedOn").mockImplementation(
+        (path) => path === route ? "2027-01-01" : ROUTE_CONTENT_CHANGES[path].changedOn,
+      );
+      try {
+        expect(entry()?.lastModified).toBe("2027-01-01");
+        expect(computeSitemapFreshness("2027-01-01").siteFreshest).toBe("2027-01-01");
+        expect(computeSitemapFreshness(original).siteFreshest <= original).toBe(true);
+      } finally {
+        changedOn.mockRestore();
+      }
+    },
+  );
+
   it("traces /laws, /chatbot and chemical pages to recorded content changes", () => {
     expect(lastmodAt("2026-10-13T09:00:00+09:00")).toEqual({
       "/laws": "2026-10-13",

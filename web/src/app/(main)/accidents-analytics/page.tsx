@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { FatalAnalysisNav } from "@/components/fatal-accidents/analysis-nav";
 import { AnalyticsDashboard } from "./AnalyticsDashboard";
 import {
   buildTypeComposition,
@@ -202,6 +203,7 @@ export default async function AccidentsAnalyticsPage({
             全国速報
           </Link>
         </nav>
+        <FatalAnalysisNav />
       </section>
       {view === "flash" ? (
         <section className="mx-auto max-w-7xl px-4 pb-6 pt-3 sm:px-6 lg:px-8">

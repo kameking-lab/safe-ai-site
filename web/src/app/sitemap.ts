@@ -120,6 +120,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
     },
     {
+      url: "/fatal-accidents/by-industry",
+      lastModified: routeContentChangedOn("/fatal-accidents/by-industry"),
+      priority: 0.8,
+      changeFrequency: "monthly",
+    },
+    {
+      url: "/fatal-accidents/by-type",
+      lastModified: routeContentChangedOn("/fatal-accidents/by-type"),
+      priority: 0.8,
+      changeFrequency: "monthly",
+    },
+    {
       url: "/accidents-reports",
       lastModified: "2026-05-16",
       priority: 0.8,
