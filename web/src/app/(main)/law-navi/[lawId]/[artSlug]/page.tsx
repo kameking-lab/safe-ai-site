@@ -16,6 +16,7 @@ import {
 import { JsonLd, legalDocumentSchema, breadcrumbSchema } from "@/components/json-ld";
 import { LawHubNav } from "@/components/law-hub-nav";
 import { ArticleAiExplain } from "@/components/law-navi/article-ai-explain";
+import { ArticleNotesSection } from "@/components/law-navi/article-notes-section";
 import { ArticleRefText } from "@/components/law-navi/article-ref-text";
 import { PlainLanguageSection } from "@/components/law-navi/plain-language-section";
 import { getFreshPlainArticle } from "@/data/plain";
@@ -358,6 +359,8 @@ export default async function LawNaviArticlePage({
             {sourceVerified ? (
               <PlainLanguageSection egovLawId={entry.egovLawId} article={a} />
             ) : null}
+
+            {!isDeleted && <ArticleNotesSection entry={entry} />}
 
             {/* 収載済み一次資料の抜粋（自動解説は行わない） */}
             {sourceVerified ? (
