@@ -18,6 +18,9 @@ describe("consultation promotion", () => {
     expect(container.textContent).toContain("初回30分相談無料");
     expect(container.textContent).toContain("税込33,000円から");
     expect(screen.getByRole("link", { name: availability.accepting ? "現場業務の効率化を相談する" : "料金・受付状況を見る" }).getAttribute("href")).toBe(href);
+    const materials = "/contact?category=training&theme=training-materials";
+    const promo = render(<AutomationServicePromo position="education" availability={availability} href={materials} />);
+    expect(promo.container.querySelector("a")?.getAttribute("href")).toBe(availability.accepting ? materials : "/services/automation");
     if (availability.contactMode === "mail_client") {
       expect(render(<AutomationServicePromo position="education" availability={availability} href="/services/automation#consult-form" />).container.querySelector("a")?.getAttribute("href")).toBe("/contact/automation-email");
     }

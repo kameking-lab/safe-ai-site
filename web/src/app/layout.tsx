@@ -162,6 +162,7 @@ export default async function RootLayout({
         {publisherId && nonce && requestHeaders.get("x-ad-eligible") === "1" ? (
           <AdSenseScript publisherId={publisherId} nonce={nonce} />
         ) : null}
+        {/* eslint-disable-next-line @next/next/no-css-tags -- 印刷専用CSSを初期画面の描画待ちに含めない。 */}
         <link rel="stylesheet" href="/print.css" media="print" />
       </head>
       <body className="min-h-full bg-slate-50 font-sans text-slate-900 dark:bg-slate-900 dark:text-slate-100">

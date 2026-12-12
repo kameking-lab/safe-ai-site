@@ -1,5 +1,6 @@
 /** 主要機能ナビゲーション定義 */
 
+import { inquiryTopicHref } from "@/lib/inquiry/topics";
 import { isPublicRouteAvailable } from "@/lib/public-content-policy";
 
 export type FlagshipSubItem = {
@@ -47,11 +48,11 @@ const ALL_FLAGSHIP_FEATURES: FlagshipFeature[] = [
       },
       {
         label: "AI講習・研修の料金を見る",
-        href: "/services/automation#pricing",
+        href: "/services/training#pricing",
       },
       {
-        label: "講習会資料の料金・受付状況を見る",
-        href: "/services/automation#pricing",
+        label: "講習会資料の作成を相談する",
+        href: inquiryTopicHref("training-materials"),
       },
     ],
   },
@@ -76,18 +77,17 @@ const ALL_FLAGSHIP_FEATURES: FlagshipFeature[] = [
     iconSrc: "/icons/icon-ky.webp",
     cardTitle: "KY簡易作成",
     cardDescription:
-      "業種別プリセット・音声入力対応。3分で危険予知活動表を作成し、サイネージや日誌に転記できます。",
+      "写真・文章・音声から危険と対策を選び、KY用紙をPDFで保存できます。",
     href: "/ky",
     subItems: [
       { label: "新規KY作成", href: "/ky" },
       {
-        label: "KYモデルケース",
+        label: "業種別のKYモデルケース",
         href: "/ky-examples",
         description:
           "架空の学習例・一次資料未確認の参考ケース。転記前に現場と公式資料を確認",
       },
       { label: "PDFエクスポート", href: "/pdf" },
-      { label: "業種別プリセット", href: "/ky#presets" },
     ],
   },
   {
@@ -102,7 +102,7 @@ const ALL_FLAGSHIP_FEATURES: FlagshipFeature[] = [
     subItems: [
       { label: "リスクレベルを判定", href: "/chemical-ra" },
       { label: "化学物質検索", href: "/chemical-database" },
-      { label: "濃度基準値", href: "/chemical-database#limits" },
+      { label: "濃度基準の掲載状況", href: "/chemical-database#chemical-list-legend" },
     ],
   },
   {

@@ -1,6 +1,6 @@
 import { PREFECTURE_CENTROIDS } from "@/data/jma/prefecture-centroids";
 import { getJmaWarningsRuntime } from "@/lib/jma/fetch-jma-runtime";
-import { escapeXml, toRfc822 } from "@/lib/rss";
+import { escapeXml } from "@/lib/rss";
 
 /**
  * 気象警報RSS（警報・特別警報が発表中の都道府県）。

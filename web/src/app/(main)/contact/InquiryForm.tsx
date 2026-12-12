@@ -277,7 +277,11 @@ export default function InquiryForm({
     );
   }
 
-  const addressLink = fallbackEmail && <a href={"mailto:" + fallbackEmail} className="inline-flex min-h-11 items-center gap-2 break-all font-bold underline"><Mail className="size-4 shrink-0" aria-hidden="true" />{fallbackEmail}</a>;
+  // 件名には選択された定義済みテーマだけを使い、自由入力をURLに含めない。
+  const mailSubject = prefill.topic && prefill.theme && prefill.category === draft.category && prefill.theme === draft.theme
+    ? "?subject=" + encodeURIComponent(prefill.theme)
+    : "";
+  const addressLink = fallbackEmail && <a href={"mailto:" + fallbackEmail + mailSubject} className="inline-flex min-h-11 items-center gap-2 break-all font-bold underline"><Mail className="size-4 shrink-0" aria-hidden="true" />{fallbackEmail}</a>;
   const deliveryText = fallbackEmail
     ? l("送信できませんでした。メールで連絡してください。", "We couldn't send your inquiry. Please contact us by email.")
     : l("送信できませんでした。時間をおいてお試しください。", "We couldn't send your inquiry. Please try again later.");

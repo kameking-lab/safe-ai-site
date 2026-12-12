@@ -42,7 +42,6 @@ export function PlanHistoryPicker({
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage は外部システム、初回マウントでの hydration として setState は正当
     setHistory(loadPlanHistory());
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHydrated(true);
   }, []);
 
