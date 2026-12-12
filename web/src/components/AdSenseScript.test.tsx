@@ -1,3 +1,5 @@
+import { ServerInsertedHTMLContext } from "next/navigation";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OPTIONAL_TRACKING_CONSENT_KEY } from "@/lib/analytics-privacy";
@@ -5,12 +7,20 @@ import { ADSENSE_ACCOUNT_META } from "@/lib/adsense-account";
 import AdSenseScript from "./AdSenseScript";
 
 function renderHead() {
+  const callbacks: Array<() => ReactNode> = [];
+  const clientMarkup = renderToStaticMarkup(
+    <ServerInsertedHTMLContext.Provider value={(callback) => callbacks.push(callback)}>
+      <AdSenseScript nonce="test-nonce" publisherId={ADSENSE_ACCOUNT_META} />
+    </ServerInsertedHTMLContext.Provider>,
+  );
+  expect(clientMarkup).toBe("");
+  expect(callbacks).toHaveLength(1);
+  const firstFlush = callbacks[0]();
+  expect(callbacks[0]()).toBeNull();
   const html = renderToStaticMarkup(
     <html>
       {/* eslint-disable-next-line @next/next/no-head-element -- Full HTML fixture for the initial document. */}
-      <head>
-        <AdSenseScript nonce="test-nonce" publisherId={ADSENSE_ACCOUNT_META} />
-      </head>
+      <head>{firstFlush}</head>
       <body />
     </html>,
   );
