@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { JsonLd, legalDocumentSchema, breadcrumbSchema } from "@/components/json-ld";
 import { LawHubNav } from "@/components/law-hub-nav";
+import { ArticleNotes } from "@/components/revamp2/ArticleNotes";
+import { getArticleNotes } from "@/lib/revamp2/articleNotes";
 import { ArticleAiExplain } from "@/components/law-navi/article-ai-explain";
 import { ArticleRefText } from "@/components/law-navi/article-ref-text";
 import { PlainLanguageSection } from "@/components/law-navi/plain-language-section";
@@ -164,6 +166,7 @@ export default async function LawNaviArticlePage({
   if (!resolved) notFound();
 
   const { entry, origin, isDeleted, revisionId } = resolved;
+  const notes = await getArticleNotes(lawId, artSlug);
   const provenance = lawSourceProvenance(entry.article);
   const a = entry.article;
   const sourceVerified = hasVerifiedPrimaryText(entry);
@@ -358,6 +361,8 @@ export default async function LawNaviArticlePage({
             {sourceVerified ? (
               <PlainLanguageSection egovLawId={entry.egovLawId} article={a} />
             ) : null}
+
+            {notes && <ArticleNotes notes={notes} />}
 
             {/* 収載済み一次資料の抜粋（自動解説は行わない） */}
             {sourceVerified ? (
