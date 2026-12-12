@@ -103,7 +103,7 @@ export function HomeLP({ latestNews }: HomeProps) {
               <div className={styles.chips}>
                 <Link href="/accident-news" className={styles.accidentTag} prefetch={false}>事故速報</Link>
               </div>
-              <Suspense fallback={<p role="status">直近の報道を確認しています。</p>}>
+              <Suspense fallback={<p role="status">直近の報道は「事故速報」からご確認ください。</p>}>
                 <AccidentCard latestNews={latestNews} />
               </Suspense>
             </article>

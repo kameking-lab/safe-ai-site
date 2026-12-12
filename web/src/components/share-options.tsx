@@ -49,7 +49,7 @@ export default function ShareOptions({ title, hashtags, fixed }: ShareButtonsPro
         {status === "error" && "コピーできませんでした。ブラウザのアドレス欄からコピーしてください。"}
       </p>
       {fixed && <p className="mt-3 text-xs text-slate-600">
-        応援テンプレ：「{SUPPORT_TEMPLATE.slice(0, 60)}…」
+        共有文の例「{text.slice(0, 60)}{text.length > 60 ? "…" : ""}」
       </p>}
     </>
   );
@@ -79,7 +79,7 @@ function ShareGrid({
         target="_blank"
         rel="noopener noreferrer"
         className={itemClass}
-        aria-label="LinkedIn でシェア"
+        aria-label="LinkedIn を開く"
       >
         <span className={`${styles.linkedin} flex h-4 w-4 items-center justify-center rounded-sm text-[8px] font-extrabold text-white`}>
           in
@@ -100,7 +100,7 @@ function ShareGrid({
         target="_blank"
         rel="noopener noreferrer"
         className={itemClass}
-        aria-label="Facebook でシェア"
+        aria-label="Facebook を開く"
       >
         <span className={`${styles.facebook} flex h-4 w-4 items-center justify-center rounded-sm text-[10px] font-extrabold text-white`}>
           f
@@ -112,7 +112,7 @@ function ShareGrid({
         target="_blank"
         rel="noopener noreferrer"
         className={itemClass}
-        aria-label="note でシェア"
+        aria-label="note を開く"
       >
         <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-700 text-[8px] font-bold text-white">
           n

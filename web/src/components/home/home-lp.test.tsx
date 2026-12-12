@@ -15,7 +15,7 @@ describe("朝礼から始められるトップ", () => {
     await act(async () => {
       render(<HomeLP latestNews={pending.promise} />);
     });
-    expect(screen.getByRole("status").textContent).toContain("確認しています");
+    expect(screen.getByRole("status").textContent).toContain("「事故速報」からご確認ください");
     expect(screen.getByRole("link", { name: "文章から" }).getAttribute("href")).toBe("/ky?mode=text");
     const link = screen.getByRole("link", { name: "事故速報" });
     link.focus();
@@ -31,6 +31,7 @@ describe("朝礼から始められるトップ", () => {
       await pending.promise;
     });
     expect(await screen.findByText("直近の報道を取得できませんでした。")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
     expect(document.activeElement).toBe(link);
   });
 

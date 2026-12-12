@@ -6,11 +6,18 @@ import styles from "./share-buttons.module.css";
 import { usePathname } from "next/navigation";
 import { Share2 } from "lucide-react";
 
-const ShareOptions = dynamic(() => import("./share-options"), {
-  loading: ({ error }) => (
-    <p role="status">{error ? "読み込めませんでした。ページを再読み込みしてください。" : "シェア先を読み込み中…"}</p>
-  ),
-});
+function ShareOptionsUnavailable() {
+  return (
+    <p role="alert">
+      シェア先を読み込めませんでした。ブラウザのアドレス欄からURLをコピーするか、ページを再読み込みしてください。
+    </p>
+  );
+}
+
+const ShareOptions = dynamic<ShareButtonsProps>(
+  () => import("./share-options").catch(() => ({ default: ShareOptionsUnavailable })),
+  { loading: () => <p role="status">シェア先を読み込み中…</p> },
+);
 
 export type ShareButtonsProps = {
   /** シェア対象のテキスト（記事タイトル・AI応答要約・KY結果サマリー等） */
