@@ -1,0 +1,53 @@
+{
+  "checkedAt": "2026-12-12",
+  "laws": {
+    "347M50002000041": {
+      "revisionId": "20260401_508M60000100003",
+      "url": "https://laws.e-gov.go.jp/api/2/law_data/347M50002000041?asof=2026-12-12",
+      "additionalSources": [
+        {
+          "artSlugs": ["47", "52-3"],
+          "title": "厚生労働省・電離放射線障害防止規則等の改正に関する施行通達",
+          "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc9467&dataType=1&pageNo=1"
+        }
+      ]
+    },
+    "347M50002000042": {
+      "revisionId": "20260401_508M60000100003",
+      "url": "https://laws.e-gov.go.jp/api/2/law_data/347M50002000042?asof=2026-12-12",
+      "additionalSources": []
+    },
+    "347M50002000043": {
+      "revisionId": "20221201_503M60000100188",
+      "url": "https://laws.e-gov.go.jp/api/2/law_data/347M50002000043?asof=2026-12-12",
+      "additionalSources": [
+        {
+          "artSlugs": ["5", "7"],
+          "title": "労働安全衛生法施行令第21条第5号",
+          "url": "https://laws.e-gov.go.jp/api/2/law_data/347CO0000000318?asof=2026-12-12"
+        }
+      ]
+    },
+    "350AC0000000028": {
+      "revisionId": "20261001_507AC0000000033",
+      "url": "https://laws.e-gov.go.jp/api/2/law_data/350AC0000000028?asof=2026-12-12",
+      "additionalSources": [
+        {
+          "artSlugs": ["8", "9", "32-2"],
+          "title": "公益財団法人安全衛生技術試験協会・作業環境測定士の資格登録",
+          "url": "https://www.exam.or.jp/h_sokutei_touroku/"
+        },
+        {
+          "artSlugs": ["14", "15"],
+          "title": "作業環境測定法施行規則第14条・第15条",
+          "url": "https://laws.e-gov.go.jp/api/2/law_data/350M50002000020?asof=2026-12-12"
+        },
+        {
+          "artSlugs": ["15"],
+          "title": "公益財団法人安全衛生技術試験協会・第一種作業環境測定士の受験資格表",
+          "url": "https://www.exam.or.jp/introduction/h_shokaisakan01/"
+        }
+      ]
+    }
+  }
+}
