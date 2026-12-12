@@ -106,10 +106,14 @@ export default function ChemicalDatabasePage() {
       </ChemicalDatabaseClient>
       <WorkedExample
         title="成分の検索結果をSDSと照合する"
-        example="混合物を調べるときは、製品の安全データシート（SDS）で成分名とCAS番号の組を拾います。検索結果の名称が略称と違う場合は番号に加え、塩や水和物などの表記も読み比べ、どの成分の情報かを記録します。"
+        example="混合物を調べるときは、製品の安全データシート（SDS）で成分名を確認し、CAS番号が記載されていれば検索結果の番号と照合します。塩や水和物などの表記も読み比べ、成分を特定できないときは供給者に確認します。"
         question="分類欄に記載がなければ危険性はない？"
         answer="空欄だけでは判断できません。検索した物質の同一性と出典の対象範囲を確認し、製品としての取扱いは供給者のSDSと実際の作業条件に照らしてください。"
       />
+      <p className="mx-auto mb-6 max-w-3xl px-4 text-sm">
+        出典　<a className="underline" href="https://www.mhlw.go.jp/content/11120000/001642581.pdf#page=42">厚生労働省「ラベル表示・ＳＤＳ提供制度」組成及び成分情報（PDF）</a>
+        （2026年12月12日確認）
+      </p>
       <RelatedPageCards
         heading="合わせて使う"
         pages={[

@@ -32,6 +32,7 @@ export type ScaffoldPageProps = {
   resources?: ScaffoldLink[];
   /** Official external references */
   officialRefs?: ScaffoldLink[];
+  officialRefsCheckedOn?: string;
   /** Call-to-action block at bottom */
   cta?: {
     label: string;
@@ -52,6 +53,7 @@ export function ScaffoldPage({
   relatedLaws = [],
   resources = [],
   officialRefs = [],
+  officialRefsCheckedOn,
   cta,
 }: ScaffoldPageProps) {
   const availableLink = (link: ScaffoldLink) =>
@@ -161,6 +163,9 @@ export function ScaffoldPage({
           >
             関連資料・相談先
           </h2>
+          {officialRefsCheckedOn && (
+            <p className="mb-2 text-xs text-slate-600">参照先の確認日　<time dateTime={officialRefsCheckedOn}>{officialRefsCheckedOn}</time></p>
+          )}
           <ul className="space-y-2">
             {officialRefs.map((r) => (
               <li key={r.href + r.label}>

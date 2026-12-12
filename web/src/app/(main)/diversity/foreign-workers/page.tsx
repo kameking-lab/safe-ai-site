@@ -1,3 +1,4 @@
+import { PRACTICE_REFS_CHECKED_ON, workplacePractices } from "../../_components/workplace-practices";
 import { WorkedExample } from "../../_components/worked-example";
 import type { Metadata } from "next";
 import { ScaffoldPage } from "@/components/scaffold-page";
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
 };
 
 export default function DiversityForeignWorkersPage() {
+  const { example, keyPoints, resources, officialRefs } = workplacePractices["foreign-workers"];
   return (
     <ScaffoldPage
       backLabel="多様性と安全に戻る"
@@ -31,36 +33,12 @@ export default function DiversityForeignWorkersPage() {
       eyebrow="多様性 / 外国人労働者"
       title={TITLE}
       lead={DESCRIPTION}
-      keyPoints={[
-        "使いやすい言語や文字を本人に尋ねます。通訳者には設備の写真と現場での呼び名を事前に渡します。",
-        "指示を「どこで」「何をする」に分け、地図や実物を指しながら短く伝えます。",
-        "指示を受けた人に待機位置を示してもらいます。聞き取れないときの合図を決め、班長も応答を練習します。",
-      ]}
-      officialRefs={[
-        {
-          label: "外国人技能実習機構（OTIT） 母国語相談",
-          href: "https://www.otit.go.jp/notebook/",
-        },
-        {
-          label: "JITCO 技能実習制度 教材・冊子（多言語）",
-          href: "https://www.jitco.or.jp/ja/service/material/",
-        },
-        {
-          label: "厚労省 外国人の雇用ポータル",
-          href: "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/koyou/jigyounushi/page09_00002.html",
-        },
-        {
-          label: "連合 外国人労働者相談",
-          href: "https://www.jtuc-rengo.or.jp/soudan/tagengo_soudan.html",
-        },
-      ]}
+      keyPoints={keyPoints}
+      resources={resources}
+      officialRefs={officialRefs}
+      officialRefsCheckedOn={PRACTICE_REFS_CHECKED_ON}
     >
-      <WorkedExample
-        title="「下がって」をどう言い換えるか"
-        example="車両が来る前に「下がって」と言われても、後ろへ動くのか通路から出るのか迷います。安全な待機場所を決めたうえで「この柵の外で待ちます」と伝え、実際の柵と写真を照合します。"
-        question="通訳が交替すると言葉が変わります"
-        answer="写真に現場の呼び名、意図する動作、確認した訳語を添えて共有します。訳の意味が割れたときは作業を保留し、言語と作業の両方が分かる人に確認します。"
-      />
+      <WorkedExample {...example} />
     </ScaffoldPage>
   );
 }

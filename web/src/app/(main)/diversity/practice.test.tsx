@@ -10,8 +10,15 @@ import Lgbtq from "./lgbtq/page";
 import NonRegular from "./non-regular/page";
 import Remote from "./remote/page";
 import Sogi from "./sogi/page";
+import DiversityQuarantineLayout from "./layout";
 
 describe("多様性の実務ガイド", () => {
+  it("個別ページの公開経路は引き続きガイドへ恒久転送する", () => {
+    expect(() => DiversityQuarantineLayout({ children: <Elderly /> })).toThrow(
+      expect.objectContaining({ digest: expect.stringContaining(";/guides;308;") }),
+    );
+  });
+
   it("各テーマに固有の手順と質問が初期HTMLにある", () => {
     const questions = new Set<string>();
     for (const Page of [Disability, Elderly, ForeignWorkers, Lgbtq, NonRegular, Remote, Sogi]) {
@@ -24,6 +31,8 @@ describe("多様性の実務ガイド", () => {
       );
       const doc = new DOMParser().parseFromString(html, "text/html");
       expect(doc.body.textContent).not.toContain("骨組み公開中");
+      expect(doc.querySelector("#official-refs + p time")?.getAttribute("datetime")).toBe("2026-12-12");
+      expect(doc.querySelector('[aria-labelledby="related-resources"] a')).toBeTruthy();
       expect(doc.querySelectorAll('[aria-labelledby="key-points"] ol li')).toHaveLength(3);
       const question = doc.querySelector("details summary")?.textContent;
       expect(question).toBeTruthy();
