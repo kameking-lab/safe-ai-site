@@ -68,10 +68,9 @@ export function HomeLP({ latestNews }: { latestNews: HomeLatestAccidentNews }) {
       </section>
       <section id="tools" aria-labelledby="home-search-heading" className={`${styles.wrap} ${styles.research}`}>
         <h2 id="home-search-heading">調べる</h2>
-        <p className={styles.scope}>法令・化学物質・事故をまとめて検索</p>
+        <label htmlFor="home-search" className={styles.scope}>法令・化学物質・事故をまとめて検索</label>
         <form role="search" aria-labelledby="home-search-heading" action="/search" method="get" className={styles.search}>
           <Search size={22} aria-hidden="true" />
-          <label htmlFor="home-search" className="sr-only">法令・化学物質・事故をまとめて検索</label>
           <input id="home-search" name="q" type="search" placeholder="例　足場、トルエン" maxLength={160} />
           <button type="submit">検索</button>
         </form>

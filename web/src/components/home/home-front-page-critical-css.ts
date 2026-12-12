@@ -105,7 +105,7 @@ export const homeFrontPageCss = String.raw`
 .home-front-risk small { color: var(--home-band-sub); font-size: .75rem; }
 .home-front-research { padding-block: 20px; scroll-margin-top: 5rem; }
 .home-front-research h2, .home-front-paths h2 { font-size: 1.125rem; font-weight: 900; }
-.home-front-scope { font-size: .875rem; color: var(--home-sub); margin-bottom: 8px; }
+.home-front-scope { display: block; font-size: .875rem; color: var(--home-sub); margin-bottom: 8px; }
 .home-front-hero-heading h1 + p { color: white; font-size: .9375rem; font-weight: 500; }
 .home-front-paths { padding-block: 22px 8px; }
 .home-front-example { padding: 18px; border-inline-start: 4px solid var(--home-accent); background: var(--home-surface); margin-bottom: 24px; }
