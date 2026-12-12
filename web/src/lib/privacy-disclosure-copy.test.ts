@@ -12,7 +12,9 @@ describe("AdSense privacy disclosure", () => {
     expect(policy).toContain("Google AdSense");
     expect(policy).toContain("第三者配信事業者・広告ネットワーク");
     expect(policy).toContain("本サービスや他のサイトへの過去のアクセス情報");
-    expect(policy).toContain("許可した後にのみ広告スクリプトを読み込みます");
+    expect(policy).toContain("許可前や拒否後は非パーソナライズ広告をリクエストします");
+    expect(policy).toContain("広告の表示回数の制限や集計に Cookie");
+    expect(policy).not.toContain("許可した後にのみ広告スクリプトを読み込みます");
     expect(policy).toContain("同意を撤回できます");
     expect(policy).toContain('href="https://adssettings.google.com/"');
     expect(policy).toContain('href="https://www.aboutads.info/choices/"');

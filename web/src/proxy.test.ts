@@ -50,6 +50,25 @@ describe("Proxy CSP boundary", () => {
     expect(query.headers.get("x-robots-tag")).toBe("noindex, follow, noarchive");
   });
 
+  it("only forwards an ad decision for eligible requests and ignores spoofed headers", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL_ENV", "production");
+    const decision = (path: string, headers: Record<string, string> = {}) =>
+      proxy(new NextRequest(`https://example.test${path}`, {
+        headers: { "x-ad-eligible": "1", ...headers },
+      })).headers.get("x-middleware-request-x-ad-eligible");
+    expect(decision("/laws")).toBe("1");
+    expect(decision("/laws?query=text")).toBe("0");
+    expect(decision("/account")).toBe("0");
+    expect(decision("/laws", { dnt: "1" })).toBe("0");
+    expect(decision("/laws", { "sec-gpc": "1" })).toBe("0");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(decision("/laws")).toBe("0");
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("NODE_ENV", "development");
+    expect(decision("/laws")).toBe("0");
+  });
+
   it("production defaults to compatibility enforcement until framework nonce coverage is verified", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("VERCEL_ENV", "production");

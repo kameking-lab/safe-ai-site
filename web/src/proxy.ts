@@ -9,6 +9,7 @@ import {
   buildPreviewEnforcedContentSecurityPolicy,
   createCspNonce,
 } from "@/lib/security/csp";
+import { isAdEligibleUrl } from "@/lib/analytics-privacy";
 import { allowedSignInCallback, authErrorCode } from "@/lib/auth-callback";
 import {
   LEGACY_SAFETY_IMAGE_REDIRECTS,
@@ -211,6 +212,12 @@ export function proxy(request: NextRequest) {
   // page scripts. It must never be exposed as a stable identifier.
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
+  // Overwrite any caller-supplied value. Only pass a decision to the layout,
+  // never duplicate the URL or potentially sensitive query in another header.
+  const adEligible = !preview && !development &&
+    request.headers.get("dnt") !== "1" && request.headers.get("sec-gpc") !== "1" &&
+    isAdEligibleUrl(request.url);
+  requestHeaders.set("x-ad-eligible", adEligible ? "1" : "0");
   requestHeaders.set("Content-Security-Policy", strictPolicy);
 
   const response = addCspResponseHeaders(

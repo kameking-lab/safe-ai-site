@@ -4,15 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Analytics, { trackEvent } from "@/components/Analytics";
 import { discardInquiryEvents, inquiryCtaEvent, queueInquiryEvent } from "@/lib/inquiry/analytics";
-import AdSenseScript from "@/components/AdSenseScript";
 import {
-  isAdEligiblePath,
   isAdEligibleUrl,
   hasPrivacySignalOptOut,
   isOptionalTrackingPath,
   isOptionalTrackingUrl,
   OPTIONAL_TRACKING_CONSENT_KEY,
   OPTIONAL_TRACKING_CONSENT_EVENT,
+  SENSITIVE_FRAGMENT,
 } from "@/lib/analytics-privacy";
 import { removeGoogleOptionalCookies } from "@/lib/google-cookie-privacy";
 import { consumeTransientChatNavigation } from "@/lib/transient-chat-navigation";
@@ -20,7 +19,20 @@ import { consumeTransientChemicalNavigation, isExactTransientChemicalUrl } from 
 
 type Consent = "granted" | "denied" | null;
 
+declare global {
+  interface Window {
+    adsbygoogle?: { requestNonPersonalizedAds: 0 | 1; pauseAdRequests?: 0 | 1 };
+  }
+}
+
+function updateAdPersonalization(consent: string | null) {
+  if (!window.adsbygoogle) return;
+  window.adsbygoogle.requestNonPersonalizedAds = consent === "granted" &&
+    !hasPrivacySignalOptOut() && isAdEligibleUrl(window.location.href) ? 0 : 1;
+}
+
 function denyGoogleProcessing() {
+  if (window.adsbygoogle) window.adsbygoogle.requestNonPersonalizedAds = 1;
   window.gtag?.("consent", "update", {
     analytics_storage: "denied",
     ad_storage: "denied",
@@ -57,16 +69,32 @@ export function OptionalThirdPartyScripts({
   useEffect(() => {
     if (!configured) return;
     // SSR初期描画はnullで固定し、hydration後のフレームで端末設定を同期する。
-    const frame = window.requestAnimationFrame(() => {
+    function syncConsent() {
+      let stored: string | null;
       try {
-        const stored = window.localStorage.getItem(OPTIONAL_TRACKING_CONSENT_KEY);
-        setConsent(stored === "granted" ? "granted" : stored === "denied" ? "denied" : null);
+        stored = window.localStorage.getItem(OPTIONAL_TRACKING_CONSENT_KEY);
       } catch {
-        setConsent("denied");
+        stored = "denied";
       }
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [configured]);
+      setConsent(stored === "granted" ? "granted" : stored === "denied" ? "denied" : null);
+      if (adsEnabled) updateAdPersonalization(stored);
+    }
+    const frame = window.requestAnimationFrame(syncConsent);
+    // A restored document can still have the previous choice in memory.
+    const onRestore = (event: PageTransitionEvent) => {
+      if (event.persisted) syncConsent();
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === OPTIONAL_TRACKING_CONSENT_KEY) syncConsent();
+    };
+    window.addEventListener("pageshow", onRestore);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("pageshow", onRestore);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [configured, adsEnabled]);
 
   // Googleタグ読込後のSPA遷移は、コンポーネントのunmountだけでは履歴計測を
   // 止められない。機微URLへの同一オリジン遷移をタグより先に捕捉し、consentを
@@ -231,25 +259,32 @@ export function OptionalThirdPartyScripts({
       document.querySelector('script[src*="googletagmanager.com"],script[src*="googlesyndication.com"]'),
     );
     denyGoogleProcessing();
-    if (tagWasLoaded) window.location.replace(window.location.href);
+    // A fragment never reaches the server. Reloading a blocked fragment
+    // would keep returning the same paused AdSense script forever.
+    if (tagWasLoaded && !(adRuntimePresent() && SENSITIVE_FRAGMENT.test(window.location.hash))) {
+      window.location.replace(window.location.href);
+    }
   }, [configured, adsEnabled, pathname]);
 
   function choose(next: Exclude<Consent, null>) {
+    let persisted = false;
     try {
       window.localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, next);
+      persisted = true;
     } catch {
       // Storage denial is treated as no consent.
       next = "denied";
     }
+    const wasPersonalized = window.adsbygoogle?.requestNonPersonalizedAds === 0;
+    if (adsEnabled) updateAdPersonalization(next);
     window.dispatchEvent(
       new CustomEvent(OPTIONAL_TRACKING_CONSENT_EVENT, { detail: next }),
     );
     if (next === "denied") {
       discardInquiryEvents();
       denyGoogleProcessing();
-      // Auto Ads keeps running after React unmounts the loader. Reload with
-      // the persisted denial so the already-inserted runtime leaves the page.
-      if (adRuntimePresent()) {
+      // Clear personalized creatives already displayed before withdrawal.
+      if (persisted && wasPersonalized && adRuntimePresent()) {
         window.location.replace(window.location.href);
       }
     }
@@ -264,21 +299,19 @@ export function OptionalThirdPartyScripts({
     !hasPrivacySignalOptOut() &&
     trackingPath &&
     (typeof window === "undefined" || isOptionalTrackingUrl(window.location.href));
-  const allowAds = allowScripts && isAdEligiblePath(pathname) &&
-    (typeof window === "undefined" || isAdEligibleUrl(window.location.href));
 
   return (
     <>
       {allowScripts && analyticsEnabled ? <Analytics nonce={nonce} /> : null}
-      {allowAds && adsEnabled ? <AdSenseScript nonce={nonce} /> : null}
       {trackingPath && showChoice ? (
         <section
           aria-label="任意Cookieの設定"
           className="fixed inset-x-3 z-[100] mx-auto max-w-2xl rounded-xl border border-slate-300 bg-white p-4 shadow-xl [bottom:calc(var(--mobile-bottom-nav-h,0px)+env(safe-area-inset-bottom,0px)+12px)]"
         >
-          <p className="text-sm font-bold text-slate-900">分析・広告Cookieの設定</p>
+          <p className="text-sm font-bold text-slate-900">アクセス解析・広告の設定</p>
           <p className="mt-1 text-xs leading-5 text-slate-600">
-            必須機能以外のアクセス解析・広告・匿名Web Vitals計測は、許可するまで動作しません。検索語や入力内容は送信しません。
+            アクセス解析・匿名Web Vitals計測は許可後のみ行います。
+            {adsEnabled ? "一部の公開ページでは、許可前や拒否後も非パーソナライズ広告を配信し、表示回数の制限や集計に Cookie を使う場合があります。許可すると広告のパーソナライズも有効になります。" : null}
             詳細は <a href="/privacy" className="underline">プライバシーポリシー</a> をご確認ください。
           </p>
           <div className="mt-3 flex flex-wrap justify-end gap-2">

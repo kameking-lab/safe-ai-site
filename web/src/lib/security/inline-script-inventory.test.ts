@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 const SOURCE_ROOT = join(process.cwd(), "src");
 const DIRECT_SCRIPT_ALLOWLIST = new Set([
   "app/layout.tsx",
+  "components/AdSenseScript.tsx",
   "components/json-ld-client.tsx",
 ]);
 
@@ -25,7 +26,12 @@ describe("inline script inventory", () => {
       .sort();
 
     expect(directScriptFiles).toEqual([...DIRECT_SCRIPT_ALLOWLIST].sort());
-    expect(directScriptFiles).toHaveLength(2);
+    for (const file of directScriptFiles) {
+      const source = readFileSync(join(SOURCE_ROOT, file), "utf8");
+      for (const [tag] of source.matchAll(/<script\b[^>]*>/g)) {
+        expect(tag, file).toContain("nonce={nonce}");
+      }
+    }
   });
 
   it("does not reintroduce a static CSP that competes with Proxy", () => {

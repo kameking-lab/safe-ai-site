@@ -1,4 +1,4 @@
-import { isUnfinishedPublicReadingPath } from "@/lib/public-reading-status";
+import { isPublicRouteAvailable } from "@/lib/public-content-policy";
 
 export const OPTIONAL_TRACKING_CONSENT_KEY = "safe-ai:optional-tracking-consent:v1";
 export const OPTIONAL_TRACKING_CONSENT_EVENT =
@@ -30,6 +30,7 @@ const SENSITIVE_ROUTE_PREFIXES = [
 ];
 
 const SENSITIVE_ROUTE_SEGMENT = /(?:^|\/)(?:share|invite|callback|token|access-token)(?:\/|$)/i;
+export const SENSITIVE_FRAGMENT = /(?:token|access[_-]?token|id[_-]?token|secret)=/i;
 const SENSITIVE_URL_PARAM = /^(?:q|query|question|search|keyword|token|access_?token|id_?token|code|state|session|secret|share|invite|email|phone|name|message|text)$/i;
 
 // Query parameters are user-controlled. Only fixed channel labels may be sent.
@@ -43,18 +44,38 @@ const BLOCKED_PARAM_NAME =
 
 // Ads are limited to public reading pages. Analytics may run on a broader set
 // of routes, including tools where an ad could interrupt a safety workflow.
-const AD_READING_PAGES = new Set([
+// Exclude free-response courses and pages with in-memory KY/chat handoffs.
+// Check topic slugs against the catalog in tests to keep legal data out of the client.
+export const AD_READING_PAGES: ReadonlySet<string> = new Set([
   "/laws",
   "/laws/glossary",
+  "/law-hierarchy",
+  "/law-navi/beppyo",
+  "/glossary",
+  "/circulars",
+  "/circulars/mhlw-notice-0014",
+  "/guides",
   "/guides/ky-sheet",
   "/guides/safety-signage",
   "/guides/chemical-ra-create-simple",
-  "/guides/industry-accident-reports",
-]);
-// The circular detail route also serves a large unverified, noindex archive.
-// Keep the ad surface tied to individually verified public documents only.
-const AD_VERIFIED_DETAIL_PAGES = new Set([
-  "/circulars/mhlw-notice-0014",
+  "/guides/anzeneho-ai-chatbot",
+  "/automation-examples",
+  "/accident-news",
+  "/morning-briefing",
+  "/accidents-analytics",
+  "/e-learning/safety",
+  "/e-learning/safety/first-class-health-officer",
+  "/e-learning/safety/second-class-health-officer",
+  "/training/safety-seminars",
+  "/training/safety-seminars/safety-management-basics-osh-law",
+  "/training/safety-seminars/fall-prevention",
+  "/training/safety-seminars/chemicals-sds-risk-assessment",
+  "/training/visual-ky",
+  ...[
+    "forklift", "crane", "tamagake", "ashiba", "fall-arrest", "sanketsu",
+    "yuki-solvent", "tokka", "funjin", "asbestos", "heatstroke", "denki",
+    "kensetsu-kikai", "kosho-sagyosha",
+  ].map((slug) => `/law-navi/topics/${slug}`),
 ]);
 
 function safeAttribution(searchParams: URLSearchParams): URLSearchParams {
@@ -105,26 +126,23 @@ export function isOptionalTrackingUrl(value: string | URL): boolean {
   for (const key of url.searchParams.keys()) {
     if (SENSITIVE_URL_PARAM.test(key)) return false;
   }
-  return !/(?:token|access[_-]?token|id[_-]?token|secret)=/i.test(url.hash);
+  return !SENSITIVE_FRAGMENT.test(url.hash);
 }
 
 export function isAdEligiblePath(pathname: string): boolean {
   if (!isOptionalTrackingPath(pathname)) return false;
-  let normalized: string;
-  try {
-    normalized = decodeURIComponent(pathname).replace(/\/$/u, "") || "/";
-  } catch {
-    return false;
-  }
-  if (isUnfinishedPublicReadingPath(normalized)) return false;
-  return AD_READING_PAGES.has(normalized) || AD_VERIFIED_DETAIL_PAGES.has(normalized);
+  // Encoded aliases may resolve to a 404 even if the decoded path is listed.
+  const normalized = pathname.replace(/\/$/u, "");
+  return AD_READING_PAGES.has(normalized) && isPublicRouteAvailable(normalized);
 }
 
 export function isAdEligibleUrl(value: string | URL): boolean {
   if (!isOptionalTrackingUrl(value)) return false;
   try {
     const url = value instanceof URL ? value : new URL(value, "https://privacy.invalid");
-    return isAdEligiblePath(url.pathname);
+    // Training query variants are noindex. Never pass arbitrary filter values
+    // or unrecognised parameters to the third-party runtime on other pages either.
+    return !url.search && isAdEligiblePath(url.pathname);
   } catch {
     return false;
   }
