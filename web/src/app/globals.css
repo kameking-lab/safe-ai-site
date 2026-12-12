@@ -666,7 +666,6 @@ pre {
   }
   .mobile-bottom-nav a.tap-target {
     padding-inline: 2px;
-    min-height: calc(var(--mobile-bottom-nav-h) - 1px);
   }
   .mobile-bottom-nav a:focus-visible {
     outline: 3px solid currentColor;
