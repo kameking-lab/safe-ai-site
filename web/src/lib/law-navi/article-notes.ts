@@ -1,8 +1,8 @@
 import { articleLabel, articleSourceUrl, additionalSources, noteSources as detailedSources, type ArticleNotes } from "@/data/revamp2/article-notes";
-import radiationSources from "@/data/revamp2/article-note-sources-part5.json";
+import part5Sources from "@/data/revamp2/article-note-sources-part5.json";
 export type { ArticleNote, ArticleNotes } from "@/data/revamp2/article-notes";
 
-// 照合した正文と改正時点は docs/revamp2/article-notes-unsure-part1.md に記録。
+// 照合した正文と改正時点は docs/revamp2/article-notes-unsure-part*.md に記録。
 export const NOTES_CHECKED_ON = "2026-12-12";
 
 export const noteLaws: {
@@ -83,7 +83,7 @@ const extraSources: Record<string, ReturnType<typeof articleSource>[]> = {
 
 export function noteSources(lawId: string, slug: string) {
   const key = `${lawId}/${slug}`;
-  const source = radiationSources.laws[lawId as keyof typeof radiationSources.laws];
+  const source = part5Sources.laws[lawId as keyof typeof part5Sources.laws];
   return [
     articleSource(lawId, slug),
     ...(extraSources[key] ?? []),

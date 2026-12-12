@@ -50,7 +50,7 @@ export function ArticleNotePicker() {
         >
           <option value="">{loading ? "読み込み中…" : "条文を選ぶ"}</option>
           {notes && Object.keys(notes).sort((a, b) => a.localeCompare(b, "ja", { numeric: true })).map((key) => (
-            <option key={key} value={key}>{articleNumber(key)}　{notes[key].points[0].slice(0, 22)}</option>
+            <option key={key} value={key}>{articleNumber(key)}　{notes[key].points[0].slice(0, 12)}…</option>
           ))}
         </select>
       </div>
