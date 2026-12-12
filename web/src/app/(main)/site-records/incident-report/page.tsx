@@ -60,6 +60,19 @@ export default function IncidentReportPage() {
       <div className="mt-6">
         <IncidentReportClient />
       </div>
+
+      <section className="mt-8 max-w-3xl space-y-3 border-t pt-6 text-base leading-7 print:hidden">
+        <h2 className="text-xl font-bold">発生状況を時系列で下書きする</h2>
+        <p>救護と現場の安全確保を優先します。下書きでは、発生直前の作業、周囲の状態、起きたことを順に並べ、聞き取りと現場で確認した内容を区別します。</p>
+        <p className="border-l-4 border-emerald-500 pl-4">
+          <strong className="block">現場での例</strong>
+          「倉庫北口で空の台車を押していた。本人によると、扉を越える際に前輪が止まり、前方に転倒した。現場確認時、敷居に段差があった」。段差が原因かどうかは調査事項に残します。
+        </p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-bold">目撃者の説明が食い違ったら？</summary>
+          <p>一致する部分と未確認の点を分け、推測で空欄を埋めません。提出の要否や期限は調査と並行して担当窓口に確認します。この画面で保存しても提出は完了しません。</p>
+        </details>
+      </section>
     </PageContainer>
   );
 }

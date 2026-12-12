@@ -238,7 +238,7 @@ export default async function GuidesHubPage({ searchParams }: GuidesPageProps) {
 
         <Section title="働き方に合わせた安全確認の例" className="mt-10">
           <p className="mb-3 text-sm leading-6">
-            職場での伝え方や作業環境に迷ったら、近い場面を開いてください。各例は架空の場面です。
+            職場に合う項目を開き、担当者と一緒に手順を確認してください。
             資料・相談先の確認日　<time dateTime={PRACTICE_REFS_CHECKED_ON}>{PRACTICE_REFS_CHECKED_ON}</time>
           </p>
           <div className="space-y-2">

@@ -2,7 +2,7 @@ import { articleLabel, articleSourceUrl, additionalSources, noteSources as detai
 import part5Sources from "@/data/revamp2/article-note-sources-part5.json";
 export type { ArticleNote, ArticleNotes } from "@/data/revamp2/article-notes";
 
-// 照合した正文と改正時点は docs/revamp2/article-notes-unsure-part*.md に記録。
+// 照合した正文と改正時点は web/docs/revamp2/article-notes-unsure-part*.md に記録。
 export const NOTES_CHECKED_ON = "2026-12-12";
 
 export const noteLaws: {
@@ -68,7 +68,27 @@ export function articleSource(lawId: string, slug: string) {
   };
 }
 
+const filing = articleSource("347AC0000000057", "88");
+const machinery = articleSource("347CO0000000318", "12");
+const craneExclusions = articleSource("347M50002000034", "2");
+
 const extraSources: Record<string, ReturnType<typeof articleSource>[]> = {
+  "347AC0000000057/66-10": [{
+    title: "厚生労働省「ストレスチェック制度」対象人数と施行日（PDF・14ページ）",
+    url: "https://www.mhlw.go.jp/content/11202000/001748780.pdf#page=14",
+  }],
+  "347M50002000033/10": [filing, machinery],
+  "347M50002000033/41": [filing, machinery],
+  "347M50002000034/5": [filing, machinery],
+  "347M50002000034/10": [machinery],
+  "347M50002000034/11": [filing, articleSource("347CO0000000318", "13")],
+  "347M50002000034/16": [machinery],
+  "347M50002000034/21": [craneExclusions],
+  "347M50002000034/40": [machinery],
+  "347M50002000034/61": [filing, machinery],
+  "347M50002000034/63": [machinery],
+  "347M50002000034/96": [filing, machinery],
+  "347M50002000034/222": [craneExclusions],
   "322AC0000000049/32-5": [articleSource("322M40000100023", "12-5")],
   "322AC0000000049/38-3": [articleSource("322M40000100023", "24-2-2")],
   "322AC0000000049/93": [articleSource("419AC0000000128", "12")],

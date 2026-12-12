@@ -27,6 +27,17 @@ describe("法令ナビの解説の統合", () => {
     }
   });
 
+  it("本条だけでは分からない施行日・適用除外・届出期限にも出典を表示する", () => {
+    expect(noteSources("347AC0000000057", "66-10").map(s => s.url))
+      .toContain("https://www.mhlw.go.jp/content/11202000/001748780.pdf#page=14");
+    for (const slug of ["21", "222"]) {
+      expect(noteSources("347M50002000034", slug)).toContainEqual(articleSource("347M50002000034", "2"));
+    }
+    for (const slug of ["10", "41"]) {
+      expect(noteSources("347M50002000033", slug)).toContainEqual(articleSource("347AC0000000057", "88"));
+    }
+  });
+
   it.each(allNoteLaws)("$title の各解説と参照先を削除条以外の条番号に照合する", async ({ id, load }) => {
     const notes = (await load()).default;
     const texts = new Map<string, Set<string>>();

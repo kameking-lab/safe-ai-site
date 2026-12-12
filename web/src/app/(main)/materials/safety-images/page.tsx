@@ -55,6 +55,15 @@ export default function SafetyImageLibraryPage() {
           <SafetyImageLibraryClient themes={SAFETY_IMAGE_LIBRARY_CARD_THEMES} />
         </div>
 
+        <section className="mx-auto my-6 max-w-3xl space-y-3 px-4 text-base leading-7 print:hidden">
+          <h2 className="text-xl font-bold">印刷前に試したい読み合わせ</h2>
+          <p>看板を使う場所と、見た人に取ってほしい行動を決めます。絵を選び、掲示する言語と文言を整えたら、実際の設置場所で試し刷りを見てください。</p>
+          <p>例えば搬入口で歩行者を別の入口に案内するなら、車両への指示と紛らわしくないか、歩いて来た人に「どこから入りますか」と聞いてみます。</p>
+          <details>
+            <summary className="min-h-11 cursor-pointer py-2 font-bold">多言語にすると文字が小さくなるときは？</summary>
+            <p>伝える行動を絞り、必要なら掲示を分けます。各言語を読む人に意味と改行位置を確認してもらい、正式な標識が必要な場所ではその要件も別途確認します。</p>
+          </details>
+        </section>
         <section className="mt-10 grid gap-5 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 sm:grid-cols-[1fr_auto] sm:items-center sm:p-7 dark:border-emerald-900 dark:bg-emerald-950">
           <div>
             <p className="flex items-center gap-2 font-black text-emerald-950 dark:text-emerald-100">

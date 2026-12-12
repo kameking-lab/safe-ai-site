@@ -113,7 +113,7 @@ export default function PrivacyPage() {
             <li className="list-disc">月次メールダイジェスト（法改正・労災速報のまとめ）の配信（購読者のみ）。解除時は配信停止状態に変更します。コンタクト情報自体の削除は、お問い合わせ窓口から別途請求できます</li>
             <li className="list-disc">サービスの安定運用・障害調査・不正アクセス防止・セキュリティ確保</li>
             <li className="list-disc">利用傾向の統計分析、機能改善、品質向上</li>
-            <li className="list-disc">同意に基づく広告配信、広告の効果測定、不正利用防止</li>
+            <li className="list-disc">広告の配信とパーソナライズ、広告の効果測定、不正利用防止</li>
             <li className="list-disc">法令・行政機関・裁判所の要請に応じた対応</li>
           </ul>
         </section>
@@ -151,7 +151,7 @@ export default function PrivacyPage() {
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">アクセス解析・広告配信</span>
-              ：許可を得た場合に、Google Analytics によるアクセス解析や Google AdSense による広告配信を行うことがあります。Google は、これらのサービスを利用するサイトでの情報の取り扱いを公開しています。詳細と設定方法は第6項をご覧ください。
+              ：Google Analytics によるアクセス解析は、許可を得た場合に行います。Google AdSense の広告スクリプトは、対象ページを開いたときに読み込みます。Google は、これらのサービスを利用するサイトでの情報の取り扱いを公開しています。詳細と設定方法は第6項をご覧ください。
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">アフィリエイト</span>
@@ -241,15 +241,23 @@ export default function PrivacyPage() {
               <span className="font-semibold text-slate-700">分析（Analytics）</span>
               ：本サービスでは、利用傾向の把握および機能改善のため、環境変数
               <code className="mx-1 rounded bg-slate-100 px-1 text-xs text-slate-700">NEXT_PUBLIC_GA_MEASUREMENT_ID</code>
-              が設定されている場合に Google Analytics 4（GA4）を導入することがあります。GA4 は利用者が任意 Cookie を許可した後にだけ読み込まれ、`_ga` 等の Cookie によりページ閲覧の統計情報（匿名化された利用者識別子、ページパス、滞在時間など）が Google LLC（米国）へ送信されます。URLの検索語・クエリ文字列は送信せず、検索・AI・アカウント等の機微な入力画面は計測対象外です。お問い合わせに関する計測では、同意後に限り、相談ボタンのクリックや受付完了を、用件などの大分類で集計します。お問い合わせ画面での送信操作と受付完了は同じタブに一時保持し、30分以内に計測対象ページを開いた場合に送信します。名前、メール、会社名、相談本文、受付番号および入力したツール名は送信しません。導入の有無は第6-2項の「現在の Cookie 利用状況」で確認できます。GA4 のデータ取扱いは
+              が設定されている場合に Google Analytics 4（GA4）を導入することがあります。GA4 は利用者が任意 Cookie を許可した後にだけ読み込まれ、`_ga` 等の Cookie によりページ閲覧の統計情報（匿名化された利用者識別子、ページパス、滞在時間など）が Google LLC（米国）へ送信されます。当サイトが作成する閲覧イベントの URL からは検索語などを除き、共有元を示す所定の値だけを残します。検索・AI・アカウント等の機微な入力画面は計測対象外です。お問い合わせに関する計測では、同意後に限り、相談ボタンのクリックや受付完了を、用件などの大分類で集計します。お問い合わせ画面での送信操作と受付完了は同じタブに一時保持し、30分以内に計測対象ページを開いた場合に送信します。名前、メール、会社名、相談本文、受付番号および入力したツール名は送信しません。導入の有無は第6-2項の「現在の Cookie 利用状況」で確認できます。GA4 のデータ取扱いは
               <a className="ml-0.5 underline hover:text-emerald-700" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google プライバシーポリシー</a>
               に従います。
             </li>
             <li className="list-disc">
-              {/* 2026-12-12 確認。下記の Google の情報利用に関するリンクおよび
-                  https://support.google.com/adsense/answer/9007336?hl=ja */}
-              <span className="font-semibold text-slate-700">広告（Advertising）</span>
-              ：本サービスでは Google AdSense を利用した第三者配信広告を掲載する場合があります。接続元が日本と判定された場合に限り、一部の公開ページで任意 Cookie を許可した後にのみ広告スクリプトを読み込みます。広告のリクエストには非パーソナライズの指定を行います。Google の説明では、非パーソナライズ広告でも広告の表示回数の制限や集計に Cookie が使われます。また、Google のサービスを利用するサイトでは、ページの URL や IP アドレスなどが Google に送信されることがあります。詳しくは
+              {/* 2026-12-12 確認
+                  https://support.google.com/adsense/answer/7670312?hl=ja
+                  https://support.google.com/adsense/answer/13554116?hl=ja
+                  https://support.google.com/adsense/answer/10960768?hl=ja
+                  https://policies.google.com/technologies/partner-sites?hl=ja */}
+              <span className="font-semibold text-slate-700">広告（Google AdSense）</span>
+              ：解説や事故事例、計算ツールなど一部の公開ページでは、当サイトの「許可する」を選ぶ前から広告スクリプトを読み込みます。
+              日本などでは初期設定で、過去の閲覧情報などに基づくパーソナライズ広告が表示される場合があります。
+              欧州経済領域（EEA）・英国・スイスの利用者にパーソナライズ広告を配信する場合、Google は Google 認定の同意管理ツール（CMP）の使用を求めています。同意画面が表示された場合は、そこで広告に関する設定を選択してください。
+              <a className="underline" href="https://support.google.com/adsense/answer/13554116?hl=ja">Google の同意管理要件</a>（2026年12月12日確認）。
+
+              Google にページの URL や IP アドレスなどが送信され、Google が Cookie を読み書きすることがあります。詳しくは
               <a className="ml-0.5 underline hover:text-emerald-700" href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener noreferrer">Google によるパートナーサイトの情報利用</a>
               をご覧ください。
             </li>
@@ -263,8 +271,10 @@ export default function PrivacyPage() {
             </li>
           </ul>
           <p className="text-sm leading-7 text-slate-600">
-            <span className="font-semibold text-slate-700">分析・広告 Cookie のオプトアウト：</span>
-            本ページなどに表示される画面左下の「Cookie設定」から「拒否する」を選ぶと、同意を撤回できます。当サイトから削除可能な Google の任意 Cookie は削除しますが、第三者ドメインの Cookie はブラウザの設定から削除・ブロックしてください。GA4 の計測は
+            <span className="font-semibold text-slate-700">アクセス解析と広告のパーソナライズを止めるには：</span>
+            本ページなどの画面左下の「Cookie設定」を開き、「拒否する」を選ぶと、アクセス解析への同意を撤回できます。
+            同じブラウザで開いている当サイトの別タブにも、設定変更を受け取った時点で反映します。休止中のタブでは反映が遅れることがあります。
+            当サイトから削除できる Google の対象 Cookie は削除します。第三者ドメインの Cookie はブラウザの設定から削除・ブロックしてください。GA4 の計測は
             <a className="ml-0.5 underline hover:text-emerald-700" href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">Google アナリティクス オプトアウト アドオン</a>
             の導入でも無効化できます。
           </p>
@@ -283,7 +293,11 @@ export default function PrivacyPage() {
           </p>
           <p className="text-sm leading-7 text-slate-600">
             <span className="font-semibold text-slate-700">同意管理バナーについて：</span>
-            アクセス解析・匿名Web Vitals計測・広告配信は、同意管理バナーで「許可する」を選んだ場合のみ有効になります。「拒否する」を選んでも必須機能は利用できます。選択はこのブラウザのローカルストレージに保存され、本ページなどの画面左下の「Cookie設定」から変更できます。DNT（Do Not Track）または GPC（Global Privacy Control）が有効な場合は、許可後もアクセス解析と広告リクエストを停止します。検索・AIチャット・アカウントなどの対象外の画面では広告スクリプトを読み込みません。
+            アクセス解析と匿名Web Vitals計測は「許可する」を選んだ後に限ります。「閉じる」だけでは許可になりません。
+            許可・拒否の選択はこのブラウザのローカルストレージに保存し、「Cookie設定」から変更できます。
+            「拒否する」を選んだ場合や、DNT（Do Not Track）または GPC（Global Privacy Control）を検出した場合は、任意の計測を停止し、以後の広告リクエストには非パーソナライズを指定します。
+            広告スクリプトの読み込みや広告の表示は続きます。非パーソナライズ広告でも、広告の表示回数の制限や集計に Cookie が使われる場合があります。
+            拒否しても必須機能は利用できます。サイネージ、AIチャット、アカウントなどの画面は広告の対象外です。
           </p>
         </section>
 

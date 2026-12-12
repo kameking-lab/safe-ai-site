@@ -30,6 +30,15 @@ export default function SearchPage() {
         <Suspense fallback={<SearchFallback />}>
           <SearchResults />
         </Suspense>
+        <section className="mx-auto my-6 max-w-3xl space-y-3 px-4 text-base leading-7 print:hidden">
+          <h2 className="text-xl font-bold">探したい内容に合わせて検索語を変える</h2>
+          <p>まず道具や作業の名前を一つ入れます。結果を見てから、事故の経緯を知りたいのか、教育で使う教材を探したいのかに合わせて開く先を選びます。</p>
+          <p>例えば「脚立」で探して目的の情報が少なければ、起きたことを示す「転落」や、作業の種類を示す「高所作業」でも試します。</p>
+          <details>
+            <summary className="min-h-11 cursor-pointer py-2 font-bold">製品名で化学物質が見つからないときは？</summary>
+            <p>手元の安全データシートで成分の名称を確認して検索します。成分の情報を製品全体の扱いに当てはめず、製品の資料とも照合してください。</p>
+          </details>
+        </section>
       </div>
     </>
   );

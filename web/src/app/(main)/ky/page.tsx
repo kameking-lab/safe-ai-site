@@ -57,6 +57,15 @@ export default async function KyPage({
       <PhotoKy key={scope ?? "local"} scope={scope} initialMode={mode} initialAreaId={areaId}
         initialHistory={params.view === "records"}
         pro={rights?.plan === "pro" && rights.syncState === "verified"} cloud={isKyCloudConfigured()} />
+      <section className="mx-auto my-6 max-w-3xl space-y-3 px-4 text-base leading-7 print:hidden">
+        <h2 className="text-xl font-bold">写真に写らない危険を補う</h2>
+        <p>撮影した場所で、作業が始まると何が動くかを参加者に聞きます。時間帯、隣の班の作業、写真の外から入る人や車を文章や声で補ってください。</p>
+        <p>例えば、空の搬入口の写真には午後の納品車は写りません。「午後は納品車が後退する。荷受け担当が歩行者の迂回先を案内し、通路の確保を確認する」と、時間と役割を加えます。</p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-bold">候補が現場と違う場合は？</summary>
+          <p>該当しない候補を外し、実際の危険と対策を組にして書き直します。未確認の作業条件は責任者に確かめてから参加者と読み合わせます。</p>
+        </details>
+      </section>
       <nav aria-label="KYの関連サービス" className="mx-auto flex max-w-6xl flex-wrap gap-x-5 px-4 py-3 text-sm font-bold print:hidden">
         <Link href="/services/training" prefetch={false} className="inline-flex min-h-11 items-center underline underline-offset-4">KY・朝礼の出張講習</Link>
         <Link href="/services/automation" prefetch={false} className="inline-flex min-h-11 items-center underline underline-offset-4">KY・点検帳票の自動化支援</Link>

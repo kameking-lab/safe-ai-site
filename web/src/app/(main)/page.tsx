@@ -38,8 +38,8 @@ export const metadata: Metadata = {
   }),
 };
 
-export default async function HomePage() {
-  const latestAccidentNews = await loadHomeLatestAccidentNews();
+export default function HomePage() {
+  const latestAccidentNews = loadHomeLatestAccidentNews();
   return (
     <div>
       <JsonLd schema={[organizationSchema(), webSiteSchema()]} />

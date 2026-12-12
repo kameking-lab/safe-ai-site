@@ -60,6 +60,19 @@ export default function ProcedurePage() {
       <div className="mt-6">
         <ProcedureClient />
       </div>
+
+      <section className="mt-8 max-w-3xl space-y-3 border-t pt-6 text-base leading-7 print:hidden">
+        <h2 className="text-xl font-bold">手順をどこで区切るか</h2>
+        <p>人の位置、使う道具、周囲の動きが変わるところで行を分けます。各行の「危険・急所」に起こり得ることを書き、隣の「対策」に作業者が取る行動を対応させます。</p>
+        <p className="border-l-4 border-emerald-500 pl-4">
+          <strong className="block">現場での例</strong>
+          「台車を搬入口まで運ぶ」だけでは交差点の危険が埋もれます。「通路の角を曲がる」を独立させ、「棚で対向者が見えない」「角の手前で止まり、通路を確認」と並べます。
+        </p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-bold">予定した通路が使えないときは？</summary>
+          <p>いったん止まり、責任者と代替経路の段差や交差箇所を確認します。変わる行を書き直し、関係者で読み合わせてから再開します。</p>
+        </details>
+      </section>
     </PageContainer>
   );
 }

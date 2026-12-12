@@ -1,3 +1,4 @@
+import adPages from "./ad-pages.json";
 import { isPublicRouteAvailable } from "@/lib/public-content-policy";
 
 export const OPTIONAL_TRACKING_CONSENT_KEY = "safe-ai:optional-tracking-consent:v1";
@@ -42,16 +43,13 @@ const ATTRIBUTION_VALUES = {
 const BLOCKED_PARAM_NAME =
   /(?:query|question|search|email|phone|name|message|text|description|token|secret|url|location)/i;
 
-// Ads are limited to public reading pages. Analytics may run on a broader set
-// of routes, including tools where an ad could interrupt a safety workflow.
-// Keep the pre-review scope, excluding the now quarantined industry guide.
+// Exact paths only. ad-pages.test.ts checks this compact index against the
+// publication gates without shipping the underlying server datasets to browsers.
 export const AD_READING_PAGES: ReadonlySet<string> = new Set([
-  "/laws",
-  "/laws/glossary",
-  "/guides/ky-sheet",
-  "/guides/safety-signage",
-  "/guides/chemical-ra-create-simple",
-  "/circulars/mhlw-notice-0014",
+  ...adPages.paths,
+  ...Object.entries(adPages.laws).flatMap(([id, slugs]) =>
+    slugs.map((slug) => `/law-navi/${id}/${slug}`)),
+  ...adPages.chemicals.map((cas) => `/chemical-database/${cas}`),
 ]);
 
 function safeAttribution(searchParams: URLSearchParams): URLSearchParams {
@@ -108,7 +106,7 @@ export function isOptionalTrackingUrl(value: string | URL): boolean {
 export function isAdEligiblePath(pathname: string): boolean {
   if (!isOptionalTrackingPath(pathname)) return false;
   // Encoded aliases may resolve to a 404 even if the decoded path is listed.
-  const normalized = pathname.replace(/\/$/u, "");
+  const normalized = pathname === "/" ? "/" : pathname.replace(/\/$/u, "");
   return AD_READING_PAGES.has(normalized) && isPublicRouteAvailable(normalized);
 }
 
@@ -179,6 +177,7 @@ export function hasPrivacySignalOptOut(): boolean {
       : (window as Window & { doNotTrack?: string });
 
   return (
+    privacyWindow?.document.documentElement.dataset.privacyOptOut === "1" ||
     privacyNavigator.globalPrivacyControl === true ||
     privacyNavigator.doNotTrack === "1" ||
     privacyNavigator.msDoNotTrack === "1" ||

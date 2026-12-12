@@ -60,6 +60,19 @@ export default function InductionPage() {
       <div className="mt-6">
         <InductionClient />
       </div>
+
+      <section className="mt-8 max-w-3xl space-y-3 border-t pt-6 text-base leading-7 print:hidden">
+        <h2 className="text-xl font-bold">初めて入る人と一緒に確かめること</h2>
+        <p>受講者の担当作業と当日の配置を照らし合わせ、本人が通る経路に沿って説明します。教育項目は実施した内容を振り返りながらチェックします。</p>
+        <p className="border-l-4 border-emerald-500 pl-4">
+          <strong className="block">現場での例</strong>
+          荷受け担当なら、受付から荷下ろし場までの歩行経路を現場図で示し、「通路が荷物で塞がっていたらどこで止まり、誰に連絡しますか」と本人に尋ねます。
+        </p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-bold">現地で案内できなかった区間は？</summary>
+          <p>備考に未実施の区間と案内担当を残し、立入り前に改めて確認します。説明を聞いたことと、本人が経路を示せたことを分けて記録すると引き継げます。</p>
+        </details>
+      </section>
     </PageContainer>
   );
 }

@@ -1,3 +1,4 @@
+import { Suspense, use } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Camera, ChevronRight, Mic, Pencil, Search, Sun } from "lucide-react";
@@ -29,9 +30,28 @@ const dateFormatter = new Intl.DateTimeFormat("ja-JP", {
   timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric",
 });
 
-export function HomeLP({ latestNews }: { latestNews: HomeLatestAccidentNews }) {
+type HomeProps = { latestNews: HomeLatestAccidentNews | Promise<HomeLatestAccidentNews> };
+
+function AccidentCard({ latestNews }: HomeProps) {
+  const news = latestNews instanceof Promise ? use(latestNews) : latestNews;
+  const report = news.status === "live" ? news.items[0] : undefined;
+  return (
+    <>
+      {report && (
+        <div className={styles.chips}>
+          <time dateTime={report.publishedAt}>{dateFormatter.format(new Date(report.publishedAt))}</time>
+          <span>{report.publisher}</span><span className={styles.unverified}>原因未確認</span>
+        </div>
+      )}
+      {report
+        ? <h3><a href={report.href}>{report.title}</a></h3>
+        : <p>直近の報道を取得できませんでした。<span>事故の有無は判断できません。</span></p>}
+    </>
+  );
+}
+
+export function HomeLP({ latestNews }: HomeProps) {
   const reform = HOME_FEATURED_LAW_REFORM;
-  const report = latestNews.status === "live" ? latestNews.items[0] : undefined;
 
   return (
     <div className={styles.root} data-home-lp>
@@ -44,7 +64,7 @@ export function HomeLP({ latestNews }: { latestNews: HomeLatestAccidentNews }) {
               <h1 id="home-lp-title">朝礼・作業前</h1>
               <p>天気を確認し、危険予知（KY）用紙を作成。法令や労災事例も調べられます。</p>
             </div>
-            <Image src="/mascot/mascot-salute.webp" alt="" width={110} height={110} />
+            <Image src="/mascot/mascot-salute.webp" alt="" width={110} height={110} sizes="(min-width: 768px) 110px, 76px" loading="eager" decoding="async" />
           </div>
           <div className={styles.shiftTools}>
             <div className={styles.ky} data-primary-action="true">
@@ -77,7 +97,7 @@ export function HomeLP({ latestNews }: { latestNews: HomeLatestAccidentNews }) {
         <nav data-home-strengths className={styles.strengths} aria-label="主な機能">
           {strengths.map(({ id, href, words, description, mascot }) => (
             <Link key={href} data-home-strength={id} aria-label={words.join("")} href={href} prefetch={false}>
-              <Image src={`/mascot/${mascot}.webp`} alt="" width={92} height={92} />
+              <Image src={`/mascot/${mascot}.webp`} alt="" width={92} height={92} sizes="(min-width: 1100px) 92px, 56px" />
               <span><strong>{words.map((word) => <span key={word}>{word}</span>)}</strong><small>{description}</small></span>
             </Link>
           ))}
@@ -86,21 +106,17 @@ export function HomeLP({ latestNews }: { latestNews: HomeLatestAccidentNews }) {
       <section className={styles.news} aria-labelledby="home-news-heading">
         <div className={styles.wrap}>
           <div className={styles.newsHeading}>
-            <Image src="/mascot/mascot-news-read.webp" alt="" width={52} height={52} />
+            <Image src="/mascot/mascot-news-read.webp" alt="" width={52} height={52} sizes="(min-width: 768px) 52px, 38px" />
             <h2 id="home-news-heading">事故報道と法改正</h2>
           </div>
           <div className={styles.newsGrid}>
             <article data-lp-news="accident">
               <div className={styles.chips}>
                 <Link href="/accident-news" className={styles.accidentTag} prefetch={false}>事故速報</Link>
-                {report && <>
-                  <time dateTime={report.publishedAt}>{dateFormatter.format(new Date(report.publishedAt))}</time>
-                  <span>{report.publisher}</span><span className={styles.unverified}>原因未確認</span>
-                </>}
               </div>
-              {report
-                ? <h3><a href={report.href}>{report.title}</a></h3>
-                : <p>直近の報道を取得できませんでした。事故の有無は判断できません。</p>}
+              <Suspense fallback={<p role="status">直近の報道は「事故速報」からご確認ください。</p>}>
+                <AccidentCard latestNews={latestNews} />
+              </Suspense>
             </article>
             <article data-lp-news="law">
               <div className={styles.chips}>

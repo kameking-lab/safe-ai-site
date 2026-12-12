@@ -66,7 +66,16 @@ export default async function LawSearchPage({
         />
       </div>
       <PageContainer>
-        <nav aria-label="法令検索の関連操作" className="mt-20 flex flex-wrap gap-x-5 gap-y-1">
+        <section className="mx-auto my-6 max-w-3xl space-y-3 px-4 text-base leading-7 print:hidden">
+          <h2 className="text-xl font-bold">同じ条番号が複数見つかったら</h2>
+          <p>資料の引用元を見て、法律、政令、省令のどれを指しているかを先に確かめます。条番号を手掛かりに候補を開き、見出しと対象作業を照合します。</p>
+          <p>社内資料に「安衛則」とだけある場合は「労働安全衛生規則」を探します。参照先が別の条や別表なら、その参照先まで読み、条件や例外を一緒に控えます。</p>
+          <details>
+            <summary className="min-h-11 cursor-pointer py-2 font-bold">検索に出ないときは対象外？</summary>
+            <p>収録範囲や表記の違いで見つからない場合があります。正式な法令名でe-Govの原文を開き、判断する時点で適用される条文と附則を確認します。</p>
+          </details>
+        </section>
+        <nav aria-label="法令検索の関連操作" className="mt-6 flex flex-wrap gap-x-5 gap-y-1">
           <a href="https://laws.e-gov.go.jp/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4">e-Govで原文を開く</a>
           <Link href="/chatbot" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4">条件を含めて質問する</Link>
           <Link href="/about/usage-notes" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4">注意事項</Link>

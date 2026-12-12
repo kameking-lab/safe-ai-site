@@ -60,6 +60,19 @@ export default function NearMissPage() {
       <div className="mt-6">
         <NearMissClient />
       </div>
+
+      <section className="mt-8 max-w-3xl space-y-3 border-t pt-6 text-base leading-7 print:hidden">
+        <h2 className="text-xl font-bold">「ヒヤッとした瞬間」から対策を考える</h2>
+        <p>場所と作業を絞り、何と何がどのように接近したかを書きます。けがをしなかった理由も残すと、次に同じ条件が重なったときの危険を想像できます。</p>
+        <p className="border-l-4 border-emerald-500 pl-4">
+          <strong className="block">現場での例</strong>
+          「冷蔵庫の出口で、出てきた人と台車が接触しそうになった。声が聞こえて止まれた」。要因には「扉の脇の荷物で見通しが悪い」、対策には「仮置場を移し、両側から視界を確認」と記入します。
+        </p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-bold">同じ場所の報告が続いたら？</summary>
+          <p>発生時刻や荷物の配置を比べます。対策後にも起きた場合は、どの条件で対策が効かなかったかを次の巡視で確かめます。</p>
+        </details>
+      </section>
     </PageContainer>
   );
 }

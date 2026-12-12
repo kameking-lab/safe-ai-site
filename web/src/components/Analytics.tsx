@@ -53,11 +53,10 @@ function PageviewTracker({ ready }: { ready: boolean }) {
       if (!ready || !GA_ID || typeof window === 'undefined' || !window.gtag || !hasOptionalTrackingConsent() || hasPrivacySignalOptOut()) return;
       const location = sanitizedAnalyticsLocation(window.location.href);
       if (!location) return;
+      // Update Analytics alone. AdSense personalization and the European CMP
+      // must not be overridden by a global advertising consent command.
       window.gtag('consent', 'update', {
         analytics_storage: 'granted',
-        ad_storage: 'denied',
-        ad_user_data: 'denied',
-        ad_personalization: 'denied',
       });
       window.gtag('event', 'page_view', { ...location, send_to: GA_ID });
       for (const { event, service, position } of takeInquiryEvents()) {
@@ -92,7 +91,7 @@ export default function Analytics({ nonce }: { nonce?: string }) {
         strategy="lazyOnload"
         onReady={() => setReady(true)}
       >
-        {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('consent','default',{'analytics_storage':'denied','ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied'});gtag('set',{'allow_google_signals':false,'allow_ad_personalization_signals':false});gtag('config','${GA_ID}',{'send_page_view':false,'anonymize_ip':true,'allow_google_signals':false,'allow_ad_personalization_signals':false});`}
+        {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('consent','default',{'analytics_storage':'denied'});gtag('set',{'allow_google_signals':false,'allow_ad_personalization_signals':false});gtag('config','${GA_ID}',{'send_page_view':false,'anonymize_ip':true,'allow_google_signals':false,'allow_ad_personalization_signals':false});`}
       </Script>
       <PageviewTracker ready={ready} />
     </>

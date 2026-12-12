@@ -1,10 +1,6 @@
 "use client";
 
-/**
- * 安全パトロール／職場巡視 記録のローカル保存。
- *
- * 本ツールは巡視時のチェックと指摘事項の是正管理（担当・期日・完了）を記録する。
- */
+/** 安全パトロール・職場巡視の確認結果と指摘事項の是正状況を端末内に保存する。 */
 
 export type PatrolCheckResult = "ok" | "ng" | "na";
 export type PatrolSeverity = "low" | "high";
@@ -48,7 +44,7 @@ export type PatrolSummary = {
 export const RESULT_JA: Record<PatrolCheckResult, string> = { ok: "良", ng: "要改善", na: "対象外" };
 export const SEVERITY_JA: Record<PatrolSeverity, string> = { low: "軽微", high: "重大" };
 
-/** 5大災害＋衛生の標準チェック項目。 */
+/** 新規の巡視記録に表示する災害防止・衛生のチェック項目。 */
 export const DEFAULT_PATROL_ITEMS: { key: string; label: string }[] = [
   { key: "fall", label: "墜落・転落防止（手すり・開口部養生・安全帯/フルハーネス）" },
   { key: "drop", label: "飛来・落下防止（上下作業・工具の落下対策・ネット）" },
