@@ -10,7 +10,33 @@ function Link(props: ComponentProps<typeof NextLink>) {
 }
 
 const TRUST_LINKS = [
-  { href: "/privacy", label: "プライバシー" },
+  { href: OPERATOR_INFO_PATH, label: "運営者情報" },
+  { href: "/contact", label: "お問い合わせ" },
+  { href: "/privacy", label: "プライバシーポリシー" },
+  { href: "/about/usage-notes", label: "免責事項・ご利用上の注意" },
+  { href: "/about/quality", label: "編集方針・情報品質" },
+] as const;
+
+function TrustLinks() {
+  return TRUST_LINKS.map(({ href, label }) => (
+    <Link key={href} href={href} className="footer-legal-link max-w-full underline">
+      {label}
+    </Link>
+  ));
+}
+
+// 専用画面と、通常フッターを非表示にするチャット用。
+export function StandaloneFooter() {
+  return (
+    <footer className="bg-slate-900 px-4 py-2 text-white print:hidden [body:has([data-site-footer]):not(:has([data-chatbot-page]))_&]:hidden">
+      <nav aria-label="運営・規約" className="mx-auto flex max-w-7xl flex-wrap gap-x-5 text-sm [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
+        <TrustLinks />
+      </nav>
+    </footer>
+  );
+}
+
+const OTHER_LINKS = [
   { href: "/terms", label: "利用規約" },
   { href: "/security-policy", label: "情報セキュリティ基本方針" },
   { href: "/safety-ai", label: "安全AIポータル" },
@@ -18,14 +44,10 @@ const TRUST_LINKS = [
   { href: "/training/ai-seminars", label: "AI実務研修" },
   { href: "/tools/construction-calculators", label: "建設計算ツール" },
   { href: "/materials/safety-images", label: "現場安全看板" },
-  { href: "/about/usage-notes", label: "ご利用上の注意" },
   { href: "/about/data-sources", label: "データの出典" },
-  { href: "/about/quality", label: "情報品質" },
   { href: "/about", label: "サイトについて" },
-  { href: OPERATOR_INFO_PATH, label: "運営者情報" },
   { href: "/about/project-story", label: "プロジェクトについて" },
   { href: "/services/training", label: "安全・AIの出張講習" },
-  { href: "/contact", label: "お問い合わせ" },
 ] as const;
 
 export function Footer() {
@@ -39,11 +61,9 @@ export function Footer() {
             <Link href="/services/automation" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">業務自動化の外注・業務委託</Link>
           </div>
           <nav aria-label="運営・規約" className="flex flex-wrap gap-x-5">
+            <TrustLinks />
             <Link href="/terms" className="footer-legal-link">利用規約</Link>
-            <Link href="/privacy" className="footer-legal-link">プライバシー</Link>
             <Link href="/pricing/terms" className="footer-legal-link">Pro の条件</Link>
-            <Link href={OPERATOR_INFO_PATH} className="footer-legal-link">運営者情報</Link>
-            <Link href="/contact" className="footer-legal-link">お問い合わせ</Link>
           </nav>
         </div>
         <div className="footer-inner">
@@ -51,7 +71,8 @@ export function Footer() {
             aria-label="運営・規約"
             className="mb-3 flex flex-wrap gap-x-5 gap-y-1"
           >
-            {TRUST_LINKS.map((item) => (
+            <TrustLinks />
+            {OTHER_LINKS.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}

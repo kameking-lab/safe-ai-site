@@ -1,3 +1,4 @@
+import { StandaloneFooter } from "@/components/footer";
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
@@ -197,6 +198,7 @@ export default async function RootLayout({
             nonce={nonce}
           />
           {children}
+          <StandaloneFooter />
         </CspNonceProvider>
       </body>
     </html>

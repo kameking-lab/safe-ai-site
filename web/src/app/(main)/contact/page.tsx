@@ -6,7 +6,7 @@ import { PageJsonLd } from "@/components/page-json-ld";
 import { TranslatedPageHeader } from "@/components/translated-page-header";
 import { withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
 import { getInquiryDelivery, getInquiryMailFallback } from "@/lib/inquiry/mail-configuration";
-import { getInquiryPrefill, type InquiryQuery } from "@/lib/inquiry/topics";
+import { getInquiryPrefill, inquiryTopicHref, type InquiryQuery } from "@/lib/inquiry/topics";
 import InquiryForm from "./InquiryForm";
 
 const title = "お問い合わせ";
@@ -35,6 +35,22 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
           <Link href="/services/training" className="inline-flex min-h-11 items-center underline">出張講習のご案内</Link>
           <Link href="/services/automation" className="inline-flex min-h-11 items-center underline">業務自動化・業務委託のご案内</Link>
         </nav>
+        <details className="rounded-xl border border-slate-300 px-4 text-sm leading-6 dark:border-slate-700" open={prefill.category === "feedback" || prefill.category === "other"}>
+          <summary className="min-h-11 cursor-pointer py-3 font-bold">掲載内容の訂正・個人情報に関するご連絡</summary>
+          <div className="space-y-2 pb-4">
+            <p>
+              <Link href={inquiryTopicHref("data-correction") + "#consult-form"} prefetch={false} className="font-bold underline">掲載内容の訂正を依頼する</Link>
+              場合は、ページのURL、該当箇所、気づいた点、参考にした公的資料の名称などをお知らせください。URLから検索語や個人を特定できる情報は除いてください。
+            </p>
+            <p>
+              <Link href="/contact?category=other#consult-form" prefetch={false} className="font-bold underline">個人情報の開示・訂正・削除のご請求</Link>
+              は「その他」を選び、対象のサービスと希望する手続きをお書きください。パスワード、健康情報、第三者の個人情報、現場の機密情報は記載しないでください。
+            </p>
+            <p>共有端末では、入力を中断する前に「下書きを消去」を選んでください。
+              <Link href="/privacy#collection" prefetch={false} className="font-bold underline">入力情報と下書きの取り扱い</Link>
+            </p>
+          </div>
+        </details>
       </header>
       <div id="consult-form" data-inquiry-form className="scroll-mt-24">
         <InquiryForm key={JSON.stringify(prefill)} prefill={prefill} fallbackEmail={fallbackEmail} deliveryAvailable={Boolean(getInquiryDelivery())} />
