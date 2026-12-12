@@ -12,20 +12,25 @@ const unavailable: HomeLatestAccidentNews = {
 describe("朝礼から始められるトップ", () => {
   it("報道の取得中もKYと速報一覧を使え、取得後もリンクのフォーカスを保つ", async () => {
     const pending = Promise.withResolvers<HomeLatestAccidentNews>();
-    const { container } = render(<HomeLP latestNews={pending.promise} />);
+    await act(async () => {
+      render(<HomeLP latestNews={pending.promise} />);
+    });
     expect(screen.getByRole("status").textContent).toContain("確認しています");
     expect(screen.getByRole("link", { name: "文章から" }).getAttribute("href")).toBe("/ky?mode=text");
     const link = screen.getByRole("link", { name: "事故速報" });
     link.focus();
     expect(link.getAttribute("href")).toBe("/accident-news");
-    const images = container.querySelectorAll("img");
+    const images = document.querySelectorAll("[data-home-lp] img");
     expect(images).toHaveLength(5);
     for (const image of images) {
       expect(image.sizes).toMatch(/px, [0-9]+px$/);
       expect(image.width * image.height).toBeGreaterThan(0);
     }
-    await act(async () => pending.resolve(unavailable));
-    expect(screen.getByText("直近の報道を取得できませんでした。")).toBeTruthy();
+    await act(async () => {
+      pending.resolve(unavailable);
+      await pending.promise;
+    });
+    expect(await screen.findByText("直近の報道を取得できませんでした。")).toBeTruthy();
     expect(document.activeElement).toBe(link);
   });
 
