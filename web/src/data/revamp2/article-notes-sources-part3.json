@@ -1,0 +1,32 @@
+{
+  "347CO0000000318": {
+    "lawTitle": "労働安全衛生法施行令",
+    "revisionId": "20261001_508CO0000000196",
+    "sourceUrl": "https://laws.e-gov.go.jp/api/2/law_data/347CO0000000318_20261001_508CO0000000196?response_format=xml",
+    "checkedAt": "2026-12-12"
+  },
+  "347M50002000032": {
+    "lawTitle": "労働安全衛生規則",
+    "revisionId": "20261001_508M60000100116",
+    "sourceUrl": "https://laws.e-gov.go.jp/api/2/law_data/347M50002000032_20261001_508M60000100116?response_format=xml",
+    "checkedAt": "2026-12-12"
+  },
+  "347M50002000033": {
+    "lawTitle": "ボイラー及び圧力容器安全規則",
+    "revisionId": "20260401_508M60000100003",
+    "sourceUrl": "https://laws.e-gov.go.jp/api/2/law_data/347M50002000033_20260401_508M60000100003?response_format=xml",
+    "checkedAt": "2026-12-12"
+  },
+  "347M50002000034": {
+    "lawTitle": "クレーン等安全規則",
+    "revisionId": "20260401_508M60000100003",
+    "sourceUrl": "https://laws.e-gov.go.jp/api/2/law_data/347M50002000034_20260401_508M60000100003?response_format=xml",
+    "checkedAt": "2026-12-12"
+  },
+  "347AC0000000057": {
+    "lawTitle": "労働安全衛生法",
+    "revisionId": "20261001_507AC0000000033",
+    "sourceUrl": "https://laws.e-gov.go.jp/api/2/law_data/347AC0000000057_20261001_507AC0000000033?response_format=xml",
+    "checkedAt": "2026-12-12"
+  }
+}
