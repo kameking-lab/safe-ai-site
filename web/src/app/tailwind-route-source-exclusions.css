@@ -18,8 +18,20 @@
 @source not "../components/chatbot/leaflet-card.tsx";
 @source not "../components/chatbot/notice-card.tsx";
 @source not "../components/chatbot/notice-leaflet-list.tsx";
+@source not "../components/chemical-ra-extras.tsx";
 @source not "../components/chemical/accident-cross-section.tsx";
+@source not "../components/chemical/chemical-ra-report-print.tsx";
+@source not "../components/chemical/chemical-ra-save.tsx";
+@source not "../components/chemical/chemical-ra-secondary-tools.tsx";
+@source not "../components/chemical/ghs-pictogram.tsx";
+@source not "../components/chemical/lazy-secondary-panels.tsx";
+@source not "../components/chemical/legal-conclusion-card.tsx";
+@source not "../components/chemical/mixture-ra-panel.tsx";
+@source not "../components/chemical/ra-conclusion.tsx";
+@source not "../components/chemical/sds-upload-panel.tsx";
+@source not "../components/chemical/unified-chemical-search.tsx";
 @source not "../components/construction-calc/calc-ai-onebox.tsx";
+@source not "../components/construction-calculators/calculator-dimension-diagram.tsx";
 @source not "../components/court-cases/court-cases-browser.tsx";
 @source not "../components/court-cases/court-cases-print-button.tsx";
 @source not "../components/education/AccidentsByCategory.tsx";
@@ -79,6 +91,7 @@
 @source not "../components/ky-paper/ky-paper-view.tsx";
 @source not "../components/ky-paper/ky-print-sheet.tsx";
 @source not "../components/ky-paper/ky-transcribe-panel.tsx";
+@source not "../components/ky-photo/similar-case.tsx";
 @source not "../components/ky-record-list.tsx";
 @source not "../components/ky-sheet-panel.tsx";
 @source not "../components/ladder-stats-card.tsx";
@@ -86,6 +99,7 @@
 @source not "../components/local-storage-warning-banner.tsx";
 @source not "../components/mail-delivery-panel.tsx";
 @source not "../components/mhlw-accident-analysis-panel.tsx";
+@source not "../components/mhlw-chemical-info-card.tsx";
 @source not "../components/mhlw-chemical-selector.tsx";
 @source not "../components/mhlw-disaster-databases-panel.tsx";
 @source not "../components/mhlw-law-articles-panel.tsx";
@@ -96,6 +110,7 @@
 @source not "../components/notifications/notification-bell.tsx";
 @source not "../components/pdf-export-panel.tsx";
 @source not "../components/persona-entry.tsx";
+@source not "../components/risk/today-safety-panel.tsx";
 @source not "../components/safety-image-library/safety-image-first-release.tsx";
 @source not "../components/safety-plan/plan-history-saver.tsx";
 @source not "../components/safety-sign-svg.tsx";
@@ -106,6 +121,7 @@
 @source not "../components/user-menu.tsx";
 @source not "../components/visual-ky/category-icon.tsx";
 @source not "../components/weather-forecast-panel.tsx";
+@source not "../components/weather-risk-card.tsx";
 @source not "../components/whats-new-tile-badge.tsx";
 @source not "../components/work-env-management-class-judge.tsx";
 @source not "../components/work-env-target-finder.tsx";

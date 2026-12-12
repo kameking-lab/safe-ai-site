@@ -348,7 +348,7 @@ export function OptionalThirdPartyScripts({
       {showControls && showChoice ? (
         <section
           aria-label="任意Cookieの設定"
-          className="fixed inset-x-2 z-[90] mx-auto max-h-[40dvh] max-w-md overflow-y-auto rounded-xl border border-slate-300 bg-white px-3 py-2 shadow-md print:hidden sm:right-auto sm:left-4 [bottom:calc(var(--mobile-bottom-nav-h,0px)+env(safe-area-inset-bottom,0px)+8px)]"
+          className="fixed inset-x-2 z-[90] mx-auto max-h-[40dvh] max-w-md overflow-y-auto rounded-xl border border-slate-300 bg-white px-3 py-2 shadow-md print:hidden sm:right-auto sm:left-4 bottom-[calc(var(--mobile-bottom-nav-h,0px)+env(safe-area-inset-bottom,0px)+8px)]"
         >
           <p className="text-xs leading-5 text-slate-700">
             {hasPrivacySignalOptOut() ? (

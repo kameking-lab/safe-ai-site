@@ -425,19 +425,28 @@ aside [data-nav-active="true"],
   color: var(--text);
 }
 
-.portal-button-primary {
+.portal-button-primary,
+.portal-button-ai,
+.portal-button-secondary {
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   border-radius: var(--radius-sm);
-  background: var(--primary-solid);
   padding: 0.75rem 1rem;
+}
+
+.portal-button-primary,
+.portal-button-ai {
   color: #ffffff;
   font-weight: 800;
   line-height: 1.25;
   box-shadow: var(--shadow-xs);
+}
+
+.portal-button-primary {
+  background: var(--primary-solid);
 }
 
 .portal-button-primary:hover {
@@ -445,18 +454,7 @@ aside [data-nav-active="true"],
 }
 
 .portal-button-ai {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  border-radius: var(--radius-sm);
   background: var(--ai-solid);
-  padding: 0.75rem 1rem;
-  color: #ffffff;
-  font-weight: 800;
-  line-height: 1.25;
-  box-shadow: var(--shadow-xs);
 }
 
 .portal-button-ai:hover {
@@ -464,15 +462,8 @@ aside [data-nav-active="true"],
 }
 
 .portal-button-secondary {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
   background: var(--surface);
-  padding: 0.75rem 1rem;
   color: var(--secondary);
   font-weight: 750;
 }
@@ -530,22 +521,17 @@ aside [data-nav-active="true"],
   color: var(--text);
 }
 
-.portal-feature-tile {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-xs);
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    transform 160ms ease;
-}
+@layer utilities {
+  body:has([data-signage-fullscreen]) .standalone-footer,
+  body:has([data-site-footer]):not(:has([data-chatbot-page])) .standalone-footer {
+    display: none;
+  }
 
-.portal-feature-tile:hover {
-  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
-  box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
+  @media (min-width: 1024px) {
+    body:has([data-signage-presentation]) .standalone-footer {
+      display: none;
+    }
+  }
 }
 
 /* スクロールバー非表示（モバイルタブ等） */
@@ -895,19 +881,6 @@ table {
     summary,
     [tabindex]:not([tabindex="-1"])
   ):focus-visible {
-    outline: 4px solid Highlight !important;
-    outline-offset: 3px !important;
-  }
-  [data-home-safety-cockpit]
-    :where(
-      a[href],
-      button,
-      input,
-      select,
-      textarea,
-      summary,
-      [tabindex]
-    ):focus-visible {
     outline: 4px solid Highlight !important;
     outline-offset: 3px !important;
   }

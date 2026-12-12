@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import styles from "./features-index.module.css";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -112,7 +113,7 @@ export function FeaturesIndexClient() {
               key={feature.id}
               data-feature-tier={feature.tier}
               data-feature-role={feature.role}
-              className="portal-feature-tile flex min-w-0 flex-col p-4 sm:p-5"
+              className={`${styles.tile} flex min-w-0 flex-col p-4 sm:p-5`}
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="portal-status">
