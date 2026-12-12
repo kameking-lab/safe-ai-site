@@ -1,4 +1,8 @@
+// 2026-12-12 確認。AdSense が読み込む欧州向け同意メッセージの配信元。
+// https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl_with_ama.js
+const GOOGLE_CMP_ORIGIN = "https://fundingchoicesmessages.google.com";
 const GOOGLE_SCRIPT_ORIGINS = [
+  GOOGLE_CMP_ORIGIN,
   "https://www.googletagmanager.com",
   "https://pagead2.googlesyndication.com",
 ] as const;
@@ -50,8 +54,8 @@ export function buildContentSecurityPolicy({
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    "connect-src 'self' https://www.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://pagead2.googlesyndication.com https://ep1.adtrafficquality.google",
-    "frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google https://www.google.com",
+    `connect-src 'self' ${GOOGLE_CMP_ORIGIN} https://googleads.g.doubleclick.net https://www.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://pagead2.googlesyndication.com https://ep1.adtrafficquality.google`,
+    `frame-src ${GOOGLE_CMP_ORIGIN} https://*.safeframe.googlesyndication.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google https://www.google.com`,
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "media-src 'self'",
@@ -80,8 +84,8 @@ export function buildPreviewEnforcedContentSecurityPolicy(
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    "connect-src 'self' https://www.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://pagead2.googlesyndication.com https://ep1.adtrafficquality.google",
-    "frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google https://www.google.com",
+    `connect-src 'self' ${GOOGLE_CMP_ORIGIN} https://googleads.g.doubleclick.net https://www.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://pagead2.googlesyndication.com https://ep1.adtrafficquality.google`,
+    `frame-src ${GOOGLE_CMP_ORIGIN} https://*.safeframe.googlesyndication.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google https://www.google.com`,
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "media-src 'self'",

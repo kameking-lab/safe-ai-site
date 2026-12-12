@@ -10,12 +10,14 @@ describe("AdSense privacy disclosure", () => {
   it("discloses third-party advertising, consent and distinct opt-out controls", () => {
     const policy = read("src/app/(main)/privacy/page.tsx");
     expect(policy).toContain("Google AdSense");
-    expect(policy).toContain("接続元が日本と判定された場合に限り");
-    expect(policy).toContain("非パーソナライズの指定");
-    expect(policy).not.toContain("拒否後も非パーソナライズ広告");
+    expect(policy).toContain("初期設定で、過去の閲覧情報などに基づくパーソナライズ広告");
+    expect(policy).toContain("広告リクエストには非パーソナライズを指定");
+    expect(policy).toContain("欧州経済領域（EEA）・英国・スイス");
+    expect(policy).toContain("Google 認定の同意管理ツール（CMP）");
+    expect(policy).toContain("別タブにも、設定変更を受け取った時点で反映");
     expect(policy).not.toContain("Google LLC（米国・Google Analytics / Google AdSense）");
     expect(policy).toContain("広告の表示回数の制限や集計に Cookie");
-    expect(policy).toContain("許可した後にのみ広告スクリプトを読み込みます");
+    expect(policy).toContain("「許可する」を選ぶ前から広告スクリプトを読み込みます");
     expect(policy).toContain("同意を撤回できます");
     expect(policy).toContain('href="https://adssettings.google.com/"');
     expect(policy).toContain('href="https://www.aboutads.info/choices/"');

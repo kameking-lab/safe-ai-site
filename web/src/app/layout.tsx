@@ -145,7 +145,12 @@ export default async function RootLayout({
     "production-build";
   const publisherId = productionAdsensePublisherId();
   return (
-    <html lang="ja" className="h-full antialiased" suppressHydrationWarning>
+    <html
+      lang="ja"
+      className="h-full antialiased"
+      data-privacy-opt-out={requestHeaders.get("x-privacy-opt-out") === "1" ? "1" : undefined}
+      suppressHydrationWarning
+    >
       <head>
         {/* FOUC 抑止: hydration 前に html.dark を確定させる */}
         <script
@@ -196,6 +201,7 @@ export default async function RootLayout({
           <DeferredGlobalEnhancements
             analyticsEnabled={analyticsEnabled}
             adsEnabled={Boolean(publisherId && nonce && requestHeaders.get("x-ads-enabled") === "1")}
+            showCookieNotice={requestHeaders.get("x-show-cookie-notice") === "1"}
             rumReady={rumReadiness.ready}
             rumBuildId={rumBuildId}
             rumSampleRate={rumReadiness.sampleRate}

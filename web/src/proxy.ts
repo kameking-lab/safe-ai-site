@@ -214,14 +214,17 @@ export function proxy(request: NextRequest) {
   requestHeaders.set("x-nonce", nonce);
   // Overwrite any caller-supplied value. Only pass a decision to the layout,
   // never duplicate the URL or potentially sensitive query in another header.
-  // 2026-12-12 確認。認定 CMP を導入していないため、地域不明を含め日本以外は配信しない。
-  // https://support.google.com/adsense/answer/13554116?hl=ja
+  // EEA・英国・スイスの広告同意は AdSense「プライバシーとメッセージ」の
+  // Google 認定 CMP に委ねる。サイト独自の初回案内は日本だけで表示し二重に尋ねない。
+  // 2026-12-12 確認 https://support.google.com/adsense/answer/13554116?hl=ja
+  // https://support.google.com/adsense/answer/10960768?hl=ja
   // https://vercel.com/docs/headers/request-headers#x-vercel-ip-country
-  const adsEnabled = !preview && !development &&
-    request.headers.get("x-vercel-ip-country") === "JP" &&
-    request.headers.get("dnt") !== "1" && request.headers.get("sec-gpc") !== "1";
+  const adsEnabled = !preview && !development;
+  const optOut = request.headers.get("dnt") === "1" || request.headers.get("sec-gpc") === "1";
+  requestHeaders.set("x-privacy-opt-out", optOut ? "1" : "0");
+  requestHeaders.set("x-show-cookie-notice", request.headers.get("x-vercel-ip-country") === "JP" ? "1" : "0");
   requestHeaders.set("x-ads-enabled", adsEnabled ? "1" : "0");
-  const adEligible = adsEnabled && isAdEligibleUrl(request.url);
+  const adEligible = adsEnabled && ["GET", "HEAD"].includes(request.method) && isAdEligibleUrl(request.url);
   requestHeaders.set("x-ad-eligible", adEligible ? "1" : "0");
   requestHeaders.set("Content-Security-Policy", strictPolicy);
 

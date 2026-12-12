@@ -59,16 +59,27 @@ describe("Proxy CSP boundary", () => {
       })).headers.get("x-middleware-request-x-ad-eligible");
     expect(decision("/laws")).toBe("1");
     for (const country of ["DE", "GB", "CH", "US", "", "JP, DE"]) {
-      expect(decision("/laws", { "x-vercel-ip-country": country })).toBe("0");
+      expect(decision("/laws", { "x-vercel-ip-country": country })).toBe("1");
     }
     const unknown = proxy(new NextRequest("https://example.test/laws", {
       headers: { "x-ad-eligible": "1" },
     }));
-    expect(unknown.headers.get("x-middleware-request-x-ad-eligible")).toBe("0");
+    expect(unknown.headers.get("x-middleware-request-x-ad-eligible")).toBe("1");
     expect(decision("/laws?query=text")).toBe("0");
     expect(decision("/account")).toBe("0");
-    expect(decision("/laws", { dnt: "1" })).toBe("0");
-    expect(decision("/laws", { "sec-gpc": "1" })).toBe("0");
+    for (const name of ["dnt", "sec-gpc"]) {
+      const result = proxy(new NextRequest("https://example.test/laws", {
+        headers: { [name]: "1", "x-privacy-opt-out": "0" },
+      }));
+      expect(result.headers.get("x-middleware-request-x-privacy-opt-out")).toBe("1");
+      expect(result.headers.get("x-middleware-request-x-ad-eligible")).toBe("1");
+    }
+    for (const country of ["JP", "DE", "GB", "CH", ""]) {
+      const result = proxy(new NextRequest("https://example.test/laws", {
+        headers: { "x-vercel-ip-country": country, "x-show-cookie-notice": "1" },
+      }));
+      expect(result.headers.get("x-middleware-request-x-show-cookie-notice")).toBe(country === "JP" ? "1" : "0");
+    }
     vi.stubEnv("VERCEL_ENV", "preview");
     expect(decision("/laws")).toBe("0");
     vi.stubEnv("VERCEL_ENV", "production");

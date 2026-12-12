@@ -25,6 +25,11 @@ function App({ destination = false }) {
 
 beforeEach(() => {
   pathname = "/";
+  // The production home document now starts with the server-rendered ad bootstrap.
+  const bootstrap = document.createElement("script");
+  bootstrap.id = "adsense-bootstrap";
+  document.head.appendChild(bootstrap);
+  window.adsbygoogle = {};
   window.history.replaceState({}, "", "/");
   mocks.search.mockResolvedValue([toluene]); mocks.confirm.mockResolvedValue(toluene); mocks.find.mockResolvedValue(toluene);
   mocks.push.mockImplementation((href: string) => { window.history.pushState({}, "", href); pathname = window.location.pathname; });
@@ -36,7 +41,10 @@ beforeEach(() => {
     substances: [["108-88-3", "トルエン", "Toluene", { flamLiq: "2", repr: "1A" }, [null, null, null, null, 50, 188, null, null, 20, null, null, null, null, null, 50, 190, 100, 380], [1, 92.14, 110.6, 2.73, 4.4, 526, "mg/L", 28.4, "mmHg"], ["1", "", "", "0.3", "", "", "", "", "", "1", "", "", ""]]],
   })));
 });
-afterEach(() => { cleanup(); consumeTransientChemicalNavigation(); localStorage.clear(); sessionStorage.clear(); Reflect.deleteProperty(window, "gtag"); vi.unstubAllGlobals(); vi.clearAllMocks(); });
+afterEach(() => {
+  document.getElementById("adsense-bootstrap")?.remove();
+  Reflect.deleteProperty(window, "adsbygoogle");
+  cleanup(); consumeTransientChemicalNavigation(); localStorage.clear(); sessionStorage.clear(); Reflect.deleteProperty(window, "gtag"); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
 it.each([["granted", "candidate"], ["denied", "candidate"], ["granted", "submit"], ["denied", "submit"]])("keeps chemical handoff and Back position with configured tracking (%s, %s)", async (consent, action) => {
   localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, consent);
@@ -57,6 +65,7 @@ it.each([["granted", "candidate"], ["denied", "candidate"], ["granted", "submit"
     ).not.toBeNull(),
   );
   expect(consumeTransientChemicalNavigation()).toBe(false);
+  expect(window.adsbygoogle?.pauseAdRequests).toBe(1);
   expect(gtag).toHaveBeenCalledWith("consent", "update", expect.objectContaining({ analytics_storage: "denied", ad_storage: "denied" }));
   expect(JSON.stringify(window.history.state)).not.toContain("108-88-3");
   expect(JSON.stringify(gtag.mock.calls)).not.toContain("トルエン");

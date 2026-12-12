@@ -1,50 +1,46 @@
+"use client";
+
 import {
-  AD_READING_PAGES,
-  OPTIONAL_TRACKING_CONSENT_EVENT,
   OPTIONAL_TRACKING_CONSENT_KEY,
   SENSITIVE_FRAGMENT,
 } from "@/lib/analytics-privacy";
 
-// 2026-12-12 確認。所有確認には共通のメタタグと ads.txt を使う。
-// https://support.google.com/adsense/answer/12169212?hl=ja
-// https://support.google.com/adsense/answer/7670312?hl=ja
-// https://support.google.com/adsense/answer/9007336?hl=ja
-// Keep the loader in the initial head without fetching third-party code or
-// allowing speculative preloads before consent. The proxy checks path and region.
-const AD_PRIVACY_INIT = `(function(bootstrap) {
-  function load() {
-    if (document.getElementById("adsense-init") || location.search ||
-        !${JSON.stringify([...AD_READING_PAGES])}.includes(location.pathname.replace(/\\/$/, "")) ||
-        ${SENSITIVE_FRAGMENT}.test(location.hash) ||
-        navigator.globalPrivacyControl === true || navigator.doNotTrack === "1" ||
-        navigator.msDoNotTrack === "1" || window.doNotTrack === "1") return;
-    try {
-      if (localStorage.getItem(${JSON.stringify(OPTIONAL_TRACKING_CONSENT_KEY)}) !== "granted") return;
-    } catch { return; }
-    var ads = window.adsbygoogle = window.adsbygoogle || [];
-    ads.requestNonPersonalizedAds = 1;
-    var script = document.createElement("script");
-    script.id = "adsense-init";
-    script.nonce = bootstrap.nonce;
-    script.async = true;
-    script.crossOrigin = "anonymous";
-    script.src = bootstrap.dataset.src;
-    document.head.appendChild(script);
-  }
-  window.addEventListener(${JSON.stringify(OPTIONAL_TRACKING_CONSENT_EVENT)}, function(event) {
-    if (event.detail === "granted") load();
-  });
-  load();
-})(document.currentScript);`;
+// 2026-12-12 確認 https://support.google.com/adsense/answer/7670312?hl=ja
+// The synchronous initializer must precede the async loader even on a cache hit.
+// Leave the default to AdSense (including Google's certified European CMP).
+const AD_PRIVACY_INIT = `(function() {
+  var ads = window.adsbygoogle = window.adsbygoogle || [];
+  var optOut = document.documentElement.dataset.privacyOptOut === "1" ||
+    navigator.globalPrivacyControl === true || navigator.doNotTrack === "1" ||
+    navigator.msDoNotTrack === "1" || window.doNotTrack === "1";
+  try {
+    var choice = localStorage.getItem(${JSON.stringify(OPTIONAL_TRACKING_CONSENT_KEY)});
+    if (choice !== null && choice !== "granted") optOut = true;
+  } catch { optOut = true; }
+  if (optOut) ads.requestNonPersonalizedAds = 1;
+  // Fragments are never available to the server.
+  if (${SENSITIVE_FRAGMENT}.test(location.hash)) ads.pauseAdRequests = 1;
+})();`;
 
 export default function AdSenseScript({ nonce, publisherId }: { nonce: string; publisherId: string }) {
   return (
-    <script
-      id="adsense-bootstrap"
-      nonce={nonce}
-      suppressHydrationWarning
-      data-src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publisherId}`}
-      dangerouslySetInnerHTML={{ __html: AD_PRIVACY_INIT }}
-    />
+    <>
+      <script
+        id="adsense-bootstrap"
+        nonce={nonce}
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: AD_PRIVACY_INIT }}
+      />
+      {/* An event handler prevents React from hoisting the async script above the privacy initializer. */}
+      <script
+        id="adsense-init"
+        nonce={nonce}
+        suppressHydrationWarning
+        async
+        crossOrigin="anonymous"
+        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publisherId}`}
+        onError={(event) => { event.currentTarget.dataset.loadFailed = "1"; }}
+      />
+    </>
   );
 }

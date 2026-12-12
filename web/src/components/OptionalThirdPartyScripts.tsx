@@ -6,6 +6,7 @@ import Analytics, { trackEvent } from "@/components/Analytics";
 import { discardInquiryEvents, inquiryCtaEvent, queueInquiryEvent } from "@/lib/inquiry/analytics";
 import {
   isAdEligibleUrl,
+  SENSITIVE_FRAGMENT,
   hasPrivacySignalOptOut,
   isOptionalTrackingPath,
   isOptionalTrackingUrl,
@@ -20,13 +21,20 @@ type Consent = "granted" | "denied" | null;
 
 declare global {
   interface Window {
-    adsbygoogle?: { requestNonPersonalizedAds: 0 | 1; pauseAdRequests?: 0 | 1 };
+    adsbygoogle?: { requestNonPersonalizedAds?: 0 | 1; pauseAdRequests?: 0 | 1 };
   }
+}
+
+// https://developers.google.com/tag-platform/security/guides/privacy
+function setAnalyticsDisabled(disabled: boolean) {
+  const id = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  if (id) Reflect.set(window, `ga-disable-${id}`, disabled);
 }
 
 // https://developers.google.com/tag-platform/security/guides/consent#change_user_consent_choices
 // 2026-12-12 確認
 function denyGoogleProcessing() {
+  setAnalyticsDisabled(true);
   if (window.adsbygoogle) {
     window.adsbygoogle.pauseAdRequests = 1;
     window.adsbygoogle.requestNonPersonalizedAds = 1;
@@ -37,6 +45,9 @@ function denyGoogleProcessing() {
     ad_user_data: "denied",
     ad_personalization: "denied",
   });
+}
+
+function clearOptionalCookies() {
   try {
     removeGoogleOptionalCookies();
   } catch {
@@ -46,7 +57,7 @@ function denyGoogleProcessing() {
 
 function adRuntimePresent(): boolean {
   return Boolean(
-    document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle"]'),
+    document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle"]:not([data-load-failed])'),
   );
 }
 
@@ -57,33 +68,50 @@ function hasAdBootstrap(): boolean {
 export function OptionalThirdPartyScripts({
   analyticsEnabled,
   adsEnabled,
+  showCookieNotice = true,
   rumEnabled = false,
   nonce,
 }: {
   analyticsEnabled: boolean;
   adsEnabled: boolean;
+  showCookieNotice?: boolean;
   rumEnabled?: boolean;
   nonce?: string;
 }) {
   const pathname = usePathname();
   const [consent, setConsent] = useState<Consent>(null);
   const [editing, setEditing] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const [synced, setSynced] = useState(false);
+  const previousConsent = useRef<Consent>(null);
   const configured = analyticsEnabled || adsEnabled || rumEnabled;
   const committedTransientChatNavigationRef = useRef(false);
   const committedTransientChemicalNavigationRef = useRef(false);
 
-  const applyConsent = useCallback((next: Consent, persisted = true) => {
-    const granted = next === "granted" && !hasPrivacySignalOptOut();
+  const applyConsent = useCallback((next: Consent) => {
+    const optOut = hasPrivacySignalOptOut() || next === "denied";
+    const granted = next === "granted" && !optOut;
+    const withdrawn = previousConsent.current === "granted" && !granted;
+    const undoOptOut = previousConsent.current === "denied" && !optOut;
+    previousConsent.current = next;
     setConsent(next);
+    setSynced(true);
+    setAnalyticsDisabled(!granted || !isOptionalTrackingUrl(window.location.href));
     if (!granted) {
       discardInquiryEvents();
-      denyGoogleProcessing();
+      window.gtag?.("consent", "update", { analytics_storage: "denied" });
+      if (optOut || withdrawn) clearOptionalCookies();
+    }
+    // Only affect future ad requests. Never resume a paused private workflow
+    // or turn an undecided Analytics choice into an advertising opt-out.
+    const ads = window.adsbygoogle;
+    if (ads && !ads.pauseAdRequests && isAdEligibleUrl(window.location.href)) {
+      if (optOut) ads.requestNonPersonalizedAds = 1;
+      else if (undoOptOut) ads.requestNonPersonalizedAds = 0;
     }
     window.dispatchEvent(
       new CustomEvent(OPTIONAL_TRACKING_CONSENT_EVENT, { detail: granted ? "granted" : "denied" }),
     );
-    // Removing a script element cannot stop an already running ad runtime.
-    if (persisted && !granted && adRuntimePresent()) window.location.reload();
   }, []);
 
   useEffect(() => {
@@ -96,7 +124,7 @@ export function OptionalThirdPartyScripts({
       } catch {
         stored = "denied";
       }
-      applyConsent(stored === "granted" ? "granted" : stored === "denied" ? "denied" : null);
+      applyConsent(stored === "granted" ? "granted" : stored === null ? null : "denied");
     }
     const frame = window.requestAnimationFrame(syncConsent);
     // A restored document can still have the previous choice in memory.
@@ -254,6 +282,11 @@ export function OptionalThirdPartyScripts({
       window.location.reload();
       return;
     }
+    // A fragment never reaches the proxy. Reloading this URL would loop.
+    if (SENSITIVE_FRAGMENT.test(window.location.hash)) {
+      denyGoogleProcessing();
+      return;
+    }
     const adMustLeave = adsEnabled && adRuntimePresent() &&
       !isAdEligibleUrl(window.location.href);
     if (isOptionalTrackingUrl(window.location.href) && !adMustLeave) return;
@@ -284,27 +317,26 @@ export function OptionalThirdPartyScripts({
   }, [configured, adsEnabled, pathname]);
 
   function choose(next: Exclude<Consent, null>) {
-    let persisted = false;
     try {
       window.localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, next);
-      persisted = true;
     } catch {
-      // If a quota error left a stale grant, try to remove it before reload.
+      // A stale grant must not authorize further measurement.
       next = "denied";
       try {
         window.localStorage.removeItem(OPTIONAL_TRACKING_CONSENT_KEY);
-        persisted = true;
       } catch {
-        // Keep this document paused when storage is inaccessible.
+        // Apply the opt-out to this document even if storage is blocked.
       }
     }
-    applyConsent(next, persisted);
+    applyConsent(next);
     setEditing(false);
   }
 
   if (!configured) return null;
   const trackingPath = isOptionalTrackingPath(pathname);
-  const showChoice = consent === null || editing;
+  const showControls = synced && trackingPath &&
+    !/^\/(?:signage|api)(?:\/|$)/.test(pathname) && !pathname.endsWith("/print");
+  const showChoice = editing || (showCookieNotice && consent === null && !dismissed && !hasPrivacySignalOptOut());
   const allowScripts = consent === "granted" &&
     !hasPrivacySignalOptOut() &&
     trackingPath &&
@@ -313,18 +345,30 @@ export function OptionalThirdPartyScripts({
   return (
     <>
       {allowScripts && analyticsEnabled ? <Analytics nonce={nonce} /> : null}
-      {trackingPath && showChoice ? (
+      {showControls && showChoice ? (
         <section
           aria-label="任意Cookieの設定"
-          className="fixed inset-x-3 z-[100] mx-auto max-w-2xl rounded-xl border border-slate-300 bg-white p-4 shadow-xl [bottom:calc(var(--mobile-bottom-nav-h,0px)+env(safe-area-inset-bottom,0px)+12px)]"
+          className="fixed inset-x-2 z-[90] mx-auto max-h-[40dvh] max-w-md overflow-y-auto rounded-xl border border-slate-300 bg-white px-3 py-2 shadow-md print:hidden sm:right-auto sm:left-4 [bottom:calc(var(--mobile-bottom-nav-h,0px)+env(safe-area-inset-bottom,0px)+8px)]"
         >
-          <p className="text-sm font-bold text-slate-900">アクセス解析・広告の設定</p>
-          <p className="mt-1 text-xs leading-5 text-slate-600">
-            アクセス解析・匿名Web Vitals計測は許可後のみ行います。
-            {adsEnabled ? "許可すると、一部の公開ページで非パーソナライズ広告をリクエストします。表示回数の制限や集計に Cookie が使われる場合があります。" : null}
-            詳細は <a href="/privacy" className="underline">プライバシーポリシー</a> をご確認ください。
+          <p className="text-xs leading-5 text-slate-700">
+            {hasPrivacySignalOptOut() ? (
+              "ブラウザの設定を優先し、アクセス解析と広告のパーソナライズを停止しています。"
+            ) : (
+              <>
+                {adsEnabled ? "一部のページで広告を表示します。拒否すると広告のパーソナライズを停止します。" : null}
+                {analyticsEnabled || rumEnabled ? "アクセス解析は許可後のみ行います。" : null}
+              </>
+            )}
+            <a href="/privacy#cookies" className="underline">Cookieの詳細</a>
           </p>
-          <div className="mt-3 flex flex-wrap justify-end gap-2">
+          <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              className="mr-auto min-h-[44px] px-2 text-xs text-slate-600 underline"
+              onClick={() => { setDismissed(true); setEditing(false); }}
+            >
+              閉じる
+            </button>
             <button
               type="button"
               onClick={() => choose("denied")}
@@ -341,12 +385,12 @@ export function OptionalThirdPartyScripts({
             </button>
           </div>
         </section>
-      ) : trackingPath ? (
+      ) : showControls ? (
         <button
           type="button"
           data-cookie-settings-trigger
           onClick={() => setEditing(true)}
-          className="fixed left-2 z-[90] min-h-[44px] rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-xs font-semibold text-slate-700 shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 [bottom:calc(var(--mobile-bottom-nav-h,0px)+env(safe-area-inset-bottom,0px)+12px)]"
+          className="fixed left-2 z-[90] print:hidden min-h-[44px] rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-xs font-semibold text-slate-700 shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 [bottom:calc(var(--mobile-bottom-nav-h,0px)+env(safe-area-inset-bottom,0px)+12px)]"
         >
           Cookie設定
         </button>

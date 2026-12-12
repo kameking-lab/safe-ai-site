@@ -62,6 +62,8 @@ afterEach(() => {
     if (name) document.cookie = `${name}=; Max-Age=0; Path=/`;
   }
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  Reflect.deleteProperty(window, "ga-disable-G-UNITTEST01");
   Reflect.deleteProperty(window.navigator, "globalPrivacyControl");
   Reflect.deleteProperty(window.navigator, "doNotTrack");
 });
@@ -180,15 +182,17 @@ describe("OptionalThirdPartyScripts consent lifecycle", () => {
     expect(document.querySelector("script[src*=adsbygoogle]")).toBeNull();
   });
 
-  it("enables analytics without enabling personalized ads after a grant", async () => {
+  it("enables analytics and restores normal ads after a grant", async () => {
+    localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, "denied");
     window.adsbygoogle = { requestNonPersonalizedAds: 1 };
     render(<OptionalThirdPartyScripts analyticsEnabled adsEnabled />);
+    fireEvent.click(await screen.findByRole("button", { name: "Cookie設定" }));
     expect(screen.queryByTestId("analytics-script")).toBeNull();
     expect(document.querySelector("script[src*=adsbygoogle]")).toBeNull();
 
     fireEvent.click(await screen.findByRole("button", { name: "許可する" }));
     expect(await screen.findByTestId("analytics-script")).toBeTruthy();
-    expect(window.adsbygoogle.requestNonPersonalizedAds).toBe(1);
+    expect(window.adsbygoogle.requestNonPersonalizedAds).toBe(0);
     expect(document.querySelector("script[src*=adsbygoogle]")).toBeNull();
     expect(localStorage.getItem(OPTIONAL_TRACKING_CONSENT_KEY)).toBe("granted");
   });
@@ -205,12 +209,30 @@ describe("OptionalThirdPartyScripts consent lifecycle", () => {
     expect(document.querySelector("script[src*=adsbygoogle]")).toBeNull();
   });
 
-  it("blocks ad requests on initial rejection", () => {
-    window.adsbygoogle = { requestNonPersonalizedAds: 1 };
+  it("keeps normal ads on first visit without implicit measurement consent", async () => {
+    window.adsbygoogle = {};
     render(<OptionalThirdPartyScripts analyticsEnabled adsEnabled />);
-    fireEvent.click(screen.getByRole("button", { name: "拒否する" }));
+    fireEvent.click(await screen.findByRole("button", { name: "閉じる" }));
+    expect(screen.getByRole("button", { name: "Cookie設定" })).toBeTruthy();
+    expect(window.adsbygoogle).toEqual({});
+    expect(localStorage.getItem(OPTIONAL_TRACKING_CONSENT_KEY)).toBeNull();
+    expect(screen.queryByTestId("analytics-script")).toBeNull();
+  });
+
+  it("does not prompt alongside the European CMP but retains settings", async () => {
+    render(<OptionalThirdPartyScripts analyticsEnabled adsEnabled showCookieNotice={false} />);
+    const settings = await screen.findByRole("button", { name: "Cookie設定" });
+    expect(screen.queryByRole("region", { name: "任意Cookieの設定" })).toBeNull();
+    fireEvent.click(settings);
+    expect(screen.getByRole("button", { name: "拒否する" })).toBeTruthy();
+  });
+
+  it("switches to non-personalized ads without pausing on initial rejection", async () => {
+    window.adsbygoogle = {};
+    render(<OptionalThirdPartyScripts analyticsEnabled adsEnabled />);
+    fireEvent.click(await screen.findByRole("button", { name: "拒否する" }));
     expect(window.adsbygoogle.requestNonPersonalizedAds).toBe(1);
-    expect(window.adsbygoogle.pauseAdRequests).toBe(1);
+    expect(window.adsbygoogle.pauseAdRequests).toBeUndefined();
     expect(screen.queryByTestId("analytics-script")).toBeNull();
     expect(localStorage.getItem(OPTIONAL_TRACKING_CONSENT_KEY)).toBe("denied");
   });
@@ -219,7 +241,8 @@ describe("OptionalThirdPartyScripts consent lifecycle", () => {
     "propagates a withdrawal from another tab (%s) to all optional clients",
     async (change) => {
       localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, "granted");
-      window.adsbygoogle = { requestNonPersonalizedAds: 1 };
+      vi.stubEnv("NEXT_PUBLIC_GA_MEASUREMENT_ID", "G-UNITTEST01");
+      window.adsbygoogle = { requestNonPersonalizedAds: 0 };
       const gtag = vi.fn();
       window.gtag = gtag;
       document.cookie = "_ga=host-only; Path=/";
@@ -237,12 +260,13 @@ describe("OptionalThirdPartyScripts consent lifecycle", () => {
         key: change === "clear" ? null : OPTIONAL_TRACKING_CONSENT_KEY,
       }));
       window.removeEventListener(OPTIONAL_TRACKING_CONSENT_EVENT, onChange);
+      expect(Reflect.get(window, "ga-disable-G-UNITTEST01")).toBe(true);
+      expect(window.adsbygoogle.requestNonPersonalizedAds).toBe(change === "removed" || change === "clear" ? 0 : 1);
       expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ detail: "denied" }));
-      expect(window.adsbygoogle.pauseAdRequests).toBe(1);
+      expect(window.adsbygoogle.pauseAdRequests).toBeUndefined();
       expect(screen.queryByTestId("analytics-script")).toBeNull();
       expect(gtag).toHaveBeenCalledWith("consent", "update", {
-        analytics_storage: "denied", ad_storage: "denied",
-        ad_user_data: "denied", ad_personalization: "denied",
+        analytics_storage: "denied",
       });
       expect(document.cookie).not.toContain("_ga=");
       expect(document.cookie).toContain("portal_preference=keep");
@@ -279,7 +303,7 @@ describe("OptionalThirdPartyScripts consent lifecycle", () => {
     await screen.findByTestId("analytics-script");
 
     fireEvent.click(screen.getByRole("button", { name: "Cookie設定" }));
-    fireEvent.click(screen.getByRole("button", { name: "拒否する" }));
+    fireEvent.click(await screen.findByRole("button", { name: "拒否する" }));
 
     await waitFor(() => expect(screen.queryByTestId("analytics-script")).toBeNull());
     expect(document.querySelector("script[src*=adsbygoogle]")).toBeNull();
@@ -287,7 +311,6 @@ describe("OptionalThirdPartyScripts consent lifecycle", () => {
     expect(window.adsbygoogle.requestNonPersonalizedAds).toBe(1);
     expect(gtag).toHaveBeenCalledWith("consent", "update", expect.objectContaining({
       analytics_storage: "denied",
-      ad_storage: "denied",
     }));
     expect(document.cookie).not.toContain("_ga=");
     expect(document.cookie).not.toContain("_gid=");
@@ -298,9 +321,10 @@ describe("OptionalThirdPartyScripts consent lifecycle", () => {
     ["GPC", "globalPrivacyControl", true],
     ["DNT", "doNotTrack", "1"],
   ] as const)(
-    "does not mount Analytics, Ads, or RUM after prior consent when %s opts out",
+    "uses non-personalized ads and no analytics when %s overrides prior consent",
     async (_label, key, value) => {
       localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, "granted");
+      window.adsbygoogle = {};
       Object.defineProperty(window.navigator, key, {
         configurable: true,
         value,
@@ -315,6 +339,7 @@ describe("OptionalThirdPartyScripts consent lifecycle", () => {
       );
 
       await screen.findByRole("button", { name: "Cookie設定" });
+      expect(window.adsbygoogle.requestNonPersonalizedAds).toBe(1);
       expect(screen.queryByTestId("analytics-script")).toBeNull();
       expect(document.querySelector("script[src*=adsbygoogle]")).toBeNull();
     },

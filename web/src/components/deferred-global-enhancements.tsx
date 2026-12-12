@@ -37,6 +37,7 @@ const LazyInstallPwaPrompt = lazy(() =>
 type DeferredGlobalEnhancementsProps = {
   analyticsEnabled: boolean;
   adsEnabled: boolean;
+  showCookieNotice?: boolean;
   rumReady: boolean;
   rumBuildId: string;
   rumSampleRate: number;
@@ -66,6 +67,7 @@ function getOfflineSnapshot() {
 export function DeferredGlobalEnhancements({
   analyticsEnabled,
   adsEnabled,
+  showCookieNotice,
   rumReady,
   rumBuildId,
   rumSampleRate,
@@ -138,6 +140,7 @@ export function DeferredGlobalEnhancements({
           <LazyOptionalThirdPartyScripts
             analyticsEnabled={analyticsEnabled}
             adsEnabled={adsEnabled}
+            showCookieNotice={showCookieNotice}
             rumEnabled={rumReady}
             nonce={nonce}
           />
