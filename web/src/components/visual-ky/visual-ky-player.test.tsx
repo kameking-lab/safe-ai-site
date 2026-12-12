@@ -216,6 +216,24 @@ describe("VisualKyPlayer", () => {
 });
 
 describe("VisualKyStaticReference", () => {
+  it.each(PUBLIC_VISUAL_KY_SCENARIOS)("危険と一次資料を相互にたどれ、確認日は資料ごとに一度だけ表示する（$slug）", (item) => {
+    const { container } = render(<VisualKyStaticReference scenario={item} />);
+    expect(container.querySelectorAll("time")).toHaveLength(item.officialSources.length);
+    for (const source of item.officialSources) {
+      const reference = container.querySelector(`#source-${source.id}`);
+      expect(reference?.querySelector("a")?.getAttribute("href")).toBe(source.url);
+      expect(reference?.querySelector("time")?.dateTime).toBe(source.checkedDate);
+      expect(reference?.textContent).toContain(source.locator);
+      expect(reference?.textContent).toContain(source.applicableScope);
+      for (const hazard of item.hazards) {
+        const article = container.querySelector(`#hazard-${hazard.id}`);
+        const count = hazard.sourceIds.includes(source.id) ? 1 : 0;
+        expect(article?.querySelectorAll(`a[href="#source-${source.id}"]`)).toHaveLength(count);
+        expect(reference?.querySelectorAll(`a[href="#hazard-${hazard.id}"]`)).toHaveLength(count);
+      }
+    }
+  });
+
   it("画像を見なくても場面、全危険、中止条件、一次資料を読める", () => {
     render(<VisualKyStaticReference scenario={scenario} />);
     expect(
