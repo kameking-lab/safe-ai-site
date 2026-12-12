@@ -1,7 +1,7 @@
 ﻿import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, ClipboardList, HardHat, type LucideIcon } from "lucide-react";
-import { getPublishedArticleIndex } from "@/lib/articles";
+import { getPublishedArticleIndex, hasPublishedArticles } from "@/lib/articles";
 import { ogImageUrl } from "@/lib/og-url";
 import { PageContainer } from "@/components/layout";
 import { PageJsonLd } from "@/components/page-json-ld";
@@ -10,7 +10,7 @@ import { SafetyGuideLinks } from "@/components/safety-guide-links";
 const _title = "労働安全 解説記事一覧";
 const _desc = "労働安全衛生の解説記事と現場の安全ガイド。KY用紙の記入例、化学物質RAの進め方、サイネージの使い方を確認できます。";
 
-export const metadata: Metadata = {
+const pageMetadata: Metadata = {
   title: _title,
   description: _desc,
   alternates: { canonical: "/articles" },
@@ -31,6 +31,12 @@ export const metadata: Metadata = {
   },
 };
 
+export function generateMetadata(): Metadata {
+  return hasPublishedArticles()
+    ? pageMetadata
+    : { ...pageMetadata, robots: { index: false, follow: true } };
+}
+
 const CATEGORY_LABELS: Record<string, { icon: LucideIcon; label: string }> = {
   "law-update": { icon: ClipboardList, label: "法改正" },
   guide: { icon: BookOpen, label: "運用ガイド" },
@@ -49,6 +55,11 @@ export default function ArticlesIndexPage() {
           労働安全 解説記事
         </h1>
       </header>
+      {articles.length === 0 && (
+        <p className="mb-4 text-sm leading-6 text-slate-700 dark:text-slate-300">
+          現在、公開中の解説記事はありません。KY用紙の記入例や作業前の確認方法は、下の「現場の安全ガイド」からご覧ください。
+        </p>
+      )}
       <SafetyGuideLinks />
 
       {articles.length > 0 ? (

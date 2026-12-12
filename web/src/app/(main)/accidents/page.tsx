@@ -6,7 +6,6 @@ import { NewsFeedSection } from "@/components/news-feed-section";
 import {
   AccidentsMetaInfo,
   AccidentsMetaCaption,
-  AccidentsPreliminaryBanner,
 } from "@/components/accidents-meta-info";
 import { ogImageUrl } from "@/lib/og-url";
 import { SITE_URL, withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
@@ -30,7 +29,7 @@ import { resolveAccidentProvenance } from "@/lib/accident-source";
 
 const _title = "労働災害 事故事例データベース";
 const _desc =
-  "公表事例、編集再構成、教材用の想定例を区別して検索できます。ページ全体はindex対象にせず、個別詳細は一次資料照合済み事例だけ公開します。";
+  "公表事例と編集済み事例を業種や事故の型で検索できます。想定例は検索・集計から除外しています。一覧はindex対象にせず、個別詳細は一次資料照合済みの事例だけ公開しています。";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/accidents" },
@@ -92,8 +91,6 @@ export default function AccidentsPage() {
             total={totalCount}
             mhlw={provenanceCounts.mhlw}
             curated={provenanceCounts.curated}
-            preliminary={provenanceCounts.preliminary ?? 0}
-            synthetic={provenanceCounts.synthetic}
           />
         </div>
         <noscript>
@@ -141,9 +138,8 @@ export default function AccidentsPage() {
               <AccidentTypeGrid counts={typeCounts} />
             </div>
           </CollapsibleDetail>
-          <CollapsibleDetail summary="収録データの内訳と速報値の注意" className="mt-2">
+          <CollapsibleDetail summary="収録データの内訳と集計範囲" className="mt-2">
             <AccidentsMetaCaption />
-            <AccidentsPreliminaryBanner />
           </CollapsibleDetail>
           </section>
           </div>

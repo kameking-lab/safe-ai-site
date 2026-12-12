@@ -61,9 +61,11 @@ describe("sitemap.xml（柱C-3-3 欠落ページ追加）", () => {
     expect(new Set(detailIds).size).toBe(COURT_CASES.length);
   });
 
-  it("記録キット（/site-records ハブ＋全サブページ）を収載する", () => {
-    const expected = [
-      "/site-records",
+  it("記録キットはハブと説明のあるページを残し、入力・集計中心のページを除外する", () => {
+    for (const path of ["/site-records", "/site-records/qualifications", "/site-records/calendar"]) {
+      expect(has(path)).toBe(true);
+    }
+    const excluded = [
       "/site-records/patrol",
       "/site-records/near-miss",
       "/site-records/inspection",
@@ -72,11 +74,11 @@ describe("sitemap.xml（柱C-3-3 欠落ページ追加）", () => {
       "/site-records/monthly",
       "/site-records/procedure",
       "/site-records/incident-report",
-      "/site-records/qualifications",
-      "/site-records/calendar",
     ];
-    for (const path of expected) {
-      expect(has(path)).toBe(true);
+    for (const path of excluded) {
+      expect(has(path)).toBe(false);
+      const source = readFileSync(join(process.cwd(), "src/app/(main)", path, "page.tsx"), "utf8");
+      expect(source).toMatch(/robots:\s*\{\s*index: false, follow: true/);
     }
   });
 
@@ -125,8 +127,16 @@ describe("sitemap.xml（柱C-3-3 追補2: 追加した孤立ページと非収�
     expect(has("/features/print")).toBe(false);
   });
 
-  it("reviewed Visual KYを含むeducationカテゴリをsitemapへ収載する", () => {
-    expect(has("/features/education")).toBe(true);
+  it("機能紹介の短いカテゴリだけをnoindexにし、sitemapから除外する", async () => {
+    const { generateMetadata } = await import("./(main)/features/[category]/page");
+    for (const category of ["ai-chat", "chemical-ra", "ky", "safety-equipment", "education", "management", "signage"]) {
+      expect(has(`/features/${category}`)).toBe(false);
+      const metadata = await generateMetadata({ params: Promise.resolve({ category }) });
+      expect(metadata.robots).toMatchObject({ index: false, follow: true });
+    }
+    for (const path of ["/features", "/features/databases", "/features/construction-calc"]) {
+      expect(has(path)).toBe(true);
+    }
   });
 
   it("KY入力の正規ページ /ky を収載する", () => {

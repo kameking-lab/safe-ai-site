@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
+import { hasPublishedArticles } from "@/lib/articles";
 import { PAID_MODE } from "@/lib/paid-mode";
 import {
   FEATURE_CATEGORIES,
-  getFeaturesByCategory,
+  isIndexableFeatureCategory,
 } from "@/data/features-catalog";
 import { CONSTRUCTION_CALCULATORS } from "@/lib/construction-calc/registry";
 import { constructionCalculatorRegistry } from "@/data/construction-calculators/formula-registry";
@@ -30,6 +31,9 @@ import {
   SAFETY_IMAGE_LIBRARY_PATH,
   SAFETY_IMAGE_THEMES,
 } from "@/data/safety-image-library";
+
+// 時限公開の記事が増えたときも記事用サイトマップと同じ間隔で再判定する。
+export const revalidate = 3600;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // 柱C-3 / S DRY: 絶対URLのオリジンは seo-metadata.ts の SITE_URL を単一ソースにする
@@ -81,12 +85,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
     },
     // /equipment-finder と /equipment/[id] は商品出典確認が完了するまで noindex / 404。
-    {
-      url: "/articles",
-      lastModified: freshestArticle,
-      priority: 0.8,
-      changeFrequency: "daily",
-    },
+    ...(hasPublishedArticles()
+      ? [{
+          url: "/articles",
+          lastModified: freshestArticle,
+          priority: 0.8,
+          changeFrequency: "daily" as const,
+        }]
+      : []),
     {
       url: "/accidents-analytics",
       lastModified: accidentsDataUpdated,
@@ -887,59 +893,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
       changeFrequency: "monthly",
     },
-    // 記録キット（現場記録ツール群。SSR本文・固有見出しを持つ実ページ）。
+    // 記録キット。入力・集計中心の noindex ページは収載しない。
     {
       url: "/site-records",
       lastModified: "2026-06-11",
       priority: 0.7,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/patrol",
-      lastModified: "2026-06-11",
-      priority: 0.6,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/near-miss",
-      lastModified: "2026-06-11",
-      priority: 0.6,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/inspection",
-      lastModified: "2026-06-11",
-      priority: 0.6,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/committee",
-      lastModified: "2026-06-11",
-      priority: 0.6,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/induction",
-      lastModified: "2026-06-11",
-      priority: 0.6,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/monthly",
-      lastModified: "2026-06-11",
-      priority: 0.6,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/procedure",
-      lastModified: "2026-06-11",
-      priority: 0.6,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/incident-report",
-      lastModified: "2026-06-11",
-      priority: 0.6,
       changeFrequency: "monthly",
     },
     {
@@ -981,7 +939,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // 同一URLが2つのサイトマップに二重掲載され、役割分担が崩壊するためここでは出力しない。
 
   const featureCategoryPages: typeof pages = FEATURE_CATEGORIES.filter(
-    (category) => getFeaturesByCategory(category.id).length > 0,
+    (category) => isIndexableFeatureCategory(category.id),
   ).map((category) => ({
     url: `/features/${category.id}`,
     lastModified: "2026-05-15",

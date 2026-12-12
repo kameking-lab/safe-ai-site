@@ -12,6 +12,7 @@ const _desc =
   "作業を安全に進めるための作業手順書を、手順・危険（急所）・対策の3列で作成。使用する機械・工具、必要な資格・特別教育も記載し、印刷・CSV出力できます。雇入れ時教育・新規入場者教育・KYの土台となる現場の基本文書を、登録不要・この端末に保存して作れます。";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   title: _title,
   description: _desc,
   alternates: { canonical: "/site-records/procedure" },

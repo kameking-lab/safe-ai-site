@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { computeSitemapFreshness } from "@/lib/sitemap/freshness";
+import { hasPublishedArticles } from "@/lib/articles";
 import { SITE_URL } from "@/lib/seo-metadata";
 import { FATAL_RECORDS_VERIFIED_ON } from "@/lib/seo/fatal-records";
 
@@ -21,7 +22,9 @@ export async function GET() {
     // 本体（静的＋カテゴリ＋判例個別ページ等）。最新日はサイト全体の最新データ日に追従。
     { loc: `${BASE}/sitemap.xml`, lastmod: siteFreshest },
     // 記事個別ページ。公開記事の publishedAt / lastReviewedAt の最大値。
-    { loc: `${BASE}/sitemap-articles.xml`, lastmod: freshestArticle },
+    ...(hasPublishedArticles()
+      ? [{ loc: `${BASE}/sitemap-articles.xml`, lastmod: freshestArticle }]
+      : []),
     { loc: `${BASE}/sitemap-fatal-accidents.xml`, lastmod: FATAL_RECORDS_VERIFIED_ON },
     // ローカル事故個票は一次資料との本文一致を再検証中のため、空の互換
     // sitemap は維持するが index からは列挙しない。
@@ -52,7 +55,7 @@ ${entries}
   return new NextResponse(xml, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, max-age=86400, s-maxage=86400",
+      "Cache-Control": "public, max-age=3600, s-maxage=3600",
     },
   });
 }

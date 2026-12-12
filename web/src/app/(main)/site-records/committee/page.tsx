@@ -12,6 +12,7 @@ const _desc =
   "毎月1回以上の開催が義務づけられる安全衛生委員会の議事録を、付議事項（安衛則21・22条）に基づく標準議題テンプレートで簡単に作成。決定事項・担当・期日まで記録し、3年間保存・労働者への周知（掲示・配布）用に印刷、CSV出力できます。登録不要・この端末に保存。";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   title: _title,
   description: _desc,
   alternates: { canonical: "/site-records/committee" },

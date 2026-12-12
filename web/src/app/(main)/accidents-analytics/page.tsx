@@ -170,6 +170,12 @@ export default async function AccidentsAnalyticsPage({
         aria-labelledby="analytics-current-title"
       >
         <h1 id="analytics-current-title" className="mt-0.5 text-2xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl">事故分析ダッシュボード</h1>
+        {view === "cases" && (
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700 dark:text-slate-300">
+            初期表示は死亡災害データベースの収録個票です。「編集済み事例」「全ソース」には、個別の一次資料と未照合の事例も含みます。
+            教材用や速報統計に基づく想定例は、どの条件でも集計から除外しています。
+          </p>
+        )}
         <nav aria-label="表示する事故データ" className="mt-3 grid grid-cols-2 gap-2 sm:max-w-md">
           <Link
             href={casesHref}

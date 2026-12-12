@@ -12,6 +12,7 @@ const _desc =
   "車両系建設機械・移動式クレーン・フォークリフト・高所作業車・電動工具の作業開始前点検を、機種別の標準項目で記録。点検結果・使用可否・異常時の措置を残し、印刷・CSV出力できます。義務づけられた始業前点検の証跡づくりを、登録不要・この端末に保存。";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   title: _title,
   description: _desc,
   alternates: { canonical: "/site-records/inspection" },

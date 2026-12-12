@@ -12,6 +12,7 @@ const _desc =
   "労働災害で労働者が死亡・休業したときに必要な「労働者死傷病報告」（安衛則97条・様式23号/24号）の提出に向けて、事業場・被災者・災害発生状況などの情報を整理する下書きを作成。印刷・保存に対応し、電子申請の前準備に使えます。提出様式そのものではありません。登録不要・この端末に保存。";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   title: _title,
   description: _desc,
   alternates: { canonical: "/site-records/incident-report" },

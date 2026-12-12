@@ -12,6 +12,7 @@ const _desc =
   "安全パトロール・職場巡視を、5大災害＋衛生の標準チェック項目で記録。指摘事項を場所・危険度・担当・期日・是正状況まで管理し、印刷・CSV出力できます。衛生管理者の週1回巡視（安衛法13条・安衛則6条）や月例パトロールの証跡づくりを、登録不要・スマホ対応でこの端末に保存。";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   title: _title,
   description: _desc,
   alternates: { canonical: "/site-records/patrol" },

@@ -8,14 +8,6 @@ import { realAccidentCases20242026 } from "@/data/mock/real-accident-cases-2024-
 import { realAccidentCases2025Preliminary } from "@/data/mock/real-accident-cases-2025-preliminary";
 import { resolveAccidentProvenance } from "@/lib/accident-source";
 
-/**
- * 実データ（厚労省「職場のあんぜんサイト」労働災害事例）と、編集部 curated 事例を収録。
- * 各事例は provenance フィールドで mhlw / curated / synthetic / preliminary を区別する
- * （未指定の場合は ID プレフィクスから自動推定）。
- * preliminary: 厚労省速報集計値から導出したパターン事例（確定個票ではない）
- */
-let cachedAccidents: AccidentCase[] | null = null;
-
 function toSortKey(occurredOn: string | undefined): number {
   if (!occurredOn) return 0;
   const match = occurredOn.match(/(\d{4})\D*(\d{1,2})?\D*(\d{1,2})?/);
@@ -26,47 +18,39 @@ function toSortKey(occurredOn: string | undefined): number {
   return year * 10000 + month * 100 + day;
 }
 
-/**
- * provenance が未指定の事例について ID プレフィクスから推定。
- * - mhlw-* / mhlw_*       : 厚労省 職場のあんぜんサイト由来
- * - industry-*            : 業種カバレッジ補完用 curated
- * - curated-*             : 編集部 curated（公開情報の再構成）
- * - synthetic-*           : 教材用合成事例
- * - preliminary-*         : 厚労省速報集計値から導出したパターン事例
- * - その他                : curated 扱い（公開情報ベースの再構成）
- */
-function inferProvenance(c: AccidentCase): AccidentProvenance {
-  if (c.provenance) return c.provenance;
-  const id = c.id.toLowerCase();
-  if (id.startsWith("mhlw-") || id.startsWith("mhlw_")) return "mhlw";
-  if (id.startsWith("synthetic-")) return "synthetic";
-  if (id.startsWith("preliminary-")) return "preliminary";
-  return "curated";
+function buildPublicDataset() {
+  const records: AccidentCase[] = [];
+  const excluded = { synthetic: 0, preliminary: 0 };
+  for (const item of [
+    ...realAccidentCases,
+    ...realAccidentCasesExtra,
+    ...realAccidentCasesExtra2,
+    ...realAccidentCasesExtra3,
+    ...realAccidentCasesDiverseIndustries,
+    ...realAccidentCases20242026,
+    ...realAccidentCases2025Preliminary,
+  ]) {
+    // 分析用に出典が一律 curated へ変換される前に、想定例を取り除く。
+    const provenance = resolveAccidentProvenance(item);
+    if (provenance === "synthetic" || provenance === "preliminary") {
+      excluded[provenance] += 1;
+      continue;
+    }
+    records.push({ ...item, provenance });
+  }
+  records.sort((a, b) => toSortKey(b.occurredOn) - toSortKey(a.occurredOn));
+  return { records, excluded };
 }
 
+const { records, excluded } = buildPublicDataset();
+
+/** 事例検索・分析・CSVで同じ公開範囲を使う。 */
 export function getAccidentCasesDataset(): AccidentCase[] {
-  if (!cachedAccidents) {
-    const merged: AccidentCase[] = [
-      ...realAccidentCases,
-      ...realAccidentCasesExtra,
-      ...realAccidentCasesExtra2,
-      ...realAccidentCasesExtra3,
-      ...realAccidentCasesDiverseIndustries,
-      ...realAccidentCases20242026,
-      ...realAccidentCases2025Preliminary,
-    ].map((c) => {
-      const declared = { ...c, provenance: inferProvenance(c) };
-      return {
-        ...declared,
-        // ID・URL形式だけで公式個票へ昇格させない。確認済み集合と一致しない
-        // mhlw 宣言は、集計・CSV・関連機能を含めて curated へ降格する。
-        provenance: resolveAccidentProvenance(declared),
-      };
-    });
-    merged.sort((a, b) => toSortKey(b.occurredOn) - toSortKey(a.occurredOn));
-    cachedAccidents = merged;
-  }
-  return cachedAccidents;
+  return records;
+}
+
+export function getExcludedAccidentCounts() {
+  return { ...excluded };
 }
 
 /** provenance ごとの件数集計（UI ディスクレーマー用） */

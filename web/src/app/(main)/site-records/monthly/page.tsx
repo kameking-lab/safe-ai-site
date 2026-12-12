@@ -12,6 +12,7 @@ const _desc =
   "現場の安全記録キット（安全パトロール・ヒヤリハット・作業開始前点検・受入教育・安全衛生委員会・WBGT記録）の当月分を自動集計し、月次の安全衛生報告書を1枚で作成・印刷。元請提出・社内報告・委員会資料づくりの手間を大幅に削減します。登録不要・この端末のデータから生成。";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   title: _title,
   description: _desc,
   alternates: { canonical: "/site-records/monthly" },

@@ -5,21 +5,28 @@ import { NewsletterPanel } from "./newsletter-panel";
 import { PageContainer } from "@/components/layout";
 
 import { PageJsonLd } from "@/components/page-json-ld";
-const _title = "週間安全情報メルマガ登録";
-const _desc =
-  "毎週月曜日に最新の労働安全通達・事故事例・法改正情報をお届け。研究プロジェクトの応援者として登録して、現場の安全づくりに役立てましょう。";
+
+const automatedDeliveryOperationallyVerified = false;
+const _title = automatedDeliveryOperationallyVerified
+  ? "安全情報メールの登録"
+  : "安全情報メールの新規登録は一時停止中です";
+const _desc = automatedDeliveryOperationallyVerified
+  ? "安全情報メールの登録と配信停止についてご案内します。"
+  : "自動配信の運用確認中のため、メールアドレスの新規登録を一時停止しています。最新情報はRSSやサイト内で確認できます。";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/newsletter" },
   title: _title,
   description: _desc,
   openGraph: {
-    title: `${_title}`,
+    title: _title,
     description: _desc,
     images: [{ url: ogImageUrl(_title, _desc), width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
+    title: _title,
+    description: _desc,
     images: [ogImageUrl(_title, _desc)],
   },
 };
@@ -59,25 +66,27 @@ const colorMap = {
 } as const;
 
 export default function NewsletterPage() {
-  const automatedDeliveryOperationallyVerified = false;
   if (!automatedDeliveryOperationallyVerified) {
     return (
       <PageContainer width="narrow" paddingY="none" className="py-8 sm:py-12">
-        <PageJsonLd name="安全情報メールの運用状況" description="自動配信の運用確認中" path="/newsletter" />
+        <PageJsonLd name={_title} description={_desc} path="/newsletter" />
         <div className="text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100">
             <Mail className="h-7 w-7 text-amber-700" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">安全情報メールは運用確認中です</h1>
+          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">{_title}</h1>
         </div>
         <section role="alert" className="mt-6 rounded-2xl border-2 border-amber-300 bg-amber-50 p-5 text-amber-950">
-          <h2 className="font-bold">新規メール登録を一時停止しています</h2>
+          <h2 className="font-bold">安全情報を確認するには</h2>
           <p className="mt-2 text-sm leading-7">
-            配信事業者、定期実行、重複防止、失敗時の再送、配信停止、監視の本番確認が完了するまで、
-            メールアドレスを受け付けず、毎週配信を約束しません。最新情報はRSSまたはサイト内で確認してください。
+            {_desc}
+          </p>
+          <p className="mt-2 text-sm leading-7">
+            メールを使わずに更新を確認するには、下のリンクから購読したいRSSを選んでください。
+            サイトを開いたまま使う端末では、気象警報の通知も設定できます。
           </p>
           <a href="/notifications" className="mt-4 inline-flex min-h-[44px] items-center rounded-lg border border-amber-400 bg-white px-4 py-2 text-sm font-bold text-amber-950">
-            RSSと端末通知の状況を見る
+            RSSと端末通知の設定を見る
           </a>
         </section>
       </PageContainer>
@@ -93,7 +102,7 @@ export default function NewsletterPage() {
           <Mail className="h-7 w-7 text-emerald-600" aria-hidden="true" />
         </div>
         <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
-          週間安全情報メルマガ
+          {_title}
         </h1>
         <p className="mt-2 text-sm text-slate-500 leading-6">
           研究プロジェクトの応援者として登録して、<br className="hidden sm:block" />

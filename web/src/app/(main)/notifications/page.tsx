@@ -10,9 +10,17 @@ import { PushSubscribePanel } from "./push-subscribe-panel";
 import { ogImageUrl } from "@/lib/og-url";
 
 import { PageJsonLd } from "@/components/page-json-ld";
-const _title = "安全情報 通知センター・配信設定";
-const _desc =
-  "RSSと画面表示中の端末通知の設定。自動メール・Web Pushは配信運用の確認中で、現在は提供していません。";
+
+// Enable only after provider, distributed queue/dedupe, retry, alerting and
+// unsubscribe smoke checks have been attested in the release checklist.
+const AUTOMATED_DELIVERY_OPERATIONALLY_VERIFIED = false;
+
+const _title = AUTOMATED_DELIVERY_OPERATIONALLY_VERIFIED
+  ? "通知センター・配信設定"
+  : "RSSと端末通知の設定（メール・Web Pushの新規登録は一時停止中）";
+const _desc = AUTOMATED_DELIVERY_OPERATIONALLY_VERIFIED
+  ? "通知とメール配信・RSS購読の設定です。"
+  : "RSSの購読と、サイトを開いている間の端末通知を設定できます。自動メールとWeb Pushの新規登録は一時停止しています。";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/notifications" },
@@ -20,12 +28,14 @@ export const metadata: Metadata = {
   title: _title,
   description: _desc,
   openGraph: {
-    title: `${_title}`,
+    title: _title,
     description: _desc,
     images: [{ url: ogImageUrl(_title, _desc), width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
+    title: _title,
+    description: _desc,
     images: [ogImageUrl(_title, _desc)],
   },
 };
@@ -38,26 +48,22 @@ const FEEDS = [
   { href: "/feed/serious-cases.xml", label: "重大災害事例" },
 ] as const;
 
-// Enable only after provider, distributed queue/dedupe, retry, alerting and
-// unsubscribe smoke checks have been attested in the release checklist.
-const AUTOMATED_DELIVERY_OPERATIONALLY_VERIFIED = false;
-
 export default function NotificationsPage() {
   if (!AUTOMATED_DELIVERY_OPERATIONALLY_VERIFIED) {
     return (
       <PageContainer width="wide" paddingY="tight">
         <PageJsonLd name={_title} description={_desc} path="/notifications" />
         <PageHeader
-          title="通知センター・配信設定"
-          description="RSSと画面表示中の端末通知を利用できます。自動メール・Web Pushは運用確認中です。"
+          title={_title}
+          description={_desc}
           icon={Bell}
           iconColor="blue"
           mascotVariant="weather-look"
         />
         <section role="alert" className="mt-4 rounded-2xl border-2 border-amber-300 bg-amber-50 p-5 text-amber-950">
-          <h2 className="font-bold">自動メール・Web Pushの新規登録を一時停止しています</h2>
+          <h2 className="font-bold">メールとWeb Pushの受付状況</h2>
           <p className="mt-2 text-sm leading-7">
-            配信が届くことと、配信停止が反映されることを本番環境で確認中です。
+            自動配信の運用確認中です。通知の到着と配信停止の反映を確認しています。
             その間、メールアドレスやPush購読情報は受け付けません。RSSと下の端末通知設定をご利用ください。
           </p>
         </section>
@@ -69,6 +75,10 @@ export default function NotificationsPage() {
             <Rss className="h-5 w-5 text-orange-600" aria-hidden="true" />
             <h2 className="text-sm font-bold text-slate-800">RSSで購読する</h2>
           </div>
+          <p className="mb-3 text-sm leading-6 text-slate-700">
+            読みたい項目のリンク先をコピーし、お使いのRSSリーダーに追加してください。
+            購読をやめるときは、同じリーダーからそのフィードを削除します。
+          </p>
           <ul className="space-y-1.5">
             {FEEDS.map((feed) => (
               <li key={feed.href}>
@@ -87,8 +97,8 @@ export default function NotificationsPage() {
       {/* SEO: WebPage + BreadcrumbList */}
       <PageJsonLd name={_title} description={_desc} path="/notifications" />
       <PageHeader
-        title="通知センター・配信設定"
-        description="気象警報・法改正・重大災害情報の通知とメール配信・RSS購読の設定"
+        title={_title}
+        description={_desc}
         icon={Bell}
         iconColor="blue"
         mascotVariant="weather-look"

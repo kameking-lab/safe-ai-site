@@ -43,6 +43,7 @@ import {
   Workflow,
   Images,
 } from "lucide-react";
+import { hasPublishedArticles } from "@/lib/articles";
 import { isPublicRouteAvailable } from "@/lib/public-content-policy";
 import { PAID_MODE } from "@/lib/paid-mode";
 import { SITE_STATS } from "@/data/site-stats";
@@ -711,6 +712,7 @@ export function getAppShellNavigationCategories(
     items: category.items.filter(
       (item) =>
         isPublicRouteAvailable(item.href) &&
+        (item.href !== "/articles" || hasPublishedArticles()) &&
         !repeatedPrimaryHrefs.has(item.href),
     ),
   })).filter((category) => category.items.length > 0);

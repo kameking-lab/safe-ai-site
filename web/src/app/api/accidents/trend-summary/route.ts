@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { accidentCasesMock } from "@/data/mock/accident-cases";
+import { accidentCasesMock, getExcludedAccidentCounts } from "@/data/mock/accident-cases";
 import { computeAccidentTrend } from "@/lib/accidents/trend";
 import { getMonthlySokuhouSummary } from "@/lib/accidents/monthly-sokuhou-summary";
 import {
@@ -21,6 +21,7 @@ export async function GET(request: Request) {
     isAccidentEligibleForOperationalEvidence,
   );
   const trend = computeAccidentTrend(eligibleCases, months);
+  const excluded = getExcludedAccidentCounts();
   const evidenceScope = {
     officialRepublished: eligibleCases.filter(
       (item) => resolveAccidentProvenance(item) === "mhlw",
@@ -28,12 +29,8 @@ export async function GET(request: Request) {
     curated: eligibleCases.filter(
       (item) => resolveAccidentProvenance(item) === "curated",
     ).length,
-    excludedSynthetic: accidentCasesMock.filter(
-      (item) => resolveAccidentProvenance(item) === "synthetic",
-    ).length,
-    excludedPreliminary: accidentCasesMock.filter(
-      (item) => resolveAccidentProvenance(item) === "preliminary",
-    ).length,
+    excludedSynthetic: excluded.synthetic,
+    excludedPreliminary: excluded.preliminary,
   };
   const sokuhou = getMonthlySokuhouSummary(5);
 

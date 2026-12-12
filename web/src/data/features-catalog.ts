@@ -736,6 +736,15 @@ export const FEATURES: FeatureItem[] = ALL_FEATURES.filter(
     isPublicRouteAvailable(feature.href),
 );
 
+// 操作へのリンクが中心の短い紹介ページは、本文の拡充まで検索対象から外す。
+const SHORT_FEATURE_CATEGORIES = new Set<FeatureCategoryId>([
+  "ai-chat", "chemical-ra", "ky", "safety-equipment", "education", "management", "signage",
+]);
+
+export function isIndexableFeatureCategory(id: FeatureCategoryId): boolean {
+  return !SHORT_FEATURE_CATEGORIES.has(id) && getFeaturesByCategory(id).length > 0;
+}
+
 export function getFeaturesByCategory(categoryId: FeatureCategoryId): FeatureItem[] {
   return FEATURES.filter((f) => f.category === categoryId);
 }

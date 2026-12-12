@@ -7,11 +7,9 @@ interface AccidentsMetaInfoProps {
   total: number;
   mhlw: number;
   curated: number;
-  synthetic: number;
-  preliminary?: number;
 }
 
-export function AccidentsMetaInfo({ total, mhlw, curated, synthetic, preliminary = 0 }: AccidentsMetaInfoProps) {
+export function AccidentsMetaInfo({ total, mhlw, curated }: AccidentsMetaInfoProps) {
   const { language } = useLanguage();
   const isEn = language === "en";
   return (
@@ -24,23 +22,6 @@ export function AccidentsMetaInfo({ total, mhlw, curated, synthetic, preliminary
             : `一次資料照合済み ${mhlw}`}
         </span>
         <span className="whitespace-nowrap font-semibold text-sky-700">{isEn ? "edited" : "編集済み"} {curated}</span>
-        {preliminary > 0 ? (
-            <span
-              className="whitespace-nowrap font-semibold text-orange-700"
-              title={
-                isEn
-                  ? "Representative pattern cases derived from MHLW monthly preliminary tallies — not individual records."
-                  : "厚労省月次速報集計値から導出した代表パターン事例。実報告（個票）ではありません。"
-              }
-            >
-              {isEn ? `representative ${preliminary}` : `想定例 ${preliminary}`}
-            </span>
-        ) : null}
-        {synthetic > 0 ? (
-            <span className="whitespace-nowrap font-semibold text-amber-700">
-              {isEn ? `learning examples ${synthetic}` : `架空の学習例 ${synthetic}`}
-            </span>
-        ) : null}
       </span>
     </>
   );
@@ -60,10 +41,7 @@ export function AccidentsMetaCaption() {
         official individual case have been checked as the same material,{" "}
         <strong>edited</strong> = public information restructured by the
         editorial team, including records whose individual primary source has
-        not yet been verified,{" "}
-        <span className="font-semibold text-orange-700">representative (preliminary-based)</span>{" "}
-        = example cases derived from MHLW monthly preliminary tallies — NOT real individual reports. Will be replaced after the R07 worker injury/illness open dataset is released,{" "}
-        <strong>learning examples</strong> = fictional training supplements.
+        not yet been verified. Hypothetical examples are excluded from search and totals.
       </p>
     );
   }
@@ -76,10 +54,8 @@ export function AccidentsMetaCaption() {
       を参照。<strong>一次資料照合済み</strong> =
       ローカル本文と公式個票が同一資料であることを確認できたもの、
       <strong>編集済み</strong> =
-      公開情報・統計を編集部が再構成したもの（個別の一次資料を未照合の記録を含む）、
-      <span className="font-semibold text-orange-700">想定例(速報基準)</span>{" "}
-      = 厚労省月次速報集計値から導出した代表パターン事例（実報告ではない架空例）。確定個票（R07労働者死傷病報告オープンデータ）公開後に置換予定、
-      <strong>架空の学習例</strong> = 実事故ではない教材用事例。
+      公開情報を編集部が再構成したもの（個別の一次資料を未照合の記録を含む）。
+      教材用・速報統計に基づく想定例は検索・集計から除外しています。
     </p>
   );
 }
