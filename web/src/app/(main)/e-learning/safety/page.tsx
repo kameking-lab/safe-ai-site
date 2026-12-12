@@ -1,3 +1,4 @@
+import { WorkedExample } from "../../_components/worked-example";
 import type { Metadata } from "next";
 import { ArrowRight, BookOpenCheck, ExternalLink, ShieldCheck } from "lucide-react";
 import { JsonLd, breadcrumbSchema, webPageSchema } from "@/components/json-ld";
@@ -101,6 +102,12 @@ export default function SafetyLearningIndexPage() {
         </div>
       </section>
 
+      <WorkedExample
+        title="解き直すときは、迷った条件を残す"
+        example="公式PDFで問題を読むときは、対象者、作業の条件、例外を示す言葉に注目します。答え合わせの後に「作業者と管理者を取り違えた」のように理由を一文で書き、根拠を見てどの言葉で判断が変わるか説明してみましょう。"
+        question="過去の正答と今の資料が違って見えたら？"
+        answer="出題時点の規定と現在の規定を分け、改正の施行日と適用範囲を確認します。記述式の振り返りでは、根拠を説明できなかった箇所を次の復習項目にします。"
+      />
       <section className="mt-8 rounded-2xl border-2 border-sky-800 bg-sky-50 p-5 text-sky-950 dark:border-sky-300 dark:bg-sky-950/30 dark:text-sky-50 forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]" aria-labelledby="safety-learning-policy-title">
         <h2 id="safety-learning-policy-title" className="text-xl font-black">原文・採点・記録の扱い</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6">

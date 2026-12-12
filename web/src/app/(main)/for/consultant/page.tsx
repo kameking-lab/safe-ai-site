@@ -1,3 +1,4 @@
+import { WorkedExample } from "../../_components/worked-example";
 import type { Metadata } from "next";
 import {
   RoleActionPortal,
@@ -61,6 +62,13 @@ export default function ForConsultantPage() {
       heading="原典へ戻れる下調べを、短い導線で。"
       introduction="検索結果やAI要約を結論にせず、文書番号、施行日、適用条件、出典区分を確認してから顧問先支援へ使うための入口です。"
       actions={ACTIONS}
-    />
+    >
+      <WorkedExample
+        title="顧問先への回答例｜設備を入れ替えたとき"
+        example="「以前と同じ教育で足りますか」と聞かれたら、新旧の設備仕様、担当者の操作範囲、変更する作業手順を並べます。法令検索で対象業務を探し、通達の対象と発出時点を確認します。回答は「通常運転は資料あり。清掃時の操作は手順書の受領後に確認」のように分けます。"
+        question="別の顧問先で使った回答を流用できる？"
+        answer="確認項目は再利用できます。結論を転記する前に、今回の作業条件と根拠資料の改正状況を照合し、回答日と参照箇所を残します。他社の名称や図面は引き継ぎません。"
+      />
+    </RoleActionPortal>
   );
 }

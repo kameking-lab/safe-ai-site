@@ -1,3 +1,4 @@
+import { WorkedExample } from "../../_components/worked-example";
 import type { Metadata } from "next";
 import {
   RoleActionPortal,
@@ -61,6 +62,13 @@ export default function ForSoloPage() {
       heading="片手で、今日の確認と一人KYを始める。"
       introduction="現在地の送信を必須にせず、自分で地域と作業条件を選びます。資格不要や警報なしを、情報不足のまま断定しません。"
       actions={ACTIONS}
-    />
+    >
+      <WorkedExample
+        title="一人KYの記入例｜帰りの連絡が届かないとき"
+        example="山間の現場で下見をするなら、出発前に連絡相手と予定経路を決めます。用紙には「資材置場を出る前に事務所へ電話。帰着連絡がなければ担当者が現場責任者へ連絡」と書き、相手にも同じ内容を渡します。"
+        question="現地で電話が通じなかったら？"
+        answer="予定していた連絡が取れないまま奥へ進まず、通信できる場所に戻ります。連絡手段や同行者を確保できるか責任者と相談し、単独で進めてよい作業かも確認し直します。"
+      />
+    </RoleActionPortal>
   );
 }

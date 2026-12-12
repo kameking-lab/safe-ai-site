@@ -1,4 +1,5 @@
 
+import { WorkedExample } from "../_components/worked-example";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageContainer } from "@/components/layout";
@@ -36,6 +37,12 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
           <Link href="/services/automation" className="inline-flex min-h-11 items-center underline">業務自動化・業務委託のご案内</Link>
         </nav>
       </header>
+      <WorkedExample
+        title="相談内容の書き方"
+        example="講習なら対象者と困っている作業、自動化なら今の転記元と完成させたい帳票を伝えると、相談の範囲が明確になります。例「巡視メモを月報に転記しています。未対応の指摘だけを翌月に引き継ぎたいです」。実名入りの帳票や認証情報は送らないでください。"
+        question="掲載内容の訂正を依頼するには？"
+        answer="該当ページのパス、見出し、疑問のある文、照合した公開資料の名称と該当箇所を記載してください。共有用の識別子や個人情報を含むURLは貼らず、画面名でお知らせください。"
+      />
       <div id="consult-form" data-inquiry-form className="scroll-mt-24">
         <InquiryForm key={JSON.stringify(prefill)} prefill={prefill} fallbackEmail={fallbackEmail} deliveryAvailable={Boolean(getInquiryDelivery())} />
       </div>

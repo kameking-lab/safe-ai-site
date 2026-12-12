@@ -1,3 +1,4 @@
+import { WorkedExample } from "../../_components/worked-example";
 import type { Metadata } from "next";
 import {
   RoleActionPortal,
@@ -61,6 +62,13 @@ export default function ForManagerPage() {
       heading="今日の確認と記録から、安全衛生運用を始める。"
       introduction="未確認テンプレートで義務を断定せず、気象、作業条件、帳票、資格、化学物質、法令をそれぞれの正規機能で確認します。"
       actions={ACTIONS}
-    />
+    >
+      <WorkedExample
+        title="巡視で見つけた通路の障害を追跡する"
+        example="「整理整頓を徹底」とだけ記録すると、次の班には点検場所が伝わりません。「出荷口の台車が歩行帯にはみ出す。出荷担当が置場を移し、交替時に班長が通行状況を確認」と残します。再発したら委員会で置場の広さや出荷時刻の重なりを検討します。"
+        question="片付け後の写真だけで完了にできる？"
+        answer="写真を撮った時刻と混雑する時刻が違う場合は、出荷のピークにもう一度巡視します。台車が戻っていたら、未解決の理由と次に確認する人を記録します。"
+      />
+    </RoleActionPortal>
   );
 }

@@ -9,6 +9,10 @@ type RecordEvidence = { row: number; officialId: string; sha256: string };
 const recordEvidence: Record<string, RecordEvidence> = evidence.records;
 const sourceFiles = new Map(evidence.files.map((file) => [file.year, file]));
 export const FATAL_RECORDS_VERIFIED_ON = evidence.verifiedOn;
+// 年別ページの本文更新日。個票の原典照合日とは分ける。
+const archiveEditedOn = "2026-12-12";
+export const FATAL_ARCHIVE_UPDATED_ON =
+  FATAL_RECORDS_VERIFIED_ON > archiveEditedOn ? FATAL_RECORDS_VERIFIED_ON : archiveEditedOn;
 
 function digest(record: VerifiedFatalRecord): string {
   return createHash("sha256").update(JSON.stringify([

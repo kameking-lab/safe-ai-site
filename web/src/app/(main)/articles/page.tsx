@@ -1,4 +1,5 @@
-﻿import type { Metadata } from "next";
+﻿import { WorkedExample } from "../_components/worked-example";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, ClipboardList, HardHat, type LucideIcon } from "lucide-react";
 import { getPublishedArticleIndex } from "@/lib/articles";
@@ -49,6 +50,12 @@ export default function ArticlesIndexPage() {
           労働安全 解説記事
         </h1>
       </header>
+      <WorkedExample
+        title="記事を朝礼の問いに変える"
+        example="KY用紙の記入例を読むときは、例文の場所と作業を自分の班のものに置き換えます。「足元に注意」なら「裏口の段差は、荷物を持った状態で見えるか」と問い、現地で見え方を確かめてから対策を書きます。"
+        question="記事の日付はどれを見ればよい？"
+        answer="「公開」は記事を出した日、「編集更新」は記事の編集やデータの更新をした日です。人が本文を確認した日は「人手内容確認」、出典のリンク先にアクセスできた日は「公式URL取得確認」で示します。法令を引用するときは資料本文の施行日も確認してください。"
+      />
       <SafetyGuideLinks />
 
       {articles.length > 0 ? (
