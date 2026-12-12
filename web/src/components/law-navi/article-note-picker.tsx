@@ -57,7 +57,7 @@ export function ArticleNotePicker() {
       {failed && (
         <p role="alert">解説を読み込めませんでした。<button className="underline" onClick={() => selectLaw(lawId)}>再試行</button></p>
       )}
-      {notes && slug && <ArticleNoteView lawId={lawId} artSlug={slug} note={notes[slug]} />}
+      {notes && slug && <ArticleNoteView lawId={lawId} slug={slug} note={notes[slug]} />}
     </section>
   );
 }
