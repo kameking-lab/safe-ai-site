@@ -50,7 +50,7 @@ export default function TermsPage() {
           </ul>
         </section>
 
-        <section className="space-y-3">
+        <section id="disclaimer" className="scroll-mt-24 space-y-3">
           <h2 className="text-base font-bold text-slate-900">第3条（情報の性質・免責事項）</h2>
           <p className="text-sm leading-7 text-slate-600">
             本サービスが提供する情報は、一般的な教育・参考目的のものであり、個別具体的な

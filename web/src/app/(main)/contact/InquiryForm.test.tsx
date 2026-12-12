@@ -6,6 +6,7 @@ import { getInquiryPrefill } from "@/lib/inquiry/topics";
 import { takeInquiryEvents } from "@/lib/inquiry/analytics";
 import { OPTIONAL_TRACKING_CONSENT_KEY } from "@/lib/analytics-privacy";
 import InquiryForm from "./InquiryForm";
+import { draftStorageKey, freshDraft, writeDraft } from "./inquiry-draft";
 
 const fetchMock = vi.fn();
 
@@ -73,6 +74,60 @@ describe("/contact form", () => {
     await waitFor(() => expect(screen.getByLabelText("内容")).toHaveProperty("value", text));
     fireEvent.click(screen.getByRole("button", { name: "下書きを消去" }));
     expect(screen.getByLabelText("内容")).toHaveProperty("value", "");
+  });
+
+  it("keeps each linked category's draft separate when switching and reopening", async () => {
+    const prefill = getInquiryPrefill({ category: "other" });
+    const mounted = render(<InquiryForm prefill={prefill} />);
+    await waitFor(() => expect(screen.getByLabelText("内容").matches(":enabled")).toBe(true));
+    fireEvent.change(screen.getByLabelText("内容"), { target: { value: "開示の依頼" } });
+    await select("出張講習");
+    expect(screen.getByLabelText("内容")).toHaveProperty("value", "");
+    fireEvent.change(screen.getByLabelText("内容"), { target: { value: "講習の相談" } });
+    mounted.unmount();
+
+    render(<InquiryForm prefill={prefill} />);
+    await waitFor(() => expect(screen.getByLabelText("内容")).toHaveProperty("value", "開示の依頼"));
+    expect(screen.getByRole("radio", { name: "その他", checked: true })).toBeDefined();
+    await select("出張講習");
+    expect(screen.getByLabelText("内容")).toHaveProperty("value", "講習の相談");
+    fireEvent.click(screen.getByRole("button", { name: "下書きを消去" }));
+    await select("その他");
+    expect(screen.getByLabelText("内容")).toHaveProperty("value", "開示の依頼");
+  });
+
+  it("ignores a legacy draft saved for a different category at the privacy entry point", async () => {
+    const prefill = getInquiryPrefill({ category: "other" });
+    writeDraft(draftStorageKey(prefill), { ...freshDraft(prefill), category: "training", message: "講習の相談" }, null);
+    render(<InquiryForm prefill={prefill} />);
+    await waitFor(() => expect(screen.getByLabelText("内容").matches(":enabled")).toBe(true));
+    expect(screen.getByRole("radio", { name: "その他", checked: true })).toBeDefined();
+    expect(screen.getByLabelText("内容")).toHaveProperty("value", "");
+  });
+
+  it("uses a shared draft without a prefill and does not extend its lifetime when reading", async () => {
+    const mounted = render(<InquiryForm />);
+    await select("出張講習");
+    fireEvent.change(screen.getByLabelText("内容"), { target: { value: "相談の下書き" } });
+    await select("その他");
+    const key = draftStorageKey(getInquiryPrefill({}));
+    const saved = localStorage.getItem(key);
+    mounted.unmount();
+    const restored = render(<InquiryForm />);
+    await waitFor(() => expect(screen.getByLabelText("内容")).toHaveProperty("value", "相談の下書き"));
+    expect(localStorage.getItem(key)).toBe(saved);
+    restored.unmount();
+
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(saved!), expires: Date.now() - 1 }));
+    render(<InquiryForm />);
+    await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
+    expect(screen.queryByLabelText("内容")).toBeNull();
+  });
+
+  it("distinguishes a topic from a category with the same name", () => {
+    const category = getInquiryPrefill({ category: "automation" });
+    const topic = getInquiryPrefill({ category: "automation", theme: "automation" });
+    expect(draftStorageKey(topic)).not.toBe(draftStorageKey(category));
   });
 
   it("shows a working email fallback and preserves input when delivery is unconfigured", async () => {

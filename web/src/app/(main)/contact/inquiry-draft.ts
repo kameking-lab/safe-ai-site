@@ -17,7 +17,9 @@ export function freshDraft(prefill: InquiryPrefill): InquiryDraft {
 }
 
 export function draftStorageKey(prefill: InquiryPrefill) {
-  return "safeai-inquiry-draft-v1:" + (prefill.topic ?? (prefill.category || "general"));
+  // 「automation」は用件とテーマの両方にあるため、同名のテーマは別枠にする。
+  const topic = prefill.topic && isInquiryCategory(prefill.topic) ? "topic:" + prefill.topic : prefill.topic;
+  return "safeai-inquiry-draft-v1:" + (topic ?? (prefill.category || "general"));
 }
 
 export function readDraft(key: string) {
