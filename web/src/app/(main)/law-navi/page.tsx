@@ -5,6 +5,7 @@ import { ArrowRight, Compass, Table2 } from "lucide-react";
 import { JsonLd, breadcrumbSchema } from "@/components/json-ld";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { LawHubNav } from "@/components/law-hub-nav";
+import { ArticleNotePicker } from "@/components/law-navi/article-note-picker";
 import { RelatedPageCards } from "@/components/related-page-cards";
 import { LAW_NAVI_TOPICS } from "@/data/law-navi/topics";
 import { BEPPYO_ENTRIES } from "@/data/law-navi/beppyo";
@@ -82,6 +83,7 @@ export default async function LawNaviHubPage() {
               <strong>条番号</strong>からも引けるナビです。どの入口からでも原文に最短で着地し、読みづらければ
               一次資料の抜粋・用語解説が確認を補助します（e-Govの原文が正本です）。
             </p>
+        <ArticleNotePicker />
         {/* 分野インデックス */}
         <section aria-label="分野から引く" className="mb-8">
           <h2 className="mb-3 text-lg font-bold text-slate-900">分野から引く</h2>
