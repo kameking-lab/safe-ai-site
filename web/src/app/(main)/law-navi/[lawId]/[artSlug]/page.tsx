@@ -16,6 +16,8 @@ import {
 import { JsonLd, legalDocumentSchema, breadcrumbSchema } from "@/components/json-ld";
 import { LawHubNav } from "@/components/law-hub-nav";
 import { ArticleAiExplain } from "@/components/law-navi/article-ai-explain";
+import { ArticleNoteView } from "@/components/law-navi/article-note";
+import { noteSources } from "@/data/revamp2/article-notes";
 import { ArticleRefText } from "@/components/law-navi/article-ref-text";
 import { PlainLanguageSection } from "@/components/law-navi/plain-language-section";
 import { getFreshPlainArticle } from "@/data/plain";
@@ -164,6 +166,8 @@ export default async function LawNaviArticlePage({
   if (!resolved) notFound();
 
   const { entry, origin, isDeleted, revisionId } = resolved;
+  const noteSource = noteSources[lawId];
+  const note = !isDeleted && noteSource ? (await noteSource.load()).default[artSlug] : undefined;
   const provenance = lawSourceProvenance(entry.article);
   const a = entry.article;
   const sourceVerified = hasVerifiedPrimaryText(entry);
@@ -353,6 +357,8 @@ export default async function LawNaviArticlePage({
                 </div>
               )}
             </section>
+
+            {note && <ArticleNoteView lawId={lawId} artSlug={artSlug} note={note} />}
 
             {/* 現場ことば版（原文の直下・検証済みのみ表示。未生成/staleは区画ごと非表示） */}
             {sourceVerified ? (
