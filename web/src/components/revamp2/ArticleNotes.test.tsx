@@ -1,11 +1,11 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { resolveLawNaviEntry } from "@/lib/law-navi/permalink";
 import { getArticleNotes } from "@/lib/revamp2/articleNotes";
 import { ArticleNotes } from "./ArticleNotes";
-
-vi.mock("node:fs", { spy: true });
 
 const lawId = "347M50002000032";
 
@@ -15,8 +15,8 @@ function resolveArticle(artSlug: string) {
   return entry;
 }
 
-function loadSample(slug: string, directory = "__fixtures__") {
-  const cwd = vi.spyOn(process, "cwd").mockReturnValue(`${import.meta.dirname}/${directory}`);
+function loadSample(slug: string, directory = join(import.meta.dirname, "__fixtures__")) {
+  const cwd = vi.spyOn(process, "cwd").mockReturnValue(directory);
   try {
     return getArticleNotes({ entry: resolveArticle(slug), isDeleted: false });
   } finally {
@@ -54,7 +54,7 @@ it("空の具体例とリンク先がない関連条文の見出しを省く", a
 it("空の解説、未収録の条、ファイルのない法令は解説なしとする", async () => {
   expect(await loadSample("574")).toBeNull();
   expect(await loadSample("352")).toBeNull();
-  expect(await loadSample("563", "missing")).toBeNull();
+  expect(await loadSample("563", join(import.meta.dirname, "missing"))).toBeNull();
 });
 
 it.each([["563", "574"], ["574", "563"]])("公開用の第%s条に出典・版・確認日と関連条文を表示する", async (slug, related) => {
@@ -83,11 +83,23 @@ it("削除条、未検証の本文、版や出典が変わった本文には解�
   }
 });
 
+async function loadRawSample(raw: string) {
+  // 本番と同じファイル読み込み・解析経路を使い、各ケースのキャッシュを分離する。
+  const root = mkdtempSync(join(tmpdir(), "law-notes-"));
+  try {
+    const dir = join(root, "src/data/revamp2/article-notes");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `${lawId}.json`), raw);
+    return await loadSample("563", root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
 it.each(["{", "[]", "null"])("不正なファイル %s でも条文ページの生成を妨げない", async raw => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   try {
-    vi.mocked(readFileSync).mockReturnValueOnce(raw);
-    await expect(loadSample("563", `invalid-${raw}`)).resolves.toBeNull();
+    await expect(loadRawSample(raw)).resolves.toBeNull();
     expect(warn).toHaveBeenCalledOnce();
   } finally {
     warn.mockRestore();
@@ -95,6 +107,6 @@ it.each(["{", "[]", "null"])("不正なファイル %s でも条文ページの�
 });
 
 it("出典や確認日の欠けた解説は表示しない", async () => {
-  vi.mocked(readFileSync).mockReturnValueOnce(JSON.stringify({ "563": { points: ["要点の見本"] } }));
-  expect(await loadSample("563", "no-source")).toBeNull();
+  const raw = JSON.stringify({ "563": { points: ["要点の見本"] } });
+  expect(await loadRawSample(raw)).toBeNull();
 });
