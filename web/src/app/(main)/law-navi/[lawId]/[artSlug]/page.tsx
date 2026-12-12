@@ -166,7 +166,7 @@ export default async function LawNaviArticlePage({
   if (!resolved) notFound();
 
   const { entry, origin, isDeleted, revisionId } = resolved;
-  const notes = await getArticleNotes(lawId, artSlug);
+  const notes = await getArticleNotes(resolved);
   const provenance = lawSourceProvenance(entry.article);
   const a = entry.article;
   const sourceVerified = hasVerifiedPrimaryText(entry);
