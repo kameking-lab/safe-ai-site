@@ -142,9 +142,7 @@ export function MeetingPaperView({
   const [showPrintPreview, setShowPrintPreview] = useState(false);
   // 柱C-9: 「…」その他操作シート（KYのO10第五弾と同じ操作集中の型）
   const [showActions, setShowActions] = useState(false);
-  const [busyRow, setBusyRow] = useState<string | null>(null);
   const [aiDrafts, setAiDrafts] = useState<Record<string, MeetingAiDraft>>({});
-  const [aiChangeNotes, setAiChangeNotes] = useState<Record<string, string>>({});
   const [suggestedChecklistCategories, setSuggestedChecklistCategories] = useState<string[]>([]);
   const [history, setHistory] = useState<MeetingHistory | null>(null);
   // 「前回を複製」を上部にも出すための判定（端末に保存済みの打合せ書があるときだけ）。
@@ -163,6 +161,7 @@ export function MeetingPaperView({
 
   // 初回: 作業中の打合せ書を復元
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- SSRと初回描画の一致を保ち、マウント後に端末内の同意と下書きを復元する。
     setCloudConsent(hasCloudConsent());
     const cur = loadCurrentMeeting();
     if (cur) {
@@ -210,13 +209,19 @@ export function MeetingPaperView({
     setNotice("前回の打合せ書を翌日分として複製しました（各社の作業・危険・対策を引き継ぎ、当日記入はクリア）。");
   }, []);
 
-  // 自動保存（変更のたび）
-  useEffect(() => {
+  // 緊急表示は入力の変更時に更新し、閉じた後の再描画では再表示しない。
+  const [previousEmergency, setPreviousEmergency] = useState<typeof activeEmergency>(null);
+  if (previousEmergency !== activeEmergency) {
+    setPreviousEmergency(activeEmergency);
     if (activeEmergency) {
       setNotice(activeEmergency.response);
       setSavedLabel("緊急表現を検出したため保存していません");
-      return;
     }
+  }
+
+  // 自動保存（変更のたび）
+  useEffect(() => {
+    if (activeEmergency) return;
     const t = setTimeout(() => {
       saveCurrentMeeting(record);
       // 自動保存は端末内の下書きのみ（保存一覧には未反映）。緑「保存済み」は手動「保存」が条件。
@@ -394,7 +399,8 @@ export function MeetingPaperView({
   };
 
   // Phase6: AI出力は確認候補として隔離し、利用者が明示的に反映するまで記録を変更しない。
-  const suggestRow = async (id: string) => {
+  // 現在は画面から呼び出さない。変更点は呼び出し側で明示する。
+  const _suggestRow = async (id: string, changes: string) => {
     const row = record.contractors.find((c) => c.id === id);
     const emergency = [
       row?.workContent ?? "",
@@ -402,7 +408,7 @@ export function MeetingPaperView({
       row?.machines ?? "",
       String(row?.plannedCount ?? ""),
       record.weather,
-      aiChangeNotes[id] ?? "",
+      changes,
     ]
       .map((text) => evaluateChatbotSafety(text))
       .find((decision) => decision?.kind === "emergency");
@@ -416,13 +422,12 @@ export function MeetingPaperView({
       !row?.plannedCount ? "予定人員" : "",
       !record.weather.trim() ? "天候" : "",
       !record.siteName.trim() ? "作業場所" : "",
-      !aiChangeNotes[id]?.trim() ? "変更点（ない場合は「なし」）" : "",
+      !changes.trim() ? "変更点（ない場合は「なし」）" : "",
     ].filter(Boolean);
     if (!row || missing.length > 0) {
       setNotice(`AI候補の前に ${missing.join("・")} を入力してください。条件不足のまま危険を推定しません。`);
       return;
     }
-    setBusyRow(id);
     try {
       const guardedResponse = await runClientAiAction(
         {
@@ -433,7 +438,7 @@ export function MeetingPaperView({
             row.machines,
             String(row.plannedCount),
             record.weather,
-            aiChangeNotes[id] ?? "",
+            changes,
           ],
           consent: true,
           maxChars: 5_000,
@@ -449,7 +454,7 @@ export function MeetingPaperView({
               machines: row.machines,
               plannedCount: row.plannedCount,
               weather: record.weather,
-              changes: aiChangeNotes[id],
+              changes,
               workDate: `${record.workDateYear}-${record.workDateMonth}-${record.workDateDay}`,
               aiProviderConsent: true,
             }),
@@ -492,8 +497,6 @@ export function MeetingPaperView({
       );
     } catch {
       setNotice("AI提案でエラーが発生しました。");
-    } finally {
-      setBusyRow(null);
     }
   };
 

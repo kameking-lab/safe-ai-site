@@ -27,10 +27,10 @@ export function SafetySignCustomization() {
           </ul>
         </div>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
-          <Link href="/services/automation#consultation" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-sky-800 px-4 text-sm font-black text-white hover:bg-sky-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300">
+          <Link href="/services/automation#consult-form" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-sky-800 px-4 text-sm font-black text-white hover:bg-sky-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300">
             <Settings2 className="h-4 w-4" aria-hidden="true" />看板をカスタマイズ
           </Link>
-          <Link href="/services/automation#consultation" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-sky-700 bg-white px-4 text-sm font-black text-sky-900 hover:bg-sky-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 dark:bg-slate-950 dark:text-sky-100">
+          <Link href="/services/automation#consult-form" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-sky-700 bg-white px-4 text-sm font-black text-sky-900 hover:bg-sky-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 dark:bg-slate-950 dark:text-sky-100">
             <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />帳票・業務自動化を相談<ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>

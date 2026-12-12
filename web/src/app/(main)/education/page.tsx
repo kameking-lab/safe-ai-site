@@ -6,6 +6,7 @@ import { JsonLd, breadcrumbSchema, webPageSchema } from "@/components/json-ld";
 import { SITE_URL } from "@/lib/seo-metadata";
 import { AutomationServicePromo } from "@/components/automation/automation-service-promo";
 import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
+import { inquiryTopicHref } from "@/lib/inquiry/topics";
 import { UsageNotesLink } from "@/components/usage-notes-link";
 
 const TITLE = "安全衛生教育";
@@ -62,7 +63,7 @@ export default function EducationPage() {
         title="社内教育の資料作成を相談"
         description="作業内容と対象者を伺い、講習・資料作成の対応可否をご案内します。"
         cta="講習・資料作成を相談する"
-        href="/services/automation#training"
+        href={inquiryTopicHref("training-materials")}
       />
     </>
   );
