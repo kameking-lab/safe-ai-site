@@ -76,7 +76,7 @@ describe("five canonical SEO clusters", () => {
         slug === "anzeneho-ai-chatbot"
           ? "2026-08-02"
           : slug === "chemical-ra-create-simple"
-            ? "2026-11-08"
+            ? "2026-12-12"
             : "2026-07-29",
       );
     }
@@ -118,7 +118,7 @@ describe("five canonical SEO clusters", () => {
     expect(text).toContain("CSV");
     expect(text).not.toMatch(/計算せず|計算しない|再現・代替|公式CREATE-SIMPLEで評価|RA準備/);
     expect(guide.toolHref).toBe("/chemical-ra");
-    expect(guide.dateModified).toBe("2026-11-08");
+    expect(guide.dateModified).toBe("2026-12-12");
   });
 
   it("covers free KY creation, examples, printing, solo work, and construction", () => {

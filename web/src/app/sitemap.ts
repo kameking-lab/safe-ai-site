@@ -23,6 +23,7 @@ import { EDUCATION_DECKS } from "@/data/education-decks";
 import { latestIsoDate } from "@/lib/sitemap/lastmod";
 import { computeSitemapFreshness, SITE_MAP_CHANGED_ON } from "@/lib/sitemap/freshness";
 import { routeContentChangedOn } from "@/lib/sitemap/content-changes";
+import { KEYWORD_LANDINGS } from "@/data/seo/keyword-landing";
 import { SITE_URL } from "@/lib/seo-metadata";
 import { isPublicRouteAvailable } from "@/lib/public-content-policy";
 import { PUBLIC_VISUAL_KY_SCENARIOS } from "@/data/visual-ky";
@@ -792,49 +793,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
       changeFrequency: "monthly",
     },
-    // 検索意図別ガイド — 実行ツールと理解用ページを分離し、相互リンクする。
     {
       url: "/guides",
-      lastModified: "2026-05-19",
+      lastModified: "2026-12-12",
       priority: 0.85,
       changeFrequency: "monthly",
     },
-    {
-      url: "/guides/anzeneho-ai-chatbot",
-      lastModified: "2026-05-19",
-      priority: 0.8,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/guides/industry-accident-reports",
-      lastModified: "2026-05-19",
-      priority: 0.8,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/guides/annual-safety-plan-generator",
-      lastModified: "2026-05-19",
-      priority: 0.8,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/guides/chemical-ra-create-simple",
-      lastModified: "2026-11-08",
-      priority: 0.8,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/guides/ky-sheet",
-      lastModified: "2026-07-23",
-      priority: 0.85,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/guides/safety-signage",
-      lastModified: "2026-07-23",
-      priority: 0.85,
-      changeFrequency: "monthly",
-    },
+    ...KEYWORD_LANDINGS.map(({ slug, dateModified }) => ({
+      url: `/guides/${slug}`,
+      lastModified: dateModified,
+      priority: slug === "ky-sheet" || slug === "safety-signage" ? 0.85 : 0.8,
+      changeFrequency: "monthly" as const,
+    })),
     {
       url: "/chemical-ra/product-search",
       lastModified: routeContentChangedOn("/chemical-ra/product-search"),

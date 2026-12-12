@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import sitemap from "./sitemap";
 import robots from "./robots";
+import { KEYWORD_LANDINGS } from "@/data/seo/keyword-landing";
 import { COURT_CASES } from "@/data/court-cases";
 import { isIsoDate } from "@/lib/sitemap/lastmod";
 import { computeSitemapFreshness } from "@/lib/sitemap/freshness";
@@ -31,6 +32,16 @@ describe("sitemap.xml（柱C-3-3 欠落ページ追加）", () => {
     expect(has("/tools/construction-calculators")).toBe(true);
     for (const slug of ["soil-volume-conversion", "slope-ratio-convert", "rebar-mass", "concrete-volume"]) {
       expect(has(`/construction-calc/${slug}`)).toBe(true);
+    }
+  });
+
+  it("公開ガイドは本文の更新日で一度だけ収載し、停止中のガイドを除外する", () => {
+    for (const { slug, dateModified } of KEYWORD_LANDINGS) {
+      const path = `/guides/${slug}`;
+      const matches = entries.filter((entry) => entry.url === `${BASE}${path}`);
+      expect(matches.map((entry) => entry.lastModified), path).toEqual(
+        isQuarantinedPublicPath(path) ? [] : [dateModified],
+      );
     }
   });
 

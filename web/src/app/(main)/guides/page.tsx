@@ -38,7 +38,7 @@ import { PRACTICE_REFS_CHECKED_ON, workplacePractices } from "../_components/wor
 
 const title = "ガイド｜安衛法検索・KY・化学物質・サイネージの機能解説";
 const description =
-  "安衛法AIチャット、KY用紙、安全サイネージ、化学物質RAについて、検索意図に沿った使い方・限界・一次資料をまとめたガイドハブ。";
+  "法令を調べる、化学物質のリスクを見積もる、KY用紙を作る、現場に情報を掲示する。作業に合わせてツールを選び、操作手順と注意点を確認できます。";
 
 const PUBLIC_KEYWORD_LANDINGS = KEYWORD_LANDINGS.filter((landing) =>
   isPublicRouteAvailable(`/guides/${landing.slug}`),
@@ -62,13 +62,13 @@ export const metadata: Metadata = {
 
 // 柱0（ビジュアルファースト）: 4ガイドを3秒で見分けるためのアイコン＋色。
 // slug をキーに当ページ内で割り当てる（data層 KEYWORD_LANDINGS は data班凍結のため非改変）。
-const GUIDE_VISUAL: Record<string, { icon: LucideIcon; badge: string }> = {
-  "anzeneho-ai-chatbot": { icon: Bot, badge: "bg-blue-100 text-blue-700" },
-  "industry-accident-reports": { icon: BarChart3, badge: "bg-rose-100 text-rose-700" },
-  "annual-safety-plan-generator": { icon: CalendarCheck, badge: "bg-emerald-100 text-emerald-700" },
-  "chemical-ra-create-simple": { icon: FlaskConical, badge: "bg-amber-100 text-amber-800" },
-  "ky-sheet": { icon: ClipboardCheck, badge: "bg-violet-100 text-violet-700" },
-  "safety-signage": { icon: Monitor, badge: "bg-cyan-100 text-cyan-800" },
+const GUIDE_VISUAL: Record<string, { icon: LucideIcon; badge: string; task: string }> = {
+  "anzeneho-ai-chatbot": { task: "安衛法AIに法令について質問する", icon: Bot, badge: "bg-blue-100 text-blue-700" },
+  "industry-accident-reports": { task: "業種ごとの事故傾向を調べる", icon: BarChart3, badge: "bg-rose-100 text-rose-700" },
+  "annual-safety-plan-generator": { task: "年次計画を作る", icon: CalendarCheck, badge: "bg-emerald-100 text-emerald-700" },
+  "chemical-ra-create-simple": { task: "化学物質のリスクを見積もる", icon: FlaskConical, badge: "bg-amber-100 text-amber-800" },
+  "ky-sheet": { task: "作業前にKY用紙を作る", icon: ClipboardCheck, badge: "bg-violet-100 text-violet-700" },
+  "safety-signage": { task: "安全サイネージで現場に情報を掲示する", icon: Monitor, badge: "bg-cyan-100 text-cyan-800" },
 };
 
 const SUPPORT_LABEL: Record<
@@ -149,17 +149,16 @@ export default async function GuidesHubPage({ searchParams }: GuidesPageProps) {
 
         <header className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-amber-50 p-6 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-            検索意図ガイド
+            ガイド一覧
           </p>
           <h1 className="mt-2 text-2xl font-bold leading-snug text-slate-900 sm:text-3xl">
-            <RubyText text="検索意図別 機能解説ガイド" />
+            <RubyText text="安全衛生ツールの使い方" />
           </h1>
           <EasyJapaneseText as="p" className="mt-3 text-sm leading-7 text-slate-700 sm:text-base">
-            安衛法AIチャットボット、化学物質リスクアセスメント、KY用紙、現場の掲示画面の検索意図に対応したガイドです。各ガイドは、定義、対象者、できること・限界、使い方、入力・出力例、データの扱い、一次資料、関連機能を明示します。
+            やりたいことからガイドを選んでください。入力に必要な情報や操作の手順を確認し、ガイドからツールを開けます。
           </EasyJapaneseText>
           <p className="mt-3 text-[11px] leading-5 text-slate-500">
-            編集：安全AIポータル編集部。各ガイドの出典・確認状態は本文に表示します。
-            AI回答・本ガイドの記述は最終判断ではなく、必ず原典・専門家のご確認と併用してください。
+            編集：安全AIポータル編集部
           </p>
         </header>
 
@@ -219,10 +218,9 @@ export default async function GuidesHubPage({ searchParams }: GuidesPageProps) {
                       </span>
                     ) : null}
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">
-                        {k.primaryKeyword}
+                      <p className="text-base font-bold text-emerald-800 sm:text-lg">
+                        {visual?.task ?? k.primaryKeyword}
                       </p>
-                      <p className="mt-1 text-base font-bold text-slate-900 sm:text-lg">{k.title}</p>
                       <p className="mt-2 text-sm leading-6 text-slate-700">{k.description}</p>
                       <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
                         ガイドを読む
@@ -384,30 +382,10 @@ export default async function GuidesHubPage({ searchParams }: GuidesPageProps) {
           </div>
         </Section>
 
-        <Section
-          title="本ガイドの編集方針"
-          description="検索意図に対する回答の品質を保つために守っている運用ルール"
-          spacing="default"
-          className="mt-10"
-        >
-          <ul className="list-disc space-y-2 pl-5 text-sm leading-7 text-slate-700">
-            <li>
-              一次資料（e-Gov・厚労省・JISHA・建災防・労働者健康安全機構等）に紐づけて回答する。
-            </li>
-            <li>条文の逐語転載は行わず、参照リンクと要約で構成する。</li>
-            <li>
-              運営主体、出典、各ガイドの確認状態と限界を表示する。
-            </li>
-            <li>
-              公開日・最終更新日を各ガイドに明示し、コミット履歴で公開PDCAを追跡可能にする。
-            </li>
-            <li>
-              読者の検索意図に最短で答えるため、Tool（実行画面）への導線を上下二箇所以上に置く。
-            </li>
-            <li>
-              「編集部が運用する研究プロジェクト」という体裁を保ち、行政・公的機関を装う表現を行わない。
-            </li>
-          </ul>
+        <Section title="ガイドを使うときの注意点" spacing="default" className="mt-10">
+          <p className="text-sm leading-7 text-slate-700">
+            ガイドの更新日と法令の施行日は一致するとは限りません。法令の適用を判断するときは、各ガイドの「出典・参考資料」で対象となる作業や時期を確認し、職場の担当者に相談してください。
+          </p>
         </Section>
       </PageContainer>
     </>
