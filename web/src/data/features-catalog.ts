@@ -531,6 +531,26 @@ const ALL_FEATURES: FeatureItem[] = [
     tags: ["事故", "死亡災害", "DB"],
   },
   {
+    slug: "fatal-accidents-by-industry",
+    title: "死亡災害の業種別分析",
+    summary: "業種ごとの事故の型と起因物を確認",
+    description:
+      "原典照合済みの死亡災害個票を業種別に集計。発生年・月・時間帯・事業場規模の内訳を確認し、組み合わせごとに事例を読めます。",
+    href: "/fatal-accidents/by-industry",
+    category: "databases",
+    tags: ["業種", "死亡災害", "統計"],
+  },
+  {
+    slug: "fatal-accidents-by-type",
+    title: "死亡災害の事故の型別分析",
+    summary: "同じ事故の型を業種・起因物で比較",
+    description:
+      "墜落・転落やはさまれ・巻き込まれなどの死亡災害を事故の型から調べ、業種ごとの起因物と発生状況を照合済み個票で確認できます。",
+    href: "/fatal-accidents/by-type",
+    category: "databases",
+    tags: ["事故の型", "死亡災害", "統計"],
+  },
+  {
     slug: "accidents-analytics",
     title: "事故分析ダッシュボード",
     summary: "死亡災害個票を12種類の条件で分析",

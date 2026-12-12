@@ -1,4 +1,5 @@
 {
+  "localRetrievedOn": "2026-12-12",
   "verifiedOn": "2026-11-17",
   "termsUrl": "https://www.mhlw.go.jp/chosakuken/index.html",
   "files": [
@@ -14474,5 +14475,262 @@
       "officialId": "752",
       "sha256": "305f45ecc1b3d67f1f95a7e8a43a0640f61c1331b142d0c6dbc189506cb466cf"
     }
+  },
+  "fatalStatistics": {
+    "url": "https://www.mhlw.go.jp/content/11302000/001100029.pdf",
+    "sha256": "e6b998ba88648a860c6efe7bc00f8d21762702e5d00b34bb146de8811b42d60b",
+    "retrievedOn": "2026-12-12",
+    "title": "令和５年 労働災害発生状況（別添）",
+    "note": "新型コロナウイルス感染症へのり患による労働災害を除いたもの。",
+    "rows": [
+      {
+        "page": 4,
+        "axis": "annual",
+        "year": 2019,
+        "position": "労働災害による死亡者数、死傷者数の推移・死亡者数・令和1年・全国",
+        "label": "全国",
+        "quote": "845"
+      },
+      {
+        "page": 4,
+        "axis": "annual",
+        "year": 2020,
+        "position": "労働災害による死亡者数、死傷者数の推移・死亡者数・令和2年・全国",
+        "label": "全国",
+        "quote": "784"
+      },
+      {
+        "page": 4,
+        "axis": "annual",
+        "year": 2021,
+        "position": "労働災害による死亡者数、死傷者数の推移・死亡者数・令和3年・全国",
+        "label": "全国",
+        "quote": "778"
+      },
+      {
+        "page": 4,
+        "axis": "annual",
+        "year": 2022,
+        "position": "労働災害による死亡者数、死傷者数の推移・死亡者数・令和4年・全国",
+        "label": "全国",
+        "quote": "774"
+      },
+      {
+        "page": 4,
+        "axis": "annual",
+        "year": 2023,
+        "position": "労働災害による死亡者数、死傷者数の推移・死亡者数・令和5年・全国",
+        "label": "全国",
+        "quote": "755"
+      },
+      {
+        "page": 2,
+        "axis": "industry",
+        "year": 2022,
+        "position": "業種別労働災害発生状況（確定値）・死亡者数・令和4年・その他",
+        "label": "その他",
+        "quote": "37"
+      },
+      {
+        "page": 2,
+        "axis": "industry",
+        "year": 2022,
+        "position": "業種別労働災害発生状況（確定値）・死亡者数・令和4年・林業",
+        "label": "林業",
+        "quote": "28"
+      },
+      {
+        "page": 2,
+        "axis": "industry",
+        "year": 2022,
+        "position": "業種別労働災害発生状況（確定値）・死亡者数・令和4年・製造業",
+        "label": "製造業",
+        "quote": "140"
+      },
+      {
+        "page": 2,
+        "axis": "industry",
+        "year": 2022,
+        "position": "業種別労働災害発生状況（確定値）・死亡者数・令和4年・建設業",
+        "label": "建設業",
+        "quote": "281"
+      },
+      {
+        "page": 2,
+        "axis": "industry",
+        "year": 2022,
+        "position": "業種別労働災害発生状況（確定値）・死亡者数・令和4年・陸上貨物運送事業",
+        "label": "陸上貨物運送事業",
+        "quote": "90"
+      },
+      {
+        "page": 2,
+        "axis": "industry",
+        "year": 2022,
+        "position": "業種別労働災害発生状況（確定値）・死亡者数・令和4年・第三次産業",
+        "label": "第三次産業",
+        "quote": "198"
+      },
+      {
+        "page": 2,
+        "axis": "industry",
+        "year": 2023,
+        "position": "業種別労働災害発生状況（確定値）・死亡者数・令和5年・その他",
+        "label": "その他",
+        "quote": "46"
+      },
+      {
+        "page": 2,
+        "axis": "industry",
+        "year": 2023,
+        "position": "業種別労働災害発生状況（確定値）・死亡者数・令和5年・林業",
+        "label": "林業",
+        "quote": "29"
+      },
+      {
+        "page": 2,
+        "axis": "industry",
+        "year": 2023,
+        "position": "業種別労働災害発生状況（確定値）・死亡者数・令和5年・製造業",
+        "label": "製造業",
+        "quote": "138"
+      },
+      {
+        "page": 2,
+        "axis": "industry",
+        "year": 2023,
+        "position": "業種別労働災害発生状況（確定値）・死亡者数・令和5年・建設業",
+        "label": "建設業",
+        "quote": "223"
+      },
+      {
+        "page": 2,
+        "axis": "industry",
+        "year": 2023,
+        "position": "業種別労働災害発生状況（確定値）・死亡者数・令和5年・陸上貨物運送事業",
+        "label": "陸上貨物運送事業",
+        "quote": "110"
+      },
+      {
+        "page": 2,
+        "axis": "industry",
+        "year": 2023,
+        "position": "業種別労働災害発生状況（確定値）・死亡者数・令和5年・第三次産業",
+        "label": "第三次産業",
+        "quote": "209"
+      },
+      {
+        "page": 3,
+        "axis": "type",
+        "year": 2022,
+        "position": "事故の型別労働災害発生状況（確定値）・死亡者数・令和4年・墜落・転落",
+        "label": "墜落・転落",
+        "quote": "234"
+      },
+      {
+        "page": 3,
+        "axis": "type",
+        "year": 2022,
+        "position": "事故の型別労働災害発生状況（確定値）・死亡者数・令和4年・交通事故（道路）",
+        "label": "交通事故（道路）",
+        "quote": "129"
+      },
+      {
+        "page": 3,
+        "axis": "type",
+        "year": 2022,
+        "position": "事故の型別労働災害発生状況（確定値）・死亡者数・令和4年・はさまれ・巻き込まれ",
+        "label": "はさまれ・巻き込まれ",
+        "quote": "115"
+      },
+      {
+        "page": 3,
+        "axis": "type",
+        "year": 2022,
+        "position": "事故の型別労働災害発生状況（確定値）・死亡者数・令和4年・激突され",
+        "label": "激突され",
+        "quote": "59"
+      },
+      {
+        "page": 3,
+        "axis": "type",
+        "year": 2022,
+        "position": "事故の型別労働災害発生状況（確定値）・死亡者数・令和4年・崩壊・倒壊",
+        "label": "崩壊・倒壊",
+        "quote": "52"
+      },
+      {
+        "page": 3,
+        "axis": "type",
+        "year": 2022,
+        "position": "事故の型別労働災害発生状況（確定値）・死亡者数・令和4年・飛来・落下",
+        "label": "飛来・落下",
+        "quote": "42"
+      },
+      {
+        "page": 3,
+        "axis": "type",
+        "year": 2022,
+        "position": "事故の型別労働災害発生状況（確定値）・死亡者数・令和4年・その他",
+        "label": "その他",
+        "quote": "143"
+      },
+      {
+        "page": 3,
+        "axis": "type",
+        "year": 2023,
+        "position": "事故の型別労働災害発生状況（確定値）・死亡者数・令和5年・墜落・転落",
+        "label": "墜落・転落",
+        "quote": "204"
+      },
+      {
+        "page": 3,
+        "axis": "type",
+        "year": 2023,
+        "position": "事故の型別労働災害発生状況（確定値）・死亡者数・令和5年・交通事故（道路）",
+        "label": "交通事故（道路）",
+        "quote": "148"
+      },
+      {
+        "page": 3,
+        "axis": "type",
+        "year": 2023,
+        "position": "事故の型別労働災害発生状況（確定値）・死亡者数・令和5年・はさまれ・巻き込まれ",
+        "label": "はさまれ・巻き込まれ",
+        "quote": "108"
+      },
+      {
+        "page": 3,
+        "axis": "type",
+        "year": 2023,
+        "position": "事故の型別労働災害発生状況（確定値）・死亡者数・令和5年・激突され",
+        "label": "激突され",
+        "quote": "47"
+      },
+      {
+        "page": 3,
+        "axis": "type",
+        "year": 2023,
+        "position": "事故の型別労働災害発生状況（確定値）・死亡者数・令和5年・崩壊・倒壊",
+        "label": "崩壊・倒壊",
+        "quote": "38"
+      },
+      {
+        "page": 3,
+        "axis": "type",
+        "year": 2023,
+        "position": "事故の型別労働災害発生状況（確定値）・死亡者数・令和5年・飛来・落下",
+        "label": "飛来・落下",
+        "quote": "43"
+      },
+      {
+        "page": 3,
+        "axis": "type",
+        "year": 2023,
+        "position": "事故の型別労働災害発生状況（確定値）・死亡者数・令和5年・その他",
+        "label": "その他",
+        "quote": "167"
+      }
+    ]
   }
 }

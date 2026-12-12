@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FatalAnalysisNav } from "@/components/fatal-accidents/analysis-nav";
 import { Suspense } from "react";
 import { AccidentHubNav } from "@/components/accident-hub-nav";
 import { PageContainer } from "@/components/layout";
@@ -66,6 +67,7 @@ export default async function FatalAccidentsPage({
           </h1>
         </header>
         <AccidentHubNav current="fatal-accidents" />
+        <FatalAnalysisNav />
         {results}
       </PageContainer>
     </>
