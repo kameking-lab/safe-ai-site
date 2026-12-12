@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Search,
   ExternalLink,
@@ -85,10 +85,14 @@ const TARGET_LABELS: Record<string, string> = {
   medical: "医療従事者向け",
 };
 
+const PAGE_SIZE = 20;
 
-function normalize(v: string) {
-  return v.toLowerCase().replace(/\s+/g, "");
-}
+// 索引のURLが差し替わったら、古い確認結果を新しい資料に引き継がない。
+const LEAFLET_404_CHECKS = new Map([
+  ["https://www.mhlw.go.jp/content/001617468.pdf", "2026-12-12"],
+  ["https://www.mhlw.go.jp/content/000567690.pdf", "2026-12-12"],
+  ["https://www.mhlw.go.jp/content/000793417.pdf", "2026-12-12"],
+]);
 
 export function ResourcesClient({
   notices,
@@ -102,6 +106,8 @@ export function ResourcesClient({
   const [category, setCategory] = useState("");
   const [binding, setBinding] = useState("");
   const [year, setYear] = useState("");
+  const [page, setPage] = useState(1);
+  const summary = useRef<HTMLDivElement>(null);
 
   const noticesByType = useMemo(() => {
     return {
@@ -162,7 +168,7 @@ export function ResourcesClient({
 
   const filteredLeaflets = useMemo(() => {
     if (tab !== "リーフレット") return [];
-    const n = normalize(query);
+    const n = normalizeNoticeSearch(query);
     return leaflets.filter((l) => {
       if (category && l.category !== category) return false;
       if (year) {
@@ -173,10 +179,12 @@ export function ResourcesClient({
           l.title,
           l.subCategory || "",
           l.categoryLabel,
+          LEAFLET_CATEGORY_LABELS[l.category] ?? "",
+          TARGET_LABELS[l.target] ?? "",
           l.target,
           ...l.languages,
         ]
-          .map(normalize)
+          .map(normalizeNoticeSearch)
           .join(" ");
         if (!hay.includes(n)) return false;
       }
@@ -187,8 +195,20 @@ export function ResourcesClient({
   const categoryOptions =
     tab === "リーフレット" ? LEAFLET_CATEGORY_LABELS : NOTICE_CATEGORY_LABELS;
 
+  const resultCount = tab === "リーフレット" ? filteredLeaflets.length : filteredNotices.length;
+  const pageCount = Math.ceil(resultCount / PAGE_SIZE);
+  const start = (page - 1) * PAGE_SIZE;
+  const end = Math.min(start + PAGE_SIZE, resultCount);
+
+  function moveToPage(next: number) {
+    setPage(next);
+    summary.current?.focus({ preventScroll: true });
+    summary.current?.scrollIntoView({ block: "start" });
+  }
+
   function selectTab(next: Tab) {
     if (next === tab) return;
+    setPage(1);
     setTab(next);
     setCategory("");
     setBinding("");
@@ -197,6 +217,7 @@ export function ResourcesClient({
   }
 
   function resetFilters() {
+    setPage(1);
     setQuery("");
     setCategory("");
     setBinding("");
@@ -269,8 +290,11 @@ export function ResourcesClient({
                 id="resources-query"
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={tab === "リーフレット" ? "題名などで検索" : "件名・文書番号などで検索"}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(1);
+                }}
+                placeholder={tab === "リーフレット" ? "題名・対象者などで検索" : "件名・文書番号などで検索"}
                 className="block min-h-[44px] w-full rounded-md border border-slate-300 bg-white py-2 pl-8 pr-2 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
               />
             </div>
@@ -283,7 +307,10 @@ export function ResourcesClient({
             <select
               id="resources-category"
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setPage(1);
+              }}
               className="mt-1 block min-h-[44px] w-full rounded-md border border-slate-300 bg-white py-2 px-2 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
             >
               <option value="">すべて</option>
@@ -303,7 +330,10 @@ export function ResourcesClient({
               <select
                 id="resources-binding"
                 value={binding}
-                onChange={(e) => setBinding(e.target.value)}
+                onChange={(e) => {
+                  setBinding(e.target.value);
+                  setPage(1);
+                }}
                 className="mt-1 block min-h-[44px] w-full rounded-md border border-slate-300 bg-white py-2 px-2 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
               >
                 <option value="">すべて</option>
@@ -321,7 +351,10 @@ export function ResourcesClient({
             <select
               id="resources-year"
               value={year}
-              onChange={(e) => setYear(e.target.value)}
+              onChange={(e) => {
+                setYear(e.target.value);
+                setPage(1);
+              }}
               className="mt-1 block min-h-[44px] w-full rounded-md border border-slate-300 bg-white py-2 px-2 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
             >
               <option value="">すべて</option>
@@ -341,37 +374,75 @@ export function ResourcesClient({
             条件クリア
           </button>
         </div>
-
-        <div className="mt-2 flex items-center gap-2 text-xs text-slate-600">
-          <Filter className="h-3.5 w-3.5" />
-          {tab === "リーフレット"
-            ? `${filteredLeaflets.length} / ${leaflets.length} 件`
-            : `${filteredNotices.length} / ${counts[tab]} 件`}
-        </div>
       </div>
 
-      {/* List */}
-      {tab === "リーフレット" ? (
-        <LeafletList items={filteredLeaflets} />
+      <div
+        ref={summary}
+        role="status"
+        tabIndex={-1}
+        className="mb-2 flex scroll-mt-24 items-center gap-2 text-sm text-slate-700"
+      >
+        <Filter className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span className="flex flex-wrap gap-x-2">
+          <span>{tab} {counts[tab] === resultCount ? `全${resultCount}件` : `${counts[tab]}件中 ${resultCount}件`}</span>
+          {pageCount > 1 && <span>{start + 1}〜{end}件を表示</span>}
+        </span>
+      </div>
+      {pageCount > 1 && (
+        <PageControls position="上" page={page} count={pageCount} onMove={moveToPage} />
+      )}
+      {resultCount === 0 ? (
+        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-700">
+          {counts[tab] === 0
+            ? `現在、この索引に掲載している${tab}はありません。`
+            : "該当する資料がありません。キーワードを短くするか、「条件クリア」で絞り込みを解除してください。"}
+        </p>
+      ) : tab === "リーフレット" ? (
+        <LeafletList items={filteredLeaflets.slice(start, end)} />
       ) : (
-        <NoticeList items={filteredNotices} />
+        <NoticeList items={filteredNotices.slice(start, end)} />
+      )}
+      {pageCount > 1 && (
+        <PageControls position="下" page={page} count={pageCount} onMove={moveToPage} />
       )}
       </div>
     </div>
   );
 }
 
+function PageControls({ position, page, count, onMove }: {
+  position: "上" | "下";
+  page: number;
+  count: number;
+  onMove: (page: number) => void;
+}) {
+  const buttonClass = "min-h-[44px] rounded-md border border-slate-300 bg-white px-3 font-semibold text-emerald-800 hover:bg-emerald-50 disabled:text-slate-400";
+  return (
+    <nav aria-label={`一覧${position}のページ移動`} className="my-3 flex flex-wrap items-center justify-center gap-2 text-sm">
+      <button type="button" className={buttonClass} disabled={page === 1} onClick={() => onMove(page - 1)}>
+        前へ
+      </button>
+      <select
+        aria-label="表示ページ"
+        value={page}
+        onChange={(event) => onMove(Number(event.target.value))}
+        className="min-h-[44px] rounded-md border border-slate-300 bg-white px-2 text-slate-800"
+      >
+        {Array.from({ length: count }, (_, index) => (
+          <option key={index} value={index + 1}>{index + 1} / {count}</option>
+        ))}
+      </select>
+      <button type="button" className={buttonClass} disabled={page === count} onClick={() => onMove(page + 1)}>
+        次へ
+      </button>
+    </nav>
+  );
+}
+
 function NoticeList({ items }: { items: MhlwNotice[] }) {
-  if (items.length === 0) {
-    return (
-      <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500">
-        条件に一致するエントリがありません。
-      </p>
-    );
-  }
   return (
     <ul className="space-y-2">
-      {items.slice(0, 200).map((n) => {
+      {items.map((n) => {
         const cat = NOTICE_CATEGORY_LABELS[n.category] || n.category;
         return (
           <li
@@ -428,93 +499,112 @@ function NoticeList({ items }: { items: MhlwNotice[] }) {
           </li>
         );
       })}
-      {items.length > 200 && (
-        <p className="px-2 py-3 text-center text-xs text-slate-500">
-          ※ 上位200件を表示しています。条件を絞ってください。
-        </p>
-      )}
     </ul>
   );
 }
 
 function LeafletList({ items }: { items: MhlwLeaflet[] }) {
-  if (items.length === 0) {
-    return (
-      <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500">
-        条件に一致するエントリがありません。
-      </p>
-    );
-  }
+  const source = items[0].sourceUrl;
+  const sharedSource = items.every((item) => item.sourceUrl === source);
+  const hasAvailableLink = items.some((item) => !LEAFLET_404_CHECKS.has(item.pdfUrl ?? ""));
   return (
-    <ul className="space-y-2">
-      {items.slice(0, 200).map((l) => {
-        const cat = LEAFLET_CATEGORY_LABELS[l.category] || l.category;
-        const target = TARGET_LABELS[l.target] || l.target;
-        const link = l.pdfUrl || l.detailUrl;
-        return (
-          <li
-            key={l.id}
-            className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-900">
-                {cat}
-              </span>
-              {l.subCategory && (
-                <span className="text-xs text-slate-500">{l.subCategory}</span>
-              )}
-              {l.publishedDateRaw && (
-                <span className="text-xs text-slate-500">{l.publishedDateRaw}</span>
-              )}
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                {target}
-              </span>
-              {l.pageCount != null && (
-                <span className="text-[10px] text-slate-500">{l.pageCount}頁</span>
-              )}
-              {l.pdfUrl ? (
-                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-mono font-bold text-amber-800">
-                  PDF
+    <>
+      {sharedSource && hasAvailableLink && <LeafletSource url={source} />}
+      <ul className="space-y-2">
+        {items.map((l) => {
+          const cat = LEAFLET_CATEGORY_LABELS[l.category] || l.category;
+          const target = TARGET_LABELS[l.target] || l.target;
+          const link = l.pdfUrl || l.detailUrl;
+          const failedOn = l.pdfUrl && LEAFLET_404_CHECKS.get(l.pdfUrl);
+          const isSlide = link?.toLowerCase().endsWith(".pptx");
+          const action = l.pdfUrl ? "PDFを開く" : isSlide ? "PPTXをダウンロード" : "詳細を開く";
+          const host = link?.startsWith("https://www.mhlw.go.jp/") ? "厚労省" : "外部サイト";
+          return (
+            <li
+              key={l.id}
+              className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-md bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-900">
+                  {cat}
                 </span>
-              ) : (
-                <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-mono font-bold text-slate-700">
-                  HTML
+                {l.subCategory && (
+                  <span className="text-xs text-slate-500">{l.subCategory}</span>
+                )}
+                {l.publishedDateRaw && (
+                  <span className="text-xs text-slate-500">{l.publishedDateRaw}</span>
+                )}
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                  {target}
                 </span>
-              )}
-            </div>
-            <h3 className="mt-1 text-sm font-bold leading-snug text-slate-900 sm:text-base">
-              {l.title}
-            </h3>
-            {link && (
-              <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                {l.pageCount != null && (
+                  <span className="text-[10px] text-slate-500">{l.pageCount}頁</span>
+                )}
+                {l.pdfUrl ? (
+                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-mono font-bold text-amber-800">
+                    PDF
+                  </span>
+                ) : (
+                  <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-mono font-bold text-slate-700">
+                    {isSlide ? "PPTX" : "HTML"}
+                  </span>
+                )}
+              </div>
+              <h3 className="mt-1 text-sm font-bold leading-snug text-slate-900 sm:text-base">
+                {l.title}
+              </h3>
+              {link && failedOn ? (
+                <div className="mt-2 text-sm">
+                  <p>
+                    このPDFは確認時に開けませんでした。
+                    {l.title === "【PDF形式】" && "資料名も確認できていません。"}
+                  </p>
+                  <a
+                    href={l.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[44px] items-center gap-1 font-semibold text-blue-800 underline"
+                  >
+                    厚労省の一覧で探す
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                  <details className="text-xs text-slate-600">
+                    <summary className="min-h-[44px] cursor-pointer py-3">旧PDFの確認履歴</summary>
+                    <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center underline">
+                      旧PDF（{failedOn} 確認時に404）
+                    </a>
+                  </details>
+                </div>
+              ) : link && (
                 <a
                   href={link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-1 rounded-md bg-rose-600 px-3 py-1.5 font-semibold text-white hover:bg-rose-700"
+                  className="mt-2 inline-flex min-h-[44px] items-center gap-1 rounded-md bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
                 >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  {l.pdfUrl ? "PDFを開く（厚労省）" : "詳細を開く（厚労省）"}
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  {action}（{host}）
                 </a>
-                <a
-                  href={l.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  一覧
-                </a>
-              </div>
-            )}
-          </li>
-        );
-      })}
-      {items.length > 200 && (
-        <p className="px-2 py-3 text-center text-xs text-slate-500">
-          ※ 上位200件を表示しています。条件を絞ってください。
-        </p>
-      )}
-    </ul>
+              )}
+              {!sharedSource && !failedOn && <LeafletSource url={l.sourceUrl} />}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function LeafletSource({ url }: { url: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="mb-2 inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-blue-800 underline"
+    >
+      <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+      {url.startsWith("https://www.mhlw.go.jp/") ? "厚労省のリーフレット等一覧" : "出典一覧"}
+    </a>
   );
 }

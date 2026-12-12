@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { ResourcesClient } from "./resources-client";
 import type { MhlwNotice } from "@/data/mhlw-notices";
-import type { MhlwLeaflet } from "@/data/mhlw-leaflets";
+import { mhlwLeaflets, type MhlwLeaflet } from "@/data/mhlw-leaflets";
 
 // 厚労省一次資料DB(/resources)のフィルタ・検索・各エントリ操作の最小フィクスチャ
 const notices: MhlwNotice[] = [
@@ -79,9 +79,11 @@ describe("/resources 厚労省一次資料DB 柱0 44pxタップ標的", () => {
     render(<ResourcesClient notices={notices} leaflets={leaflets} />);
     // リーフレットタブへ切替
     screen.getByRole("tab", { name: /リーフレット/ }).click();
-    const pdf = await screen.findByRole("link", { name: /PDFを開く（厚労省）/ });
+    const pdf = await screen.findByRole("link", { name: "PDFを開く（外部サイト）" });
+    expect(pdf.getAttribute("href")).toBe(leaflets[0].pdfUrl);
     expect(pdf.className).toContain("min-h-[44px]");
-    const list = screen.getByRole("link", { name: /^一覧$/ });
+    const list = screen.getByRole("link", { name: "出典一覧" });
+    expect(list.getAttribute("href")).toBe(leaflets[0].sourceUrl);
     expect(list.className).toContain("min-h-[44px]");
   });
 
@@ -121,5 +123,49 @@ describe("/resources 厚労省一次資料DB 柱0 44pxタップ標的", () => {
       fireEvent.keyDown(screen.getByRole("tab", { name: /通達/ }), { key: "End" });
     }
     expect(screen.getByRole("heading", { name: leaflets[0].title })).toBeTruthy();
+  });
+});
+
+describe("/resources 資料の絞り込みと掲載先", () => {
+  it("掲載のない種類と検索結果が空の場合を区別する", () => {
+    render(<ResourcesClient notices={notices} leaflets={leaflets} />);
+    fireEvent.click(screen.getByRole("tab", { name: /告示/ }));
+    expect(screen.getByText(/掲載している告示はありません/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /通達/ }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "no-result" } });
+    expect(screen.getByText(/該当する資料がありません/)).toBeTruthy();
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+
+  it("資料に表示した対象者やカテゴリの全角・半角を区別せずに検索できる", () => {
+    const item = mhlwLeaflets.find((row) => row.category === "general" && row.target === "worker")!;
+    render(<ResourcesClient notices={[]} leaflets={[item]} />);
+    fireEvent.click(screen.getByRole("tab", { name: /リーフレット/ }));
+    for (const keyword of ["安全衛生(横断)", "労働者 向け"]) {
+      fireEvent.change(screen.getByRole("searchbox"), { target: { value: keyword } });
+      expect(screen.getByRole("heading", { name: item.title })).toBeTruthy();
+    }
+    const link = screen.getByRole("link", { name: "PDFを開く（厚労省）" });
+    expect(link.getAttribute("href")).toBe(item.pdfUrl);
+    expect(link.className).toContain("min-h-[44px]");
+  });
+
+  it("出典が異なる場合はそれぞれの一覧を残す", () => {
+    const items = [leaflets[0], mhlwLeaflets[0]];
+    render(<ResourcesClient notices={[]} leaflets={items} />);
+    fireEvent.click(screen.getByRole("tab", { name: /リーフレット/ }));
+    const sources = screen.getAllByRole("link", { name: /一覧$/ });
+    expect(sources.map((a) => a.getAttribute("href"))).toEqual(items.map((item) => item.sourceUrl));
+  });
+
+  it("同じ資料でもURLが変わったら過去の404の案内を引き継がない", () => {
+    const item = mhlwLeaflets.find((row) => row.pdfUrl?.endsWith("/000567690.pdf"))!;
+    const { rerender } = render(<ResourcesClient notices={[]} leaflets={[item]} />);
+    fireEvent.click(screen.getByRole("tab", { name: /リーフレット/ }));
+    expect(screen.getByText("旧PDFの確認履歴")).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: /一覧/ })).toHaveLength(1);
+    rerender(<ResourcesClient notices={[]} leaflets={[{ ...item, pdfUrl: leaflets[0].pdfUrl }]} />);
+    expect(screen.queryByText("旧PDFの確認履歴")).toBeNull();
+    expect(screen.getByRole("link", { name: /PDFを開く/ }).getAttribute("href")).toBe(leaflets[0].pdfUrl);
   });
 });
