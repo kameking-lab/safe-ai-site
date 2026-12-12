@@ -27,6 +27,15 @@ export default function NetisSafetyPage() {
           </p>
         </header>
         <div className="mt-4"><NetisSafetyGuide /></div>
+        <section className="mx-auto my-6 max-w-3xl space-y-3 px-4 text-base leading-7 print:hidden">
+          <h2 className="text-xl font-bold">候補技術を比較するときの着眼点</h2>
+          <p>導入前の困りごとを作業の流れに沿って書き出し、どの場面を改善したいか決めます。候補ごとに使える条件、準備作業、使えないときの対応を並べます。</p>
+          <p>重機周辺の接触防止を検討するなら、曲がり角や資材の陰など見通しが変わる場所を現場図に記します。候補の適用条件と照合し、確認できない範囲を提供元に尋ねます。</p>
+          <details>
+            <summary className="min-h-11 cursor-pointer py-2 font-bold">省力化の効果はどう比べる？</summary>
+            <p>作業本体のほか、設置、日常点検、データ整理、撤去までを含め、担当者ごとの負担がどう変わるかを比べます。</p>
+          </details>
+        </section>
       </div>
     </div>
   );

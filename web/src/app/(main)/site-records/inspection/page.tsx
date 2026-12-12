@@ -59,6 +59,19 @@ export default function InspectionPage() {
       <div className="mt-6">
         <InspectionClient />
       </div>
+
+      <section className="mt-8 max-w-3xl space-y-3 border-t pt-6 text-base leading-7 print:hidden">
+        <h2 className="text-xl font-bold">異常が見つかった機械を取り違えないために</h2>
+        <p>機種を選び、機体の管理番号を照合します。点検項目は現物と取扱説明書に照らし、異常の箇所、使用を止めたこと、連絡先を続けて記録します。</p>
+        <p className="border-l-4 border-emerald-500 pl-4">
+          <strong className="block">現場での例</strong>
+          「東倉庫のフォークリフトB。始業前に左前輪の損傷を確認。使用を中止し、管理担当へ連絡。代替機は別に点検」と残せば、交代者が対象を識別できます。
+        </p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-bold">修理を依頼すれば使用可に戻せる？</summary>
+          <p>依頼と復旧確認は別の段階です。現場の手順に沿って担当者が復旧を確認するまで使用を再開せず、確認した人と結果を残します。</p>
+        </details>
+      </section>
     </PageContainer>
   );
 }

@@ -279,7 +279,7 @@ export function PatrolClient() {
         </div>
 
         <p className="mt-3 text-[11px] leading-5 text-slate-500">
-          衛生管理者は少なくとも毎週1回、作業場等を巡視する義務があります（安衛法13条・安衛則6条等）。指摘事項は担当・期日を定めて確実に是正し、未是正の項目は次回巡視でフォローしてください。
+          巡視の担当者と実施頻度は、事業場に適用される規定と巡視計画を確認してください。指摘事項は担当・期日を定めて確実に是正し、未是正の項目は次回巡視でフォローしてください。
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2 print:hidden">

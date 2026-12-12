@@ -29,6 +29,19 @@ export default function SafetyCalendarPage() {
       <div className="mt-3">
         <SafetyCalendarClient />
       </div>
+
+      <section className="mt-8 max-w-3xl space-y-3 border-t pt-6 text-base leading-7 print:hidden">
+        <h2 className="text-xl font-bold">月の予定を現場の段取りに落とす</h2>
+        <p>今月の欄で季節の危険を拾い、工程表で影響を受ける作業日を探します。準備に時間がかかるものは前月の予定にも書き込みます。</p>
+        <p className="border-l-4 border-emerald-500 pl-4">
+          <strong className="block">現場での例</strong>
+          屋外の搬入が暑い時期に重なるなら、搬入担当が休憩場所と移動経路を下見し、朝礼で案内できるよう現場図に記入します。
+        </p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-bold">予定より早く暑くなったら？</summary>
+          <p>掲載月は計画の目安です。実際の暑さや作業の負担を見て対策を前倒しし、翌月の欄にも準備漏れがないか目を通します。</p>
+        </details>
+      </section>
     </PageContainer>
   );
 }

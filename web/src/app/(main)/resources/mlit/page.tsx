@@ -43,6 +43,15 @@ export default function MlitResourcesPage() {
         ]}
       />
       <MlitResourcesClient />
+      <section className="mx-auto my-6 max-w-3xl space-y-3 px-4 text-base leading-7 print:hidden">
+        <h2 className="text-xl font-bold">工事条件に合う資料を選ぶ</h2>
+        <p>工種と、工事中も周囲で続く活動を分けて考えます。候補を開いたら、発行主体、対象とする工事の範囲、改訂履歴を確認します。</p>
+        <p>例えば道路沿いの工事なら、作業員の動線に加え、歩行者の迂回や工事車両の出入りに触れた箇所を探します。現場図と照らし、発注者に確認する点を余白に書き出します。</p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-bold">資料と現場の仕様書に違いがあったら？</summary>
+          <p>両方の資料名、版、該当ページを控え、適用条件の違いを整理して発注者や現場責任者に照会してください。</p>
+        </details>
+      </section>
     </>
   );
 }

@@ -185,7 +185,7 @@ export function QualificationClient() {
           </ul>
         )}
         <div className="mt-3">
-          <Field label="備考"><Inp value={note} onChange={setNote} placeholder="例: 健康診断 異常なし／免許番号 等" /></Field>
+          <Field label="備考"><Inp value={note} onChange={setNote} placeholder="例: 配置前に修了証の対象範囲を確認" /></Field>
         </div>
 
         <p className="mt-3 text-[11px] leading-5 text-slate-500">

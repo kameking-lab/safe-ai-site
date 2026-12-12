@@ -7,9 +7,9 @@ import { JsonLd } from "@/components/json-ld";
 import { ogImageUrl } from "@/lib/og-url";
 import { PatrolClient } from "./patrol-client";
 
-const _title = "安全パトロール・職場巡視 記録（安衛法13条対応）｜チェック＋指摘の是正管理・印刷・CSV";
+const _title = "安全パトロール・職場巡視 記録｜チェック＋指摘の是正管理・印刷・CSV";
 const _desc =
-  "安全パトロール・職場巡視を、5大災害＋衛生の標準チェック項目で記録。指摘事項を場所・危険度・担当・期日・是正状況まで管理し、印刷・CSV出力できます。衛生管理者の週1回巡視（安衛法13条・安衛則6条）や月例パトロールの証跡づくりを、登録不要・スマホ対応でこの端末に保存。";
+  "安全パトロール・職場巡視を、5大災害＋衛生の標準チェック項目で記録。指摘事項を場所・危険度・担当・期日・是正状況まで管理し、印刷・CSV出力できます。巡視の結果と次回の確認事項をこの端末に保存できます。";
 
 export const metadata: Metadata = {
   title: _title,
@@ -59,6 +59,19 @@ export default function PatrolPage() {
       <div className="mt-6">
         <PatrolClient />
       </div>
+
+      <section className="mt-8 max-w-3xl space-y-3 border-t pt-6 text-base leading-7 print:hidden">
+        <h2 className="text-xl font-bold">巡視で見つけた問題を是正まで追う</h2>
+        <p>指摘場所は別の班でも探せるよう、建物名や柱番号など動かない目印で示します。今すぐ取った措置と、後で必要な改善を分けて担当と期日を決めます。</p>
+        <p className="border-l-4 border-emerald-500 pl-4">
+          <strong className="block">現場での例</strong>
+          「西倉庫の柱B前で避難通路に空箱が張り出し。巡視中に撤去。倉庫担当が次の搬入までに空箱置場を移す」。次回は荷物が増える時間帯に同じ場所を見ます。
+        </p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-bold">その場で片付けたら完了？</summary>
+          <p>置場の変更も決めた場合は、その実施と通路の状態を確認してから完了にします。未解決の点は次の巡視担当に引き継ぎます。</p>
+        </details>
+      </section>
     </PageContainer>
   );
 }

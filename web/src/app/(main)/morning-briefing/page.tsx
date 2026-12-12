@@ -23,6 +23,15 @@ export default function MorningBriefingPage() {
       <PageJsonLd name={TITLE} description={DESCRIPTION} path={PATH} />
       <header className="mb-6">
         <h1 className="text-3xl font-black tracking-tight">{TITLE}</h1>
+        <section className="mx-auto my-6 max-w-3xl space-y-3 px-4 text-base leading-7 print:hidden">
+          <h2 className="text-xl font-bold">朝礼で意見を引き出す進め方</h2>
+          <p>今日の工程に近いテーマを選び、最初の問いだけを読み上げます。参加者の答えを聞いてから要点と照らし合わせ、最後に担当と行動を決めます。</p>
+          <p>例えば「通路で台車と出会うとしたらどこ？」と尋ね、現場図を指してもらいます。「資材棚の角」という答えが出たら、搬入前に誰が見通しを確かめるかまで決めます。</p>
+          <details>
+            <summary className="min-h-11 cursor-pointer py-2 font-bold">返事が出ないときは？</summary>
+            <p>関連するKYTの絵を開き、危ない箇所を指してもらいます。次に「うちの現場では何が違う？」と聞くと、絵にはない危険も話題にできます。</p>
+          </details>
+        </section>
       </header>
       <div className="space-y-4">
         {PUBLIC_VISUAL_KY_SCENARIOS.map((scenario) => {

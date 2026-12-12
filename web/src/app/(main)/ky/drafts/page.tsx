@@ -69,6 +69,15 @@ export default function KyPaperPage() {
       />
       <JsonLd schema={KY_HOWTO} />
       <KyZeroFrictionBuilder initialNowIso={initialNowIso} />
+      <section className="mx-auto my-6 max-w-3xl space-y-3 px-4 text-base leading-7 print:hidden">
+        <h2 className="text-xl font-bold">下書きと確認済みを分ける目安</h2>
+        <p>場所、メンバー、作業内容を見比べ、対策を実行する人がその場にいるか確かめます。前日の内容を使うときは、時間帯と天候の変化も確認します。</p>
+        <p>例えば、搬入経路の変更が未確定なら、備考に「西門の使用可否を荷受け担当に確認」と残します。経路が決まってから交差箇所と誘導方法を書き直します。</p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-bold">確認者が決まっていない場合は？</summary>
+          <p>下書きのまま関係者に確認を依頼し、実際に内容を確かめた人を記入します。印刷して回すときにも未確認の項目が分かるようにします。</p>
+        </details>
+      </section>
       <noscript>
         <style>{`#ky-paper-start { display: none !important; }`}</style>
         <section className="mx-auto max-w-4xl p-6">
