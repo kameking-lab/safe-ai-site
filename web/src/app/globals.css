@@ -661,6 +661,17 @@ pre {
   :root {
     --mobile-bottom-nav-h: 56px;
   }
+  html:has([data-mobile-nav="bottom"]) {
+    scroll-padding-bottom: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 8px);
+  }
+  .mobile-bottom-nav a.tap-target {
+    padding-inline: 2px;
+    min-height: calc(var(--mobile-bottom-nav-h) - 1px);
+  }
+  .mobile-bottom-nav a:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: -4px;
+  }
 }
 /* 文字大モード */
 html.large-font {
