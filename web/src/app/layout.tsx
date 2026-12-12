@@ -12,7 +12,8 @@ import { getRumServerReadiness } from "@/lib/rum/server-readiness";
 import { DeferredGlobalEnhancements } from "@/components/deferred-global-enhancements";
 import { CspNonceProvider } from "@/components/csp-nonce-context";
 import { ScrollPositionRestorer } from "@/components/scroll-position-restorer";
-import { adsenseAccountMetadata, configuredAdsensePublisherId } from "@/lib/adsense-account";
+import AdSenseScript from "@/components/AdSenseScript";
+import { adsenseAccountMetadata, productionAdsensePublisherId } from "@/lib/adsense-account";
 import { appStoreItunesMetadata } from "@/lib/app-store";
 
 export const viewport: Viewport = {
@@ -130,7 +131,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const nonce = (await headers()).get("x-nonce") ?? "";
+  const requestHeaders = await headers();
+  const nonce = requestHeaders.get("x-nonce") ?? "";
   const analyticsEnabled = isGaEnabled();
   const rumReadiness = getRumServerReadiness();
   const rawRumBuildId =
@@ -140,8 +142,7 @@ export default async function RootLayout({
   const rumBuildId =
     rawRumBuildId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80) ||
     "production-build";
-  const adsEnabled =
-    !PREVIEW_SAFETY_MODE && Boolean(configuredAdsensePublisherId(process.env.NEXT_PUBLIC_ADSENSE_PUB_ID));
+  const publisherId = productionAdsensePublisherId();
   return (
     <html lang="ja" className="h-full antialiased" suppressHydrationWarning>
       <head>
@@ -157,6 +158,9 @@ export default async function RootLayout({
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: FIRST_PAINT_INTERACTIONS_SCRIPT }}
         />
+        {publisherId && nonce && requestHeaders.get("x-ad-eligible") === "1" ? (
+          <AdSenseScript publisherId={publisherId} nonce={nonce} />
+        ) : null}
         <link rel="stylesheet" href="/print.css" media="print" />
       </head>
       <body className="min-h-full bg-slate-50 font-sans text-slate-900 dark:bg-slate-900 dark:text-slate-100">
@@ -189,7 +193,7 @@ export default async function RootLayout({
           <ScrollPositionRestorer />
           <DeferredGlobalEnhancements
             analyticsEnabled={analyticsEnabled}
-            adsEnabled={adsEnabled}
+            adsEnabled={Boolean(publisherId && nonce && requestHeaders.get("x-ads-enabled") === "1")}
             rumReady={rumReadiness.ready}
             rumBuildId={rumBuildId}
             rumSampleRate={rumReadiness.sampleRate}

@@ -134,7 +134,7 @@ export default function PrivacyPage() {
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">アクセス解析・広告配信</span>
-              ：Google LLC（米国・Google Analytics / Google AdSense）および広告配信パートナー — 任意 Cookie の許可後に、閲覧ページ、IPアドレス、端末・ブラウザ情報、Cookie識別子等を処理する場合があります。広告配信では第三者配信事業者・広告ネットワークの Cookie が使用される場合があります。詳細と設定方法は第6項をご覧ください。
+              ：許可を得た場合に、Google Analytics によるアクセス解析や Google AdSense による広告配信を行うことがあります。Google は、これらのサービスを利用するサイトでの情報の取り扱いを公開しています。詳細と設定方法は第6項をご覧ください。
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">アフィリエイト</span>
@@ -229,8 +229,10 @@ export default function PrivacyPage() {
               に従います。
             </li>
             <li className="list-disc">
+              {/* 2026-12-12 確認。下記の Google の情報利用に関するリンクおよび
+                  https://support.google.com/adsense/answer/9007336?hl=ja */}
               <span className="font-semibold text-slate-700">広告（Advertising）</span>
-              ：本サービスでは Google AdSense を利用した第三者配信広告を掲載する場合があります。広告配信が有効な環境で、利用者が任意 Cookie を許可した後にのみ広告スクリプトを読み込みます。Google およびそのパートナーは広告 Cookie を使用し、本サービスや他のサイトへの過去のアクセス情報に基づく広告を配信する場合があります。配信時には、閲覧ページのURL、IPアドレス、端末・ブラウザ情報、Cookie識別子等が Google や広告配信事業者へ送信され、広告配信・効果測定・不正利用防止等に利用される場合があります。詳しくは
+              ：本サービスでは Google AdSense を利用した第三者配信広告を掲載する場合があります。接続元が日本と判定された場合に限り、一部の公開ページで任意 Cookie を許可した後にのみ広告スクリプトを読み込みます。広告のリクエストには非パーソナライズの指定を行います。Google の説明では、非パーソナライズ広告でも広告の表示回数の制限や集計に Cookie が使われます。また、Google のサービスを利用するサイトでは、ページの URL や IP アドレスなどが Google に送信されることがあります。詳しくは
               <a className="ml-0.5 underline hover:text-emerald-700" href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener noreferrer">Google によるパートナーサイトの情報利用</a>
               をご覧ください。
             </li>
@@ -245,12 +247,12 @@ export default function PrivacyPage() {
           </ul>
           <p className="text-sm leading-7 text-slate-600">
             <span className="font-semibold text-slate-700">分析・広告 Cookie のオプトアウト：</span>
-            本ページなどに表示される画面左下の「Cookie設定」から「拒否する」を選ぶと、同意を撤回できます。変更後はページを再読み込みしてください。当サイトから削除可能な Google の任意 Cookie は削除しますが、第三者ドメインの Cookie はブラウザの設定から削除・ブロックしてください。GA4 の計測は
+            本ページなどに表示される画面左下の「Cookie設定」から「拒否する」を選ぶと、同意を撤回できます。当サイトから削除可能な Google の任意 Cookie は削除しますが、第三者ドメインの Cookie はブラウザの設定から削除・ブロックしてください。GA4 の計測は
             <a className="ml-0.5 underline hover:text-emerald-700" href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">Google アナリティクス オプトアウト アドオン</a>
             の導入でも無効化できます。
           </p>
           <p className="text-sm leading-7 text-slate-600">
-            パーソナライズド広告は
+            Google のパーソナライズド広告は
             <a className="ml-0.5 underline hover:text-emerald-700" href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Google の広告設定</a>
             で無効にできます。その他の第三者配信事業者については、各事業者の設定、または
             <a className="ml-0.5 underline hover:text-emerald-700" href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">第三者広告のオプトアウト（AboutAds）</a>
@@ -264,7 +266,7 @@ export default function PrivacyPage() {
           </p>
           <p className="text-sm leading-7 text-slate-600">
             <span className="font-semibold text-slate-700">同意管理バナーについて：</span>
-            任意の分析・広告スクリプトは初期状態では読み込まず、同意管理バナーで「許可する」を選んだ場合のみ有効化します。「拒否する」を選んでも必須機能は利用できます。選択はこのブラウザのローカルストレージに保存され、本ページなどの画面左下の「Cookie設定」から変更できます。DNT（Do Not Track）または GPC（Global Privacy Control）が有効な場合や、検索語・個人情報等を扱う対象外の画面では、許可後も任意スクリプトを読み込みません。
+            アクセス解析・匿名Web Vitals計測・広告配信は、同意管理バナーで「許可する」を選んだ場合のみ有効になります。「拒否する」を選んでも必須機能は利用できます。選択はこのブラウザのローカルストレージに保存され、本ページなどの画面左下の「Cookie設定」から変更できます。DNT（Do Not Track）または GPC（Global Privacy Control）が有効な場合は、許可後もアクセス解析と広告リクエストを停止します。検索・AIチャット・アカウントなどの対象外の画面では広告スクリプトを読み込みません。
           </p>
         </section>
 

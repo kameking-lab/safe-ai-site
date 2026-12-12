@@ -61,9 +61,10 @@ describe("ルート layout.tsx metadata のドメイン/ロケール単一ソー
     expect(SITE_LOCALE).toBe("ja_JP");
   });
 
-  it("Preview safety modeではAdSenseを環境設定に関係なく無効化する", () => {
-    expect(src).toMatch(
-      /const adsEnabled =\s*!PREVIEW_SAFETY_MODE\s*&&\s*Boolean\(configuredAdsensePublisherId\(process\.env\.NEXT_PUBLIC_ADSENSE_PUB_ID\)\)/,
-    );
+  it("本番用の発行者IDと対象リクエストのnonceがある場合だけheadに広告コードを出す", () => {
+    expect(src).toContain("const publisherId = productionAdsensePublisherId()");
+    const head = src.slice(src.indexOf("<head>"), src.indexOf("</head>"));
+    expect(head).toContain('publisherId && nonce && requestHeaders.get("x-ad-eligible") === "1"');
+    expect(head).toContain("<AdSenseScript publisherId={publisherId} nonce={nonce}");
   });
 });
