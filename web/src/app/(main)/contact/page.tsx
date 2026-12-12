@@ -46,7 +46,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
               <Link href="/contact?category=other#consult-form" prefetch={false} className="font-bold underline">個人情報の開示・訂正・削除のご請求</Link>
               は「その他」を選び、対象のサービスと希望する手続きをお書きください。パスワード、健康情報、第三者の個人情報、現場の機密情報は記載しないでください。
             </p>
-            <p>共有端末では、入力を中断する前に「下書きを消去」を選んでください。
+            <p>共有端末では、入力を中断する前に使った下書きごとに「下書きを消去」を選んでください。
               <Link href="/privacy#collection" prefetch={false} className="font-bold underline">入力情報と下書きの取り扱い</Link>
             </p>
           </div>

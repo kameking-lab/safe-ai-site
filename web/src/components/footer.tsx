@@ -1,7 +1,7 @@
 import NextLink from "next/link";
 import { FooterNoteGuides } from "./footer-note-guides";
 import type { ComponentProps } from "react";
-import { OPERATOR_INFO_PATH, PUBLIC_OPERATOR } from "@/lib/public-operator";
+import { OPERATOR_INFO_PATH, PUBLIC_BRAND } from "@/lib/public-operator";
 import { FooterStyles } from "./footer-styles";
 import { AppStorePromo } from "./app-store/app-store-promo";
 
@@ -28,7 +28,7 @@ function TrustLinks() {
 // 専用画面と、通常フッターを非表示にするチャット用。
 export function StandaloneFooter() {
   return (
-    <footer className="bg-slate-900 px-4 py-2 text-white print:hidden [body:has([data-site-footer]):not(:has([data-chatbot-page]))_&]:hidden">
+    <footer className="bg-slate-900 px-4 py-2 text-white print:hidden [body:has([data-signage-fullscreen])_&]:hidden [body:has([data-site-footer]):not(:has([data-chatbot-page]))_&]:hidden">
       <nav aria-label="運営・規約" className="mx-auto flex max-w-7xl flex-wrap gap-x-5 text-sm [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
         <TrustLinks />
       </nav>
@@ -103,7 +103,7 @@ export function Footer() {
           <FooterNoteGuides />
 
           <AppStorePromo className="mt-3" />
-          <p className="footer-copyright">© 2026 安全AIポータル　運営・開発：{PUBLIC_OPERATOR}</p>
+          <p className="footer-copyright">© 2026 {PUBLIC_BRAND}</p>
         </div>
       </footer>
     </>

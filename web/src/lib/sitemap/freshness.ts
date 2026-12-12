@@ -24,7 +24,7 @@ import equipmentDb from "@/data/safety-equipment-db.json";
 import { getPublishedArticleIndex } from "@/lib/articles";
 import { CONCENTRATION_LIMITS } from "@/lib/mhlw-chemicals";
 import { latestIsoDate } from "@/lib/sitemap/lastmod";
-import { lawsRevisionListChangedOn } from "@/lib/sitemap/content-changes";
+import { lawsRevisionListChangedOn, ROUTE_CONTENT_CHANGES } from "@/lib/sitemap/content-changes";
 
 /** 各サイトマップセクションの実データ最新日（YYYY-MM-DD）。 */
 export interface SitemapFreshness {
@@ -102,7 +102,10 @@ export function computeSitemapFreshness(buildToday: string): SitemapFreshness {
     buildToday,
   );
   const siteFreshest = latestIsoDate(
-    [freshestNews, lawsContentUpdated, freshestNotice, freshestCourtCase, accidentsDataUpdated],
+    [
+      freshestNews, lawsContentUpdated, freshestNotice, freshestCourtCase, accidentsDataUpdated,
+      ...Object.values(ROUTE_CONTENT_CHANGES).map(({ changedOn }) => changedOn),
+    ],
     "2026-04-19",
     buildToday,
   );

@@ -38,6 +38,13 @@ describe("sitemap lastmod は実際の内容変更日だけを使う", () => {
     });
   });
 
+  it("uses the recorded revision date for editorial and contact pages", () => {
+    const entries = sitemap();
+    for (const path of ["/about", "/about/quality", "/contact", "/privacy"]) {
+      expect(entries.find(({ url }) => new URL(url).pathname === path)?.lastModified).toBe("2026-12-12");
+    }
+  });
+
   it("does not move when the build day or clock advances", () => {
     const today = lastmodAt("2026-10-13T09:00:00+09:00");
     expect(lastmodAt("2026-10-14T09:00:00+09:00")).toEqual(today);

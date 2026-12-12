@@ -12,7 +12,6 @@ import currentRevisionVerification from "@/data/laws/current-revision-verificati
 const TITLE = "編集方針・情報品質・更新状態・訂正履歴";
 const DESCRIPTION =
   "安全AIポータルの編集方針、出典と更新日の読み方、AIの評価方法、訂正履歴を掲載しています。";
-const AS_OF = "2026-08-01";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -74,12 +73,16 @@ const LIMITATIONS = [
   "気象庁の市区町村コードを確実に対応付けられない地域では、公式警報を「未解決」として保留します。",
   "Open-Meteoの気温・風・降水は予報です。現場のWBGT、風速、濃度などの実測値を置き換えません。",
   "AI回答・AI要約・AI候補は補助です。根拠不足時は保留し、帳票確定・法的判断・作業開始には人間確認が必要です。",
-  "NVDA・VoiceOverの実機検証はこのローカル監査では未実施です。自動検査の合格を実機確認済みとは表示しません。",
+  "読み上げソフトで操作しづらい箇所があれば、該当ページとお使いのソフト名をお知らせください。",
 ] as const;
 
 export default function QualityPage() {
   const automationAvailability = getAutomationConsultAvailability();
   const sources = getPublicSourceRegistry();
+  const latestSourceDate = sources
+    .flatMap(({ retrievedAt, verifiedAt }) => [retrievedAt, verifiedAt ?? ""])
+    .sort()
+    .at(-1);
   const counts = sources.reduce<Record<string, number>>((acc, source) => {
     acc[source.status] = (acc[source.status] ?? 0) + 1;
     return acc;
@@ -129,10 +132,16 @@ export default function QualityPage() {
               <dt>災害事例・教材</dt>
               <dd>公表資料と、学習用に編集した事例を区別してください。事例の発生日と資料の公表日は別です。</dd>
               <dt>気象・警報</dt>
-              <dd>取得時刻はサイトが情報を受け取った時刻です。対象地域と発表時刻、予報の対象時刻を確認し、表示が古い場合は発表元を参照してください。</dd>
+              <dd>取得時刻はサイトが取得処理の際に記録した時刻です。気象庁の警報では、通信を始める前に記録します。対象地域と発表時刻、予報の対象時刻を確認し、表示が古い場合は発表元を参照してください。</dd>
               <dt>更新と訂正</dt>
               <dd>上の更新日は編集方針の改訂日です。確認日の記載がない場合や情報が古い場合は、発行元で最新版をご確認ください。誤りのご連絡には該当ページと根拠資料を添えてください。</dd>
             </dl>
+            <p className="mt-3 text-sm leading-6 text-slate-700 [&_a]:underline">
+              参考資料（<time dateTime="2026-12-12">2026年12月12日</time>確認）
+              <a href="https://www.mhlw.go.jp/web/t_doc?dataId=74001000&amp;dataType=0">厚生労働省「労働安全衛生法」</a>、
+              <a href="https://anzeninfo.mhlw.go.jp/anzen/sai/saigai_index.html/">職場のあんぜんサイト「労働災害事例」</a>、
+              <a href="https://www.jma.go.jp/jma/kishou/know/bosai/warning.html">気象庁「気象警報・注意報」</a>
+            </p>
           </section>
         </header>
 
@@ -152,7 +161,7 @@ export default function QualityPage() {
               <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-800">
                 <li>今日の現場リスク、警報・気象・WBGTの確認</li>
                 <li>法令・事故検索、安衛法チャットボット</li>
-                <li>化学物質の公的情報と作業条件の整理（リスク値は未算出）</li>
+                <li>化学物質の公的情報の確認と、入力した作業条件に基づくリスクレベルの判定</li>
                 <li>KY用紙、工程書、資格finder、現場の掲示画面</li>
                 <li>安全AIの使い方・限界・一次資料への案内</li>
               </ul>
@@ -196,9 +205,13 @@ export default function QualityPage() {
               <h2 id="registry-status-title" className="text-xl font-bold text-slate-950">
                 出典の確認状況
               </h2>
-              <p className="text-sm text-slate-600">出典一覧の集計基準日　 {AS_OF} JST。訂正履歴・法令版照合とは確認範囲が異なります。</p>
+              {latestSourceDate && (
+                <p className="text-sm text-slate-600">
+                  一覧の取得日・内容確認日のうち最も新しい日　<time dateTime={latestSourceDate}>{latestSourceDate}</time>
+                </p>
+              )}
               <p className="mt-1 text-sm leading-6 text-slate-600">
-                下記は出典サイトのリンク先の状態です。個別の条文・通達・事故・SDSの確認状態は各レコードで別に表示します。
+                下の集計は表に掲載した出典が対象です。出典ごとの取得日と内容確認日は表でご確認ください。
               </p>
             </div>
           </div>
@@ -222,8 +235,7 @@ export default function QualityPage() {
           {humanVerified === 0 ? (
             <p role="status" className="mt-4 rounded-xl border border-amber-500 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
               <span className="font-bold">注意:</span>{" "}
-              現時点の共通レジストリは入口URL確認までで、個別文書内容を共通基準で人手確認済みとしたレコードは0件です。
-              URL確認済みを内容確認済みとして表示しません。
+              リンク先にアクセスできることと、資料の内容を人が確認したことは区別しています。照合した範囲は各出典の注記をご覧ください。
             </p>
           ) : null}
 
@@ -352,7 +364,8 @@ export default function QualityPage() {
                 AIの評価と人による確認
               </h2>
               <p className="mt-2 text-sm leading-6 text-violet-950">
-                緊急時の質問、個人情報を含む入力、前提が曖昧な質問や誤った質問、施行前の法令、根拠の不足、引用の誤り、通信やAIの障害を分けて評価します。
+                評価用の設問には、個人情報を含む入力、前提が曖昧な質問や誤った質問、施行前の法令、根拠の不足、引用の誤り、通信やAIの障害を扱うものがあります。
+                この評価から、実際のサービスが緊急時の質問にどう応答するかは判断できません。
                 検索結果の件数や関連度は、回答の正しさを示すものではありません。引用元が回答を裏付けているか確認してください。
               </p>
               <p className="mt-2 text-sm leading-6 text-violet-950">

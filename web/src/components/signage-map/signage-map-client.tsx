@@ -282,6 +282,7 @@ export function SignageMapClient({ initialFullscreen = false }: { initialFullscr
   return (
     <main
       id="main-content"
+      data-signage-fullscreen={initialFullscreen || undefined}
       className={`relative ${initialFullscreen ? "h-screen w-screen" : "h-[100svh] min-h-[640px] w-full"} bg-slate-900 text-slate-100`}
     >
       <h1 className="sr-only">地図の掲示画面 — 全国の気象警報・地震情報</h1>

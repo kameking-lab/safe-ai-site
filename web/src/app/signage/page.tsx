@@ -150,10 +150,7 @@ export default function SignagePage() {
   const [showPresentationSettings, setShowPresentationSettings] = useState(false);
   const [floorPlanReady, setFloorPlanReady] = useState(false);
   // キオスクモード（常掲用）: ?kiosk=1 でナビ・シナリオ操作等の運用UIを隠し、本文の視認性を優先する
-  const [isKiosk] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return new URLSearchParams(window.location.search).get("kiosk") === "1";
-  });
+  const isKiosk = isClientReady && new URLSearchParams(window.location.search).get("kiosk") === "1";
 
   const selectedLocation = useMemo(
     () => getSignageLocationById(selectedLocationId) ?? getSignageLocationById("tokyo-shinjuku")!,
@@ -562,7 +559,7 @@ export default function SignagePage() {
           </a>
         </section>
       </noscript>
-      <div data-signage-live="" className="contents">
+      <div data-signage-live="" data-signage-fullscreen={isKiosk || undefined} className="contents">
       <SignageHeader
         compact
         hideNav={isKiosk}

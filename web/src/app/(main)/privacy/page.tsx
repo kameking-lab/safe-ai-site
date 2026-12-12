@@ -82,7 +82,12 @@ export default function PrivacyPage() {
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">Cookie・ローカルストレージ</span>
-              ：表示言語、表示サイズ、ふりがな表示設定、KY用紙・打合せ・安全記録のドラフト、選択地点、テーマ設定などの利用者設定・現場記録。お問い合わせの下書きは用件やテーマごとにこのブラウザに保存します。最後の保存から24時間を過ぎた下書きは、次にその下書きを読み込む際に削除します。共有端末では、入力をやめる前にフォームの「下書きを消去」を選んでください
+              ：表示言語、表示サイズ、ふりがな表示設定、KY用紙・打合せ・安全記録のドラフト、選択地点、テーマ設定などの利用者設定・現場記録。
+            </li>
+            <li className="list-disc">
+              <span className="font-semibold text-slate-700">お問い合わせの下書き</span>
+              ：入力内容はこのブラウザに一時保存します。用件が指定されたリンクから開くと、用件を切り替えるたびにその用件の下書きを表示します。リンクでテーマも指定された場合は、そのテーマ専用の下書きを使います。用件の指定がない場合は、用件を変えても同じ下書きを使います。
+              最後の保存から24時間を過ぎた下書きは、次にその下書きを読み込む際に削除します。共有端末では、使った下書きごとに「下書きを消去」を選んでください。
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">AI 機能の入力内容</span>
@@ -288,10 +293,15 @@ export default function PrivacyPage() {
         <section id="requests" className="scroll-mt-24 space-y-3">
           <h2 className="text-base font-bold text-slate-900">7. 開示・訂正・利用停止等のご請求</h2>
           <p className="text-sm leading-7 text-slate-600">
-            利用者は、当方が保有する自身の個人情報について、個人情報保護法に基づき、利用目的の通知・開示・訂正・追加・削除・利用停止・消去・第三者提供の停止を請求することができます。
-            本人確認のうえ合理的な範囲で対応します。
+            ご自身の保有個人データについて、開示を請求できます。内容が事実と異なる場合は、訂正・追加・削除を請求できます。
+            利用目的の通知、利用停止・消去、第三者提供の停止なども含め、手続きごとに法令上の条件があります。
+            ご請求の際は、対象のサービスと希望する手続きを
             <a className="underline hover:text-emerald-700" href="/contact?category=other">お問い合わせフォーム</a>
-            よりご連絡ください。
+            の「その他」にご記入ください。
+          </p>
+          <p className="text-sm leading-7 text-slate-600">
+            <a className="underline hover:text-emerald-700" href="https://www.ppc.go.jp/personalinfo/legal/guidelines_tsusoku/">個人情報保護委員会「個人情報の保護に関する法律についてのガイドライン（通則編）」</a>
+            （<time dateTime="2026-12-12">2026年12月12日</time>確認）
           </p>
         </section>
 

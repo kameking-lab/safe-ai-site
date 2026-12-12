@@ -1,5 +1,6 @@
 import { render, within } from "@testing-library/react";
 import { expect, it } from "vitest";
+import { getPublicSourceRegistry } from "@/data/source-registry";
 import { getInquiryPrefill } from "@/lib/inquiry/topics";
 import QualityPage from "./page";
 
@@ -15,4 +16,14 @@ it("編集方針から出典と訂正履歴を参照でき、訂正用の問い�
     category: "feedback",
     topic: "data-correction",
   });
+});
+
+it("出典一覧には取得日と内容確認日の両方を含む最新日を表示する", () => {
+  const { container } = render(<QualityPage />);
+  const date = container.querySelector<HTMLTimeElement>('section[aria-labelledby="registry-status-title"] time')?.dateTime;
+  const dates = getPublicSourceRegistry().flatMap(({ retrievedAt, verifiedAt }) =>
+    verifiedAt ? [retrievedAt, verifiedAt] : [retrievedAt],
+  );
+  expect(dates).toContain(date);
+  expect(dates.every((value) => value <= date!)).toBe(true);
 });

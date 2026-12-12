@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { PageContainer } from "@/components/layout";
 import { PageJsonLd } from "@/components/page-json-ld";
-import { SupervisorByline } from "@/components/SupervisorByline";
 import { inquiryTopicHref } from "@/lib/inquiry/topics";
 import { OPERATOR_INFO_PATH } from "@/lib/public-operator";
 import { WorkSupportSection } from "@/components/work-support-section";
@@ -63,7 +62,7 @@ export default function AboutPage() {
           今日の安全行動、KY、法令、事故、化学物質、気象を一連の作業として扱いやすくするための補助ポータルです。
         </p>
         <p className="mt-3 text-sm text-slate-700 dark:text-slate-200">
-          <SupervisorByline className="underline underline-offset-4" />
+          <Link href="/about/project-story" className="inline-flex min-h-11 items-center underline underline-offset-4">プロジェクトについて</Link>
           <Link href={OPERATOR_INFO_PATH} prefetch={false} className="ml-3 inline-flex min-h-11 items-center underline underline-offset-4">運営者情報</Link>
         </p>
       </header>
