@@ -92,13 +92,10 @@ export function HeatLogClient() {
     const hhmm = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 初回マウント時の既定値設定（SSRハイドレーション差異回避のためeffectで実行）
     setRecId(newHeatLogId());
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 同上
     setDate(today);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 同上
     setList(getHeatLogList());
 
     const draft = takeHeatLogDraft();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- WBGT計算機からの下書きを初期フォームへ反映
     setAdd((s) => ({
       ...s,
       time: hhmm,

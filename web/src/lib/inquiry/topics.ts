@@ -33,6 +33,7 @@ export const inquiryTopics = {
   "csv-reporting": ["automation", "Excel・CSVの転記・集計"],
   "safety-efficiency": ["automation", "安全衛生業務の効率化"],
   manuals: ["automation", "マニュアル・手順書の整備"],
+  "safety-sign-customization": ["automation", "安全看板のカスタマイズ"],
   signage: ["automation", "安全サイネージ"],
   "wbgt-weather-notifications": ["automation", "WBGT・気象通知"],
   "heat-signage": ["automation", "熱中症予防サイネージ"],

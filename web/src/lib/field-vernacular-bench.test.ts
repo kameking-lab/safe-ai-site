@@ -197,7 +197,6 @@ describe("現場口語ベンチ（チャットボットRAG × 横断検索）", 
         );
       }
 
-      // eslint-disable-next-line no-console
       console.log(
         `[field-vernacular-bench] RAG ${ragLanded.length}/${ragScored.length}` +
           ` / RAG安全保留 ${ragHeldOk.length}/${ragHeld.length}` +

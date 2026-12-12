@@ -8,7 +8,6 @@ import {
   Save,
   FilePlus2,
   FolderOpen,
-  Trash2,
   RefreshCw,
 } from "lucide-react";
 import {
@@ -56,11 +55,8 @@ export function AcclimatizationClient() {
     const today = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 初回マウントの既定値（SSRハイドレーション差異回避のためeffectで実行）
     setPlanId(newAcclimId());
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 同上
     setStartDate(today);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 同上
     setDays(generatePlanDays(today));
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 保存一覧の読込
     setList(getAcclimList());
   }, []);
 

@@ -348,10 +348,20 @@ describe("buildSearchIndex — 機能ページ（feature）の収載", () => {
     const pageItems = featureItems.filter((i) => i.id.startsWith("page-"));
     expect(pageItems.length).toBe(getSitePageSearchEntries().length);
     expect(pageItems.length).toBeGreaterThanOrEqual(FLAGSHIP_FEATURES.length);
-    // url はベースパス（ハッシュ・クエリを含まない）＝実在ルートへ解決（drift ガードで機械固定）。
+    // クエリ・ハッシュ付きのリンクは公開ナビで定義された目的地だけに限る。
+    const destinations = new Set(FLAGSHIP_FEATURES.flatMap((f) => f.subItems.map((sub) => sub.href)));
     // subtitle 非空は feature カテゴリ全体（目的地ページ＋病態別ガイド）で担保する。
-    expect(featureItems.every((i) => /^\/[^#?]*$/.test(i.url))).toBe(true);
+    expect(featureItems.every((i) => /^\/[^#?]*$/.test(i.url) || destinations.has(i.url))).toBe(true);
     expect(featureItems.every((i) => i.subtitle.length > 0)).toBe(true);
+  });
+
+  it.each([
+    ["ご意見・改善提案", "/contact"],
+    ["講習会資料の作成を相談する", "/contact?category=training&theme=training-materials"],
+    ["AI講習・研修の料金を見る", "/services/training#pricing"],
+  ])("「%s」の検索でナビの目的地が保持される", async (query, url) => {
+    const results = searchItems(await buildSearchIndex(), query, "feature");
+    expect(results.find((item) => item.title === query)?.url).toBe(url);
   });
 
   it("機能名クエリは公開機能だけへ到達する", async () => {

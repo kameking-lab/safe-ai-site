@@ -363,16 +363,23 @@ export function ConstructionCalculatorClient({
   useEffect(() => {
     if (!mounted) return;
     const revision = ++liveRevision.current;
+    let disposed = false;
+    const isCurrent = () => !disposed && revision === liveRevision.current;
     const timer = window.setTimeout(() => {
       void loadCalculator(definition.slug).then(calculate => {
-        if(revision !== liveRevision.current) return;
+        if (!isCurrent()) return;
         const input = prepareInput(definition, raw, rounding);
         const missing = definition.inputDefinitions.some(f=>visibleField(definition.slug,f,raw)&&f.required&&(f.type==="number"||f.type==="integer")&&!Number.isFinite(input[f.key] as number));
         const outcome = missing ? null : calculate(input as never);
         setResult(outcome?.ok ? {...outcome.result,usedInputs:{...outcome.result.usedInputs,inputOrigin}} : null);
-      }).catch(()=>setResult(null));
+      }).catch(() => {
+        if (isCurrent()) setResult(null);
+      });
     }, 300);
-    return () => { window.clearTimeout(timer); ++liveRevision.current; };
+    return () => {
+      disposed = true;
+      window.clearTimeout(timer);
+    };
   }, [mounted, definition, raw, rounding, inputOrigin]);
 
   const change = (key: string, value: unknown) => {

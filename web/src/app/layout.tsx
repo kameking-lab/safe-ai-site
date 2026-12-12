@@ -157,6 +157,7 @@ export default async function RootLayout({
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: FIRST_PAINT_INTERACTIONS_SCRIPT }}
         />
+        {/* eslint-disable-next-line @next/next/no-css-tags -- 印刷専用CSSを初期画面の描画待ちに含めない。 */}
         <link rel="stylesheet" href="/print.css" media="print" />
       </head>
       <body className="min-h-full bg-slate-50 font-sans text-slate-900 dark:bg-slate-900 dark:text-slate-100">

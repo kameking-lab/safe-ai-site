@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { jstDateTimeParts } from "@/lib/ky/zero-friction-types";
 import { isActiveWarningStatus, levelFromWarningCode, maxLevelFromSelectedWarnings } from "@/lib/jma/parse-jma-warning";
+import { municipalSafetyCodes } from "@/lib/jma/municipal-safety-codes";
 import { jmaWarningName } from "@/lib/jma/warning-label";
 import { jmaWarningJsonCodesForIso2 } from "@/lib/jma/jma-warning-codes";
 import { parseJmaWarningResponse } from "@/lib/jma/jma-runtime-schema";
@@ -23,7 +24,17 @@ export function parseAreaMap(raw: unknown) {
   return result.success ? result.data : null;
 }
 
-export type JmaSafetyArea = { offices: string[]; cityCodes: string[]; districtCodes: string[]; prefecture: string; label: string; municipality: boolean };
+export type JmaSafetyArea = {
+  offices: string[];
+  /** 気象警報の二次細分区域 */
+  cityCodes: string[];
+  /** 地震情報の int[].city[] */
+  quakeCityCodes: string[];
+  districtCodes: string[];
+  prefecture: string;
+  label: string;
+  municipality: boolean;
+};
 
 export function resolveJmaSafetyArea(
   map: JmaAreaMap,
@@ -32,7 +43,9 @@ export function resolveJmaSafetyArea(
   const prefecture = input.prefectureIso.slice(3);
   const offices = jmaWarningJsonCodesForIso2(input.prefectureIso).filter((code) => map.offices[code]);
   const label = input.municipality ? input.label.split(" ").at(-1)! : input.label;
+  const codes = input.municipality ? municipalSafetyCodes[`${prefecture}/${label}`] : undefined;
   const matchesCity = (code: string, name: string) => !input.municipality
+    || codes?.warning.includes(code)
     || code === input.jmaCityCode
     || name === label
     || (label.endsWith("市") && name.startsWith(label) && /^(北部|南部|西部|東部|中部|中心部|沿岸部|山間部)$/u.test(name.slice(label.length)));
@@ -44,9 +57,11 @@ export function resolveJmaSafetyArea(
       : [];
   });
   if (!cities.length) return null;
+  const cityCodes = cities.map((city) => city.code);
   return {
     offices: [...new Set(cities.map((city) => city.office))],
-    cityCodes: cities.map((city) => city.code),
+    cityCodes,
+    quakeCityCodes: codes?.quake ?? cityCodes,
     districtCodes: [...new Set(cities.map((city) => city.district))],
     prefecture, label, municipality: input.municipality,
   };
@@ -152,7 +167,7 @@ export function summarizeStrongQuake(raw: unknown, area: JmaSafetyArea, now: Dat
     const age = now.getTime() - Date.parse(item.at);
     if (age < 0 || age > 24 * hour) continue;
     const local = item.int?.filter(({ code }) => code === area.prefecture).flatMap((entry) => area.municipality
-      ? entry.city?.filter(({ code }) => area.cityCodes.includes(code)).map(({ maxi }) => maxi) ?? []
+      ? entry.city?.filter(({ code }) => area.quakeCityCodes.includes(code)).map(({ maxi }) => maxi) ?? []
       : [entry.maxi]) ?? [];
     const stronger = [...strongIntensity].reverse().find((intensity) => local.includes(intensity));
     if (stronger && (!event || item.at > event.occurredAt)) event = { occurredAt: item.at, intensity: intensityText[stronger] };

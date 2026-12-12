@@ -28,15 +28,11 @@ const lawFiles = fs.readdirSync(lawsDir).filter((f) => f.endsWith(".ts"));
 // Map: lawShort -> Set<"N" | "N/sub">
 const knownArticles = new Map();
 
-const ARTICLE_NUM_RE = /articleNum:\s*"第(\d+)条(?:の(\d+))?(?:第\d+項)?(?:第\d+号)?"/g;
-const LAW_SHORT_RE = /lawShort:\s*"([^"]+)"/g;
-
 // Strategy per file: collect all (lawShort, articleNum) pairs by line order.
 // articleNum is always declared after lawShort within an entry.
 for (const f of lawFiles) {
   const text = fs.readFileSync(path.join(lawsDir, f), "utf8");
   // Walk through the file linearly using indices.
-  let lawShort = null;
   // Find each entry's lawShort then articleNum.
   const tokens = [];
   for (const m of text.matchAll(/lawShort:\s*"([^"]+)"|articleNum:\s*"第(\d+)条(?:の(\d+))?/g)) {

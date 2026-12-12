@@ -13,7 +13,7 @@ import {
 import { NETIS_WAVE2_CATEGORIES, NETIS_WAVE2_TECHNOLOGIES } from "./netis-wave2-data";
 import { NETIS_WAVE3_TECHNOLOGIES } from "./netis-wave3-data";
 import { NETIS_WAVE4_CATEGORIES, NETIS_WAVE4_TECHNOLOGIES } from "./netis-wave4-data";
-import { NETIS_WAVE5_CATEGORIES, NETIS_WAVE5_TECHNOLOGIES } from "./netis-wave5-data";
+import { NETIS_WAVE5_TECHNOLOGIES } from "./netis-wave5-data";
 import { NETIS_WAVE6_TECHNOLOGIES } from "./netis-wave6-data";
 import { NetisSafetyExplorer } from "./netis-safety-explorer";
 import { NetisSafetyGuide } from "./netis-safety-guide";
@@ -419,7 +419,7 @@ describe("NetisSafetyGuide", () => {
   });
 
   it("目的タブの直後に検索を置き、画像カテゴリを巡回せず絞り込める", () => {
-    const { container } = render(<NetisSafetyExplorer />);
+    render(<NetisSafetyExplorer />);
     const purposeGroup = screen.getByRole("group", { name: "探す目的" });
     const search = screen.getByRole("search", { name: "当サイト掲載NETIS技術を検索" });
     const categoryGroup = screen.getByRole("group", { name: "安全課題カテゴリ" });
