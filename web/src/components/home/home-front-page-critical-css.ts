@@ -128,11 +128,13 @@ export const homeFrontPageCss = String.raw`
 .home-front-news-heading img { width: 38px; height: 38px; object-fit: contain; }
 .home-front-news-grid { display: grid; gap: 10px; }
 .home-front-news-grid article { min-width: 0; padding: 12px; border: 1px solid var(--home-line); border-radius: 14px; }
+.home-front-news-grid [data-lp-news="accident"] { min-height: 9rem; overflow-wrap: anywhere; }
 .home-front-news-grid h3 { font-size: 1rem; font-weight: 700; line-height: 1.5; }
 .home-front-news-grid h3 a, .home-front-source { text-underline-offset: 3px; }
 .home-front-news-grid h3 a:hover, .home-front-source { text-decoration: underline; }
 .home-front-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; font-size: .75rem; font-weight: 700; }
-.home-front-chips > * { padding: 2px 8px; border-radius: 999px; background: var(--home-chip); color: var(--home-sub); }
+.home-front-chips > * { max-width: 100%; padding: 2px 8px; border-radius: 999px; background: var(--home-chip); color: var(--home-sub); }
+.home-front-chips a { display: inline-flex; align-items: center; min-height: 28px; }
 .home-front-chips .home-front-accident-tag { background: var(--home-accident); color: var(--home-on-accident); }
 .home-front-chips .home-front-law-tag { background: var(--home-law); color: var(--home-on-law); }
 .home-front-chips .home-front-unverified { background: transparent; box-shadow: inset 0 0 0 1px var(--home-line); }

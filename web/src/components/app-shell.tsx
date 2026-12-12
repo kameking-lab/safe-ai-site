@@ -174,7 +174,7 @@ export function AppShell({
               id="mobile-site-menu"
               role="region"
               aria-label="サイトメニュー。Escキーで閉じます"
-              className="border-t border-portal-border max-h-[70vh] overflow-auto bg-portal-surface px-3 py-3 shadow-[var(--shadow-md)]"
+              className="border-t border-portal-border max-h-[70vh] overflow-auto overscroll-contain bg-portal-surface px-3 py-3 shadow-[var(--shadow-md)]"
             >
               <AppShellNavigation
                 position="header"
