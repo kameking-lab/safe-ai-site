@@ -151,6 +151,12 @@ export default function SubsidiesCalculatorPage() {
           <p className="text-sm text-slate-700">対象条件の確認後に参考額を計算できます。</p>
         )}
       </div>
+      <section className="mt-5 space-y-2 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-800">
+        <h2 className="font-black">計算式・前提と根拠</h2>
+        <p>1人分の対象経費に企業規模別の助成率を掛け、この試算では1円未満を切り捨てます。その額と助成上限のうち、小さい方が経費助成の参考額です。参考差額は対象経費から参考額を引いて求めます。</p>
+        <p>対面・同時双方向では訓練時間が100時間未満、100時間以上200時間未満、200時間以上のどれに当たるかで上限を選びます。eラーニングでは時間区分を使いません。</p>
+        <p>率と上限の根拠は下記の制度資料です。対象条件を満たすと仮定し、賃金助成・事業所の年度上限・他の訓練による影響は計算に含めません。実際の端数処理は窓口で確認してください。</p>
+      </section>
       <div className="mt-4 flex flex-wrap gap-x-5">
         {scheme?.sources.map((source) => (
           <a

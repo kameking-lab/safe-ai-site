@@ -14,6 +14,7 @@
  * 判定は決定論（AIは使わない）。鉄筋・型枠占有分の控除、開口部・埋設物の控除は含まない。
  */
 
+import { ceilCount } from "../../construction-calculators/core";
 import type { CalcCheckItem, CalcOutcome, CalcValues, ConstructionCalculator } from "../schema";
 import { formatNumber } from "../schema";
 
@@ -40,7 +41,7 @@ function computeConcreteVolume(values: CalcValues): CalcOutcome {
 
   const baseVolume = mode === "direct" ? volume : rectangularVolume(lengthDim, widthDim, heightDim);
   const orderVolume = orderVolumeWithLoss(baseVolume, lossRate);
-  const truckCount = truckCapacity > 0 ? Math.ceil(orderVolume / truckCapacity) : 0;
+  const truckCount = truckCapacity > 0 ? ceilCount(orderVolume / truckCapacity) : 0;
 
   const items: CalcCheckItem[] = [
     mode === "direct"

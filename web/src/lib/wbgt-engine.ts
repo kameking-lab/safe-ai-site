@@ -55,7 +55,7 @@ export function estimateNaturalWetBulb(airTempC: number, humidity: number): numb
 
 /**
  * Approximate globe temperature when no measurement is available.
- * Uses the Liljegren (2008) simplification: Tg ~ Ta + k*S/(wind+1),
+ * Site-specific heuristic: Tg ~ Ta + k*S/(wind+1),
  * with k ~ 0.025 for typical outdoor conditions. Indoor environments
  * with negligible solar load fall back to Ta + 1.
  */
@@ -103,7 +103,7 @@ export function calculateWBGT(input: WbgtInput): WbgtResult {
     formula = haveMeasuredGlobe ? "outdoor-with-globe" : "outdoor-estimated";
     notes = haveMeasuredGlobe
       ? "JIS Z 8504 outdoor formula: 0.7 Tnwb + 0.2 Tg + 0.1 Ta"
-      : "Outdoor formula with estimated Tg (Liljegren simplification). Measure Tg for compliance.";
+      : "Outdoor formula with estimated Tg (site-specific estimate). Measure Tg for compliance.";
   } else {
     wbgt = 0.7 * naturalWetBulbC + 0.3 * globeTempUsedC;
     formula = haveMeasuredGlobe ? "indoor-with-globe" : "indoor-estimated";

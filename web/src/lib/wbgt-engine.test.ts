@@ -54,7 +54,7 @@ describe("calculateWBGT", () => {
     expect(r.wbgt).toBeLessThan(30);
   });
 
-  it("returns a Liljegren-style estimate for outdoor with no globe", () => {
+  it("returns a site-specific estimate for outdoor with no globe", () => {
     const r = calculateWBGT({
       airTempC: 33,
       humidity: 65,
@@ -145,5 +145,20 @@ describe("assess", () => {
     );
     expect(result.wbgt.formula).toBe("indoor-estimated");
     expect(result.risk.label).toBeDefined();
+  });
+});
+
+describe("WBGT計算ページの内訳（25°C、相対湿度50%、湿球近似17.998°C）", () => {
+  it.each([
+    ["outdoor", 35, 35, 22.1],
+    ["outdoor", undefined, 30, 21.1],
+    ["indoor", undefined, 26, 20.4],
+    ["indoor", 35, 35, 23.1],
+  ] as const)("%s、黒球入力%sの重み付け", (environment, globeTempC, globeTempUsedC, wbgt) => {
+    // 屋外の未入力時は 25 + 0.025 × 260 ÷ (0.3 + 1) = 30
+    expect(calculateWBGT({
+      environment, airTempC: 25, humidity: 50, globeTempC,
+      windSpeedMps: 0, solarRadiationWm2: 260,
+    })).toMatchObject({ naturalWetBulbC: 18, globeTempUsedC, wbgt });
   });
 });

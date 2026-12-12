@@ -34,6 +34,15 @@ export function WbgtCalculatorClient() {
 
   const result = useMemo(() => {
     const globe = parseFloat(form.globeTempC);
+    if (
+      !Number.isFinite(form.airTempC) || !Number.isFinite(form.humidity) ||
+      form.airTempC < -10 || form.airTempC > 55 ||
+      form.humidity < 5 || form.humidity > 100 ||
+      (form.environment === "outdoor" && !Number.isFinite(globe) &&
+        (!Number.isFinite(form.windSpeedMps) || !Number.isFinite(form.solarRadiationWm2) ||
+         form.windSpeedMps < 0 || form.windSpeedMps > 20 ||
+         form.solarRadiationWm2 < 0 || form.solarRadiationWm2 > 1200))
+    ) return null;
     return calculateWBGT({
       airTempC: form.airTempC,
       humidity: form.humidity,
@@ -52,7 +61,11 @@ export function WbgtCalculatorClient() {
     <div className="space-y-6">
       <section role="status" className="rounded-2xl border-2 border-sky-300 bg-sky-50 p-5 text-sky-950">
         <p className="text-sm font-bold">参考推定値（実測WBGTではありません）</p>
-        <p className="mt-1 text-4xl font-black tabular-nums">{result.wbgt.toFixed(1)} °C</p>
+        {result ? (
+          <p className="mt-1 text-4xl font-black tabular-nums">{result.wbgt.toFixed(1)} °C</p>
+        ) : (
+          <p className="mt-2 font-bold">気温は−10〜55°C、湿度は5〜100%、風速は0〜20 m/s、日射量は0〜1,200 W/m²の範囲で入力してください。</p>
+        )}
         <p className="mt-3 text-sm leading-6">
           気温・湿度から自然湿球温度を近似し、黒球温度が未入力の場合はさらに推定しています。
           この値から作業中止、休憩時間、飲水量を決めたり、日次記録へ実測値として転記したりしないでください。
@@ -105,6 +118,7 @@ export function WbgtCalculatorClient() {
               type="number"
               inputMode="decimal"
               step={0.1}
+              aria-label="黒球温度 (°C)"
               value={form.globeTempC}
               onChange={(e) =>
                 setForm((s) => ({ ...s, globeTempC: e.target.value }))
@@ -114,7 +128,7 @@ export function WbgtCalculatorClient() {
               autoComplete="off"
             />
             <p className="mt-1 text-[11px] text-slate-500">
-              未入力の場合は風速・日射量から推計値を使用します。
+              {form.environment === "indoor" ? "空欄なら気温に1°Cを加えます。" : "空欄なら風速・日射量から推定します。"}
             </p>
           </div>
           <div>
@@ -122,6 +136,7 @@ export function WbgtCalculatorClient() {
               作業環境
             </label>
             <select
+              aria-label="作業環境"
               value={form.environment}
               onChange={(e) =>
                 setForm((s) => ({
@@ -187,21 +202,31 @@ export function WbgtCalculatorClient() {
         </ul>
       </section>
 
-      <CollapsibleDetail summary="参考推定の内訳（作業判断には使用不可）" className="print:hidden">
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <CollapsibleDetail summary="参考推定の内訳・計算式と根拠（作業判断には使用不可）" className="print:hidden">
+        {result && <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <ResultStat
-            label="自然湿球温度"
+            label="湿球温度（近似）"
             value={`${result.naturalWetBulbC.toFixed(1)} °C`}
           />
           <ResultStat
             label="使用した黒球温度"
             value={`${result.globeTempUsedC.toFixed(1)} °C`}
           />
-        </dl>
-        <p className="mt-3">式：{result.notes}</p>
+        </dl>}
+        <p className="mt-3 font-bold">
+          {form.environment === "outdoor"
+            ? "日射ありのWBGT＝0.7 × 湿球温度 ＋ 0.2 × 黒球温度 ＋ 0.1 × 気温"
+            : "日射なしのWBGT＝0.7 × 湿球温度 ＋ 0.3 × 黒球温度"}
+        </p>
         <p className="mt-2">
-          計算式の出典：JIS Z 8504 「暑熱環境－WBGT 指数に基づく作業者の熱ストレスの評価」、
-          JSOH「許容濃度等の勧告（暑熱）」、厚生労働省「職場における熱中症予防対策マニュアル」。
+          重み付けはJIS Z 8504の式に基づきます。各温度は°Cで、計算後に小数第1位まで表示します。
+          自然湿球温度の代わりに、気温と相対湿度からStull（2011）の近似式で求めた湿球温度を使います。
+        </p>
+        <p className="mt-2">
+          黒球温度は入力値を優先します。空欄時は当サイトの簡易仮定を使います。
+          {form.environment === "outdoor"
+            ? "屋外では気温 ＋ 0.025 × 日射量（W/m²）÷（風速（m/s）＋ 1）とし、風速が0.3未満なら0.3として計算します。"
+            : "屋内では気温 ＋ 1°Cとし、日射量と風速は使いません。"}
         </p>
         <p className="mt-1">
           本ツールは近似計算の教育用参考値です。自然湿球温度を実測していないため、WBGT実測値の代替にはなりません。
@@ -260,11 +285,9 @@ function NumberField({
           step={step}
           min={min}
           max={max}
-          value={safeValue}
-          onChange={(e) => {
-            const next = parseFloat(e.target.value);
-            if (Number.isFinite(next)) onChange(next);
-          }}
+          aria-label={label}
+          value={Number.isFinite(value) ? value : ""}
+          onChange={(e) => onChange(e.target.valueAsNumber)}
           className="h-11 w-full min-w-0 rounded-md border border-slate-300 px-2 text-center text-base focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-400"
         />
         <button

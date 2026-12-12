@@ -19,6 +19,10 @@ describe("/tools/construction-calculators/[slug]", () => {
     });
     const html = renderToStaticMarkup(node);
     expect(html).toContain("コンクリート数量・生コン車台数");
+    expect(html).toContain("手計算で検算する例");
+    expect(html).toContain("生コン車台数は 2 台");
+    expect(html).toContain("前提・適用範囲");
+    expect(html).toContain("根拠を確認");
     expect(html).toContain("直方体 V=L×W×H");
     expect(html).toContain("JavaScriptを使わずに確認する");
     const page = document.createElement("div");
