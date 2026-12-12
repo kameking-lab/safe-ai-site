@@ -20,7 +20,7 @@ describe("朝礼から始められるトップ", () => {
     const link = screen.getByRole("link", { name: "事故速報" });
     link.focus();
     expect(link.getAttribute("href")).toBe("/accident-news");
-    const images = document.querySelectorAll("[data-home-lp] img");
+    const images = document.querySelectorAll<HTMLImageElement>("[data-home-lp] img");
     expect(images).toHaveLength(5);
     for (const image of images) {
       expect(image.sizes).toMatch(/px, [0-9]+px$/);
