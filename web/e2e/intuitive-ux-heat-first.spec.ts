@@ -107,10 +107,13 @@ test("モバイルは現場の道具と最新情報を区別し、重複のな�
   );
   expect(menuLinkMetrics.map(({ href }) => href).filter((href) => mobilePrimaryHrefs.includes(href))).toEqual([]);
   const menuHrefs = menuLinkMetrics.map(({ href }) => href);
+  const articles = await page.request.get("/sitemap-articles.xml");
+  expect(articles.ok()).toBe(true);
+  const hasArticles = (await articles.text()).includes("<loc>");
   // Header search has its own mobile entrypoint.
   const expectedMenuHrefs = [
     ...DESKTOP_NAV.map(([, href]) => href).filter((href) =>
-      !mobilePrimaryHrefs.includes(href) && href !== "/search",
+      !mobilePrimaryHrefs.includes(href) && href !== "/search" && (href !== "/articles" || hasArticles),
     ),
     "/notifications",
     "/account",

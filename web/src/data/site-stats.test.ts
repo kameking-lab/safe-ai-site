@@ -12,13 +12,7 @@ import { getAllFulltextNaviEntries } from "@/lib/law-navi/fulltext-navi";
 import { mhlwLeaflets } from "@/data/mhlw-leaflets";
 import { courtPrecedents } from "@/data/mock/notices-and-precedents";
 import equipmentDb from "@/data/safety-equipment-db.json";
-import { realAccidentCases } from "@/data/mock/real-accident-cases";
-import { realAccidentCasesExtra } from "@/data/mock/real-accident-cases-extra";
-import { realAccidentCasesExtra2 } from "@/data/mock/real-accident-cases-extra2";
-import { realAccidentCasesExtra3 } from "@/data/mock/real-accident-cases-extra3";
-import { realAccidentCasesDiverseIndustries } from "@/data/mock/real-accident-cases-diverse-industries";
-import { realAccidentCases20242026 } from "@/data/mock/real-accident-cases-2024-2026";
-import { realAccidentCases2025Preliminary } from "@/data/mock/real-accident-cases-2025-preliminary";
+import { getAccidentCasesDataset } from "@/data/mock/accident-cases";
 
 /**
  * C-1（モバイル実速度の構造是正）: SITE_STATS はバンドル軽量化のため静的リテラル。
@@ -27,17 +21,9 @@ import { realAccidentCases2025Preliminary } from "@/data/mock/real-accident-case
  * 表示値の捏造・陳腐化をビルドゲートで防ぐための機械検証。
  */
 describe("SITE_STATS リテラルと実データの整合", () => {
-  it("siteCuratedCaseCount = real-accident-cases* の合算", () => {
-    const curated =
-      realAccidentCases.length +
-      realAccidentCasesExtra.length +
-      realAccidentCasesExtra2.length +
-      realAccidentCasesExtra3.length +
-      realAccidentCasesDiverseIndustries.length +
-      realAccidentCases20242026.length +
-      realAccidentCases2025Preliminary.length;
+  it("siteCuratedCaseCount は想定例を除いた公開事例数と一致する", () => {
     expect(SITE_STATS.siteCuratedCaseCount).toBe(
-      curated.toLocaleString("en-US"),
+      getAccidentCasesDataset().length.toLocaleString("en-US"),
     );
   });
 

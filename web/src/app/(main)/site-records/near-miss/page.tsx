@@ -12,6 +12,7 @@ const _desc =
   "現場のヒヤリハットを記録・蓄積し、事故の型別に件数を自動集計して傾向を可視化。要因・対策・是正状況まで管理し、印刷・CSVで月次集計・共有できます。重大災害を未然に防ぐ予防活動を、登録不要・この端末に保存して継続できます。";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   title: _title,
   description: _desc,
   alternates: { canonical: "/site-records/near-miss" },

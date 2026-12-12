@@ -4,10 +4,13 @@ import {
   NAV_CATEGORIES,
 } from "./app-shell-navigation";
 import { getMobilePrimaryItems } from "./MobileBottomNav";
+import { getPublishedArticleIndex } from "@/lib/articles";
 import { FLAGSHIP_FEATURES } from "@/config/flagship-nav";
 
 // exp-06 (autonomous-loop 2026-05-30): exp-04/05 で確立した IA 不変条件の回帰ガード。
 // サイドバー(NAV_CATEGORIES)が全 flagship 機能を被覆し、ペルソナ群を備えることを保証する。
+
+const articleLinks = getPublishedArticleIndex().length ? ["/articles"] : [];
 
 function sidebarHrefs(): Set<string> {
   return new Set(NAV_CATEGORIES.flatMap((c) => c.items.map((i) => i.href)));
@@ -60,7 +63,7 @@ describe("サイドバーナビ(NAV_CATEGORIES)のIA不変条件", () => {
       "/accidents-analytics",
       "/safety-ai",
       "/search",
-      "/articles",
+      ...articleLinks,
       "/features",
     ];
     const mobileDate = new Date("2026-08-03T00:00:00+09:00");
@@ -75,7 +78,7 @@ describe("サイドバーナビ(NAV_CATEGORIES)のIA不変条件", () => {
         category.items.map((item) => item.href),
       );
     const desktop = hrefs("desktop");
-    expect(desktop).toHaveLength(23);
+    expect(desktop).toHaveLength(22 + articleLinks.length);
     expect(new Set(desktop).size).toBe(desktop.length);
     expect(desktop).toEqual(expect.arrayContaining(requiredDesktop));
     expect(
@@ -122,7 +125,7 @@ describe("サイドバーナビ(NAV_CATEGORIES)のIA不変条件", () => {
         "/accidents-analytics",
         "/safety-ai",
         "/features",
-        "/articles",
+        ...articleLinks,
       ];
 
       expect([...allReachable]).toEqual(expect.arrayContaining(criticalRoutes));

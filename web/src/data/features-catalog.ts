@@ -675,10 +675,10 @@ const ALL_FEATURES: FeatureItem[] = [
   // LMS entry removed: pre-launch β waitlist only. Audit reference F-001.
   {
     slug: "notifications",
-    title: "通知センター・配信設定",
-    summary: "気象警報・法改正・重大災害情報を見逃さない",
+    title: "RSS購読とサイネージの通知",
+    summary: "更新情報の購読と気象警報の通知方法",
     description:
-      "ヘッダーの通知センター（ベル）、画面表示中のOS通知、RSS購読を提供します。気象警報メール配信は、重複防止と配信監視の整備中です。",
+      "法改正や事故速報などのRSSフィードを選べます。サイネージの表示中に使えるOS通知の設定方法も紹介します。",
     href: "/notifications",
     category: "management",
     tags: ["通知", "配信"],
@@ -735,6 +735,15 @@ export const FEATURES: FeatureItem[] = ALL_FEATURES.filter(
     feature.slug !== "construction-calc" &&
     isPublicRouteAvailable(feature.href),
 );
+
+// 操作へのリンクが中心の短い紹介ページは、本文の拡充まで検索対象から外す。
+const SHORT_FEATURE_CATEGORIES = new Set<FeatureCategoryId>([
+  "ai-chat", "chemical-ra", "ky", "safety-equipment", "education", "management", "signage",
+]);
+
+export function isIndexableFeatureCategory(id: FeatureCategoryId): boolean {
+  return !SHORT_FEATURE_CATEGORIES.has(id) && getFeaturesByCategory(id).length > 0;
+}
 
 export function getFeaturesByCategory(categoryId: FeatureCategoryId): FeatureItem[] {
   return FEATURES.filter((f) => f.category === categoryId);

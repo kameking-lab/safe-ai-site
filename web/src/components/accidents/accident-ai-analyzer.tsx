@@ -122,7 +122,7 @@ export function AccidentAiAnalyzer() {
         業種と作業内容から公開済みの事故参考事例を検索します。AIによる危険ポイント・対策の生成は行いません。
       </p>
       <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-950">
-        類似検索には、厚生労働省公開事例の再収録または編集済み事例だけを使います。
+        類似検索には、厚生労働省の個票と照合した事例だけを使います。
         架空の学習例・速報に基づく想定例は除外しています。
       </p>
 

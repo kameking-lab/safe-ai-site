@@ -5,6 +5,8 @@ import {
   normalizeOccurrenceTimeBucket,
   normalizeWorkplaceSize,
 } from "./aggregators";
+import { getAccidentCasesDataset } from "@/data/mock/accident-cases";
+import { analyticsToCsv, analyticsToSummaryText } from "./export";
 import { loadCombinedCases, type CombinedCase } from "./loader";
 
 function accident(id: string, values: Partial<CombinedCase>): CombinedCase {
@@ -121,6 +123,53 @@ describe("事故統計の交差フィルタ", () => {
       expect(coverage.missingRatePercent).toBeLessThanOrEqual(100);
     }
   });
+});
+
+describe("想定例を含まない公開データの集計", () => {
+  const combined = loadCombinedCases();
+  const published = getAccidentCasesDataset();
+  const official = combined.filter((item) => item.source !== "curated");
+
+  it("曜日・重傷度の集計前に未照合の事例と想定例を除く", () => {
+    expect(published.length).toBeGreaterThan(0);
+    expect(published.every((item) => item.provenance === "mhlw")).toBe(true);
+    expect(combined.filter((item) => /^(synthetic|preliminary)-/i.test(item.id))).toEqual([]);
+    expect(filterAnalyticsCases(combined, { source: "curated" }).map((item) => item.id))
+      .toEqual(published.map((item) => item.id));
+  });
+
+  it("発生日がない照合済み事例に年や前年比を補わない", () => {
+    const result = getAnalyticsAggregates({ source: "curated" });
+    expect(result.yearTrend).toEqual([]);
+    for (const output of [analyticsToCsv(result), analyticsToSummaryText(result)]) {
+      expect(output).toContain("発生年の情報なし");
+      expect(output).not.toMatch(/0〜0年|前年比|直近12ヶ月/);
+    }
+  });
+
+  it.each(getAnalyticsAggregates().meta.filterOptions.sources)(
+    "%s の対象件数・グラフ・CSVが公開事例だけで一致する",
+    (source) => {
+      const includesLibrary = source === "all" || source === "curated";
+      const library = includesLibrary ? published : [];
+      const deaths = official.filter((item) =>
+        source === "official" || source === "all" || source === item.source,
+      );
+      const expected = library.length + deaths.length;
+      const result = getAnalyticsAggregates({ source });
+      expect(result.meta.datasetCases).toBe(expected);
+      expect(result.meta.filteredCases).toBe(expected);
+      expect(result.meta.curatedCases).toBe(library.length);
+      expect(result.kpi.curatedTotal).toBe(library.length);
+      expect(result.weekdayDistribution.reduce((sum, row) => sum + row.count, 0))
+        .toBe(library.filter((item) => /^\d{4}-\d{2}-\d{2}/.test(item.occurredOn)).length);
+      for (const row of result.severityBreakdown) {
+        expect(row.count).toBe(library.filter((item) => item.severity === row.name).length
+          + (row.name === "死亡" ? deaths.length : 0));
+      }
+      expect(analyticsToCsv(result)).toContain(`対象件数（件）,${expected}`);
+    },
+  );
 });
 
 describe("事業場規模の表記統合", () => {

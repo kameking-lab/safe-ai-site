@@ -12,6 +12,7 @@ const _desc =
   "新規入場者・雇入れ時の安全衛生教育を、労働安全衛生規則第35条の8項目＋現場ルールのチェックで実施記録に。受講記録の印刷、名簿のCSV出力に対応し、監督指導時の証跡づくりを支援します。登録不要・この端末に保存。";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   title: _title,
   description: _desc,
   alternates: { canonical: "/site-records/induction" },

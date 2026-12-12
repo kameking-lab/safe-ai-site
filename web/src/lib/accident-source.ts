@@ -43,9 +43,9 @@ export const ACCIDENT_PROVENANCE_INFO: Record<
     description: "厚生労働省「職場のあんぜんサイト」の公開事例を再収録しています。",
   },
   curated: {
-    label: "編集再構成",
+    label: "一次資料未照合",
     description:
-      "公開情報をもとに編集部が匿名化・再構成した事例です。公式の個票そのものではありません。",
+      "公式個票との一致を確認できていないため、公開検索・集計の対象外です。",
   },
   synthetic: {
     label: "教材用の想定例",

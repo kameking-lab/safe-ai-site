@@ -43,6 +43,7 @@ import {
   Workflow,
   Images,
 } from "lucide-react";
+import { hasPublishedArticles } from "@/lib/articles";
 import { isPublicRouteAvailable } from "@/lib/public-content-policy";
 import { PAID_MODE } from "@/lib/paid-mode";
 import { SITE_STATS } from "@/data/site-stats";
@@ -333,14 +334,14 @@ export const NAV_CATEGORIES: AppShellNavCategory[] = [
         label: "業種別 事故分析レポート",
         href: "/accidents-reports",
         icon: BarChart3,
-        description: "公開事故情報・編集済み事例等を由来別に区別して分析",
+        description: "死亡災害データベースと照合済み事例をデータ源別に分析",
       },
       {
         id: "accidents",
         label: "事故事例検索（補助）",
         href: "/accidents",
         icon: Database,
-        description: "公式・編集済み・モデル事例を区別して収録範囲内を検索",
+        description: "厚生労働省の個票と照合した事例を検索",
       },
       {
         id: "accident-news",
@@ -711,6 +712,7 @@ export function getAppShellNavigationCategories(
     items: category.items.filter(
       (item) =>
         isPublicRouteAvailable(item.href) &&
+        (item.href !== "/articles" || hasPublishedArticles()) &&
         !repeatedPrimaryHrefs.has(item.href),
     ),
   })).filter((category) => category.items.length > 0);

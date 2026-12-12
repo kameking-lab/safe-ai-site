@@ -93,7 +93,7 @@ const GROUPS: ToolGroup[] = [
   {
     heading: "労災が起きたら（届出・責任）",
     tools: [
-      { href: "/site-records/incident-report", title: "労働者死傷病報告 作成補助", desc: "労災発生時の届出（安衛則97条・様式23/24号）に必要な情報を整理する下書きを作成・印刷。電子申請の前準備に。", icon: FileWarning, color: "rose", badge: "NEW" },
+      { href: "/site-records/incident-report", title: "労働者死傷病報告 作成補助", desc: "労災発生時の届出に必要な情報を整理する下書きを作成・印刷。電子申請の前準備に。", icon: FileWarning, color: "rose", badge: "NEW" },
       { href: "/court-cases/employer-liability", title: "労災の法的責任ガイド", desc: "民事（安全配慮義務）・刑事（労安法違反/業過致死傷）・行政の責任を判例とともに整理。予防の重要性を再確認。", icon: AlertTriangle, color: "rose" },
     ],
   },

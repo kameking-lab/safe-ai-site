@@ -6,6 +6,7 @@ import {
   categoryColorClasses,
   getCategoryById,
   getFeaturesByCategory,
+  isIndexableFeatureCategory,
   type FeatureCategoryId,
 } from "@/data/features-catalog";
 import { ogImageUrl } from "@/lib/og-url";
@@ -26,10 +27,9 @@ export async function generateMetadata({
   const current = getCategoryById(category);
   if (!current) return { title: "機能カテゴリ" };
 
-  const features = getFeaturesByCategory(current.id as FeatureCategoryId);
   const title = `${current.title} | 機能紹介`;
   const robots =
-    features.length === 0
+    !isIndexableFeatureCategory(current.id)
       ? {
           index: false,
           follow: true,
