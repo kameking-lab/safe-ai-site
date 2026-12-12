@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 const groups = [
   ["朝礼・KYを準備する", [
     ["/risk", "今日の安全"], ["/morning-briefing", "朝礼の準備"],
-    ["/ky", "危険予知活動（KY）"], ["/ky-examples", "KYのモデルケース"],
+    ["/ky", "危険予知活動（KY）"], ["/ky-examples", "KYの学習例（架空・未監修）"],
     ["/training/visual-ky", "イラストで危険予知訓練"],
   ]],
   ["法令と通達を調べる", [

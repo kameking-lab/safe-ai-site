@@ -15,6 +15,7 @@ describe("公開ページへの導線", () => {
     expect(urls).toContain(`${SITE_URL}/site-map`);
     const paths = Array.from(container.querySelectorAll("a"), (link) => link.pathname);
     expect(paths).toContain("/search");
+    expect(container.querySelector('a[href="/ky-examples"]')?.textContent).toContain("KYの学習例（架空・未監修）");
     expect(paths.length).toBeGreaterThan(25);
     expect(new Set(paths).size).toBe(paths.length);
     for (const path of paths.filter((path) => path !== "/search")) {
