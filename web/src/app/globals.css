@@ -650,6 +650,9 @@ pre {
 :root {
   --mobile-bottom-nav-h: 0px;
 }
+#mobile-site-menu {
+  max-height: min(70dvh, calc(100dvh - 65px - var(--mobile-bottom-nav-h) - env(safe-area-inset-bottom, 0px)));
+}
 .mobile-bottom-nav {
   display: none;
   padding-bottom: env(safe-area-inset-bottom, 0px);

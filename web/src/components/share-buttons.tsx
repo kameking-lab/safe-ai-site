@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
+import styles from "./share-buttons.module.css";
 import { usePathname } from "next/navigation";
 import { Share2 } from "lucide-react";
 
@@ -47,7 +48,7 @@ export function ShareButtons({ fixed = true, ...props }: ShareButtonsProps) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="シェアメニューを開く"
-        className={`fixed bottom-[calc(1.5rem+var(--mobile-bottom-nav-h)+env(safe-area-inset-bottom,0px))] z-30 flex items-center justify-center rounded-full bg-emerald-700 text-white shadow-lg transition hover:bg-emerald-800 sm:right-6 sm:h-12 sm:w-12 ${pathname === "/" ? "right-0 h-11 w-11" : "right-4 h-12 w-12"}`}
+        className={`${styles.trigger} fixed z-30 flex items-center justify-center rounded-full bg-emerald-700 text-white shadow-lg transition hover:bg-emerald-800 sm:right-6 sm:h-12 sm:w-12 ${pathname === "/" ? "right-0 h-11 w-11" : "right-4 h-12 w-12"}`}
       >
         <Share2 className="h-5 w-5" />
       </button>
@@ -55,7 +56,7 @@ export function ShareButtons({ fixed = true, ...props }: ShareButtonsProps) {
         ref={dialog}
         aria-label="シェアメニュー"
         onClose={() => setOpen(false)}
-        className="m-auto max-h-[85dvh] w-[min(24rem,94vw)] overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 text-slate-900 shadow-2xl backdrop:bg-black/40"
+        className={`${styles.dialog} rounded-2xl bg-white p-4 text-slate-900 shadow-2xl`}
       >
         <div className="mb-3 flex items-center justify-between">
           <p className="text-sm font-bold">シェアして応援する</p>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import styles from "./share-buttons.module.css";
 import { usePathname } from "next/navigation";
 import { Link2, Check, MessageSquare } from "lucide-react";
 import type { ShareButtonsProps } from "./share-buttons";
@@ -64,9 +65,9 @@ function ShareGrid({
   copied: boolean;
 }) {
   const itemClass =
-    "flex min-w-0 flex-col items-center gap-1 [overflow-wrap:anywhere] rounded-lg border border-slate-200 bg-white px-2 py-2 text-[11px] font-semibold text-slate-700 hover:border-emerald-400 hover:bg-emerald-50";
+    "flex min-w-0 flex-col items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[11px] font-semibold text-slate-700 hover:border-emerald-400 hover:bg-emerald-50";
   return (
-    <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3">
+    <div className={styles.options}>
       <a href={links.x} target="_blank" rel="noopener noreferrer" className={itemClass} aria-label="X (Twitter) でシェア">
         <span className="flex h-4 w-4 items-center justify-center rounded-sm bg-slate-900 text-[10px] font-extrabold text-white">
           X
@@ -80,7 +81,7 @@ function ShareGrid({
         className={itemClass}
         aria-label="LinkedIn でシェア"
       >
-        <span className="flex h-4 w-4 items-center justify-center rounded-sm bg-[#0a66c2] text-[8px] font-extrabold text-white">
+        <span className={`${styles.linkedin} flex h-4 w-4 items-center justify-center rounded-sm text-[8px] font-extrabold text-white`}>
           in
         </span>
         LinkedIn
@@ -101,7 +102,7 @@ function ShareGrid({
         className={itemClass}
         aria-label="Facebook でシェア"
       >
-        <span className="flex h-4 w-4 items-center justify-center rounded-sm bg-[#1877f2] text-[10px] font-extrabold text-white">
+        <span className={`${styles.facebook} flex h-4 w-4 items-center justify-center rounded-sm text-[10px] font-extrabold text-white`}>
           f
         </span>
         Facebook
