@@ -15,7 +15,7 @@ export type TrainingSource = {
   publishedAt: string | null;
   updatedAt: string | null;
   checkedAt: string;
-  applicableDate: string;
+  applicableDate: string | null;
   finalOrPreliminary: string;
   locator: string;
   claimIds: string[];

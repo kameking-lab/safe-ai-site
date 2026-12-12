@@ -13,11 +13,9 @@ const linkStyle = "font-bold text-emerald-800 underline underline-offset-4 hover
 export function CaseSource({ entry }: { entry: ArticleFatalAccident }) {
   return (
     <span>
-      {entry.archivedReference ? (
-        <span>{entry.publisher} {entry.archivedReference}</span>
-      ) : (
-        <a className="underline" href={entry.sourceUrl}>{entry.publisher}（PDF）</a>
-      )}{" "}
+      <a className="underline" href={entry.sourceUrl}>
+        {entry.publisher}{entry.sourceLocation ? ` ${entry.sourceLocation}` : "（PDF）"}
+      </a>{" "}
       資料確認 <time dateTime={CASE_SOURCES_CHECKED_ON}>{CASE_SOURCES_CHECKED_ON}</time>
     </span>
   );

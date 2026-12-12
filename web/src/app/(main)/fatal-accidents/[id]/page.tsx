@@ -49,8 +49,8 @@ export default async function FatalRecordPage({ params }: Props) {
   const citation = entry
     ? {
         "@type": "CreativeWork",
-        name: [entry.publisher, entry.archivedReference].filter(Boolean).join(" "),
-        url: entry.archivedReference ? undefined : entry.sourceUrl,
+        name: [entry.publisher, entry.sourceLocation].filter(Boolean).join(" "),
+        url: entry.sourceUrl,
       }
     : { "@type": "CreativeWork", name: `厚生労働省 死亡災害データベース ${record.year}年 ID ${source.officialId}`, url: source.url };
   const title = fatalRecordTitle(record);
@@ -84,7 +84,7 @@ export default async function FatalRecordPage({ params }: Props) {
       ) : (
         <p className="text-sm leading-7"><a className="underline" href={source.url}>厚生労働省「職場のあんぜんサイト」死亡災害データベース {record.year}年（Excel）</a>、ID {source.officialId}・シート1の{source.row}行目をもとに整理。発生状況は公表本文{description !== record.description ? "（一部省略）" : ""}、見出しと項目配置は当サイトによる編集です。</p>
       )}
-      <p><a className="text-sm underline" href={source.archiveUrl}>国立国会図書館WARPで照合に使用した保存版を開く（Excel）</a></p>
+      {entry?.sourceUrl !== source.archiveUrl && <p><a className="text-sm underline" href={source.archiveUrl}>国立国会図書館WARPで照合に使用した保存版を開く（Excel）</a></p>}
       <a className="text-sm underline" href={source.termsUrl}>厚生労働省のコンテンツ利用条件</a></section>
     {related.length > 0 && <section className="mt-7"><h2 className="text-xl font-bold">同じ業種・事故型の事例</h2><ul className="mt-3 space-y-3">{related.map((other) => <li key={other.id}><Link className="text-sm underline" href={`/fatal-accidents/${other.id}`}>{fatalRecordTitle(other)}</Link></li>)}</ul></section>}
     <nav className="mt-8 flex flex-wrap gap-5 text-sm underline"><Link href="/fatal-accidents">死亡事故を検索</Link><Link href="/accidents">原因・再発防止策のある事例</Link><Link href="/ky/paper">KY用紙を作成</Link></nav>

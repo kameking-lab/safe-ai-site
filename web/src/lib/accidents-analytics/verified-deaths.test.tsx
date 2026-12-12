@@ -69,6 +69,14 @@ describe("照合済み死亡災害の分析", () => {
     }
   });
 
+  it("破裂の事例では編集要約を引用せず、照合したExcelの原文と行番号を示す", () => {
+    const record = getVerifiedFatalRecord("2020-D-000565")!;
+    const html = renderToStaticMarkup(<VerifiedAnalysis axis="type" group="破裂" />);
+    expect(html).toContain(`<blockquote cite="${fatalRecordSource(record).archiveUrl}"`);
+    expect(html).toContain(record.description.slice(0, 95));
+    expect(html).toContain("ID 565・567行目より抜粋");
+  });
+
   it("全国の内訳をPDFの引用値・推移図と照合し、個票には加えない", () => {
     expect(data.total).toBe(records.length);
     for (const row of data.official) {

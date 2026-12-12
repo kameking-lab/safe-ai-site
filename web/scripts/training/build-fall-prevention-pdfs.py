@@ -888,7 +888,7 @@ def build_sources(output: Path, registry: Sequence[dict[str, Any]]) -> None:
         p("出典一覧", st["title"]),
         p("墜落・転落防止とフルハーネスの実務", st["h1"]),
         p(
-            f"スライド、講師用台本、配布資料、チェックリスト、確認クイズの出典番号は本一覧に対応します。確認日はすべて{AS_OF_JA}です。",
+            "スライド、講師用台本、配布資料、チェックリスト、確認クイズの出典番号は本一覧に対応します。",
             st["body"],
         ),
     ]
@@ -896,7 +896,7 @@ def build_sources(output: Path, registry: Sequence[dict[str, Any]]) -> None:
         "law": "法令",
         "statistics": "統計",
         "government-guidance": "政府技術資料・行政ガイドライン",
-        "scientific": "査読済み研究",
+        "scientific": "研究・検討資料",
     }
     for index, source in enumerate(registry, start=1):
         published = source.get("publishedAt") or "記載なし"
@@ -904,12 +904,12 @@ def build_sources(output: Path, registry: Sequence[dict[str, Any]]) -> None:
         claims = " / ".join(source.get("claimIds", []))
         safe_url = html.escape(source["url"])
         block = [
-            p(f"[{index}] {source['title']}", st["h2"]),
+            p(f"[{index}] {source['title']}（確認日 {source['checkedAt'][:10]}）", st["h2"]),
             Table(
                 [
                     [p("区分", st["label"]), p(type_labels.get(source["sourceType"], source["sourceType"]), st["small"]), p("発行者", st["label"]), p(source["publisher"], st["small"])],
                     [p("公表日", st["label"]), p(published, st["small"]), p("更新日", st["label"]), p(updated, st["small"])],
-                    [p("適用・対象日", st["label"]), p(source["applicableDate"], st["small"]), p("確定区分", st["label"]), p(source["finalOrPreliminary"], st["small"])],
+                    [p("適用・対象日", st["label"]), p(source["applicableDate"] or "記載なし", st["small"]), p("確定区分", st["label"]), p(source["finalOrPreliminary"], st["small"])],
                     [p("該当箇所", st["label"]), p(source["locator"], st["small"]), p("状態", st["label"]), p(source["status"], st["small"])],
                 ],
                 colWidths=[22 * mm, 55 * mm, 22 * mm, 75 * mm],

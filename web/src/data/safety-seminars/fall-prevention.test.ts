@@ -111,6 +111,14 @@ describe("墜落・転落防止研修の共通正本", () => {
     expect(claimById.get("CLM-STAT-003")?.statement).toMatch(/42\.5%.+32\.3%/u);
   });
 
+  it("年報の年度から適用日を推定せず、奥付の発行日を別に記録する", () => {
+    expect(sourceById.get("JNIOSH-HARNESS-RESCUE-2009")).toMatchObject({
+      publishedAt: "2011-03-23",
+      applicableDate: null,
+      url: "https://www.jniosh.johas.go.jp/publication/doc/ar/ar_2009.pdf",
+    });
+  });
+
   it("法令の施行日・現行条文境界を固定する", () => {
     expect(sourceById.get("LAW-EGOV-003")?.updatedAt).toBe("2026-08-01");
     expect(sourceById.get("LAW-MHLW-004")?.applicableDate).toBe("2019-02-01");

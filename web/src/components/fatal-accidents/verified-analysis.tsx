@@ -3,7 +3,8 @@ import Link from "next/link";
 import { PageContainer } from "@/components/layout/page-container";
 import data from "@/data/aggregates-mhlw/verified-deaths.json";
 import { workplaceSizeLabel } from "@/lib/accidents-analytics/buckets";
-import { fatalRecordDescription, fatalRecordSource, getVerifiedFatalRecord } from "@/lib/seo/fatal-records";
+import { withoutEmergencyNumberSentences } from "@/lib/accident-news/public-record-display";
+import { fatalRecordSource, getVerifiedFatalRecord } from "@/lib/seo/fatal-records";
 import { withSiteAlternates, withSiteOpenGraph } from "@/lib/seo-metadata";
 import { analysisPaths, FatalAnalysisNav, groupUrl, labels, type AnalysisAxis } from "./analysis-nav";
 import { Distribution, format, heading, NationalTable, panel, YearTable, type Profile } from "./analysis-tables";
@@ -51,7 +52,8 @@ function CrossAnalysis({ profile, axis }: { profile: Profile; axis: AnalysisAxis
   const example = getVerifiedFatalRecord(first.exampleId);
   if (!example) throw new Error("事例の照合結果が変わりました。統計を再生成してください");
   const source = fatalRecordSource(example);
-  const text = fatalRecordDescription(example);
+  // 個票の見出し用の編集要約は引用に使わない。
+  const text = withoutEmergencyNumberSentences(example.description);
   const visibleRows = 5;
   return (
     <section id="detail" className="min-w-0 scroll-mt-24 space-y-4">
@@ -84,8 +86,11 @@ function CrossAnalysis({ profile, axis }: { profile: Profile; axis: AnalysisAxis
         )}
         <div className="mt-4 rounded-xl border-l-4 border-teal-600 bg-teal-50 p-4">
           <h4 className="font-bold text-teal-950">表の先頭の事例から発生状況を読む</h4>
-          <blockquote cite={source.url} className="my-2 text-sm leading-7">{text.slice(0, 95)}{text.length > 95 && "…"}</blockquote>
-          <p className="text-xs leading-5 text-slate-600">厚生労働省 死亡災害DB {example.year}年・ID {source.officialId}・{source.row}行目より抜粋</p>
+          <blockquote cite={source.archiveUrl} className="my-2 text-sm leading-7">{text.slice(0, 95)}{text.length > 95 && "…"}</blockquote>
+          <p className="text-xs leading-5 text-slate-600">
+            <a href={source.archiveUrl} className="underline">厚生労働省 死亡災害DB {example.year}年（保存版Excel）</a>
+            ・ID {source.officialId}・{source.row}行目より抜粋（確認日 {source.verifiedOn}）
+          </p>
           <Link className="mt-2 inline-block text-sm font-bold text-teal-800 underline" href={`/fatal-accidents/${example.id}`}>事例の詳細と原典を確認する →</Link>
         </div>
       </div>

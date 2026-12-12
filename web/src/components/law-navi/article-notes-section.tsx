@@ -1,5 +1,6 @@
 import "server-only";
 import Link from "next/link";
+import { publicArticleNote } from "@/data/revamp2/reviewed-article-notes";
 import gondola from "@/data/revamp2/article-notes/347M50002000035.json";
 import solvents from "@/data/revamp2/article-notes/347M50002000036.json";
 import lead from "@/data/revamp2/article-notes/347M50002000037.json";
@@ -41,18 +42,22 @@ function matchesArticle(entry: LawNaviEntry) {
 
 export function ArticleNotesSection({ entry }: { entry: LawNaviEntry }) {
   const { egovLawId, artSlug, article } = entry;
-  const note = notes[egovLawId]?.[artSlug];
-  if (!note || !matchesArticle(entry)) return null;
+  const draft = notes[egovLawId]?.[artSlug];
+  if (!draft || !matchesArticle(entry)) return null;
+  const note = publicArticleNote(egovLawId, artSlug, draft);
+  const hasExplanation = note.points.length > 0;
 
   const extra = additionalSources[`${egovLawId}/${artSlug}`];
   return (
     <section aria-label="条文の要点と現場例" className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-5 text-sm leading-7 text-slate-800">
-      <h2 className="text-base font-bold text-emerald-950">{article.articleNum}の要点</h2>
-      <ul className="mt-2 list-disc space-y-1 pl-5 marker:text-emerald-700">
+      <h2 className="text-base font-bold text-emerald-950">{article.articleNum}の要点{!hasExplanation && "を確認する"}</h2>
+      {hasExplanation && <ul className="mt-2 list-disc space-y-1 pl-5 marker:text-emerald-700">
         {note.points.map((point) => <li key={point}>{point}</li>)}
-      </ul>
-      <h3 className="mt-4 font-bold">現場での確認例</h3>
-      {note.examples.map((example) => <p key={example}>{example}</p>)}
+      </ul>}
+      <h3 className="mt-4 font-bold">現場での確認例（想定）</h3>
+      {hasExplanation ? note.examples.map((example) => <p key={example}>{example}</p>) : (
+        <p>手順書の「{article.articleTitle || article.articleNum}」に関係する箇所と原文を照らし合わせ、対象となる作業や設備、例外の有無を確認します。</p>
+      )}
       {note.related.map((ref) => {
         const target = resolveLawNaviEntry(ref.lawId, ref.artSlug);
         if (!target || !matchesArticle(target)) return null;
@@ -66,7 +71,7 @@ export function ArticleNotesSection({ entry }: { entry: LawNaviEntry }) {
         );
       })}
       <div className="mt-3 border-t border-emerald-200 pt-3 text-xs leading-5 text-slate-600">
-        <p>解説の出典確認日　<time dateTime="2026-12-12">2026年12月12日</time>。適用条件や最新の条文は原典で確認してください。</p>
+        <p>{hasExplanation ? "解説の出典" : "条番号の"}確認日　<time dateTime="2026-12-12">2026年12月12日</time>。適用条件や最新の条文は原典で確認してください。</p>
         <div className="flex flex-wrap gap-x-4">
           <a className="inline-flex min-h-11 items-center text-blue-800 underline" href={egovUrlForEntry(entry)}>
             {article.law}（e-Gov）

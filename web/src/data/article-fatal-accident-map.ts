@@ -42,7 +42,7 @@ export type ArticleFatalAccident = {
   summary: string;
   publisher: string;
   sourceUrl: string;
-  archivedReference?: string;
+  sourceLocation?: string;
 };
 
 // 同じ事故の型でも、原文で確認する作業・場所が違う場合は別の行にする。
@@ -314,17 +314,17 @@ export const articleFatalAccidentMap: readonly ArticleFatalAccident[] = [
   {
     hazard: "explosion",
     scene: "使用済みドラム缶の溶断と爆発",
-    comparisonNote: "缶の中に何が残っていたかは断定できません。対象となる容器と、火気を使う前の措置を条文で確認します。",
+    comparisonNote: "缶内の可燃性気体に着目し、対象となる容器と、火気を使う前の措置を条文で確認します。",
     articleNum: "第285条",
     paragraph: 1,
     quote:
       "危険物を除去する等爆発又は火災の防止のための措置を講じた後でなければ、溶接、溶断その他火気を使用する作業又は火花を発するおそれのある作業をさせてはならない。",
     recordId: "2020-D-000273",
     recordKeyword: "ドラム缶",
-    summary: "使用済みのドラム缶をガスバーナーで溶断したときに爆発しました。",
-    publisher: "富山労働局",
-    archivedReference: "「死亡・重大労働災害の根絶のために」2ページ、令和2年1～9月の死亡災害一覧・番号9",
-    sourceUrl: "https://jsite.mhlw.go.jp/toyama-roudoukyoku/content/contents/000760842.pdf#page=2",
+    summary: "使用済みのドラム缶をガス溶断しようとした際、缶内の可燃性気体に引火して爆発しました。",
+    publisher: "厚生労働省",
+    sourceLocation: "死亡災害データベース 2020年 ID 273・275行目（WARP保存版Excel）",
+    sourceUrl: "https://warp.ndl.go.jp/20261102/20261014010644/https://anzeninfo.mhlw.go.jp/anzen/sib_xls/sibou_db_r02.xlsx",
   },
   {
     hazard: "rupture",

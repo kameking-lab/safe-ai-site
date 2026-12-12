@@ -8,6 +8,22 @@ import { ArticleNotePicker } from "./article-note-picker";
 afterEach(cleanup);
 
 describe("条文の解説", () => {
+  it("条番号だけを確認した条は選択肢にも本文にも未確認の説明を載せない", async () => {
+    render(<ArticleNotePicker />);
+    const law = noteLaws[0];
+    const draft = (await law.load()).default["1"];
+    fireEvent.change(screen.getByLabelText("解説を読む法令"), { target: { value: law.id } });
+    const option = await screen.findByRole("option", { name: /^第1条\s/ });
+    expect(option.textContent).not.toContain(draft.points[0].slice(0, 12));
+    fireEvent.change(screen.getByLabelText("解説を読む条文"), { target: { value: "1" } });
+    const section = screen.getByRole("region", { name: "労働基準法 第1条の原文と関連条文" });
+    expect(section.textContent).toContain("条番号の確認日");
+    expect(section.querySelector("a")?.href).toBe(articleSource(law.id, "1").url);
+    for (const text of [...draft.points, ...draft.examples, ...draft.related.map((ref) => ref.note)]) {
+      expect(section.textContent).not.toContain(text);
+    }
+  });
+
   it.each(noteLaws)("$title の削除条以外に解説があり、関連条文が実在する", async (law) => {
     const { default: notes } = await law.load();
     const articleSlugs = (id: string) => {

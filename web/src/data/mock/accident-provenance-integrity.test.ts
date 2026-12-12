@@ -18,6 +18,9 @@ describe("accident provenance integrity", () => {
     const dataset = getAccidentCasesDataset();
     const counts = getAccidentProvenanceCounts();
     expect(dataset.map((accident) => accident.id)).toEqual(["mhlw-100620"]);
+    expect(dataset[0].preventionPoints).toContainEqual(
+      expect.stringMatching(/18歳未満.*組立て・解体・変更.*地上または床上で行う補助作業を除く/),
+    );
     expect(counts).toEqual({ mhlw: 1, curated: 0, synthetic: 0, preliminary: 0 });
     expect(getExcludedAccidentCounts().curated).toBeGreaterThan(0);
   });

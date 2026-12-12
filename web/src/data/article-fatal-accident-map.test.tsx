@@ -5,7 +5,7 @@ import { getArticleFatalAccidents, matchesProvision } from "@/lib/accidents/arti
 import { getHazardType } from "@/lib/accidents/type-normalization";
 import * as loader from "@/lib/laws-fulltext/loader";
 import { resolveFulltextArticle } from "@/lib/laws-fulltext/loader";
-import { fatalRecordDescription, getVerifiedFatalRecord } from "@/lib/seo/fatal-records";
+import { fatalRecordDescription, fatalRecordSource, getVerifiedFatalRecord } from "@/lib/seo/fatal-records";
 import {
   articleFatalAccidentMap as pairs,
   articleFatalAccidentStats,
@@ -54,7 +54,13 @@ describe("事故の型と安衛則・死亡災害個票", () => {
     expect(record?.type).toBe(getHazardType(pair.hazard).mhlwLabel);
     expect(record!.description).toContain(pair.recordKeyword);
     expect(fatalRecordDescription(record!)).toBe(pair.summary);
-    expect(pair.sourceUrl).toMatch(/^https:\/\/.+\.pdf#page=\d+$/);
+    if (pair.sourceLocation) {
+      const source = fatalRecordSource(record!);
+      expect(pair.sourceUrl).toBe(source.archiveUrl);
+      expect(pair.sourceLocation).toContain(`ID ${source.officialId}・${source.row}行目`);
+    } else {
+      expect(pair.sourceUrl).toMatch(/^https:\/\/.+\.pdf#page=\d+$/);
+    }
     expect(pair.comparisonNote.trim()).not.toBe("");
   });
 
@@ -81,13 +87,15 @@ describe("事故の型と安衛則・死亡災害個票", () => {
       expect(html).toContain(`href="${row.lawPath}"`);
       expect(html).toContain(`href="/fatal-accidents/${row.recordId}"`);
       expect(html).toContain(row.publisher);
-      expect(html).toContain(row.archivedReference ?? row.sourceUrl);
+      expect(html).toContain(`href="${row.sourceUrl}"`);
+      if (row.sourceLocation) expect(html).toContain(row.sourceLocation);
       expect(html).toContain(CASE_SOURCES_CHECKED_ON);
       expect(html).toContain(row.location);
       expect(html).toContain(row.quote);
       expect(html).toContain(row.summary);
     }
     expect(html).toContain("原動機を止め、かつ、");
+    expect(html).not.toContain("000760842.pdf");
     expect(html).toContain("危険な箇所に覆いを設ける等の措置");
     expect(html).toContain("つき固め作業をしていた作業員");
     expect(html).toContain("作業責任者は、列車の接近時にバラストを補充");

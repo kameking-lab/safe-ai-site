@@ -4,6 +4,7 @@ import { isAccidentEligibleForOperationalEvidence } from "@/lib/accident-source"
 // 個票と照合し、公開を許可した事例だけをここへ移す。未照合の候補データは読み込まない。
 const reviewedCases: AccidentCase[] = [
   // 2026-12-12 確認 https://anzeninfo.mhlw.go.jp/jirei/sai_100620.html
+  // 同日確認 年少者労働基準規則第8条第25号 https://www.mhlw.go.jp/web/t_doc?dataId=73029000&dataType=0&pageNo=1
   {
     id: "mhlw-100620",
     title: "休憩時間に吊り足場を移動中、川に墜落",
@@ -20,7 +21,7 @@ const reviewedCases: AccidentCase[] = [
     ],
     preventionPoints: [
       "作業時と移動時に使用できる親綱等を設け、墜落制止用器具を確実に使用する",
-      "18歳未満の者を足場の解体・変更作業に従事させない",
+      "18歳未満の者を足場の組立て・解体・変更の作業に従事させない（地上または床上で行う補助作業を除く）",
       "作業計画と連絡調整を行い、作業主任者が配置・保護具使用を監視する",
     ],
     industry_detail: "橋梁建設工事業",
