@@ -745,7 +745,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // /safety-signs と配下は法令・指針・JIS境界の再検証中につき noindex/quarantine。
     {
       url: "/about",
-      lastModified: "2026-04-19",
+      lastModified: routeContentChangedOn("/about"),
       priority: 0.5,
       changeFrequency: "yearly",
     },
@@ -770,7 +770,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: "/about/quality",
-      lastModified: "2026-08-01",
+      lastModified: routeContentChangedOn("/about/quality"),
       priority: 0.6,
       changeFrequency: "monthly",
     },
@@ -879,7 +879,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: "/contact",
-      lastModified: "2026-04-22",
+      lastModified: routeContentChangedOn("/contact"),
       priority: 0.5,
       changeFrequency: "yearly",
     },
@@ -920,7 +920,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: "/privacy",
-      lastModified: "2025-10-01",
+      lastModified: routeContentChangedOn("/privacy"),
       priority: 0.3,
       changeFrequency: "yearly",
     },

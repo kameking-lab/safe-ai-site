@@ -15,6 +15,19 @@ import {
 } from "./inquiry-draft";
 
 const NO_PREFILL: InquiryPrefill = { category: "", theme: "" };
+
+// URLで指定されたテーマは、その用件を選んでいる間だけ使う。
+function draftContext(prefill: InquiryPrefill, category: InquiryDraft["category"]): InquiryPrefill {
+  return !prefill.category || category === prefill.category ? prefill : { category, theme: "" };
+}
+
+function restoreDraft(context: InquiryPrefill) {
+  const saved = readDraft(draftStorageKey(context));
+  // 旧版では用件を変更してもリンク元の保存先に書き込んでいた。
+  if (context.category && saved?.draft.category !== context.category) return null;
+  return saved;
+}
+
 const primary = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 font-bold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60";
 const secondary = "inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-400 px-5 py-3 font-bold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:text-white dark:hover:bg-slate-800";
 const inputClass = "mt-1.5 min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-950 focus-visible:outline-2 focus-visible:outline-emerald-700 dark:bg-slate-900 dark:text-white";
@@ -83,14 +96,14 @@ export default function InquiryForm({
   const [submissionKey, setSubmissionKey] = useState<string | null>(null);
   const submitting = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  const storageKey = draftStorageKey(prefill);
+  const storageKey = draftStorageKey(draftContext(prefill, draft.category));
   const fields = draft.category ? optionalFields[draft.category] : [];
 
   useEffect(() => {
     let active = true;
     queueMicrotask(async () => {
       if (!active) return;
-      const stored = readDraft(storageKey);
+      const stored = restoreDraft(prefill);
       if (stored) {
         setDraft(stored.draft);
         setSubmissionKey(stored.submissionKey);
@@ -100,35 +113,47 @@ export default function InquiryForm({
         if (!active) return;
         const text = consumePpeConsultDraft();
         if (text) {
-          setDraft((value) => ({ ...value, message: text }));
+          const next = { ...(stored?.draft ?? freshDraft(prefill)), message: text };
+          setDraft(next);
+          writeDraft(draftStorageKey(prefill), next, null);
           setSubmissionKey(null);
         }
       }
       setReady(true);
     });
     return () => { active = false; };
-  }, [prefill.topic, storageKey]);
-
-  useEffect(() => {
-    const hasUserInput = draft.category !== prefill.category || draft.theme !== prefill.theme ||
-      Object.entries(draft).some(([key, value]) => key !== "category" && key !== "theme" && value);
-    if (ready && !receipt && hasUserInput) writeDraft(storageKey, draft, submissionKey);
-  }, [ready, receipt, storageKey, draft, submissionKey, prefill.category, prefill.theme]);
+  }, [prefill]);
 
   useEffect(() => {
     if (review || receipt) heading.current?.focus();
   }, [review, receipt]);
 
   function update<K extends keyof InquiryDraft>(field: K, value: InquiryDraft[K]) {
-    setDraft((current) => ({ ...current, [field]: value }));
+    const next = { ...draft, [field]: value };
+    if (field === "category") next.theme = "";
+    setDraft(next);
+    writeDraft(storageKey, next, null);
     setSubmissionKey(null);
+    setValidation(null);
+    setError(null);
+  }
+
+  function selectCategory(category: InquiryCategory) {
+    if (!prefill.category) {
+      update("category", category);
+      return;
+    }
+    const context = draftContext(prefill, category);
+    const saved = restoreDraft(context);
+    setDraft(saved?.draft ?? freshDraft(context));
+    setSubmissionKey(saved?.submissionKey ?? null);
     setValidation(null);
     setError(null);
   }
 
   function reset() {
     clearDraft(storageKey);
-    setDraft(freshDraft(prefill));
+    setDraft(freshDraft(draftContext(prefill, draft.category)));
     setWebsite("");
     setSubmissionKey(null);
     setError(null);
@@ -353,12 +378,7 @@ export default function InquiryForm({
             <label key={category} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-slate-300 p-3 font-bold leading-5 has-checked:border-emerald-700 has-checked:bg-emerald-50 has-checked:text-emerald-950 has-focus-visible:outline-2 has-focus-visible:outline-emerald-700 dark:border-slate-600">
               <input type="radio" name="category" value={category} checked={draft.category === category}
                 className="size-5 shrink-0 accent-emerald-700"
-                onChange={() => {
-                  if (draft.category !== category) {
-                    setDraft((current) => ({ ...current, category, theme: category === prefill.category ? prefill.theme : "" }));
-                    setSubmissionKey(null);
-                  }
-                }} />
+                onChange={() => selectCategory(category)} />
               {inquiryLabels[category][lang]}
             </label>
           ))}
