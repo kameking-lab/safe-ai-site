@@ -33,7 +33,7 @@ export function AutomationServicePromo({
     : "料金・受付状況を見る";
   const effectiveHref = !availability.accepting
     ? "/services/automation"
-    : availability.contactMode === "mail_client"
+    : availability.contactMode === "mail_client" && !href?.startsWith("/contact?")
       ? "/contact/automation-email"
       : href ?? "/services/automation#consult-form";
   return (

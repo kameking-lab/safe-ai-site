@@ -69,6 +69,14 @@ describe("/search result grouping and pagination", () => {
     expect(groups.documents.map((result) => result.id)).toEqual(["law-guide"]);
   });
 
+  it("同じページの別の相談テーマを残し、同一のリンクだけをまとめる", () => {
+    const feedback = item("feedback", { category: "feature", url: "/contact" });
+    const materials = item("materials", {
+      category: "feature", url: "/contact?category=training&theme=training-materials", canonicalUrl: "/contact",
+    });
+    expect(classifySearchResults([materials, feedback, materials]).destinations).toEqual([materials, feedback]);
+  });
+
   it("親canonicalが同じ結果はranker先頭だけを残す", () => {
     const groups = classifySearchResults([
       item("first", { canonicalUrl: "/law-search", url: "/law-search?q=first" }),

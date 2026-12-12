@@ -62,7 +62,7 @@ describe('site-pages-search-source（機能ページ射影の drift ガード）
   });
 
   it('全 url が実在ルートへ解決する＝幽霊URL 0', () => {
-    const unresolved = entries.map((e) => e.url).filter((url) => !resolvesToRoute(url, patterns));
+    const unresolved = entries.map((e) => e.url).filter((url) => !resolvesToRoute(url.split(/[?#]/)[0], patterns));
     expect(unresolved, `実在ルートへ解決しない url: ${unresolved.join(', ')}`).toEqual([]);
   });
 

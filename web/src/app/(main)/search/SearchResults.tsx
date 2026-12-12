@@ -116,6 +116,8 @@ export function countSearchResultsByCategory(results: SearchItem[]) {
 }
 
 function canonicalResultKey(item: SearchItem): string {
+  // ナビの相談テーマやページ内の見出しは、それぞれ独立した目的地。
+  if (item.category === 'feature') return item.url;
   return (item.canonicalUrl || item.url).replace(/[?#].*$/, '').replace(/\/$/, '') || '/';
 }
 

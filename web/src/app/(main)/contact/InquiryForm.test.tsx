@@ -75,6 +75,19 @@ describe("/contact form", () => {
     expect(screen.getByLabelText("内容")).toHaveProperty("value", "");
   });
 
+  it.each(["training-materials", "safety-sign-customization", "ky-document-automation"])(
+    "メールの件名は定義済みの相談テーマだけを引き継ぐ（%s）", async (theme) => {
+      const prefill = getInquiryPrefill({ theme });
+      render(<InquiryForm prefill={prefill} deliveryAvailable={false} fallbackEmail="fallback@example.invalid" />);
+      const input = screen.getByLabelText(/テーマ/, { selector: "input" });
+      await waitFor(() => expect(input.matches(":enabled")).toBe(true));
+      const link = screen.getByRole("link", { name: "fallback@example.invalid" });
+      expect(link.getAttribute("href")).toBe("mailto:fallback@example.invalid?subject=" + encodeURIComponent(prefill.theme));
+      fireEvent.change(input, { target: { value: "自由入力" } });
+      expect(link.getAttribute("href")).toBe("mailto:fallback@example.invalid");
+    },
+  );
+
   it("shows a working email fallback and preserves input when delivery is unconfigured", async () => {
     render(<InquiryForm prefill={{ category: "training", theme: "" }} deliveryAvailable={false} fallbackEmail="fallback@example.invalid" />);
     await prepare();

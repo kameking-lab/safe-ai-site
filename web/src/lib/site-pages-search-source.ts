@@ -17,8 +17,8 @@
  *  ポートフォリオメタデータを付け、未登録の公開補助ページはTier 2として明示的にフォールバックする。
  *
  * 幽霊URL 0:
- *  各エントリの url はハッシュ・クエリを除いたベースパス。全 url が実在ルートへ解決することを
- *  drift ガードで機械固定する（`/industries/<slug>` は generateStaticParams の
+ *  公開可否と実在ルートはベースパスで検査し、ナビの相談テーマや見出しはリンクに保持する。
+ *  drift ガードで実在を機械固定する（`/industries/<slug>` は generateStaticParams の
  *  {@link INDUSTRY_CONTENT_SLUGS} に解決）。
  *
  * 補充（{@link EXTRA_DESTINATION_PAGES}）:
@@ -142,7 +142,6 @@ function withPortfolioMetadata(seed: SitePageSearchSeed): SitePageSearchEntry {
 
   return {
     ...seed,
-    url: path,
     keywords: [
       ...new Set([
         ...seed.keywords,
@@ -406,16 +405,16 @@ export const EXTRA_DESTINATION_PAGES: SitePageSearchSeed[] = [
  * - ポートフォリオ: 検索可能なTier 1〜3を先勝ちで収載。Tier 4は収載しない。
  * - 主要機能: title=ナビ表示ラベル（現場が打つ機能名）、subtitle=カード見出し（cardTitle）。
  * - 配下機能（subItems）: title=配下ラベル、subtitle=配下説明（無ければ親の cardTitle）。
- * - ベースパスで重複除去（`/ky#presets` は `/ky` へ収斂）。**先勝ち**＝主要機能は subItems より
+ * - リンク先の完全一致で重複除去。主要機能は subItems より
  *   先に走査されるため、ポートフォリオの役割・状態・名称が優先される。
  */
 export function getSitePageSearchEntries(): SitePageSearchEntry[] {
-  const byPath = new Map<string, SitePageSearchEntry>();
+  const byUrl = new Map<string, SitePageSearchEntry>();
 
   for (const feature of getSearchablePortfolioFeatures()) {
     const p = basePath(feature.route);
-    if (!isPublicRouteAvailable(p) || byPath.has(p)) continue;
-    byPath.set(
+    if (!isPublicRouteAvailable(p) || byUrl.has(p)) continue;
+    byUrl.set(
       p,
       withPortfolioMetadata({
         id: `page-${p}`,
@@ -434,8 +433,8 @@ export function getSitePageSearchEntries(): SitePageSearchEntry[] {
 
   for (const f of FLAGSHIP_FEATURES) {
     const mainPath = basePath(f.href);
-    if (isPublicRouteAvailable(mainPath) && !byPath.has(mainPath)) {
-      byPath.set(
+    if (isPublicRouteAvailable(mainPath) && !byUrl.has(mainPath)) {
+      byUrl.set(
         mainPath,
         withPortfolioMetadata({
           id: `page-${mainPath}`,
@@ -452,16 +451,16 @@ export function getSitePageSearchEntries(): SitePageSearchEntry[] {
       );
     }
     for (const sub of f.subItems) {
-      const p = basePath(sub.href);
-      if (!isPublicRouteAvailable(p)) continue;
-      if (byPath.has(p)) continue;
-      byPath.set(
-        p,
+      const { href } = sub;
+      const p = basePath(href);
+      if (!isPublicRouteAvailable(p) || byUrl.has(href)) continue;
+      byUrl.set(
+        href,
         withPortfolioMetadata({
-          id: `page-${p}`,
+          id: `page-${href}`,
           title: sub.label,
           subtitle: sub.description ?? f.cardTitle,
-          url: p,
+          url: href,
           keywords: [
             sub.label,
             sub.description ?? f.cardTitle,
@@ -476,8 +475,8 @@ export function getSitePageSearchEntries(): SitePageSearchEntry[] {
   for (const extra of EXTRA_DESTINATION_PAGES) {
     const p = basePath(extra.url);
     if (!isPublicRouteAvailable(p)) continue;
-    if (byPath.has(p)) continue;
-    byPath.set(p, withPortfolioMetadata({ ...extra, url: p }));
+    if (byUrl.has(p)) continue;
+    byUrl.set(p, withPortfolioMetadata({ ...extra, url: p }));
   }
-  return [...byPath.values()];
+  return [...byUrl.values()];
 }
