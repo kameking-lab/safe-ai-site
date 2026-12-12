@@ -4,17 +4,14 @@ import { ArrowLeft, Library, AlertTriangle } from "lucide-react";
 import { ResourcesClient } from "@/components/resources-client";
 import { PageContainer } from "@/components/layout";
 import { LegalDocBadgeLegend } from "@/components/LegalDocBadge";
-import {
-  publicMhlwNotices as secondaryNoticeIndex,
-  verifiedMhlwNotices as mhlwNotices,
-} from "@/data/public-mhlw-notices";
+import { verifiedMhlwNotices as mhlwNotices } from "@/data/public-mhlw-notices";
 import { mhlwLeaflets } from "@/data/mhlw-leaflets";
 
 import { PageJsonLd } from "@/components/page-json-ld";
 import { ogImageUrl } from "@/lib/og-url";
-const TITLE = "厚労省資料への確認導線（通達・告示・指針・リーフレット）";
+const TITLE = "厚労省の資料を探す｜確認済み通達等・リーフレット索引";
 const DESCRIPTION =
-  `個別原文確認済みの通達等${mhlwNotices.length}件とリーフレット索引${mhlwLeaflets.length}件を確認できます。二次索引候補${secondaryNoticeIndex.length}件は本文確認が終わるまで判断画面から隔離しています。`;
+  `原文と照合した通達等${mhlwNotices.length}件と、リーフレットの索引${mhlwLeaflets.length}件を掲載。文書の種類を選び、件名やキーワードから資料を探せます。`;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/resources" },
@@ -56,21 +53,20 @@ export default function ResourcesPage() {
           className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 py-1 text-sm text-slate-600 hover:bg-slate-50"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          法令ハブに戻る
+          法改正を見る
         </Link>
       </div>
 
       <header className="mb-6">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-700">
           <Library className="h-4 w-4" aria-hidden="true" />
-          厚労省資料への確認導線
+          厚労省の資料を探す
         </div>
         <h1 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">
           確認済み通達等・リーフレット索引 {total.toLocaleString()}件
         </h1>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-700 sm:text-base">
-          個別原文まで確認できた通達等と、厚生労働省等が公開するリーフレットへの索引を分けて表示します。
-          このサイトの索引は正本ではありません。法的位置付け・適用日・後継資料はリンク先の公式資料で確認してください。
+          通達・告示・指針は原文と照合した文書だけを掲載しています。配布資料を探すときは「リーフレット」を選んでください。
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
           <Stat label="通達" value={counts.notice} color="bg-blue-50 text-blue-900 border-blue-200" />
@@ -80,8 +76,7 @@ export default function ResourcesPage() {
         </div>
         <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           <AlertTriangle className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />
-          二次索引候補{secondaryNoticeIndex.length}件は、個別本文・文書番号・発出日・後継関係が未確認のため表示していません。
-          リーフレットは資料への索引であり、法的義務の判定には使えません。実務適用前に公式原文を確認してください。
+          発出日の表示だけでは改廃の有無は分かりません。実務に使う前に、掲載先で文書番号と発出日を照合し、後継文書を確認してください。リーフレットだけで法的義務を判断しないでください。
         </div>
         <LegalDocBadgeLegend />
       </header>
@@ -116,9 +111,9 @@ export default function ResourcesPage() {
               href="/circulars"
               className="block min-h-[64px] rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-900 hover:bg-sky-100"
             >
-              個別確認済み通達・告示
+              厚労省通達・告示・指針 一覧
               <span className="mt-0.5 block text-[11px] font-normal text-sky-700">
-                確認済みレコードだけを表示。未確認の二次索引候補は隔離
+                文書番号で探す。未掲載の文書は厚労省の検索へ
               </span>
             </Link>
           </li>
@@ -127,9 +122,9 @@ export default function ResourcesPage() {
               href="/laws"
               className="block min-h-[64px] rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 hover:bg-amber-100"
             >
-              法改正情報の確認導線
+              法改正
               <span className="mt-0.5 block text-[11px] font-normal text-amber-700">
-                施行日と一次資料を確認してから実務判断
+                施行日と対象者を確認する
               </span>
             </Link>
           </li>
@@ -138,9 +133,9 @@ export default function ResourcesPage() {
               href="/law-search"
               className="block min-h-[64px] rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-semibold text-violet-900 hover:bg-violet-100"
             >
-              サイト収録条文検索（安衛法・関係省令）
+              法令・条文を検索
               <span className="mt-0.5 block text-[11px] font-normal text-violet-700">
-                キーワード・条番号からe-Gov正本への確認導線へ
+                キーワードや条番号からe-Govの原文を開く
               </span>
             </Link>
           </li>

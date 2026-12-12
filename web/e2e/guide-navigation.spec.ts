@@ -52,3 +52,37 @@ test("化学物質ガイドのFAQと出典を画面と構造化データで照�
   expect(sources.some((url) => url?.includes("/kagakubussitu/index.html"))).toBe(false);
   expect(article.citation.map((item: { url: string }) => item.url)).toEqual(sources);
 });
+
+const chatbotGuide = "/guides/anzeneho-ai-chatbot";
+
+for (const { href, heading, purpose } of [
+  { href: "/laws", heading: "法改正", purpose: "施行日" },
+  { href: "/law-search", heading: "法令・条文を検索", purpose: "条番号" },
+  { href: "/circulars", heading: "厚労省通達・告示・指針 一覧", purpose: "文書番号" },
+]) {
+  test(`安衛法AIガイドで「${heading}」の用途を選んで開ける`, async ({ page }) => {
+    await page.goto(chatbotGuide);
+    const card = page.locator(`main section a[href="${href}"]`);
+    await expect(card.locator("p").first()).toHaveText(heading);
+    await expect(card).toContainText(purpose);
+    await card.click();
+    await expect(page).toHaveURL(href);
+    await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
+    if (href === "/law-search") {
+      await expect(page.getByRole("searchbox", { name: "条番号で検索" })).toBeVisible();
+      await expect(page.getByRole("searchbox", { name: "法令フリーワード検索" })).toBeVisible();
+    }
+  });
+}
+
+test("安衛法AIの確認手順と構造化データに同じ使い分けを示す", async ({ page }) => {
+  await page.goto(chatbotGuide);
+  const steps = await page.locator("main section ol li p:nth-of-type(2)").allTextContents();
+  const schemas = (await page.locator('script[type="application/ld+json"]').allTextContents())
+    .flatMap((raw) => JSON.parse(raw));
+  const howTo = schemas.find((item) => item["@type"] === "HowTo");
+  expect(steps.join("")).toContain("「公式原文」");
+  expect(steps.join("")).toMatch(/法令・条文を検索.*法改正.*通達/);
+  expect(howTo.step.map((step: { text: string }) => step.text)).toEqual(steps);
+  await expect(page.getByRole("main")).not.toContainText(/条文一覧|全文検索（条文・通達）/);
+});

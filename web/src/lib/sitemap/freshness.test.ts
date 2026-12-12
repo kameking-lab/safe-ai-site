@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { verifiedMhlwNotices } from "@/data/public-mhlw-notices";
 import { computeSitemapFreshness } from "./freshness";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -17,6 +18,11 @@ describe("computeSitemapFreshness（柱C-3-4 / A-3 サイトマップ lastmod �
     for (const [k, v] of Object.entries(f)) {
       expect(v <= today, `${k}=${v} は ${today} 以下であるべき`).toBe(true);
     }
+  });
+
+  it("通達一覧の日付には原文確認済み文書の発出日だけを使う", () => {
+    const dates = verifiedMhlwNotices.map((notice) => notice.issuedDate).filter(Boolean);
+    expect(computeSitemapFreshness("2099-01-01").freshestNotice).toBe(dates.sort().at(-1));
   });
 
   it("同一 buildToday で決定的（純粋関数・副作用なし）", () => {

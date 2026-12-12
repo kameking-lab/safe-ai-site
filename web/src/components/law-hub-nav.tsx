@@ -35,7 +35,9 @@ const NAV_ITEMS: {
 ];
 
 export function LawHubNav({ current }: LawHubNavProps) {
-  const active = NAV_ITEMS.find((it) => it.id === current);
+  // 通達一覧には公式検索への案内がある。外部サイトを現在地として表示しない。
+  const items = current === "circulars" ? NAV_ITEMS.filter((item) => item.id !== current) : NAV_ITEMS;
+  const active = items.find((it) => it.id === current);
   return (
     <nav
       aria-label="法令ツールナビ"
@@ -44,7 +46,7 @@ export function LawHubNav({ current }: LawHubNavProps) {
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
         <div className="flex flex-wrap gap-2">
           <span className="self-center mr-1 text-[11px] font-bold text-slate-500">法令まわり：</span>
-          {NAV_ITEMS.map((item) => {
+          {items.map((item) => {
             const Icon = item.icon;
             return (
               <a

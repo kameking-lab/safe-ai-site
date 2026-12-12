@@ -13,11 +13,11 @@ import {
   X,
 } from "lucide-react";
 import type { MhlwNotice } from "@/data/mhlw-notices";
+import { normalizeNoticeSearch } from "@/lib/notice-search-normalize";
 import type { MhlwLeaflet } from "@/data/mhlw-leaflets";
 import {
   BindingBadge,
   FreshnessBadge,
-  RevisionBadge,
   freshnessFromDate,
 } from "@/components/LegalDocBadge";
 
@@ -137,7 +137,7 @@ export function ResourcesClient({
   const filteredNotices = useMemo(() => {
     if (tab === "リーフレット") return [];
     const base = noticesByType[tab as "通達" | "告示" | "指針"];
-    const n = normalize(query);
+    const n = normalizeNoticeSearch(query);
     return base.filter((row) => {
       if (category && row.category !== category) return false;
       if (binding && row.bindingLevel !== binding) return false;
@@ -152,7 +152,7 @@ export function ResourcesClient({
           row.lawRef || "",
           row.era || "",
         ]
-          .map(normalize)
+          .map(normalizeNoticeSearch)
           .join(" ");
         if (!hay.includes(n)) return false;
       }
@@ -187,6 +187,15 @@ export function ResourcesClient({
   const categoryOptions =
     tab === "リーフレット" ? LEAFLET_CATEGORY_LABELS : NOTICE_CATEGORY_LABELS;
 
+  function selectTab(next: Tab) {
+    if (next === tab) return;
+    setTab(next);
+    setCategory("");
+    setBinding("");
+    // 通達の発出年とリーフレットの公開年は選択肢が異なる。
+    if (tab === "リーフレット" || next === "リーフレット") setYear("");
+  }
+
   function resetFilters() {
     setQuery("");
     setCategory("");
@@ -208,11 +217,7 @@ export function ResourcesClient({
               aria-selected={active}
               aria-controls="resources-tabpanel"
               tabIndex={active ? 0 : -1}
-              onClick={() => {
-                setTab(id);
-                setCategory("");
-                setBinding("");
-              }}
+              onClick={() => selectTab(id)}
               onKeyDown={(event) => {
                 const currentIndex = TABS.findIndex((item) => item.id === id);
                 let nextIndex = currentIndex;
@@ -228,9 +233,7 @@ export function ResourcesClient({
                   return;
                 }
                 event.preventDefault();
-                setTab(TABS[nextIndex]!.id);
-                setCategory("");
-                setBinding("");
+                selectTab(TABS[nextIndex]!.id);
                 document.getElementById(`resources-tab-${nextIndex}`)?.focus();
               }}
               className={`inline-flex min-h-[44px] items-center gap-2 rounded-t-lg border-b-2 px-4 py-2 text-sm font-semibold transition ${
@@ -267,7 +270,7 @@ export function ResourcesClient({
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="例: 熱中症 / 化学物質 / 基発0220"
+                placeholder={tab === "リーフレット" ? "題名などで検索" : "件名・文書番号などで検索"}
                 className="block min-h-[44px] w-full rounded-md border border-slate-300 bg-white py-2 pl-8 pr-2 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
               />
             </div>
@@ -295,7 +298,7 @@ export function ResourcesClient({
           {tab !== "リーフレット" && (
             <div className="min-w-[180px]">
               <label htmlFor="resources-binding" className="block text-xs font-semibold text-slate-700">
-                法的拘束力
+                文書区分
               </label>
               <select
                 id="resources-binding"
@@ -304,16 +307,16 @@ export function ResourcesClient({
                 className="mt-1 block min-h-[44px] w-full rounded-md border border-slate-300 bg-white py-2 px-2 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
               >
                 <option value="">すべて</option>
-                <option value="binding">告示（拘束力あり）</option>
-                <option value="indirect">通達（行政解釈）</option>
-                <option value="reference">指針（参考）</option>
+                <option value="binding">告示</option>
+                <option value="indirect">通達</option>
+                <option value="reference">参考</option>
               </select>
             </div>
           )}
 
           <div className="min-w-[120px]">
             <label htmlFor="resources-year" className="block text-xs font-semibold text-slate-700">
-              年度
+              {tab === "リーフレット" ? "公開年" : "発出年"}
             </label>
             <select
               id="resources-year"
@@ -386,7 +389,6 @@ function NoticeList({ items }: { items: MhlwNotice[] }) {
               )}
               <BindingBadge level={n.bindingLevel} />
               <FreshnessBadge level={freshnessFromDate(n.issuedDate)} />
-              <RevisionBadge status="current" />
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                 {cat}
               </span>
@@ -409,17 +411,19 @@ function NoticeList({ items }: { items: MhlwNotice[] }) {
                 className="inline-flex min-h-[44px] items-center gap-1 rounded-md bg-blue-600 px-3 py-1.5 font-semibold text-white hover:bg-blue-700"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                原文（安全衛生情報センター）
+                {n.detailUrl.startsWith("https://www.mhlw.go.jp/") ? "厚生労働省の掲載ページ" : "資料の掲載ページ"}
               </a>
-              <a
-                href={n.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                <BookOpen className="h-3.5 w-3.5" />
-                目次に戻る
-              </a>
+              {n.sourceUrl !== n.detailUrl && (
+                <a
+                  href={n.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  出典一覧
+                </a>
+              )}
             </div>
           </li>
         );

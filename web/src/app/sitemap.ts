@@ -56,6 +56,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     freshestArticle, // /articles 一覧の最新更新日
     siteFreshest, // サイト全体（トップ）の最新日＝主要データ源の最大値
   } = computeSitemapFreshness(buildToday);
+  // 通達の検索範囲と原文への案内を両方の一覧で更新。
+  const noticeListUpdated = latestIsoDate([freshestNotice, "2026-12-12"], freshestNotice, buildToday);
 
   type Freq =
     "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
@@ -81,7 +83,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: "/circulars",
-      lastModified: freshestNotice,
+      lastModified: noticeListUpdated,
       priority: 0.8,
       changeFrequency: "weekly",
     },
@@ -722,7 +724,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // /qa-knowledge: reduced to thin landing (募集中), excluded from sitemap (F-007 B縮小)
     {
       url: "/resources",
-      lastModified: "2026-05-15",
+      lastModified: noticeListUpdated,
       priority: 0.7,
       changeFrequency: "monthly",
     },

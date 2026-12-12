@@ -141,25 +141,19 @@ export function LegalDocBadgeLegend() {
     <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-700">
       <p className="mb-2 font-semibold text-slate-800">バッジ凡例</p>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span className="font-medium text-slate-600">文書種別：</span>
           <BindingBadge level="law" />
           <BindingBadge level="binding" />
           <BindingBadge level="indirect" />
           <BindingBadge level="reference" />
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span className="font-medium text-slate-600">発出日の目安：</span>
           <FreshnessBadge level="latest" />
           <FreshnessBadge level="verified" />
           <FreshnessBadge level="needsCheck" />
           <FreshnessBadge level="broken" />
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="font-medium text-slate-600">改廃：</span>
-          <RevisionBadge status="current" />
-          <RevisionBadge status="revised" />
-          <RevisionBadge status="abolished" />
         </div>
       </div>
     </div>

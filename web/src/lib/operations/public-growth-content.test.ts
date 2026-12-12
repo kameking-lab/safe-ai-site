@@ -73,11 +73,9 @@ describe("five canonical SEO clusters", () => {
       );
       expect(guide.toolHref.startsWith("/")).toBe(true);
       expect(guide.dateModified).toBe(
-        slug === "anzeneho-ai-chatbot"
-          ? "2026-08-02"
-          : slug === "chemical-ra-create-simple"
-            ? "2026-12-12"
-            : "2026-07-29",
+        slug === "anzeneho-ai-chatbot" || slug === "chemical-ra-create-simple"
+          ? "2026-12-12"
+          : "2026-07-29",
       );
     }
     const view = source("src/components/seo/keyword-landing-view.tsx");
@@ -173,6 +171,6 @@ describe("five canonical SEO clusters", () => {
     ]) {
       expect(text).toContain(required);
     }
-    expect(guide.dateModified).toBe("2026-08-02");
+    expect(guide.dateModified).toBe("2026-12-12");
   });
 });

@@ -46,11 +46,11 @@ const leaflets: MhlwLeaflet[] = [
 describe("/resources 厚労省一次資料DB 柱0 44pxタップ標的", () => {
   it("キーワード検索の入力が 44px タップ標的を満たす", () => {
     render(<ResourcesClient notices={notices} leaflets={leaflets} />);
-    const input = screen.getByPlaceholderText(/熱中症/);
+    const input = screen.getByRole("searchbox", { name: "キーワード検索" });
     expect(input.className).toContain("min-h-[44px]");
   });
 
-  it("カテゴリ・法的拘束力・年度のフィルタselectが 44px タップ標的を満たす", () => {
+  it("カテゴリ・文書区分・発出年のフィルタselectが 44px タップ標的を満たす", () => {
     render(<ResourcesClient notices={notices} leaflets={leaflets} />);
     const selects = screen.getAllByRole("combobox");
     expect(selects.length).toBeGreaterThanOrEqual(3);
@@ -65,11 +65,13 @@ describe("/resources 厚労省一次資料DB 柱0 44pxタップ標的", () => {
     expect(reset.className).toContain("min-h-[44px]");
   });
 
-  it("通達エントリの原文リンク・目次に戻るリンクが 44px タップ標的を満たす", () => {
+  it("通達エントリの掲載ページと出典一覧が 44px タップ標的を満たす", () => {
     render(<ResourcesClient notices={notices} leaflets={leaflets} />);
-    const original = screen.getByRole("link", { name: /原文（安全衛生情報センター）/ });
+    const original = screen.getByRole("link", { name: "資料の掲載ページ" });
+    expect(original.getAttribute("href")).toBe(notices[0].detailUrl);
     expect(original.className).toContain("min-h-[44px]");
-    const back = screen.getByRole("link", { name: /目次に戻る/ });
+    const back = screen.getByRole("link", { name: "出典一覧" });
+    expect(back.getAttribute("href")).toBe(notices[0].sourceUrl);
     expect(back.className).toContain("min-h-[44px]");
   });
 
@@ -83,12 +85,12 @@ describe("/resources 厚労省一次資料DB 柱0 44pxタップ標的", () => {
     expect(list.className).toContain("min-h-[44px]");
   });
 
-  it("検索・カテゴリ・拘束力・年度のラベルを入力へ関連付ける", () => {
+  it("検索・カテゴリ・文書区分・発出年のラベルを入力へ関連付ける", () => {
     render(<ResourcesClient notices={notices} leaflets={leaflets} />);
     expect(screen.getByRole("searchbox", { name: "キーワード検索" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "カテゴリ" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "法的拘束力" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "年度" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "文書区分" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "発出年" })).toBeTruthy();
   });
 
   it("タブとtabpanelを関連付け、矢印キーでも切り替えられる", () => {
@@ -107,5 +109,17 @@ describe("/resources 厚労省一次資料DB 柱0 44pxタップ標的", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "告示一覧" }),
     ).toBeTruthy();
+  });
+
+  it.each(["click", "keyboard"])("発出年をリーフレットの公開年に引き継がない（%s）", (method) => {
+    render(<ResourcesClient notices={notices} leaflets={leaflets} />);
+    const year = screen.getByRole("combobox", { name: "発出年" });
+    fireEvent.change(year, { target: { value: notices[0].issuedDate!.slice(0, 4) } });
+    if (method === "click") {
+      fireEvent.click(screen.getByRole("tab", { name: /リーフレット/ }));
+    } else {
+      fireEvent.keyDown(screen.getByRole("tab", { name: /通達/ }), { key: "End" });
+    }
+    expect(screen.getByRole("heading", { name: leaflets[0].title })).toBeTruthy();
   });
 });
