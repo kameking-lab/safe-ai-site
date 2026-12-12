@@ -32,7 +32,7 @@ const ACTIONS: readonly RoleAction[] = [
     href: "/law-search?q=安全配慮義務",
     label: "安全配慮義務の一次資料を探す",
     description:
-      "「安全配慮義務」で検索し、相談内容に関係する条文を読み比べます。",
+      "リンク先のフリーワード検索欄に「安全配慮義務」と入力し、該当する条文を原文で確認します。",
   },
   {
     href: "/fatal-accidents",
@@ -50,7 +50,7 @@ const ACTIONS: readonly RoleAction[] = [
     href: "/services/automation",
     label: "顧問先業務の自動化相談",
     description:
-      "会社名や個人情報を伏せ、集計や帳票作成の手順を整理して相談できます。",
+      "相談本文には顧問先の会社名や第三者の個人情報を書かず、集計や帳票作成の手順を記入します。送信にはご自身の名前とメールアドレスが必要です。",
   },
 ];
 

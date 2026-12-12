@@ -19,14 +19,14 @@ const ACTIONS: readonly RoleAction[] = [
     href: "/risk",
     label: "地域を選んで今日の安全を確認",
     description:
-      "作業する地域の予報と発表時刻を確認します。情報を取得できないときは気象庁の発表を確認してください。",
+      "警報の発表時刻と日予報の取得時刻を確認します。情報を取得できないときは気象庁の発表を確認してください。",
   },
   {
     href: "/ky/paper",
     priority: "primary",
     label: "一人KYを記録",
     description:
-      "作業場所で気づいた危険と対策、緊急時の連絡先を危険予知（KY）用紙に残します。",
+      "危険予知（KY）用紙の「危険と対策」に、作業場所で気づいた危険と、それを防ぐための行動を記録します。",
   },
   {
     href: "/education-certification/finder",
@@ -59,7 +59,7 @@ export default function ForSoloPage() {
     <RoleActionPortal
       roleLabel="一人親方・小規模事業者向け"
       heading="片手で、今日の確認と一人KYを始める。"
-      introduction="一人で作業する日は、作業場所と終了予定を誰に伝えるか、予定の時刻に連絡できなければどうするかを決めておきましょう。"
+      introduction="作業前に、道具や資材を運ぶ通路を見てみましょう。雨で濡れて滑りやすい場所や、足元に置かれた物はありませんか？"
       actions={ACTIONS}
     />
   );

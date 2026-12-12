@@ -19,7 +19,7 @@ const ACTIONS: readonly RoleAction[] = [
     href: "/risk?work=construction",
     label: "今日の安全を確認",
     description:
-      "現場の地域と作業時間を選び、警報や予報の発表時刻を確認します。",
+      "現場の地域を選び、「データのもとと取得時刻」で警報の発表時刻と日予報の取得時刻を確認します。",
     priority: "primary",
   },
   {

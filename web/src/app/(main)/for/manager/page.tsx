@@ -19,7 +19,7 @@ const ACTIONS: readonly RoleAction[] = [
     href: "/risk",
     label: "今日の警報・予報・作業リスクを確認",
     description:
-      "朝礼で伝える地域の警報や予報を、更新時刻と一緒に確認します。",
+      "朝礼の前に現場の地域を選び、警報の発表時刻と日予報の取得時刻を確認します。",
   },
   {
     href: "/site-records",

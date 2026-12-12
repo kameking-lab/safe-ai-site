@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ClipboardList, Search, Bot, Cloud, FlaskConical, HardHat, Thermometer } from "lucide-react";
 
 const tasks = [
-  { label: "気象警報を確認", detail: "現場の地域を選び、予報の時刻と作業時間を照らし合わせます。", href: "/risk", icon: Cloud },
+  { label: "気象警報を確認", detail: "現場の地域を選び、警報の発表時刻と日予報の取得時刻を確認します。", href: "/risk", icon: Cloud },
   { label: "事故事例を検索", detail: "似た作業の事例を選び、現場との共通点を班で話します。", href: "/accidents", icon: Search },
   { label: "今日のKYを書く", detail: "危険がある場所と、誰がどんな対策を取るかを記録します。", href: "/ky", icon: ClipboardList },
 ] as const;
@@ -19,7 +19,7 @@ const SHORTCUTS = [
     icon: <FlaskConical size={26} aria-hidden="true" />,
   },
   {
-    label: "フルハーネス",
+    label: "安全衛生教育",
     href: "/education/tokubetsu/fullharness",
     icon: <HardHat size={26} aria-hidden="true" />,
   },
