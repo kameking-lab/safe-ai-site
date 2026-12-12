@@ -12,9 +12,9 @@ import { loadHomeLatestAccidentNews } from "@/lib/home/home-accident-server";
 
 export const revalidate = 3_600;
 
-const _title = "安全AIポータル｜その書類、AIに任せて、現場に行こう。";
+const _title = "安全AIポータル｜現場の危険予知（KY）・労働安全の法令と事故事例";
 const _desc =
-  "安衛法AI、化学物質RA、労災事故速報、法改正、事故統計、教材、安全グッズを、出典と更新状態を確認しながら使える労働安全ポータルです。";
+  "職長や作業者、安全衛生担当者が、作業前の天気や警報を確認し、危険予知（KY）用紙を作成できます。法令・化学物質・労災事例の検索や、朝礼での問いかけ例も掲載しています。";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -30,11 +30,11 @@ export const metadata: Metadata = {
   openGraph: withSiteOpenGraph("/", {
     title: { absolute: _title },
     description: _desc,
-    images: [{ url: ogImageUrl("その書類、AIに任せて、現場に行こう。"), width: 1200, height: 630 }],
+    images: [{ url: ogImageUrl("現場の危険予知（KY）・労働安全の法令と事故事例"), width: 1200, height: 630 }],
   }),
   twitter: withSiteTwitter({
     title: { absolute: _title },
-    images: [ogImageUrl("その書類、AIに任せて、現場に行こう。")],
+    images: [ogImageUrl("現場の危険予知（KY）・労働安全の法令と事故事例")],
   }),
 };
 
@@ -55,7 +55,7 @@ export default async function HomePage() {
           className="border-b border-amber-300 bg-amber-50 px-4 py-3 text-amber-950"
         >
           <p className="mx-auto max-w-7xl text-sm font-bold">
-            JavaScriptなしでも実情報を読めます。入力や地域変更は各ページの通常リンクから利用してください。
+            入力や地域の変更など、一部の操作にはJavaScriptが必要です。
           </p>
           <ul className="mx-auto mt-2 flex max-w-7xl flex-wrap gap-x-4 gap-y-2 text-sm font-black underline underline-offset-4">
             <li>

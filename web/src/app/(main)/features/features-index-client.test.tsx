@@ -82,4 +82,16 @@ describe("/features 機能一覧クライアント", () => {
       screen.queryByRole("link", { name: /建設計算（現場計算機ポータル）/u }),
     ).toBeNull();
   });
+
+  it("全角英字と複数語で絞り込み、区分との組み合わせで0件になっても戻れる", () => {
+    renderClient();
+    const input = screen.getByRole("searchbox", { name: "機能名・目的で絞り込む" });
+    fireEvent.change(input, { target: { value: " 安衛法ａｉ　条文 " } });
+    expect(screen.getByRole("link", { name: /安衛法.*機能を開く/ }).getAttribute("href")).toBe("/chatbot");
+    fireEvent.click(screen.getByRole("button", { name: "自動化の例" }));
+    expect(screen.getByRole("status").textContent).toBe("0件を表示");
+    fireEvent.click(screen.getByRole("button", { name: "絞り込みを解除" }));
+    expect(document.activeElement).toBe(input);
+    expect(screen.getByRole("status").textContent).toBe(`${VISIBLE_FEATURES.length}件を表示`);
+  });
 });

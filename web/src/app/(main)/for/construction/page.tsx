@@ -20,38 +20,38 @@ const ACTIONS: readonly RoleAction[] = [
     href: "/risk?work=construction",
     label: "今日の安全を確認",
     description:
-      "地域、絶対日時、警報、予報、取得時刻を確認し、取得不能時は公式情報へ戻ります。",
+      "現場の地域を選び、「データのもとと取得時刻」で警報の発表時刻と日予報の取得時刻を確認します。",
     priority: "primary",
   },
   {
     href: "/ky/paper?industry=construction",
     label: "作業条件からKYを作る",
     description:
-      "作業、場所、人数、設備、重機、同時作業、変更点、緊急時条件を確認します。",
+      "場所・重機・他の班の動きを挙げ、危険予知（KY）用紙に対策を記録します。",
   },
   {
     href: "/safety-diary?industry=construction",
     label: "安全工程打合せ書を作る",
     description:
-      "協力会社ごとの作業と危険を入力し、未承認・承認後変更を印刷前に止めます。",
+      "協力会社ごとに作業の時間帯と場所を書き出し、作業が重なる箇所を確認します。",
   },
   {
     href: "/fatal-accidents",
     label: "重大災害情報を確認",
     description:
-      "公表事実・匿名・出典区分を確認し、KYへ反映する場合は現場条件を人が照合します。",
+      "似た作業で起きた事故を探し、使う機械や周囲の状況を比べます。",
   },
   {
     href: "/education-certification/finder?industry=construction",
     label: "資格・教育の必要条件を整理",
     description:
-      "高さ、作業床、機械、能力、荷重、作業者の立場等が不足すれば判定を保留します。",
+      "作業の高さや機械の能力、担当する役割を手元に用意して調べます。",
   },
   {
     href: "/signage?industry=construction",
     label: "現場の掲示画面を開く",
     description:
-      "取得時刻とデータ状態を確認し、表示障害時は公式警報と現場連絡へ切り替えます。",
+      "モニターに表示する情報と、最終更新時刻を確認します。",
   },
 ];
 
@@ -60,7 +60,7 @@ export default function ForConstructionPage() {
     <RoleActionPortal
       roleLabel="職長・現場代理人・元請安全担当向け"
       heading="今日の条件を確認し、KYと工程打合せへ。"
-      introduction="一般的な注意事項を並べず、地域、作業、設備、同時作業、変更点など今日の条件を正規機能へ引き継ぎます。"
+      introduction="資材の搬入と別の班の作業が重なる日は、車両の通り道と作業場所を図に書き込み、誰がいつ誘導するかを打合せで決めましょう。"
       actions={ACTIONS}
     >
       <WorkedExample

@@ -20,38 +20,38 @@ const ACTIONS: readonly RoleAction[] = [
     href: "/risk",
     label: "地域を選んで今日の安全を確認",
     description:
-      "位置情報を使わず地域を選択でき、古い・欠落した気象情報では安全と断定しません。",
-    priority: "primary",
+      "警報の発表時刻と日予報の取得時刻を確認します。情報を取得できないときは気象庁の発表を確認してください。",
   },
   {
     href: "/ky/paper",
+    priority: "primary",
     label: "一人KYを記録",
     description:
-      "作業、場所、設備、変更点、緊急時の連絡方法を確認してから印刷します。",
+      "危険予知（KY）用紙の「危険と対策」に、作業場所で気づいた危険と、それを防ぐための行動を記録します。",
   },
   {
     href: "/education-certification/finder",
     label: "資格・教育の条件を確認",
     description:
-      "ゼロ件を資格不要と扱わず、条件不足時は判定不能として公式窓口へ案内します。",
+      "使う機械や作業内容を選びます。該当する結果がない場合も、資格が不要とは限りません。",
   },
   {
     href: "/fatal-accidents",
     label: "重大災害情報を確認",
     description:
-      "公表事実・匿名・出典付きの情報を確認し、自分の作業へ適用する前に条件を照合します。",
+      "同じ道具や設備を使った死亡災害を探し、自分の作業手順と比べます。",
   },
   {
     href: "/chemical-ra",
     label: "化学物質のリスクを判定",
     description:
-      "物質名かCAS番号と作業条件を選ぶだけで、吸入・経皮吸収・爆発火災のリスクレベルと下げ方を表示します。",
+      "製品の安全データシート（SDS）で物質名を確認し、使い方に合う対策を検討します。",
   },
   {
     href: "/services/automation",
     label: "帳票・集計の相談",
     description:
-      "小規模でも使える範囲から、毎日の記録や集計を整理する相談へ進みます。",
+      "繰り返し記入する帳票を例に、どの作業を省けるか相談できます。",
   },
 ];
 
@@ -60,7 +60,7 @@ export default function ForSoloPage() {
     <RoleActionPortal
       roleLabel="一人親方・小規模事業者向け"
       heading="片手で、今日の確認と一人KYを始める。"
-      introduction="現在地の送信を必須にせず、自分で地域と作業条件を選びます。資格不要や警報なしを、情報不足のまま断定しません。"
+      introduction="作業前に、道具や資材を運ぶ通路を見てみましょう。雨で濡れて滑りやすい場所や、足元に置かれた物はありませんか？"
       actions={ACTIONS}
     >
       <WorkedExample
