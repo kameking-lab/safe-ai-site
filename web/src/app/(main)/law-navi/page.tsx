@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArticleComparison } from "@/components/fatal-accidents/article-comparison";
 import { ArrowRight, Compass, Table2 } from "lucide-react";
 import { JsonLd, breadcrumbSchema } from "@/components/json-ld";
 import { PageJsonLd } from "@/components/page-json-ld";
@@ -140,6 +141,8 @@ export default async function LawNaviHubPage() {
             ))}
           </ul>
         </section>
+
+        <ArticleComparison />
 
         {/* 別表インデックス */}
         <section aria-label="別表を意味から引く" className="mb-8">

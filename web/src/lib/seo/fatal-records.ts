@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { articleFatalAccidentMap } from "@/data/article-fatal-accident-map";
 import compact from "@/data/deaths-mhlw/compact.json";
 import evidence from "@/data/deaths-mhlw/verified-sources.json";
 import { withoutEmergencyNumberSentences } from "@/lib/accident-news/public-record-display";
@@ -36,8 +37,13 @@ export function fatalRecordSource(record: VerifiedFatalRecord) {
   if (!file || !row) throw new Error("Verified fatal record source is missing");
   return { ...file, ...row, verifiedOn: evidence.verifiedOn, termsUrl: evidence.termsUrl };
 }
+// 比較対象の個票は、見出し・メタデータにも公表資料から確認できた要約を使う。
+const caseSummaries = new Map(articleFatalAccidentMap.map((entry) => [entry.recordId, entry]));
+export function fatalCaseSummary(record: VerifiedFatalRecord) {
+  return caseSummaries.get(record.id);
+}
 export function fatalRecordDescription(record: VerifiedFatalRecord): string {
-  return withoutEmergencyNumberSentences(record.description);
+  return fatalCaseSummary(record)?.summary ?? withoutEmergencyNumberSentences(record.description);
 }
 
 export function fatalRecordTitle(record: VerifiedFatalRecord): string {
