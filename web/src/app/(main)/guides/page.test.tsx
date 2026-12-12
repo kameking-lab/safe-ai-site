@@ -16,6 +16,24 @@ const QUARANTINED_KEYWORD_LANDINGS = KEYWORD_LANDINGS.filter(
 );
 
 describe("/guides ハブ（柱0 アイコンファースト）", () => {
+  it("多様性ページの転送先で各場面の手順・相談先を読める", async () => {
+    const { container } = render(await GuidesHubPage({}));
+    const section = screen.getByRole("heading", { name: "働き方に合わせた安全確認の例" }).closest("section")!;
+    const examples = section.querySelectorAll("details");
+    expect(examples).toHaveLength(7);
+    for (const example of examples) {
+      expect(example.querySelectorAll("ol li")).toHaveLength(3);
+      expect(example.querySelector('a[href^="https://"]')).toBeTruthy();
+      expect(example.querySelector("h3 + p")?.textContent).toBeTruthy();
+    }
+    for (const path of ["/laws", "/ky", "/glossary"]) {
+      expect(section.querySelector(`a[href="${path}"]`)).toBeTruthy();
+    }
+    expect(container.querySelector('a[href^="/diversity"]')).toBeNull();
+    expect(section.querySelector('a[href$="/0000135090.html"]')).toBeNull();
+    expect(section.querySelector('a[href$="/kaiketu/soudan.html"]')).toBeTruthy();
+  });
+
   it("ページ見出しを描画", async () => {
     render(await GuidesHubPage({}));
     expect(

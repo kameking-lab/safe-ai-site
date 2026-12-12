@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkedExample } from "../_components/worked-example";
 import { useState, useRef, useCallback } from "react";
 import { BookMarked, Search, ExternalLink } from "lucide-react";
 import Link from "next/link";
@@ -46,10 +47,10 @@ export default function GlossaryPage() {
   const [activeRow, setActiveRow] = useState<string | null>(null);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
 
+  const q = search.trim().toLowerCase();
   const filtered = TERMS.filter((t) => {
-    const q = search.toLowerCase();
     if (!q) return true;
-    return t.term.includes(q) || t.reading.includes(q) || t.definition.includes(q);
+    return [t.term, t.reading, t.definition].some((text) => text.toLowerCase().includes(q));
   });
 
   const grouped = KANA_ROWS.map((row) => ({
@@ -96,6 +97,7 @@ export default function GlossaryPage() {
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
         <input
           type="search"
+          aria-label="用語・読み・説明を検索"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="用語・読み・説明を検索..."
@@ -104,7 +106,7 @@ export default function GlossaryPage() {
       </div>
 
       {/* Kana index */}
-      {!search && (
+      {!q && (
         <div className="mb-5 flex flex-wrap gap-1.5">
           {KANA_ROWS.map((row) => {
             const hasTerms = grouped.some((g) => g.row === row);
@@ -130,7 +132,7 @@ export default function GlossaryPage() {
       )}
 
       {/* Term count */}
-      {search && <p role="status" className="mb-4 text-xs text-slate-500">{filtered.length}件表示</p>}
+      {q && <p role="status" className="mb-4 text-xs text-slate-500">{filtered.length}件表示</p>}
 
     <LawHubNav current="glossary" />
       {/* Term list */}
@@ -140,7 +142,7 @@ export default function GlossaryPage() {
             key={row}
             ref={(el) => { sectionRefs.current[row] = el; }}
           >
-            {!search && (
+            {!q && (
               <h2 className="mb-3 border-b border-indigo-100 pb-1 text-lg font-bold text-indigo-700">
                 {row}行
               </h2>
@@ -192,9 +194,16 @@ export default function GlossaryPage() {
         {grouped.length === 0 && (
           <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
             「{search}」に一致する用語が見つかりませんでした。
+            <p className="mt-2">製品名や文章全体を入れている場合は、調べたい言葉だけに絞ってください。例えば「SDSの読み方」なら「SDS」や「安全データシート」で探せます。</p>
           </div>
         )}
       </div>
+      <WorkedExample
+        title="用語を作業手順に書き換える例"
+        example="「リスクアセスメント」の意味を確認したら、職場の作業を一つ選びます。洗浄作業であれば、何を使うか、どこで飛び散るか、今の対策で防げるかを順に書くと、担当者に確認したい点が見えてきます。"
+        question="検索した言葉と違う見出しが出るのはなぜ？"
+        answer="用語名と読みのほか、説明文に含まれる言葉も検索します。略語が説明の中にだけ出てくる場合は、見出しと定義を合わせて正式名称を確認してください。"
+      />
     </PageContainer>
     </>
   );

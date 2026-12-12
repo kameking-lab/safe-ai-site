@@ -1,3 +1,4 @@
+import { WorkedExample } from "../../_components/worked-example";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageContainer } from "@/components/layout";
@@ -115,6 +116,13 @@ export default async function SafetyTrainingPage({ searchParams }: PageProps) {
             currentIndustry={industry}
           />
         </div>
+        <WorkedExample
+          title="教材を使った理解確認の例"
+          example="「ここで待ってください」と伝える場面では、待機場所の写真を見せてから現場で本人に場所を示してもらいます。指した場所が違えば、写真を撮った向きや目印を変え、交替する班にも同じ資料を渡します。"
+          question="うなずいていても動きが違うときは？"
+          answer="説明を短い動作に分け、指導者が安全な場所で見本を示します。止まる合図と誰に尋ねるかを互いに再現し、意味が一致しなければ通訳などの支援を手配します。"
+        />
+
 
         <section className="mt-10 rounded-lg border border-emerald-200 bg-white p-5 text-sm text-slate-700 print:hidden">
           <h2 className="text-base font-semibold text-slate-900">関連ガイド</h2>

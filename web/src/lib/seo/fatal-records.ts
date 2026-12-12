@@ -10,6 +10,11 @@ const recordEvidence: Record<string, RecordEvidence> = evidence.records;
 const sourceFiles = new Map(evidence.files.map((file) => [file.year, file]));
 // 個票から分析への導線追加（8557036）と、個票・年別一覧への原典保存版の追加。再照合だけでは更新しない。
 export const FATAL_RECORDS_UPDATED_ON = "2026-12-12";
+export const FATAL_RECORDS_VERIFIED_ON = evidence.verifiedOn;
+// 年別ページの本文更新日。個票の原典照合日とは分ける。
+const archiveEditedOn = "2026-12-12";
+export const FATAL_ARCHIVE_UPDATED_ON =
+  FATAL_RECORDS_VERIFIED_ON > archiveEditedOn ? FATAL_RECORDS_VERIFIED_ON : archiveEditedOn;
 
 export const VERIFIED_FATAL_RECORDS = verifiedFatalRecords(compact.entries, evidence);
 export const VERIFIED_FATAL_RECORD_YEARS = [

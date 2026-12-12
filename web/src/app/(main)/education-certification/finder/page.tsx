@@ -1,3 +1,4 @@
+import { WorkedExample } from "../../_components/worked-example";
 import type { Metadata } from "next";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { ogImageUrl } from "@/lib/og-url";
@@ -65,6 +66,12 @@ export default async function CertFinderPage({
         key={initialState.stateKey}
         initialState={initialState}
         visualKyLinksByQualification={visualKyLinksByQualification}
+      />
+      <WorkedExample
+        title="同じ機械を使う人を役割ごとに調べる"
+        example="荷を移す作業なら、機械を操作する人と荷を掛け外しする人が実際に行う動作を分けて書き出します。機械の種類や能力は銘板と仕様書で確認し、兼務する人は役割ごとに候補と適用条件を照合します。"
+        question="候補が出ないときは資格不要と記録できる？"
+        answer="検索語の違いや条件の不足でも候補が出ないことがあります。設備の型式、作業内容、未確認の条件をまとめ、責任者や所管の窓口に確認するまで判断を保留します。"
       />
     </>
   );

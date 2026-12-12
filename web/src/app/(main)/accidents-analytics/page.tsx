@@ -1,3 +1,4 @@
+import { WorkedExample } from "../_components/worked-example";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -223,6 +224,12 @@ export default async function AccidentsAnalyticsPage({
           />
         </Suspense>
       )}
+      <WorkedExample
+        title="件数の差を職場の点検に生かす"
+        example="転倒の件数を比べるなら、集計期間、業種、対象となる災害の範囲をそろえます。次に「通路が濡れる工程はあるか」「荷物で足元が見えない区間はどこか」と、職場で確かめられる問いに変えます。"
+        question="件数の多い業種ほど一人あたりの危険が大きい？"
+        answer="働く人数や作業時間が違うため、件数だけでは比較できません。速報と確定値の区別も確認し、集計条件が異なる数字を増減として扱わないようにします。"
+      />
     </>
   );
 }

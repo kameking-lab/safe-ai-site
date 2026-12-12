@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import GlossaryPage from "./page";
 
 describe("/glossary page (用語辞書)", () => {
@@ -29,6 +29,15 @@ describe("/glossary page (用語辞書)", () => {
     for (const link of relatedLinks) {
       expect(link.className).toContain("min-h-[44px]");
     }
+  });
+
+  it("略語の大文字小文字と前後の空白を無視し、該当なしなら検索例を案内する", () => {
+    render(<GlossaryPage />);
+    const input = screen.getByRole("searchbox", { name: "用語・読み・説明を検索" });
+    fireEvent.change(input, { target: { value: " ky " } });
+    expect(screen.getByText("KY活動")).toBeDefined();
+    fireEvent.change(input, { target: { value: "該当しない用語の例" } });
+    expect(screen.getByText(/「SDS」や「安全データシート」/)).toBeDefined();
   });
 
   it("検索入力欄が 44px タップ標的を満たす", () => {
