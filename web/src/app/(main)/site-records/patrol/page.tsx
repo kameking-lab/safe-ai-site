@@ -9,7 +9,7 @@ import { PatrolClient } from "./patrol-client";
 
 const _title = "安全パトロール・職場巡視 記録｜チェック＋指摘の是正管理・印刷・CSV";
 const _desc =
-  "安全パトロール・職場巡視を、5大災害＋衛生の標準チェック項目で記録。指摘事項を場所・危険度・担当・期日・是正状況まで管理し、印刷・CSV出力できます。巡視の結果と次回の確認事項をこの端末に保存できます。";
+  "安全パトロール・職場巡視で、墜落・転落防止や換気などの確認結果をこの端末に保存できます。指摘ごとに場所・危険度・担当者・期日・是正状況を記録し、巡視記録の印刷や指摘事項のCSV出力ができます。";
 
 export const metadata: Metadata = {
   title: _title,
@@ -51,7 +51,7 @@ export default function PatrolPage() {
       <div className="print:hidden">
         <PageHeader
           title="安全パトロール・職場巡視 記録"
-          description="5大災害＋衛生の標準項目でチェックし、指摘事項の是正（担当・期日・完了）まで管理。印刷・CSVに対応。"
+          description="墜落・転落防止や換気などの項目を確認し、指摘ごとに担当者・期日・是正状況を記録します。印刷・CSV出力に対応。"
           icon={Footprints}
           iconColor="red"
         />

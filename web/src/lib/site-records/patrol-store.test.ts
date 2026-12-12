@@ -34,7 +34,7 @@ function make(): PatrolRecord {
 }
 
 describe("defaultPatrolChecks", () => {
-  it("5大災害＋衛生の標準項目を生成し初期は対象外", () => {
+  it("巡視のチェック項目をすべて「対象外」で初期化する", () => {
     const c = defaultPatrolChecks();
     expect(c.length).toBe(DEFAULT_PATROL_ITEMS.length);
     expect(c.length).toBeGreaterThanOrEqual(10);
