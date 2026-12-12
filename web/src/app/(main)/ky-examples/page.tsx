@@ -74,6 +74,15 @@ export default function KyExamplesPage() {
       >
         <KyExamplesBrowser />
       </Suspense>
+      <section className="mx-auto my-6 max-w-3xl space-y-3 px-4 text-base leading-7 print:hidden">
+        <h2 className="text-xl font-bold">例文を今日の作業に合わせる</h2>
+        <p>作業名が似ていても、使う道具や周囲の人の動きが違えば対策も変わります。例文を選んだら、場所と作業の順番を自分の班の言葉に置き換えます。</p>
+        <p>「運搬中の接触に注意」なら、「資材を台車で運ぶとき、東通路の角で食堂から戻る人とぶつかるおそれがある。昼休みの終了時刻と搬入をずらす」と書き換えられます。</p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-bold">同じ作業名が見つからないときは？</summary>
+          <p>持ち上げる、運ぶ、降ろすなど動作に分け、危険が生じる瞬間が似た例を探します。</p>
+        </details>
+      </section>
       <aside
         aria-labelledby="ky-worker-register-heading"
         className="mx-auto mt-6 max-w-7xl rounded-2xl border border-border bg-card p-5 shadow-sm"

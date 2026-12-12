@@ -70,6 +70,15 @@ export default async function RiskPage({
           topics={topics}
           today={today}
         />
+        <section className="mx-auto my-6 max-w-3xl space-y-3 px-4 text-base leading-7 print:hidden">
+          <h2 className="text-xl font-bold">天気の変化を作業の判断に使う</h2>
+          <p>選択した地域と情報の時刻を確認し、雨や風が変わる時間帯を工程表に重ねます。条件が変わる前に、誰が現地の状況を確認し、班に伝えるか決めます。</p>
+          <p>午後に屋外で長い資材を運ぶ場合は、朝の予報に加え、搬入直前にも通路や建物の間での風の状況を確かめます。変更時の連絡先も朝礼で共有します。</p>
+          <details>
+            <summary className="min-h-11 cursor-pointer py-2 font-bold">警報が出ていなければ作業できる？</summary>
+            <p>警報の有無だけでは個々の作業の可否は決まりません。現地の測定結果、機器の使用条件、現場の中止基準を責任者と照合します。</p>
+          </details>
+        </section>
         <noscript>
           <style>{`[data-risk-client-controls] { display: none !important; }`}</style>
           <nav aria-label="JavaScriptなしで確認できる情報" className="flex flex-wrap gap-x-5 text-sm font-bold">
