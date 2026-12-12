@@ -1,13 +1,9 @@
+import { articleLabel, articleSourceUrl, additionalSources, noteSources as detailedSources, type ArticleNotes } from "@/data/revamp2/article-notes";
+import radiationSources from "@/data/revamp2/article-note-sources-part5.json";
+export type { ArticleNote, ArticleNotes } from "@/data/revamp2/article-notes";
+
 // 照合した正文と改正時点は docs/revamp2/article-notes-unsure-part1.md に記録。
 export const NOTES_CHECKED_ON = "2026-12-12";
-
-export type ArticleNote = {
-  points: string[];
-  examples: string[];
-  related: { lawId: string; artSlug: string; note: string }[];
-};
-
-export type ArticleNotes = Record<string, ArticleNote>;
 
 export const noteLaws: {
   id: string;
@@ -36,15 +32,28 @@ export const noteLaws: {
   },
 ];
 
-export function articleNumber(slug: string) {
-  const [article, ...branches] = slug.split("-");
-  return `第${article}条${branches.map((n) => "の" + n).join("")}`;
-}
+export const articleNumber = articleLabel;
+
+export const allNoteLaws: typeof noteLaws = [
+  ...noteLaws,
+  ...Object.entries(detailedSources).map(([id, { name, load }]) => ({ id, title: name, load })),
+  { id: "335AC0000000139", title: "電気工事士法", load: () => import("@/data/revamp2/article-notes/335AC0000000139.json") },
+  { id: "341AC0000000132", title: "労働施策総合推進法", load: () => import("@/data/revamp2/article-notes/341AC0000000132.json") },
+  { id: "347AC0000000057", title: "労働安全衛生法", load: () => import("@/data/revamp2/article-notes/347AC0000000057.json") },
+  { id: "347AC0000000113", title: "男女雇用機会均等法", load: () => import("@/data/revamp2/article-notes/347AC0000000113.json") },
+  { id: "347CO0000000318", title: "労働安全衛生法施行令", load: () => import("@/data/revamp2/article-notes/347CO0000000318.json") },
+  { id: "347M50002000032", title: "労働安全衛生規則", load: () => import("@/data/revamp2/article-notes/347M50002000032.json") },
+  { id: "347M50002000033", title: "ボイラー及び圧力容器安全規則", load: () => import("@/data/revamp2/article-notes/347M50002000033.json") },
+  { id: "347M50002000034", title: "クレーン等安全規則", load: () => import("@/data/revamp2/article-notes/347M50002000034.json") },
+  { id: "347M50002000041", title: "電離放射線障害防止規則", load: () => import("@/data/revamp2/article-notes/347M50002000041.json") },
+  { id: "347M50002000042", title: "酸素欠乏症等防止規則", load: () => import("@/data/revamp2/article-notes/347M50002000042.json") },
+  { id: "347M50002000043", title: "事務所衛生基準規則", load: () => import("@/data/revamp2/article-notes/347M50002000043.json") },
+  { id: "350AC0000000028", title: "作業環境測定法", load: () => import("@/data/revamp2/article-notes/350AC0000000028.json") },
+];
 
 // 条文ページがない参照先もあるため、関連条文も直接 e-Gov の本則へ案内する。
 const titles: Record<string, string> = {
-  ...Object.fromEntries(noteLaws.map(({ id, title }) => [id, title])),
-  "347AC0000000057": "労働安全衛生法",
+  ...Object.fromEntries(allNoteLaws.map(({ id, title }) => [id, title])),
   "322M40000100023": "労働基準法施行規則",
   "335M50002000006": "じん肺法施行規則",
   "337AC0000000139": "行政事件訴訟法",
@@ -55,7 +64,7 @@ const titles: Record<string, string> = {
 export function articleSource(lawId: string, slug: string) {
   return {
     title: `${titles[lawId]} ${articleNumber(slug)}`,
-    url: `https://laws.e-gov.go.jp/law/${lawId}#Mp-At_${slug.replaceAll("-", "_")}`,
+    url: articleSourceUrl(lawId, slug),
   };
 }
 
@@ -73,5 +82,12 @@ const extraSources: Record<string, ReturnType<typeof articleSource>[]> = {
 };
 
 export function noteSources(lawId: string, slug: string) {
-  return [articleSource(lawId, slug), ...(extraSources[`${lawId}/${slug}`] ?? [])];
+  const key = `${lawId}/${slug}`;
+  const source = radiationSources.laws[lawId as keyof typeof radiationSources.laws];
+  return [
+    articleSource(lawId, slug),
+    ...(extraSources[key] ?? []),
+    ...(additionalSources[key] ?? []).map(({ label, url }) => ({ title: label, url })),
+    ...(source?.additionalSources ?? []).filter(({ artSlugs }) => artSlugs.includes(slug)),
+  ];
 }

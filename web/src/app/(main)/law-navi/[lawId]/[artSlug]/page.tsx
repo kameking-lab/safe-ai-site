@@ -18,7 +18,7 @@ import { JsonLd, legalDocumentSchema, breadcrumbSchema } from "@/components/json
 import { LawHubNav } from "@/components/law-hub-nav";
 import { ArticleAiExplain } from "@/components/law-navi/article-ai-explain";
 import { ArticleNoteView } from "@/components/law-navi/article-note";
-import { articleNumber, noteLaws } from "@/lib/law-navi/article-notes";
+import { articleNumber, allNoteLaws } from "@/lib/law-navi/article-notes";
 import { ArticleNotesSection } from "@/components/law-navi/article-notes-section";
 import { ArticleRefText } from "@/components/law-navi/article-ref-text";
 import { PlainLanguageSection } from "@/components/law-navi/plain-language-section";
@@ -173,8 +173,8 @@ export default async function LawNaviArticlePage({
   const sourceVerified = hasVerifiedPrimaryText(entry);
   const egovUrl = egovUrlForEntry(entry);
   // 解説は e-Gov の条単位で照合済み。項別ページや枝番が異なる収録本文には付けない。
-  const noteLaw = !isDeleted && a.articleNum === articleNumber(artSlug)
-    ? noteLaws.find(({ id }) => id === lawId)
+  const noteLaw = !isDeleted && a.sourceVersionKind !== "historical" && a.articleNum === articleNumber(artSlug)
+    ? allNoteLaws.find(({ id }) => id === lawId)
     : undefined;
   const note = noteLaw ? (await noteLaw.load()).default[artSlug] : undefined;
   const topics = topicsForArticle(a.lawShort, a.articleNum);

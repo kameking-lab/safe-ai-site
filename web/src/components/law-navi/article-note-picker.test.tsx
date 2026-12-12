@@ -30,9 +30,10 @@ describe("条文の解説", () => {
 
   it("枝番を条順で選べ、解説と出典が法令の切替時に入れ替わる", async () => {
     render(<ArticleNotePicker />);
-    const law = screen.getByLabelText("解説の法令");
+    const law = screen.getByLabelText("解説を読む法令");
     fireEvent.change(law, { target: { value: "322AC0000000049" } });
-    const articles = await screen.findByLabelText("解説の条番号");
+    await screen.findByRole("option", { name: /^第38条の3\s/ });
+    const articles = screen.getByLabelText("解説を読む条文");
     const ids = Array.from(articles.querySelectorAll("option"), (o) => o.value);
     expect(ids.slice(ids.indexOf("32-3"), ids.indexOf("33"))).toEqual([
       "32-3", "32-3-2", "32-4", "32-4-2", "32-5",
@@ -45,7 +46,8 @@ describe("条文の解説", () => {
 
     fireEvent.change(law, { target: { value: "335AC0000000030" } });
     expect(screen.queryByText(/適用には本人の同意/)).toBeNull();
-    fireEvent.change(await screen.findByLabelText("解説の条番号"), { target: { value: "21" } });
+    await screen.findByRole("option", { name: /^第21条\s/ });
+    fireEvent.change(articles, { target: { value: "21" } });
     expect(screen.getByText(/決まった時点で/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "じん肺法施行規則 第27条" })).toBeTruthy();
   });
