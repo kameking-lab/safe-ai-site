@@ -21,6 +21,7 @@ export function RoleActionPortal({
   introduction,
   actions,
 }: RoleActionPortalProps) {
+  const primary = actions.find((action) => action.priority === "primary");
   return (
     <div className="mx-auto w-full max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
       <header className="rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-6 sm:p-10">
@@ -33,54 +34,50 @@ export function RoleActionPortal({
         <p className="mt-4 max-w-3xl text-base leading-7 text-slate-700">
           {introduction}
         </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            href="/risk"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-800"
-          >
-            今日の安全を確認
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/search"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-400 bg-white px-5 py-3 text-sm font-bold text-slate-900 hover:bg-slate-50"
-          >
-            サイト横断検索
-          </Link>
-        </div>
+        {primary && (
+          <div className="mt-5">
+            <Link
+              href={primary.href}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 font-bold text-white hover:bg-emerald-900"
+            >
+              {primary.label}
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </Link>
+            <p className="mt-2 text-sm leading-6 text-slate-700">{primary.description}</p>
+          </div>
+        )}
       </header>
 
       <section aria-labelledby="role-actions-title">
-        <h2 id="role-actions-title" className="text-2xl font-bold text-slate-950">
+        <h2 id="role-actions-title" className="text-2xl font-bold text-slate-950 dark:text-white">
           目的から始める
         </h2>
-        <p className="mt-2 text-sm leading-6 text-slate-700">
-          同じ機能を複製せず、条件を引き継いで正規機能へ移動します。
-        </p>
         <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {actions.map((action) => (
-            <li key={`${action.href}-${action.label}`}>
+          {actions.filter((action) => action !== primary).map((action) => (
+            <li key={action.href}>
               <Link
                 href={action.href}
-                className={`group flex h-full min-h-32 flex-col rounded-2xl border p-5 transition hover:-translate-y-0.5 hover:shadow-md ${
-                  action.priority === "primary"
-                    ? "border-emerald-300 bg-emerald-50"
-                    : "border-slate-300 bg-white"
-                }`}
+                prefetch={false}
+                className="group block h-full min-h-32 rounded-2xl border border-slate-300 bg-white p-5 hover:border-emerald-700 dark:bg-slate-900"
               >
-                <span className="text-base font-bold text-slate-950 group-hover:text-emerald-800">
+                <span className="flex items-center justify-between gap-2 font-bold text-emerald-900 group-hover:underline dark:text-emerald-200">
                   {action.label}
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </span>
-                <span className="mt-2 flex-1 text-sm leading-6 text-slate-700">
+                <span className="mt-2 block text-sm leading-6 text-slate-700 dark:text-slate-200">
                   {action.description}
-                </span>
-                <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-emerald-800">
-                  開く <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </span>
               </Link>
             </li>
           ))}
         </ul>
+        <nav aria-label="その他の探し方" className="mt-3 flex flex-wrap gap-x-6 font-bold underline underline-offset-4">
+          {!actions.some((action) => action.href === "/risk") && (
+            <Link href="/risk" className="inline-flex min-h-11 items-center">地域別の気象情報</Link>
+          )}
+          <Link href="/search" className="inline-flex min-h-11 items-center">サイト横断検索</Link>
+          <Link href="/features" className="inline-flex min-h-11 items-center">全機能から探す</Link>
+        </nav>
       </section>
 
       <section

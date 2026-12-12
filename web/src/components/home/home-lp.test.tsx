@@ -38,4 +38,15 @@ describe("朝礼から始められるトップ", () => {
     expect(screen.getByText("報道媒体")).toBeTruthy();
     expect(screen.getByText("2026/10/8").getAttribute("datetime")).toBe(report.publishedAt);
   });
+
+  it("対象読者と朝礼の例を示し、役割別のページへ案内する", () => {
+    render(<HomeLP latestNews={unavailable} />);
+    expect(screen.getByText(/職長・作業者・安全衛生担当者/)).toBeTruthy();
+    expect(screen.getByText(/危険予知（KY）用紙を作成/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "朝礼の準備に進む" }).getAttribute("href")).toBe("/quick");
+    const roles = within(screen.getByRole("navigation", { name: "役割から探す" }));
+    expect(roles.getAllByRole("link").map((link) => link.getAttribute("href")))
+      .toEqual(["/for/construction", "/for/solo", "/for/manager", "/for/consultant"]);
+    expect(screen.getByText(/事故の有無は判断できません/)).toBeTruthy();
+  });
 });

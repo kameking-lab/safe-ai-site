@@ -19,38 +19,38 @@ const ACTIONS: readonly RoleAction[] = [
     href: "/risk",
     label: "今日の警報・予報・作業リスクを確認",
     description:
-      "地域を自分で選び、取得時刻・情報が古い状態・公式情報を確認して朝礼へ進みます。",
-    priority: "primary",
+      "朝礼の前に現場の地域を選び、警報の発表時刻と日予報の取得時刻を確認します。",
   },
   {
     href: "/site-records",
+    priority: "primary",
     label: "現場記録・帳票を作る",
     description:
-      "委員会、点検、パトロール、教育など、用途に合う正規帳票を選びます。",
+      "点検、パトロール、教育など、記録したい業務に合う帳票を選びます。",
   },
   {
     href: "/site-records/committee",
     label: "安全衛生委員会の記録",
     description:
-      "議題と決定事項を記録し、印刷前に確認者と保存内容を見直します。",
+      "議題ごとに決まったことと持ち越したことを分けて記録します。",
   },
   {
     href: "/chemical-ra",
     label: "化学物質リスクを判定",
     description:
-      "作業条件を選ぶとリスクレベルをその場で判定し、低減策の効果も再評価。結果は保存・印刷/PDF・CSVで記録できます。",
+      "使う物質と作業条件を入力し、対策を変えたときのリスクを比較します。",
   },
   {
     href: "/education-certification/finder",
     label: "資格・教育の確認条件を整理",
     description:
-      "作業、設備、高さ、能力、役割等を入力し、不足条件があれば判定不能とします。",
+      "設備の仕様や作業者の役割を整理し、確認が必要な条件を洗い出します。",
   },
   {
     href: "/law-search",
     label: "法令・通達の原典を探す",
     description:
-      "現場語から候補を探し、e-Govや厚生労働省の公式原文で最終確認します。",
+      "作業名や設備名から条文を探し、自社に当てはまる条件を原文で確認します。",
   },
 ];
 
@@ -59,7 +59,7 @@ export default function ForManagerPage() {
     <RoleActionPortal
       roleLabel="安全衛生担当者・総務・人事向け"
       heading="今日の確認と記録から、安全衛生運用を始める。"
-      introduction="未確認テンプレートで義務を断定せず、気象、作業条件、帳票、資格、化学物質、法令をそれぞれの正規機能で確認します。"
+      introduction="点検で見つけた問題を委員会に報告するときは、場所と状況を記録し、会議で決めた担当者・期限・次の確認日を残しましょう。"
       actions={ACTIONS}
     />
   );
