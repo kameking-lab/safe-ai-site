@@ -155,7 +155,7 @@ export const SOURCE_REGISTRY: readonly SourceRegistryRecord[] = [
     reviewer: null,
     appliesTo: ["事故の型", "死亡災害", "安衛則の条文抜粋"],
     disclosure: "public",
-    note: "法令APIの応答を既存の全文取込処理で変換し、収録本文のハッシュと照合。条項・号は対応表に記録。事例への適用判断は対象外。",
+    note: "取得した法令本文と比較欄に載せる条の全文を条ごとに機械照合しました。内容確認は人手による確認を指し、機械照合には事例への適用判断を含みません。",
   },
   {
     id: "mhlw-heat-rule-612-2",

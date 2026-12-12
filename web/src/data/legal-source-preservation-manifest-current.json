@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAtJst": "2026-12-12T13:15:14+09:00",
+  "generatedAtJst": "2026-12-12T15:24:35+09:00",
   "algorithm": "sha256(sorted lines: <canonical-file-sha256><two spaces><repo-relative-path><LF>); CRLF in .ts/.json/.jsonl is normalized to LF; all other files are raw",
   "excludes": [
     "test files",
@@ -40,8 +40,8 @@
         "web/src/data/source-registry.ts"
       ],
       "fileCount": 10,
-      "bytes": 1424012,
-      "manifestSha256": "aac5f7004e1cc574b4a76ec20656fc8fc45fc8250f94a9fe28aa76d6a9a032b1"
+      "bytes": 1424048,
+      "manifestSha256": "9ac9e5be89cff8b9d92ee28ea27d552a0eb035f9b804e2b964de0df8bfa1d39c"
     },
     {
       "id": "surrounding-legal-snapshots",

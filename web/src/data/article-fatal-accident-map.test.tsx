@@ -1,20 +1,24 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { ArticleComparison } from "@/components/fatal-accidents/article-comparison";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ArticleComparison, ArticleComparisonLink } from "@/components/fatal-accidents/article-comparison";
 import { getArticleFatalAccidents, matchesProvision } from "@/lib/accidents/article-fatal-accidents";
 import { getHazardType } from "@/lib/accidents/type-normalization";
+import * as loader from "@/lib/laws-fulltext/loader";
 import { resolveFulltextArticle } from "@/lib/laws-fulltext/loader";
 import { fatalRecordDescription, getVerifiedFatalRecord } from "@/lib/seo/fatal-records";
 import {
   articleFatalAccidentMap as pairs,
   articleFatalAccidentStats,
   FATAL_ACCIDENT_LAW_SOURCE,
+  CASE_SOURCES_CHECKED_ON,
 } from "./article-fatal-accident-map";
 import { findSourceRegistryRecord } from "./source-registry";
 
 const lawId = "347M50002000032";
 
 describe("事故の型と安衛則・死亡災害個票", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
   it("主要な事故の型を含み、型・条・事例の実数を重複なく集計する", () => {
     const types = pairs.map((pair) => pair.hazard);
     expect(types).toEqual(
@@ -38,7 +42,7 @@ describe("事故の型と安衛則・死亡災害個票", () => {
     expect(articleFatalAccidentStats([...pairs, ...pairs])).toEqual(stats);
   });
 
-  it.each(pairs)("$articleNum・$recordId の指定項・号と公開個票に引用が逐字一致する", async (pair) => {
+  it.each(pairs)("$articleNum・$recordId の指定項・号の引用と関連個票の要約を照合する", async (pair) => {
     const article = await resolveFulltextArticle(lawId, pair.articleNum);
     expect(article).toBeTruthy();
     expect(matchesProvision(pair, article!)).toBe(true);
@@ -48,7 +52,10 @@ describe("事故の型と安衛則・死亡災害個票", () => {
     expect(part?.text).toContain(pair.quote);
     const record = getVerifiedFatalRecord(pair.recordId);
     expect(record?.type).toBe(getHazardType(pair.hazard).mhlwLabel);
-    expect(fatalRecordDescription(record!)).toContain(pair.recordQuote);
+    expect(record!.description).toContain(pair.recordKeyword);
+    expect(fatalRecordDescription(record!)).toBe(pair.summary);
+    expect(pair.sourceUrl).toMatch(/^https:\/\/.+\.pdf#page=\d+$/);
+    expect(pair.comparisonNote.trim()).not.toBe("");
   });
 
   it("条全体に文字列があっても号違い、引用改変、削除条なら不採用", async () => {
@@ -59,7 +66,7 @@ describe("事故の型と安衛則・死亡災害個票", () => {
     expect(matchesProvision(pair, { ...article, isDeleted: true })).toBe(false);
   });
 
-  it("全行の法令ナビと原表を解決し、出典URL・確認日・行番号を表示する", async () => {
+  it("全行に条アンカー・事例の出典と確認日を示し、未確認の全国原表の情報は載せない", async () => {
     const rows = await getArticleFatalAccidents();
     expect(rows.map((row) => row.recordId)).toEqual(pairs.map((pair) => pair.recordId));
     const html = renderToStaticMarkup(await ArticleComparison({}));
@@ -68,16 +75,50 @@ describe("事故の型と安衛則・死亡災害個票", () => {
     expect(html).toContain(source.retrievedAt);
     for (const row of rows) {
       expect(row.lawSource).toEqual(source);
-      expect(row.recordSource.row).toBeGreaterThan(2);
-      expect(row.recordSource.url).toMatch(/^https:\/\/anzeninfo\.mhlw\.go\.jp\/.+\.xlsx$/);
+      const anchor = row.articleNum.match(/\d+/g)!.join("_");
+      expect(row.egovUrl).toBe(`https://laws.e-gov.go.jp/law/${lawId}#Mp-At_${anchor}`);
+      expect(html).toContain(`href="${row.egovUrl}"`);
       expect(html).toContain(`href="${row.lawPath}"`);
       expect(html).toContain(`href="/fatal-accidents/${row.recordId}"`);
-      expect(html).toContain(row.recordSource.url);
-      expect(html).toContain(row.recordSource.verifiedOn);
-      expect(html).toContain(`${row.recordSource.row}行目`);
+      expect(html).toContain(row.publisher);
+      expect(html).toContain(row.archivedReference ?? row.sourceUrl);
+      expect(html).toContain(CASE_SOURCES_CHECKED_ON);
       expect(html).toContain(row.location);
       expect(html).toContain(row.quote);
-      expect(html).toContain(row.recordQuote);
+      expect(html).toContain(row.summary);
+    }
+    expect(html).toContain("原動機を止め、かつ、");
+    expect(html).toContain("危険な箇所に覆いを設ける等の措置");
+    expect(html).toContain("つき固め作業をしていた作業員");
+    expect(html).toContain("作業責任者は、列車の接近時にバラストを補充");
+    expect(html).not.toMatch(/原表照合|シート1|（ID |片吊り|頭部を直撃|２００ｃｃ|深さ約５メートル|缶内に充満/);
+  });
+
+  it("版の更新では同文の条を残し、引用外が変わった条だけを保留する", async () => {
+    const law = (await loader.loadFulltextLaw(lawId))!;
+    const next = { ...law, revisionId: "test-revision" };
+    const load = vi.spyOn(loader, "loadFulltextLaw").mockResolvedValue(next);
+    expect(await getArticleFatalAccidents()).toHaveLength(pairs.length);
+    const changed = "第519条";
+    load.mockResolvedValue({
+      ...next,
+      articles: law.articles.map((a) => a.articleNum === changed ? { ...a, text: a.text + "差分" } : a),
+    });
+    expect((await getArticleFatalAccidents()).map((r) => r.recordId)).toEqual(
+      pairs.filter((p) => p.articleNum !== changed).map((p) => p.recordId),
+    );
+  });
+
+  it("掲載できる条がなければ比較欄も各ページの案内リンクも出さない", async () => {
+    const links = ["#accident-provisions", "/fatal-accidents#accident-provisions", "/law-navi#accident-provisions"] as const;
+    const props = { children: "読み比べる", className: "underline" };
+    for (const href of links) {
+      expect(renderToStaticMarkup(await ArticleComparisonLink({ href, ...props }))).toContain(`href="${href}"`);
+    }
+    vi.spyOn(loader, "loadFulltextLaw").mockResolvedValue(null);
+    expect(await ArticleComparison({})).toBeNull();
+    for (const href of links) {
+      expect(await ArticleComparisonLink({ href, ...props })).toBeNull();
     }
   });
 
