@@ -25,7 +25,7 @@ export default function FeaturesPage() {
   return (
     <>
       <PageJsonLd
-        name="全機能｜朝礼・法令確認・安全教育のツールを探す"
+        name="全機能"
         description={FEATURES_DESCRIPTION}
         path="/features"
       />

@@ -78,7 +78,7 @@ export const homeFrontPageCss = String.raw`
 .home-front-wrap { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: 16px; }
 .home-front-hero { background: var(--home-band); color: white; padding-block: 18px 20px; }
 .home-front-hero-heading { display: flex; align-items: center; gap: 8px; justify-content: space-between; margin-bottom: 12px; }
-.home-front-hero-heading p { color: var(--home-band-sub); font-size: .75rem; font-weight: 700; }
+.home-front-hero-heading p { text-wrap: balance; color: var(--home-band-sub); font-size: .75rem; font-weight: 700; }
 .home-front-hero-heading h1 { font-size: 1.5rem; font-weight: 900; }
 .home-front-hero-heading img { flex: none; width: 68px; height: 68px; object-fit: contain; margin-bottom: -8px; }
 .home-front-shift-tools { display: grid; gap: 12px; }

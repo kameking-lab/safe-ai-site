@@ -40,9 +40,9 @@ export function HomeLP({ latestNews }: { latestNews: HomeLatestAccidentNews }) {
         <div className={styles.wrap}>
           <div className={styles.heroHeading}>
             <div>
-              <p>職長・作業者・安全衛生担当者のための労働安全ポータル</p>
+              <p>職長・作業者・安全衛生担当者向けの労働安全情報</p>
               <h1 id="home-lp-title">朝礼・作業前</h1>
-              <p>気象を確認し、危険予知（KY）用紙を作成。法令や労災事例も調べられます。</p>
+              <p>天気を確認し、危険予知（KY）用紙を作成。法令や労災事例も調べられます。</p>
             </div>
             <Image src="/mascot/mascot-salute.webp" alt="" width={110} height={110} />
           </div>

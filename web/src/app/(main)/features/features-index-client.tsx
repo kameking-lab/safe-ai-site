@@ -112,7 +112,7 @@ export function FeaturesIndexClient() {
               key={feature.id}
               data-feature-tier={feature.tier}
               data-feature-role={feature.role}
-              className="portal-feature-tile flex min-w-0 flex-col"
+              className="portal-feature-tile flex min-w-0 flex-col p-4 sm:p-5"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="portal-status">
