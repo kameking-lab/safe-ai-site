@@ -188,7 +188,7 @@ describe("robots.txt（UAバケット排他性・非公開パス保護ガード�
     for (const r of allowRules) {
       const ua = toArray(r.userAgent).join(",");
       const disallow = toArray(r.disallow);
-      for (const priv of ["/admin/", "/api/", "/auth/"]) {
+      for (const priv of ["/admin/", "/api/", "/auth/", "/dev/", "/admin$", "/api$", "/auth$", "/dev$"]) {
         expect(disallow, `${ua} は非公開パス ${priv} を除外し続ける`).toContain(priv);
       }
     }

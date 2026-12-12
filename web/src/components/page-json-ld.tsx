@@ -34,11 +34,22 @@ export function PageJsonLd({
   /** JSON-LDは維持し、ルートなど視覚上重複するパンくずだけ省略する。 */
   hideVisibleBreadcrumb?: boolean;
 }) {
-  const url = `${SITE_BASE}${path}`;
-  const crumbs: Crumb[] = breadcrumbs ?? [
-    { name: "ホーム", url: SITE_BASE },
-    { name, url },
-  ];
+  const url = path === "/" ? SITE_BASE : `${SITE_BASE}${path}`;
+  const crumbs: Crumb[] = [{ name: "ホーム", url: SITE_BASE }];
+  if (path !== "/") {
+    let currentName = name;
+    for (const crumb of breadcrumbs ?? []) {
+      const target = new URL(crumb.url, SITE_BASE);
+      if (target.origin !== SITE_BASE || target.pathname === "/") continue;
+      const absolute = `${SITE_BASE}${target.pathname}`;
+      if (absolute === url) {
+        currentName = crumb.name;
+      } else if (!crumbs.some((item) => item.url === absolute)) {
+        crumbs.push({ name: crumb.name, url: absolute });
+      }
+    }
+    crumbs.push({ name: currentName, url });
+  }
 
   // Map JSON-LD crumbs to visible breadcrumb items (skip the "ホーム" root entry — it's the Home icon)
   const visibleItems: BreadcrumbItem[] = crumbs.slice(1).map((c) => ({
@@ -51,10 +62,10 @@ export function PageJsonLd({
       <JsonLd
         schema={[
           webPageSchema({ name, description, url, keywords, contributor }),
-          breadcrumbSchema(crumbs),
+          ...(crumbs.length > 1 ? [breadcrumbSchema(crumbs)] : []),
         ]}
       />
-      {hideVisibleBreadcrumb ? null : (
+      {hideVisibleBreadcrumb || !visibleItems.length ? null : (
         <div className="px-4 pt-3 sm:px-6">
           <Breadcrumb items={visibleItems} />
         </div>

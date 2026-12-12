@@ -36,18 +36,18 @@ export async function generateMetadata({
   params: Params;
 }): Promise<Metadata> {
   const { cas: rawCas } = await params;
-  const cas = decodeURIComponent(rawCas);
-  const entry = CONCENTRATION_LIMITS.substances[normalizeCas(cas)];
+  const cas = normalizeCas(decodeURIComponent(rawCas));
+  const entry = CONCENTRATION_LIMITS.substances[cas];
   if (!entry) {
     return { title: "化学物質が見つかりません" };
   }
-  const name = entry.name ?? `CAS ${cas}`;
+  const identity = entry.name?.trim() ? `${entry.name}（CAS ${cas}）` : `CAS ${cas}`;
   return {
     // root layout の title template でサイト名を一度だけ付与する。
-    title: `${name}（CAS ${cas}）｜化学物質DB`,
-    description: `${name} の収録済みGHS区分・関連法令区分候補と公的参照先を確認できます。作業条件を選べば、そのまま吸入・経皮吸収・爆発火災のリスクレベルを判定できます。`,
+    title: `${identity}｜化学物質DB`,
+    description: `${identity}の収録済みGHS区分・関連法令区分候補と公的参照先を確認できます。作業条件を選べば、そのまま吸入・経皮吸収・爆発火災のリスクレベルを判定できます。`,
     alternates: { canonical: `/chemical-database/${cas}` },
-    robots: isIndexableChemical(normalizeCas(cas), entry)
+    robots: isIndexableChemical(cas, entry)
       ? { index: true, follow: true }
       : { index: false, follow: true },
   };

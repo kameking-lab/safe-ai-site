@@ -26,6 +26,9 @@ import { CONCENTRATION_LIMITS } from "@/lib/mhlw-chemicals";
 import { latestIsoDate } from "@/lib/sitemap/lastmod";
 import { lawsRevisionListChangedOn } from "@/lib/sitemap/content-changes";
 
+// 目的別サイトマップの新設と共通フッターの導線変更日。
+export const SITE_MAP_CHANGED_ON = "2026-12-12";
+
 /** 各サイトマップセクションの実データ最新日（YYYY-MM-DD）。 */
 export interface SitemapFreshness {
   /** /whats-new・トップが集約する新着（法改正＋通達＋メディア＋速報＋重大災害）の最新日。 */
@@ -102,7 +105,7 @@ export function computeSitemapFreshness(buildToday: string): SitemapFreshness {
     buildToday,
   );
   const siteFreshest = latestIsoDate(
-    [freshestNews, lawsContentUpdated, freshestNotice, freshestCourtCase, accidentsDataUpdated],
+    [freshestNews, lawsContentUpdated, freshestNotice, freshestCourtCase, accidentsDataUpdated, SITE_MAP_CHANGED_ON],
     "2026-04-19",
     buildToday,
   );

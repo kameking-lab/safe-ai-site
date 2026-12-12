@@ -30,9 +30,10 @@ describe("グローバル 404 ページ (not-found)", () => {
   it("主要機能ランチャーが実在ページへ誘導する", () => {
     render(<NotFound />);
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    for (const href of ["/", "/risk", "/laws", "/accident-news", "/circulars", "/ky/paper", "/chemical-ra", "/chatbot", "/contact"]) {
+    for (const href of ["/", "/risk", "/laws", "/accident-news", "/circulars", "/site-map", "/ky", "/chemical-ra", "/chatbot", "/contact"]) {
       expect(hrefs, `${href} へのリンクが無い`).toContain(href);
     }
+    expect(hrefs).not.toContain("/ky/paper");
     expect(hrefs).not.toContain("/court-cases");
     expect(hrefs).not.toContain("/e-learning");
   });

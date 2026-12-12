@@ -10,6 +10,7 @@ function Link(props: ComponentProps<typeof NextLink>) {
 }
 
 const TRUST_LINKS = [
+  { href: "/site-map", label: "サイトマップ" },
   { href: "/privacy", label: "プライバシー" },
   { href: "/terms", label: "利用規約" },
   { href: "/security-policy", label: "情報セキュリティ基本方針" },
@@ -39,6 +40,7 @@ export function Footer() {
             <Link href="/services/automation" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">業務自動化の外注・業務委託</Link>
           </div>
           <nav aria-label="運営・規約" className="flex flex-wrap gap-x-5">
+            <Link href="/site-map" className="footer-legal-link">サイトマップ</Link>
             <Link href="/terms" className="footer-legal-link">利用規約</Link>
             <Link href="/privacy" className="footer-legal-link">プライバシー</Link>
             <Link href="/pricing/terms" className="footer-legal-link">Pro の条件</Link>
