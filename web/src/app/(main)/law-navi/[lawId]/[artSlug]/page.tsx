@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArticleComparison } from "@/components/fatal-accidents/article-comparison";
 import { TransientChatLink } from "@/components/home-safety-cockpit/transient-chat-link";
 import { notFound } from "next/navigation";
 import {
@@ -454,6 +455,8 @@ export default async function LawNaviArticlePage({
                 </ul>
               </section>
             )}
+
+            <ArticleComparison focus={{ by: "article", lawId, articleNum: a.articleNum }} />
 
             {relatedCalcs.length > 0 && (
               <section aria-label="この条文に関連する建設計算" className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">

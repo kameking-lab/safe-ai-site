@@ -104,6 +104,13 @@ export default function AccidentsPage() {
         </noscript>
       </HomeScreen>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <Link
+          href="/fatal-accidents#accident-provisions"
+          prefetch={false}
+          className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4"
+        >
+          事故の型別に死亡災害事例と安衛則を読み比べる
+        </Link>
         <details
           data-accidents-advanced-actions
           className="mt-6 rounded-xl border border-slate-200 bg-white px-3"

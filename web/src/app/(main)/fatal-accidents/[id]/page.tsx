@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArticleComparison } from "@/components/fatal-accidents/article-comparison";
 import { notFound } from "next/navigation";
 import { JsonLd, breadcrumbSchema } from "@/components/json-ld";
 import { PageContainer } from "@/components/layout/page-container";
@@ -52,6 +53,7 @@ export default async function FatalRecordPage({ params }: Props) {
     <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-5 gap-y-3 rounded-xl border bg-white p-5 text-sm">
       {[["発生年月", `${record.year}年${record.month ? `${record.month}月` : "（月不明）"}`], ["業種", record.industry], ["業種（中分類）", record.industryMedium], ["事故の型", record.type], ["起因物（大分類）", record.cause], ["事業場規模", record.workplaceSize], ["発生時間帯", record.occurrenceTime]].map(([label, value]) => <div key={label} className="contents"><dt className="font-bold">{label}</dt><dd>{value ?? "記載なし"}</dd></div>)}
     </dl>
+    <ArticleComparison focus={{ by: "record", recordId: record.id }} />
     <FatalCaseActions item={record} />
     <AiCausePanel caseId={record.id} accidentType={record.type ?? "事故"} />
     <section className="mt-7 space-y-3"><h2 className="text-xl font-bold">出典</h2><p className="text-sm leading-7"><a className="underline" href={source.url}>厚生労働省「職場のあんぜんサイト」死亡災害データベース {record.year}年（Excel）</a>、ID {source.officialId}・シート1の{source.row}行目をもとに整理。発生状況は公表本文{description !== record.description ? "（一部省略）" : ""}、見出しと項目配置は当サイトによる編集です。</p><a className="text-sm underline" href={source.termsUrl}>厚生労働省のコンテンツ利用条件</a></section>

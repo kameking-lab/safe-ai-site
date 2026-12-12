@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArticleComparison } from "@/components/fatal-accidents/article-comparison";
 import { Suspense } from "react";
 import { AccidentHubNav } from "@/components/accident-hub-nav";
 import { PageContainer } from "@/components/layout";
@@ -66,7 +67,11 @@ export default async function FatalAccidentsPage({
           </h1>
         </header>
         <AccidentHubNav current="fatal-accidents" />
+        <a href="#accident-provisions" className="inline-block py-2 text-sm font-bold text-sky-800 underline underline-offset-4">
+          事故の型別に安衛則と死亡災害事例を読み比べる
+        </a>
         {results}
+        <ArticleComparison />
       </PageContainer>
     </>
   );
