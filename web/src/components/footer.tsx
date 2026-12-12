@@ -37,6 +37,7 @@ export function StandaloneFooter() {
 }
 
 const OTHER_LINKS = [
+  { href: "/site-map", label: "サイトマップ" },
   { href: "/terms", label: "利用規約" },
   { href: "/security-policy", label: "情報セキュリティ基本方針" },
   { href: "/safety-ai", label: "安全AIポータル" },
@@ -62,6 +63,7 @@ export function Footer() {
           </div>
           <nav aria-label="運営・規約" className="flex flex-wrap gap-x-5">
             <TrustLinks />
+            <Link href="/site-map" className="footer-legal-link">サイトマップ</Link>
             <Link href="/terms" className="footer-legal-link">利用規約</Link>
             <Link href="/pricing/terms" className="footer-legal-link">Pro の条件</Link>
           </nav>

@@ -1,3 +1,4 @@
+import { publicRelatedLinks, relatedPath } from "./related-links";
 import Link from "next/link";
 import type { RelatedContentItem } from "@/lib/related-content";
 
@@ -57,7 +58,13 @@ export function RelatedContent({
   title = "関連コンテンツ",
   groups,
 }: RelatedContentProps) {
-  const visible = groups.filter((g) => g.items.length > 0);
+  const visible = groups
+    .map((group) => ({
+      ...group,
+      items: publicRelatedLinks(group.items),
+      moreHref: group.moreHref && relatedPath(group.moreHref) ? group.moreHref : undefined,
+    }))
+    .filter((group) => group.items.length > 0);
   if (visible.length === 0) return null;
 
   return (
@@ -85,7 +92,9 @@ export function RelatedContent({
                 {group.moreHref ? (
                   <Link
                     href={group.moreHref}
-                    className={`shrink-0 text-xs font-bold ${accent.cta} hover:underline`}
+                    prefetch={false}
+                    aria-label={`${group.heading}：${group.moreLabel ?? "一覧を見る"}`}
+                    className={`inline-flex min-h-11 shrink-0 items-center text-xs font-bold ${accent.cta} hover:underline`}
                   >
                     {group.moreLabel ?? "一覧を見る"} →
                   </Link>
@@ -109,7 +118,8 @@ export function RelatedContent({
                     </div>
                     <Link
                       href={item.href}
-                      className="mt-1 block text-xs font-semibold text-slate-900 hover:underline"
+                      prefetch={false}
+                      className="mt-1 flex min-h-11 items-center text-xs font-semibold text-slate-900 hover:underline"
                     >
                       {item.title}
                     </Link>

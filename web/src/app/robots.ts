@@ -3,7 +3,7 @@ import { SITE_URL } from "@/lib/seo-metadata";
 import { isPreviewSafetyMode } from "@/lib/server/deployment-safety";
 
 // 一般向け非公開パス（UA:* と AI検索系の両方に適用）
-const COMMON_DISALLOW = ["/admin/", "/api/", "/auth/", "/dev/", "/handover", "/lms", "/api-docs", "/dpa"];
+const COMMON_DISALLOW = ["/admin$", "/api$", "/auth$", "/dev$", "/admin/", "/api/", "/auth/", "/dev/", "/handover", "/lms", "/api-docs", "/dpa"];
 
 // 学習用クローラ・大量スクレイパ: 全面遮断を維持
 // （Vercel帯域/Function枠の浪費防止＋学習利用拒否。2026-06-11 オーナー決裁で「検索引用系」と分離）

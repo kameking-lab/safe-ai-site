@@ -1,5 +1,7 @@
 "use client";
 
+import { publicRelatedLinks } from "./related-links";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useLanguage } from "@/contexts/language-context";
 
@@ -67,6 +69,9 @@ interface RelatedPageCardsProps {
 
 export function RelatedPageCards({ pages, heading }: RelatedPageCardsProps) {
   const { language } = useLanguage();
+  const visible = publicRelatedLinks(pages, usePathname());
+  if (!visible.length) return null;
+  const columns = visible.length === 1 ? "sm:grid-cols-1" : visible.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3";
   const isEn = language === "en";
   const resolvedHeading = heading
     ? resolveText(heading, isEn)
@@ -78,8 +83,8 @@ export function RelatedPageCards({ pages, heading }: RelatedPageCardsProps) {
       <p className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-600 dark:text-slate-300">
         {resolvedHeading}
       </p>
-      <div className={`grid grid-cols-1 gap-3 sm:grid-cols-${Math.min(pages.length, 3)}`}>
-        {pages.map((page) => {
+      <div className={`grid grid-cols-1 gap-3 ${columns}`}>
+        {visible.map((page) => {
           const c = COLOR_MAP[page.color];
           return (
             <div
@@ -98,6 +103,7 @@ export function RelatedPageCards({ pages, heading }: RelatedPageCardsProps) {
               </div>
               <Link
                 href={page.href}
+                prefetch={false}
                 className={`mt-3 inline-flex min-h-11 items-center justify-center rounded-md px-3 py-2 text-center text-xs font-semibold transition-colors ${c.btn}`}
               >
                 {resolveText(page.cta, isEn)} →

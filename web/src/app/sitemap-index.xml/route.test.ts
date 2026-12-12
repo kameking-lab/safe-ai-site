@@ -47,7 +47,7 @@ describe("GET /sitemap-index.xml", () => {
     expect(locs).not.toContain(`${BASE}/sitemap-equipment.xml`);
   });
 
-  it("の全 lastmod は子サイトマップごとに YYYY-MM-DD 形式", async () => {
+  it("の全 lastmod は YYYY-MM-DD 形式で子サイトマップごとに1件", async () => {
     const xml = await getXml();
     const mods = [...xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map(
       (m) => m[1],
