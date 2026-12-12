@@ -3,7 +3,6 @@ import {
   REGULATION_TAGS,
   normalizeTags,
   oshaTagsForCas,
-  type RegulationTag,
 } from "@/lib/regulation-tag-labels";
 import {
   soilContaminationForCas,

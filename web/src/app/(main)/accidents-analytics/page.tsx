@@ -1,6 +1,8 @@
+import { WorkedExample } from "../_components/worked-example";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { FatalAnalysisNav } from "@/components/fatal-accidents/analysis-nav";
 import { AnalyticsDashboard } from "./AnalyticsDashboard";
 import {
   buildTypeComposition,
@@ -135,7 +137,9 @@ export default async function AccidentsAnalyticsPage({
       "@type": "Organization",
       name: "安全AIポータル",
     },
-    temporalCoverage: `${aggregates.meta.yearsCovered.from}/${aggregates.meta.yearsCovered.to}`,
+    temporalCoverage: aggregates.meta.yearsCovered.from > 0
+      ? `${aggregates.meta.yearsCovered.from}/${aggregates.meta.yearsCovered.to}`
+      : undefined,
     variableMeasured: [
       "年別事故件数",
       "月別事故件数",
@@ -170,6 +174,12 @@ export default async function AccidentsAnalyticsPage({
         aria-labelledby="analytics-current-title"
       >
         <h1 id="analytics-current-title" className="mt-0.5 text-2xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl">事故分析ダッシュボード</h1>
+        {view === "cases" && (
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700 dark:text-slate-300">
+            初期表示は死亡災害データベースの収録個票です。「照合済み事例」は事例検索と同じ収録範囲です。
+            未照合の事例と想定例はすべての集計から除外しています。
+          </p>
+        )}
         <nav aria-label="表示する事故データ" className="mt-3 grid grid-cols-2 gap-2 sm:max-w-md">
           <Link
             href={casesHref}
@@ -194,6 +204,7 @@ export default async function AccidentsAnalyticsPage({
             全国速報
           </Link>
         </nav>
+        <FatalAnalysisNav />
       </section>
       {view === "flash" ? (
         <section className="mx-auto max-w-7xl px-4 pb-6 pt-3 sm:px-6 lg:px-8">
@@ -213,6 +224,12 @@ export default async function AccidentsAnalyticsPage({
           />
         </Suspense>
       )}
+      <WorkedExample
+        title="件数の差を職場の点検に生かす"
+        example="転倒の件数を比べるなら、集計期間、業種、対象となる災害の範囲をそろえます。次に「通路が濡れる工程はあるか」「荷物で足元が見えない区間はどこか」と、職場で確かめられる問いに変えます。"
+        question="件数の多い業種ほど一人あたりの危険が大きい？"
+        answer="働く人数や作業時間が違うため、件数だけでは比較できません。速報と確定値の区別も確認し、集計条件が異なる数字を増減として扱わないようにします。"
+      />
     </>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArticleComparison } from "@/components/fatal-accidents/article-comparison";
 import { TransientChatLink } from "@/components/home-safety-cockpit/transient-chat-link";
 import { notFound } from "next/navigation";
 import {
@@ -15,7 +16,12 @@ import {
 } from "lucide-react";
 import { JsonLd, legalDocumentSchema, breadcrumbSchema } from "@/components/json-ld";
 import { LawHubNav } from "@/components/law-hub-nav";
+import { ArticleNotes } from "@/components/revamp2/ArticleNotes";
+import { getArticleNotes } from "@/lib/revamp2/articleNotes";
 import { ArticleAiExplain } from "@/components/law-navi/article-ai-explain";
+import { ArticleNoteView } from "@/components/law-navi/article-note";
+import { articleNumber, allNoteLaws } from "@/lib/law-navi/article-notes";
+import { ArticleNotesSection } from "@/components/law-navi/article-notes-section";
 import { ArticleRefText } from "@/components/law-navi/article-ref-text";
 import { PlainLanguageSection } from "@/components/law-navi/plain-language-section";
 import { getFreshPlainArticle } from "@/data/plain";
@@ -168,6 +174,15 @@ export default async function LawNaviArticlePage({
   const a = entry.article;
   const sourceVerified = hasVerifiedPrimaryText(entry);
   const egovUrl = egovUrlForEntry(entry);
+  // 解説は e-Gov の条単位で照合済み。項別ページや枝番が異なる収録本文には付けない。
+  const matches = !isDeleted && a.sourceVersionKind !== "historical" && a.articleNum === articleNumber(artSlug);
+  const noteLaw = matches
+    ? allNoteLaws.find(({ id }) => id === lawId)
+    : undefined;
+  const note = noteLaw ? (await noteLaw.load()).default[artSlug] : undefined;
+  // 版別の解説は出典・確認日・本文の検証が通る場合だけ表示する。
+  const versioned = note && "revisionId" in note;
+  const notes = versioned ? await getArticleNotes(resolved) : null;
   const topics = topicsForArticle(a.lawShort, a.articleNum);
   const relatedCalcs = relatedCalculatorsForArticle(a.lawShort, a.articleNum);
   const relatedVisualKy = getVisualKyScenariosByLawArticle(
@@ -354,10 +369,17 @@ export default async function LawNaviArticlePage({
               )}
             </section>
 
-            {/* 現場ことば版（原文の直下・検証済みのみ表示。未生成/staleは区画ごと非表示） */}
+            {versioned ? (
+              notes && <ArticleNotes notes={notes} />
+            ) : note ? (
+              <ArticleNoteView lawId={lawId} slug={artSlug} note={note} />
+            ) : matches && <ArticleNotesSection entry={entry} />}
+
+            {/* 現場ことば版（検証済みのみ表示。未生成/staleは区画ごと非表示） */}
             {sourceVerified ? (
               <PlainLanguageSection egovLawId={entry.egovLawId} article={a} />
             ) : null}
+
 
             {/* 収載済み一次資料の抜粋（自動解説は行わない） */}
             {sourceVerified ? (
@@ -454,6 +476,8 @@ export default async function LawNaviArticlePage({
                 </ul>
               </section>
             )}
+
+            <ArticleComparison focus={{ by: "article", lawId, articleNum: a.articleNum }} />
 
             {relatedCalcs.length > 0 && (
               <section aria-label="この条文に関連する建設計算" className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">

@@ -32,7 +32,10 @@ test.describe("出張講習と業務自動化の窓口", () => {
     await review.getByRole("button", { name: "送信する" }).click();
     const alert = review.getByRole("alert");
     await expect(alert).toContainText("送信できませんでした");
-    await expect(alert.getByRole("link")).toHaveAttribute("href", "mailto:safe-ai-playwright-never-send@gmail.com");
+    await expect(alert.getByRole("link")).toHaveAttribute(
+      "href",
+      `mailto:safe-ai-playwright-never-send@gmail.com?subject=${encodeURIComponent("熱中症予防")}`,
+    );
     await review.getByRole("button", { name: "入力に戻る" }).click();
     await expect(page.getByLabel("内容", { exact: true })).toHaveValue(message);
   });

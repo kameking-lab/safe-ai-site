@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-const TITLE = "ご利用上の注意";
+const TITLE = "免責事項・ご利用上の注意";
 const DESCRIPTION =
-  "安全AIポータルで法令、気象、化学物質、KY、教育、自動化相談を利用する際の注意事項です。";
+  "安全AIポータルの免責事項と、法令、気象、化学物質、KY、教育、自動化相談を利用する際の注意事項です。";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -31,7 +31,7 @@ const NOTES = [
   },
   {
     title: "個人情報",
-    body: "氏名、会社名、現場名、連絡先、健康情報は入力しないでください。検出した場合は送信を止めます。",
+    body: "AIへの質問や安全計画の自由記入欄では、氏名、会社名、現場名、連絡先、健康情報は入力しないでください。お問い合わせの際は、返信先など必要な情報だけをご記入ください。",
   },
   {
     title: "気象・WBGT",
@@ -51,7 +51,7 @@ const NOTES = [
   },
   {
     title: "データ更新",
-    body: "画面の対象日と取得時刻を確認してください。事故の編集事例や学習例は出典区分を確認してください。取得できない状態を、警報なし・該当なし・安全とは表示しません。",
+    body: "画面の対象日と取得時刻を確認してください。事故の編集事例や学習例は出典区分を確認してください。情報を取得できない場合は、警報や該当事例がないと判断しないでください。",
   },
   {
     title: "自動化相談",
@@ -73,7 +73,13 @@ export default function UsageNotesPage() {
           {TITLE}
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-700">
-          必要な確認先と、入力・判断時の注意をまとめています。
+          作業の可否は、最新の公式資料と現場の状況を照らし合わせ、必要に応じて専門家に相談して判断してください。
+        </p>
+        <p className="mt-2 text-sm leading-6">
+          掲載情報は教育・参考用です。AIの回答を含め、正確性・網羅性・最新性を保証するものではありません。
+          損害に対する責任の範囲と例外は、
+          <Link href="/terms#disclaimer" prefetch={false} className="font-bold underline">利用規約第3条（情報の性質・免責事項）</Link>
+          をご確認ください。
         </p>
       </header>
 
@@ -93,7 +99,7 @@ export default function UsageNotesPage() {
           データの出典
         </Link>
         <Link href="/about/quality" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4">
-          情報品質
+          編集方針・情報品質
         </Link>
         <Link href="/privacy" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4">
           プライバシー

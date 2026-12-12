@@ -69,7 +69,7 @@ const GROUPS: ToolGroup[] = [
   {
     heading: "定期の点検・会議・教育管理",
     tools: [
-      { href: "/site-records/patrol", title: "安全パトロール・職場巡視 記録", desc: "5大災害＋衛生の標準項目でチェックし、指摘事項を場所・危険度・担当・期日・是正状況まで管理。印刷・指摘CSV。", icon: Footprints, color: "rose", badge: "NEW" },
+      { href: "/site-records/patrol", title: "安全パトロール・職場巡視 記録", desc: "墜落・転落防止や換気などの確認結果を記録。指摘ごとに担当者・期日・是正状況を管理し、印刷やCSV出力ができます。", icon: Footprints, color: "rose", badge: "NEW" },
       { href: "/site-records/committee", title: "安全衛生委員会 議事録", desc: "安衛法17〜19条の委員会議事録を標準議題テンプレで作成。決定・担当・期日を記録し、3年保存・周知用に印刷・CSV。", icon: Users, color: "indigo", badge: "NEW" },
       { href: "/site-records/qualifications", title: "特別教育・資格 受講管理簿", desc: "作業者ごとに特別教育・技能講習・資格と取得日を記録。名簿CSV・印刷で有資格者への適正配置の証跡に。", icon: GraduationCap, color: "teal", badge: "NEW" },
       { href: "/health-checkup-scheduler", title: "健康診断スケジューラ", desc: "業種・職種・取扱物質から必要な健診を判定し年間計画を生成。", icon: HeartPulse, color: "fuchsia" },
@@ -93,7 +93,7 @@ const GROUPS: ToolGroup[] = [
   {
     heading: "労災が起きたら（届出・責任）",
     tools: [
-      { href: "/site-records/incident-report", title: "労働者死傷病報告 作成補助", desc: "労災発生時の届出（安衛則97条・様式23/24号）に必要な情報を整理する下書きを作成・印刷。電子申請の前準備に。", icon: FileWarning, color: "rose", badge: "NEW" },
+      { href: "/site-records/incident-report", title: "労働者死傷病報告 作成補助", desc: "労災発生時の届出に必要な情報を整理する下書きを作成・印刷。電子申請の前準備に。", icon: FileWarning, color: "rose", badge: "NEW" },
       { href: "/court-cases/employer-liability", title: "労災の法的責任ガイド", desc: "民事（安全配慮義務）・刑事（労安法違反/業過致死傷）・行政の責任を判例とともに整理。予防の重要性を再確認。", icon: AlertTriangle, color: "rose" },
     ],
   },

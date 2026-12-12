@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
   // ローカル/CIのメモリ上限でbuild workerが不安定終了するため上限を固定する。
   experimental: {
     cpus: 4,
+    // 運営者情報の原文を本番のサーバー用ソースマップに複製しない。
+    serverSourceMaps: false,
   },
   // Browser privacy regression tests use a registrable local domain so host-only
   // and root-domain cookies can be exercised through the real dev server.

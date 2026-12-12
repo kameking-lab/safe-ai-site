@@ -1,3 +1,4 @@
+import { ArticleComparisonLink } from "@/components/fatal-accidents/article-comparison";
 import type { Metadata } from "next";
 import { LawsPageClient } from "@/components/laws-page-client";
 import Link from "next/link";
@@ -112,6 +113,7 @@ export default function LawsPage() {
       </div>
       <nav aria-label="法改正の関連操作" className="mx-auto flex max-w-7xl flex-wrap gap-x-5 gap-y-1 px-4 pb-8 sm:px-6 lg:px-8">
         <Link href="/law-search" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 ui-press">条文を検索</Link>
+        <ArticleComparisonLink href="/law-navi#accident-provisions" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 ui-press">事故の型から安衛則と死亡災害事例を探す</ArticleComparisonLink>
         <Link href="/chatbot" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 ui-press">法令について質問</Link>
         <Link href="/laws/glossary" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 ui-press">法令用語集</Link>
         <a href="https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/anzen/index.html" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 ui-press">厚労省 安衛法 新旧対照表（公式）</a>

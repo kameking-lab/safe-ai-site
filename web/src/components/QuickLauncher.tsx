@@ -1,59 +1,25 @@
 import Link from "next/link";
 import { ClipboardList, Search, Bot, Cloud, FlaskConical, HardHat, Thermometer } from "lucide-react";
 
-type HeroButton = {
-  label: string;
-  sublabel: string;
-  href: string;
-  icon: React.ReactNode;
-  bg: string;
-};
+const tasks = [
+  { label: "気象警報を確認", detail: "現場の地域を選び、警報の発表時刻と日予報の取得時刻を確認します。", href: "/risk", icon: Cloud },
+  { label: "事故事例を検索", detail: "似た作業の事例を選び、現場との共通点を班で話します。", href: "/accidents", icon: Search },
+  { label: "今日のKYを書く", detail: "危険がある場所と、誰がどんな対策を取るかを記録します。", href: "/ky", icon: ClipboardList },
+] as const;
 
-type Shortcut = {
-  label: string;
-  href: string;
-  icon: React.ReactNode;
-};
-
-const HERO_BUTTONS: HeroButton[] = [
+const SHORTCUTS = [
   {
-    label: "今日のKYを書く",
-    sublabel: "朝礼3分で完了",
-    href: "/ky",
-    icon: <ClipboardList size={44} aria-hidden="true" />,
-    bg: "bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800",
-  },
-  {
-    label: "事故事例を検索",
-    sublabel: "厚労省DB連携",
-    href: "/accidents",
-    icon: <Search size={44} aria-hidden="true" />,
-    bg: "bg-amber-600 hover:bg-amber-700 active:bg-amber-800",
-  },
-  {
-    label: "AIに聞く",
-    sublabel: "安衛法チャット",
+    label: "法令をAIに聞く",
     href: "/chatbot",
-    icon: <Bot size={44} aria-hidden="true" />,
-    bg: "bg-blue-600 hover:bg-blue-700 active:bg-blue-800",
+    icon: <Bot size={26} aria-hidden="true" />,
   },
-  {
-    label: "気象警報",
-    sublabel: "現場リスク確認",
-    href: "/risk",
-    icon: <Cloud size={44} aria-hidden="true" />,
-    bg: "bg-sky-500 hover:bg-sky-600 active:bg-sky-700",
-  },
-];
-
-const SHORTCUTS: Shortcut[] = [
   {
     label: "化学物質検索",
     href: "/chemical-database",
     icon: <FlaskConical size={26} aria-hidden="true" />,
   },
   {
-    label: "フルハーネス",
+    label: "安全衛生教育",
     href: "/education/tokubetsu/fullharness",
     icon: <HardHat size={26} aria-hidden="true" />,
   },
@@ -66,28 +32,23 @@ const SHORTCUTS: Shortcut[] = [
 
 export function QuickLauncher() {
   return (
-    <div className="mx-auto w-full max-w-2xl">
-      {/* 4大ヒーローボタン */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
-        {HERO_BUTTONS.map((btn) => (
-          <Link
-            key={btn.href}
-            href={btn.href}
-            className={`flex min-h-[140px] flex-col items-center justify-center gap-2 rounded-2xl p-5 text-center text-white shadow-lg transition-transform active:scale-95 ${btn.bg}`}
-          >
-            <span className="opacity-95">{btn.icon}</span>
-            <span className="text-lg font-bold leading-snug sm:text-xl">{btn.label}</span>
-            <span className="text-xs font-normal opacity-75">{btn.sublabel}</span>
-          </Link>
+    <div>
+      <ol className="grid gap-3 md:grid-cols-3">
+        {tasks.map(({ href, label, detail, icon: Icon }, index) => (
+          <li key={href}>
+            <Link href={href} prefetch={false} className="group flex h-full items-start gap-3 rounded-2xl bg-emerald-900 p-5 text-white hover:bg-emerald-800 md:flex-col">
+              <Icon size={28} className="shrink-0 text-emerald-200" aria-hidden="true" />
+              <span>
+                <strong className="text-lg group-hover:underline">{index + 1}. {label}</strong>
+                <span className="mt-1 block text-sm leading-6 text-emerald-50">{detail}</span>
+              </span>
+            </Link>
+          </li>
         ))}
-      </div>
-
-      {/* ショートカットグリッド */}
+      </ol>
       <div className="mt-6">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-slate-400">
-          よく使うツール
-        </p>
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <h2 className="mb-3 text-lg font-bold">作業に合わせて調べる</h2>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
           {SHORTCUTS.map((s) => (
             <Link
               key={`${s.href}-${s.label}`}
@@ -95,7 +56,7 @@ export function QuickLauncher() {
               className="flex flex-col items-center gap-2 rounded-xl border border-slate-200 bg-white px-2 py-4 text-center text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <span className="text-slate-500 dark:text-slate-400">{s.icon}</span>
-              <span className="text-xs font-semibold leading-tight">{s.label}</span>
+              <span className="text-sm font-semibold leading-tight">{s.label}</span>
             </Link>
           ))}
         </div>

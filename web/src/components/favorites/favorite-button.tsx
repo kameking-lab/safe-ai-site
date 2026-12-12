@@ -44,7 +44,6 @@ export function FavoriteButton({
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage hydration
     setFavorited(isFavorited(kind, id));
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHydrated(true);
   }, [kind, id]);
 

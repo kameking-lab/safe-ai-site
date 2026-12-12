@@ -1,4 +1,5 @@
-import { isUnfinishedPublicReadingPath } from "@/lib/public-reading-status";
+import adPages from "./ad-pages.json";
+import { isPublicRouteAvailable } from "@/lib/public-content-policy";
 
 export const OPTIONAL_TRACKING_CONSENT_KEY = "safe-ai:optional-tracking-consent:v1";
 export const OPTIONAL_TRACKING_CONSENT_EVENT =
@@ -30,6 +31,7 @@ const SENSITIVE_ROUTE_PREFIXES = [
 ];
 
 const SENSITIVE_ROUTE_SEGMENT = /(?:^|\/)(?:share|invite|callback|token|access-token)(?:\/|$)/i;
+export const SENSITIVE_FRAGMENT = /(?:token|access[_-]?token|id[_-]?token|secret)=/i;
 const SENSITIVE_URL_PARAM = /^(?:q|query|question|search|keyword|token|access_?token|id_?token|code|state|session|secret|share|invite|email|phone|name|message|text)$/i;
 
 // Query parameters are user-controlled. Only fixed channel labels may be sent.
@@ -41,20 +43,13 @@ const ATTRIBUTION_VALUES = {
 const BLOCKED_PARAM_NAME =
   /(?:query|question|search|email|phone|name|message|text|description|token|secret|url|location)/i;
 
-// Ads are limited to public reading pages. Analytics may run on a broader set
-// of routes, including tools where an ad could interrupt a safety workflow.
-const AD_READING_PAGES = new Set([
-  "/laws",
-  "/laws/glossary",
-  "/guides/ky-sheet",
-  "/guides/safety-signage",
-  "/guides/chemical-ra-create-simple",
-  "/guides/industry-accident-reports",
-]);
-// The circular detail route also serves a large unverified, noindex archive.
-// Keep the ad surface tied to individually verified public documents only.
-const AD_VERIFIED_DETAIL_PAGES = new Set([
-  "/circulars/mhlw-notice-0014",
+// Exact paths only. ad-pages.test.ts checks this compact index against the
+// publication gates without shipping the underlying server datasets to browsers.
+export const AD_READING_PAGES: ReadonlySet<string> = new Set([
+  ...adPages.paths,
+  ...Object.entries(adPages.laws).flatMap(([id, slugs]) =>
+    slugs.map((slug) => `/law-navi/${id}/${slug}`)),
+  ...adPages.chemicals.map((cas) => `/chemical-database/${cas}`),
 ]);
 
 function safeAttribution(searchParams: URLSearchParams): URLSearchParams {
@@ -105,26 +100,23 @@ export function isOptionalTrackingUrl(value: string | URL): boolean {
   for (const key of url.searchParams.keys()) {
     if (SENSITIVE_URL_PARAM.test(key)) return false;
   }
-  return !/(?:token|access[_-]?token|id[_-]?token|secret)=/i.test(url.hash);
+  return !SENSITIVE_FRAGMENT.test(url.hash);
 }
 
 export function isAdEligiblePath(pathname: string): boolean {
   if (!isOptionalTrackingPath(pathname)) return false;
-  let normalized: string;
-  try {
-    normalized = decodeURIComponent(pathname).replace(/\/$/u, "") || "/";
-  } catch {
-    return false;
-  }
-  if (isUnfinishedPublicReadingPath(normalized)) return false;
-  return AD_READING_PAGES.has(normalized) || AD_VERIFIED_DETAIL_PAGES.has(normalized);
+  // Encoded aliases may resolve to a 404 even if the decoded path is listed.
+  const normalized = pathname === "/" ? "/" : pathname.replace(/\/$/u, "");
+  return AD_READING_PAGES.has(normalized) && isPublicRouteAvailable(normalized);
 }
 
 export function isAdEligibleUrl(value: string | URL): boolean {
   if (!isOptionalTrackingUrl(value)) return false;
   try {
     const url = value instanceof URL ? value : new URL(value, "https://privacy.invalid");
-    return isAdEligiblePath(url.pathname);
+    // Training query variants are noindex. Never pass arbitrary filter values
+    // or unrecognised parameters to the third-party runtime on other pages either.
+    return !url.search && isAdEligiblePath(url.pathname);
   } catch {
     return false;
   }
@@ -185,6 +177,7 @@ export function hasPrivacySignalOptOut(): boolean {
       : (window as Window & { doNotTrack?: string });
 
   return (
+    privacyWindow?.document.documentElement.dataset.privacyOptOut === "1" ||
     privacyNavigator.globalPrivacyControl === true ||
     privacyNavigator.doNotTrack === "1" ||
     privacyNavigator.msDoNotTrack === "1" ||

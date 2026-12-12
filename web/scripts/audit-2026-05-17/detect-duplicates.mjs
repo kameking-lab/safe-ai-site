@@ -16,9 +16,6 @@ for (const f of fs.readdirSync(lawsDir).filter((n) => n.endsWith(".ts"))) {
   const text = fs.readFileSync(path.join(lawsDir, f), "utf8");
   // Track per-(lawShort, articleNum) within file.
   const seen = new Map();
-  let curLaw = null;
-  let curArt = null;
-  let curTitle = null;
   const re = /lawShort:\s*"([^"]+)"|articleNum:\s*"(第\d+条(?:の\d+)?(?:第\d+項)?(?:第\d+号)?)"|articleTitle:\s*"([^"]*)"/g;
   let m;
   let pendingLaw = null;

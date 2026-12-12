@@ -95,7 +95,7 @@ export function calculateEarthworkConversion(input: EarthworkConversionInput): C
       "ほぐし土量 = 地山土量 × ほぐし率L",
       "締固め後土量 = 地山土量 × 締固め率C",
       "重量 = 密度の基準状態に対応する体積 × 密度",
-      "有効積載量 = 定格積載量 × 積載率",
+      "有効積載量 = 定格積載量 × 積載率（%）÷ 100",
       "必要台数 = ceil(重量 ÷ 有効積載量)",
     ],
     rounding,

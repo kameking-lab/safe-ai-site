@@ -52,6 +52,26 @@ describe("DeferredGlobalEnhancements", () => {
     expect(screen.queryByTestId("pwa")).not.toBeNull();
   });
 
+  it("attaches consent and navigation guards before idle when ads are enabled", async () => {
+    vi.useFakeTimers();
+    await act(async () => {
+      render(
+        <DeferredGlobalEnhancements
+          analyticsEnabled
+          adsEnabled
+          rumReady
+          rumBuildId="testing"
+          rumSampleRate={0.1}
+          previewSafetyMode={false}
+        />,
+      );
+    });
+    await act(async () => { await vi.dynamicImportSettled(); });
+    expect(screen.queryByTestId("optional-scripts")).not.toBeNull();
+    expect(screen.queryByTestId("rum")).toBeNull();
+    expect(screen.queryByTestId("pwa")).toBeNull();
+  });
+
   it("never mounts production-only clients in Preview safety mode", async () => {
     vi.useFakeTimers();
     render(

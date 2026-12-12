@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { INDIVIDUALLY_VERIFIED_NOTICE_IDS } from "@/data/public-mhlw-notices";
 import {
+  AD_READING_PAGES,
   isAdEligiblePath,
   isAdEligibleUrl,
   isOptionalTrackingPath,
@@ -10,21 +12,76 @@ import {
 } from "./analytics-privacy";
 
 describe("analytics privacy", () => {
-  it("limits ads to public reading pages", () => {
+  it("allows substantive indexable public content and tools only", () => {
     for (const path of [
+      "/",
+      "/law-hierarchy",
+      "/law-navi/topics/forklift",
+      "/law-navi/347M50002000032/563",
+      "/morning-briefing",
+      "/accidents-analytics",
+      "/training/safety-seminars/fall-prevention",
+      "/training/visual-ky",
+      "/training/visual-ky/scaffold-fall",
+      "/fatal-accidents",
+      "/fatal-accidents/by-industry",
+      "/fatal-accidents/2022-D-000247",
+      "/chemical-database",
+      "/tools/construction-calculators/concrete-quantity",
+      "/construction-calc/rebar-mass",
       "/laws",
       "/guides/ky-sheet",
+      "/laws/glossary",
+      "/guides/safety-signage",
+      "/guides/chemical-ra-create-simple",
       "/circulars/mhlw-notice-0014",
     ]) {
       expect(isAdEligiblePath(path), path).toBe(true);
     }
     for (const path of [
+      "/accident-news",
+      "/e-learning/safety/first-class-health-officer",
       "/laws/bcp",
       "/laws/gig-work",
       "/laws/freelance-rosai",
-      "/",
       "/search",
       "/chatbot",
+      "/account",
+      "/auth/signin",
+      "/api/chat",
+      "/admin",
+      "/signage",
+      "/signage/map",
+      "/privacy",
+      "/terms",
+      "/contact",
+      "/about/operator",
+      "/api",
+      "/account/settings",
+      "/auth/error",
+      "/404",
+      "/not-found",
+      "/law-navi/347M50002000032/9999999",
+      "/fatal-accidents/2022-D-999999",
+      "/chemical-database/00-00-0",
+      "/chemical-database/463-82-1", // 実在するが公式参照先がない noindex 詳細
+      "/tools/construction-calculators/unknown",
+      "/materials/safety-images/unknown",
+      "/fatal-accidents/print",
+      "/payment",
+      "/pricing",
+      "/ky",
+      "/stats",
+      "/accidents",
+      "/accidents/mhlw-100620",
+      "/education",
+      "/e-learning",
+      "/e-learning/safety/occupational-health-consultant",
+      "/training/safety-seminars/terms",
+      "/training/visual-ky/today",
+      "/training/visual-ky/unknown",
+      "/law-navi/topics/unknown",
+      "/guides/industry-accident-reports",
       "/training/visual-ky/scaffold-fall/print",
       "/training/visual-ky/scaffold-fall/facilitator",
       "/guides/annual-safety-plan-generator",
@@ -42,6 +99,23 @@ describe("analytics privacy", () => {
     }
     expect(isAdEligibleUrl("https://example.test/articles/fall-prevention?q=worker-name")).toBe(false);
     expect(isAdEligibleUrl("https://example.test/guides/ky-sheet")).toBe(true);
+  });
+
+  it("keeps detail pages aligned with public, indexable content", () => {
+    for (const path of AD_READING_PAGES) {
+      expect(isAdEligibleUrl(path), path).toBe(true);
+      const slug = path.split("/").at(-1)!;
+      if (path.startsWith("/circulars/")) expect(INDIVIDUALLY_VERIFIED_NOTICE_IDS.has(slug)).toBe(true);
+    }
+  });
+
+  it("rejects sensitive, unknown and noindex query variants even for listed paths", () => {
+    for (const url of [
+      "/laws?tab=chat", "/laws?q=input", "/laws#access_token=test", "/laws?custom=input",
+      "/law-navi/topics/crane?email=test", "/training/visual-ky/scaffold-fall?utm_source=share",
+      "/training/safety-seminars/fall-prevention?view=slides", "/guides%2Fky-sheet",
+    ]) expect(isAdEligibleUrl(url), url).toBe(false);
+    expect(isAdEligibleUrl("/laws#law-revisions")).toBe(true);
   });
 
   it("denies unfinished reading routes including encoded and trailing-slash variants", () => {

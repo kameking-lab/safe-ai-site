@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { workplaceSizeLabel } from "@/lib/accidents-analytics/buckets";
 import { useRouter } from "next/navigation";
 import { Printer } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
@@ -289,7 +290,7 @@ function FatalAccidentCard({ item, similarHref }: { item: SeriousCase; similarHr
       </p>
       <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
         {item.cause && <span>起因物分類: {item.cause}</span>}
-        {item.workplaceSize && <span>規模: {item.workplaceSize}</span>}
+        {item.workplaceSize && <span>規模: {workplaceSizeLabel(item.workplaceSize)}</span>}
         {item.type && item.sameTypeTotal > 0 && (
           <span className="font-semibold text-rose-700">同種事故 収録{item.sameTypeTotal}件</span>
         )}

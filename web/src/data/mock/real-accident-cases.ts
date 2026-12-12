@@ -1,9 +1,9 @@
 /**
- * 厚生労働省「職場のあんぜんサイト」労働災害事例に基づく実データ
+ * 照合用の候補データ。IDや出典欄だけでは個票との一致を保証できない。
  *
  * 出典: https://anzeninfo.mhlw.go.jp/anzen_pg/SAI_FND.aspx
  * 各事例のURLは source フィールドに記載。
- * モックではなく、公開情報に基づく実データです。
+ * 公開可否は accident-source.ts で判定する。
  */
 import type { AccidentCase } from "@/lib/types/domain";
 
@@ -734,58 +734,33 @@ export const realAccidentCases: AccidentCase[] = [
     },
     provenance: "mhlw",
   },
+  // 2026-12-12 確認 https://anzeninfo.mhlw.go.jp/jirei/sai_100600.html
+  // 誤った旋盤加工の記録を訂正。公開許可リストには含めない。
   {
     id: "mhlw-100600",
-    title: "アルミ旋盤加工作業中にモーター配置不良で感電",
-    occurredOn: "2012-02-15",
+    title: "アルミ溶解炉のかす取り作業中に感電",
+    occurredOn: "",
     type: "感電",
     workCategory: "製造業",
-    severity: "重傷",
+    severity: "死亡",
     summary:
-      "アルミスクラップの溶解・旋盤加工中にモーター配置不良で制御盤が充電状態となり感電。充電部の露出が継続していた。出典: anzeninfo.mhlw.go.jp/anzen_pg/SAI_DET.aspx?joho_no=100600",
+      "アルミ溶解炉でかす取り中に異常を感じた作業者が、撹拌機と投入機の間を通って逃げようとした際に感電し、死亡した。",
     mainCauses: [
-      "モーターの配置不良により制御盤が充電状態に",
-      "充電部分の露出状態が継続",
-      "作業者への感電防止教育が不十分",
+      "モーターの配線が外れ、撹拌機に漏電していた",
+      "漏電遮断装置が故障したままだった",
+      "感電の危険に関する教育を実施していなかった",
     ],
     preventionPoints: [
-      "配電設備の安全な配置と保守を徹底する",
-      "充電部には絶縁カバーを設置する",
-      "感電防止教育と漏電遮断装置の設置を行う",
+      "電気設備の配線と絶縁状態を点検し、整備する",
+      "作業開始前に漏電遮断装置の作動を確認し、不具合を補修する",
+      "感電防止と異常時の作業中止について教育する",
     ],
     source: {
       site: "職場のあんぜんサイト",
       caseId: "100600",
       url: "https://anzeninfo.mhlw.go.jp/anzen_pg/SAI_DET.aspx?joho_no=100600",
     },
-    provenance: "mhlw",
-  },
-  {
-    id: "mhlw-100620",
-    title: "休憩時間に吊り足場を移動中、川に墜落",
-    occurredOn: "発生日非公表",
-    type: "墜落",
-    workCategory: "建設業",
-    severity: "死亡",
-    summary:
-      "橋梁塗装工事用の吊り足場を解体中、防網を撤去した足場上で休憩していた作業者が川へ墜落し、溺死した。厚生労働省『職場のあんぜんサイト』No.100620 の発生状況・原因・対策と照合済み。",
-    mainCauses: [
-      "墜落危険箇所に親綱等を設けず、安全帯を使用させていなかった",
-      "経験のない18歳未満の作業者を足場解体作業に従事させた",
-      "作業計画、統括安全管理、作業主任者による監視が不十分だった",
-    ],
-    preventionPoints: [
-      "作業時と移動時に使用できる親綱等を設け、墜落制止用器具を確実に使用する",
-      "18歳未満の者を足場の解体・変更作業に従事させない",
-      "作業計画と連絡調整を行い、作業主任者が配置・保護具使用を監視する",
-    ],
-    industry_detail: "橋梁建設工事業",
-    source: {
-      site: "職場のあんぜんサイト",
-      caseId: "100620",
-      url: "https://anzeninfo.mhlw.go.jp/anzen_pg/SAI_DET.aspx?joho_no=100620",
-    },
-    provenance: "mhlw",
+    provenance: "curated",
   },
   {
     id: "mhlw-100670",

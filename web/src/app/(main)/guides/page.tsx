@@ -34,6 +34,7 @@ import { ogImageUrl } from "@/lib/og-url";
 import { isPublicRouteAvailable } from "@/lib/public-content-policy";
 import { EasyJapaneseText } from "@/components/easy-japanese-text";
 import { RubyText } from "@/components/ruby-text";
+import { PRACTICE_REFS_CHECKED_ON, workplacePractices } from "../_components/workplace-practices";
 
 const title = "ガイド｜安衛法検索・KY・化学物質・サイネージの機能解説";
 const description =
@@ -233,6 +234,38 @@ export default async function GuidesHubPage({ searchParams }: GuidesPageProps) {
               );
             })}
           </ul>
+        </Section>
+
+        <Section title="働き方に合わせた安全確認の例" className="mt-10">
+          <p className="mb-3 text-sm leading-6">
+            職場に合う項目を開き、担当者と一緒に手順を確認してください。
+            資料・相談先の確認日　<time dateTime={PRACTICE_REFS_CHECKED_ON}>{PRACTICE_REFS_CHECKED_ON}</time>
+          </p>
+          <div className="space-y-2">
+            {Object.values(workplacePractices).map(({ topic, example, keyPoints, officialRefs, resources }) => (
+              <details key={topic} className="rounded-xl border border-slate-300 px-4 text-sm leading-6">
+                <summary className="min-h-11 cursor-pointer py-3 font-bold">
+                  {topic}　{example.title}
+                </summary>
+                <p>{example.example}</p>
+                <ol className="my-3 list-decimal space-y-1 pl-5">
+                  {keyPoints.map((point) => <li key={point}>{point}</li>)}
+                </ol>
+                <h3 className="font-bold">{example.question}</h3>
+                <p>{example.answer}</p>
+                <ul className="mt-3 border-t py-2">
+                  {officialRefs.map(({ href, label }) => (
+                    <li key={href}><a href={href} className="inline-flex min-h-11 items-center underline">{label}</a></li>
+                  ))}
+                </ul>
+                <div className="flex flex-wrap gap-x-4 pb-2">
+                  {resources.filter(({ href }) => isPublicRouteAvailable(href)).map(({ href, label }) => (
+                    <Link key={href} href={href} className="inline-flex min-h-11 items-center font-bold underline">{label}</Link>
+                  ))}
+                </div>
+              </details>
+            ))}
+          </div>
         </Section>
 
         <Section

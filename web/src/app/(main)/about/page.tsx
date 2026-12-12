@@ -10,6 +10,7 @@ import {
 import { PageContainer } from "@/components/layout";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { SupervisorByline } from "@/components/SupervisorByline";
+import { inquiryTopicHref } from "@/lib/inquiry/topics";
 import { OPERATOR_INFO_PATH } from "@/lib/public-operator";
 import { WorkSupportSection } from "@/components/work-support-section";
 import { LEGAL_SEARCH_MODE_SUMMARY } from "@/lib/chatbot-generation-policy";
@@ -62,7 +63,7 @@ export default function AboutPage() {
           今日の安全行動、KY、法令、事故、化学物質、気象を一連の作業として扱いやすくするための補助ポータルです。
         </p>
         <p className="mt-3 text-sm text-slate-700 dark:text-slate-200">
-          <SupervisorByline className="underline underline-offset-4" />
+          <SupervisorByline className="inline-flex min-h-11 items-center underline underline-offset-4" />
           <Link href={OPERATOR_INFO_PATH} prefetch={false} className="ml-3 inline-flex min-h-11 items-center underline underline-offset-4">運営者情報</Link>
         </p>
       </header>
@@ -126,7 +127,7 @@ export default function AboutPage() {
           href="/about/quality"
           className="mt-3 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
         >
-          公開基準・更新状態・既知の制約を確認する
+          編集方針・公開基準・更新状態・既知の制約を確認する
         </Link>
       </section>
 
@@ -163,10 +164,10 @@ export default function AboutPage() {
       <section className="mt-10 rounded-2xl border border-sky-300 bg-sky-50 p-5 text-sky-950 dark:border-sky-700 dark:bg-sky-950/30 dark:text-sky-100">
         <h2 className="text-xl font-bold">誤り・不足を報告する</h2>
         <p className="mt-2 text-sm leading-6">
-          出典切れ、古い情報、アクセシビリティ上の問題を報告できます。相談フォームへ健康情報、個人情報、現場機密を入力しないでください。
+          出典切れ、古い情報、アクセシビリティ上の問題を報告できます。本文に健康情報、第三者の個人情報、現場の機密情報を入力しないでください。
         </p>
         <Link
-          href="/contact?category=data-correction"
+          href={inquiryTopicHref("data-correction")}
           className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-sky-900 px-5 font-bold text-white"
         >
           修正・不具合を報告する

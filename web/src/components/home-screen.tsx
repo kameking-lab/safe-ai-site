@@ -163,6 +163,10 @@ export function HomeScreen({
       const params = new URLSearchParams(window.location.search);
       const tab = params.get("tab");
       if (tab === "chat" || tab === "summary") setActiveTab(tab);
+      if (tab === "chat") {
+        const target = revisions.find((revision) => window.location.hash === `#rev-${revision.id}`);
+        if (target) setSelectedRevisionId(target.id);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 初回マウント時のみURLを読む
   }, []);
@@ -305,6 +309,12 @@ export function HomeScreen({
   };
 
   const handleSelectForQuestion = (revisionId: string) => {
+    // Switching tabs in place would leave Auto Ads running over the composer.
+    // Use the existing chat tab and public revision anchor, never question text.
+    if (document.getElementById("adsense-bootstrap")) {
+      window.location.assign(`/laws?tab=chat#rev-${encodeURIComponent(revisionId)}`);
+      return;
+    }
     setSelectedRevisionId(revisionId);
     setActiveTab("chat");
   };
@@ -547,7 +557,13 @@ export function HomeScreen({
       {variant === "laws" ? (
         <>
           <section className="px-4 pt-4 lg:px-8">{children}</section>
-          <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+          <TabNavigation
+            activeTab={activeTab}
+            onTabChange={(tab) => {
+              if (tab === "chat") handleSelectForQuestion(selectedRevisionId);
+              else setActiveTab(tab);
+            }}
+          />
           <section
             id="section-laws"
             className={

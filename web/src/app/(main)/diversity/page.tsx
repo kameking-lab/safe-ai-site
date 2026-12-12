@@ -1,3 +1,4 @@
+import { workplacePractices } from "../_components/workplace-practices";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageContainer } from "@/components/layout";
@@ -70,7 +71,7 @@ const SECTIONS: DiversitySection[] = [
       },
       {
         title: "女性用PPE（保護具）",
-        body: "女性用ヘルメット（SSサイズ・あご紐調整域）、女性用フルハーネス（胸郭調整・体型適合）、安全靴（Sサイズ〜、幅狭E/EE規格）の取扱いメーカーは増加中。業種タグ付きカタログを /goods に掲載予定。",
+        body: "保護具を貸し出す前に、本人とサイズや調整範囲を確認します。普段の作業姿勢でずれや締め付けがないかを確かめ、交換を申し出る方法も伝えます。",
       },
       {
         title: "事業附属寄宿舎・現場トイレ",
@@ -150,38 +151,18 @@ const SECTIONS: DiversitySection[] = [
     label: "外国人労働者・技能実習",
     icon: Globe2,
     color: "sky",
-    intro:
-      "外国人労働者の労災・相談窓口・やさしい日本語運用。多言語ページの本格展開は今後の開発課題ですが、当面は公的相談窓口への誘導を強化しています。",
+    intro: "本人が理解しやすい言葉や表示を選び、実際の持ち場で動作を一緒に確認します。",
     topics: [
       {
-        title: "労災保険は国籍を問わず適用",
-        body: "労働者であれば在留資格・国籍を問わず労災保険が強制適用。技能実習・特定技能・留学生アルバイトも対象。企業に請求権の行使妨害があった場合は監督署へ通報可能。",
+        title: "やさしい日本語で伝える",
+        body: "一文を短くし、場所と動作を具体的に伝えます。写真や地図の目印を指してもらい、指示がどう伝わったかを確かめましょう。",
       },
       {
-        title: "やさしい日本語運用のコツ",
-        body: "① 一文を短く（40字以内）、② 二重否定・受身を避ける、③ 漢字にふりがな、④ 図・ピクトグラム優先、⑤ 時間・数字は西暦・半角数字、⑥ オノマトペは避ける。",
-      },
-      {
-        title: "失踪サインへの気付き",
-        body: "給与未払い・パスポート預かり・長時間拘束・家族への暴言脅迫・母国語相談遮断などは技能実習法違反。周囲が早期に気付き、OTIT・監督署へ通報することが重要。",
+        title: "相談先の選び方",
+        body: "相談したい内容と希望する言語を確認し、各窓口の案内で受付方法と対応時間を調べます。",
       },
     ],
-    contacts: [
-      {
-        name: "外国人労働者向け相談ダイヤル（13言語対応）",
-        url: "https://www.check-roudou.mhlw.go.jp/soudan/foreigner.html",
-        note: "厚労省 / ベトナム語・中国語・タガログ語・ポルトガル語ほか",
-      },
-      {
-        name: "外国人技能実習機構（OTIT）母国語相談",
-        url: "https://www.otit.go.jp/soudan/",
-        note: "技能実習生専用、8言語対応",
-      },
-      {
-        name: "労働基準監督署 外国人労働者相談コーナー",
-        url: "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/kanrenhou/index.html",
-      },
-    ],
+    contacts: workplacePractices["foreign-workers"].officialRefs.map(({ label, href }) => ({ name: label, url: href })),
   },
   {
     id: "nonregular",
@@ -262,25 +243,21 @@ const SECTIONS: DiversitySection[] = [
   },
   {
     id: "remote",
-    label: "在宅・フリーランス",
+    label: "在宅勤務・テレワーク",
     icon: HomeIcon,
     color: "slate",
-    intro:
-      "在宅勤務者・個人事業主・フリーランスの労働安全。労災特別加入制度（一人親方・ITフリーランス）と、VDT作業・メンタルケアの基本。",
+    intro: "在宅勤務で気になる姿勢や画面の見え方、終業後の連絡について、本人と上司で調整する例です。",
     topics: [
       {
-        title: "在宅勤務の労災認定",
-        body: "業務起因性と業務遂行性が認められれば労災対象。私的行為との境界（子どもの世話中の転倒等）が争点になりやすい。業務時間帯・業務専用スペースの明示が有効。",
+        title: "作業場所の見直し",
+        body: "窓からの光で画面が見えにくくなる時間帯を調べます。机や画面の向きを変えたら、同じ時間帯に無理な姿勢を取らずに読めるか確かめます。",
       },
       {
-        title: "個人事業主の労災特別加入",
-        body: "一人親方（建設）・芸能従事者・ITフリーランスなど、特定業種は労災保険の特別加入が可能。2024年4月から一人親方の範囲拡大（フードデリバリー配達員含む）。窓口は各特別加入団体。",
-      },
-      {
-        title: "VDT作業ガイドライン（令和元年）",
-        body: "連続作業1時間以内・作業間休憩10〜15分・画面距離おおむね40cm以上・上端が目の高さ以下。照度300〜500lx、書類・キーボード・画面の明るさ差は3:1以内。",
+        title: "休憩と終業後の連絡",
+        body: "会議の合間に席を離れられるよう予定を組みます。終業の知らせ方と、翌日の対応でよい連絡をチームで決めておきます。",
       },
     ],
+    contacts: workplacePractices.remote.officialRefs.map(({ label, href }) => ({ name: label, url: href })),
   },
 ];
 
@@ -419,11 +396,11 @@ export default function DiversityPage() {
           現場で使える基本フレーズ（5言語・参考訳）
         </h2>
         <p className="mb-4 text-xs leading-5 text-slate-600">
-          UI全体の翻訳は2026年夏に着手予定です。先に <strong>命に関わる基本フレーズ</strong> を、英語・ベトナム語・中国語・ポルトガル語・タガログ語で公開します。印刷して現場掲示にもどうぞ。
+          現場で使う短い声かけの対訳例です。掲示する前に、現場の合図と同じ意味で伝わるかを話し手と聞き手で確認してください。
         </p>
         <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-900">
           <strong className="font-semibold">参考訳の位置付け：</strong>
-          本フレーズは辞書・公式安全衛生掲示の対訳と機械翻訳を参考に編集部で作成した <strong>参考訳</strong> です。
+          下表は短い声かけの <strong>参考訳</strong> です。
           地域方言・業種固有の表現には対応していません。現場で常用する前に、必ず母語話者
           （職場の同僚・技能実習生支援団体・各国在京大使館の労働相談窓口など）に確認してください。
           誤訳・改善案は
@@ -467,25 +444,24 @@ export default function DiversityPage() {
           </table>
         </div>
         <p className="mt-3 text-[11px] text-slate-500">
-          作成方法：辞書・公式安全衛生掲示の対訳をベースに編集部が監修。母語話者監修・専門翻訳サービスへの差し替えはロードマップに掲載中（2026年下期予定）。
+          緊急時の言葉は、誰がどこで何をするかを実際の場所で示し、通訳者などにも表現を確認してもらいましょう。
         </p>
       </section>
 
-      {/* 個別深掘りページ（骨組み公開中） */}
       <section className="mt-10">
         <h2 className="mb-3 text-lg font-bold text-slate-900">
-          個別深掘りページ（β骨組み公開中）
+          職場の場面別に確認する
         </h2>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[
             { href: "/diversity/women", title: "女性労働者・妊産婦", desc: "労基法64条の3・女性則・母性健康管理措置の整理" },
-            { href: "/diversity/elderly", title: "高齢労働者（エイジフレンドリー）", desc: "厚労省ガイドライン・補助金・体力チェック" },
-            { href: "/diversity/foreign-workers", title: "外国人労働者 × 労働安全衛生", desc: "OTIT・JITCO 相談窓口 / 多言語KY" },
-            { href: "/diversity/non-regular", title: "非正規・パート・スポットワーク", desc: "派遣法第45条・タイミー型単発労働" },
-            { href: "/diversity/disability", title: "障害者雇用 × 労働安全衛生", desc: "合理的配慮・ジョブコーチ制度・特例子会社" },
-            { href: "/diversity/sogi", title: "SOGI と職場の安全衛生", desc: "パワハラ防止法 × 経産省トイレ事件判例" },
-            { href: "/diversity/lgbtq", title: "LGBTQ 配慮の実務", desc: "アウティング禁止・更衣室・研修プログラム" },
-            { href: "/diversity/remote", title: "在宅・フリーランス", desc: "VDT作業ガイドライン・労災特別加入制度" },
+            { href: "/diversity/elderly", title: "高齢労働者（エイジフレンドリー）", desc: "明暗差や荷物で見えにくい段差の点検" },
+            { href: "/diversity/foreign-workers", title: "外国人労働者 × 労働安全衛生", desc: "多言語の朝礼で待機場所と合図を確認" },
+            { href: "/diversity/non-regular", title: "非正規・パート・スポットワーク", desc: "短時間勤務者への変更連絡と担当範囲" },
+            { href: "/diversity/disability", title: "障害者雇用 × 労働安全衛生", desc: "合図の受け取り方と交替時の引継ぎ" },
+            { href: "/diversity/sogi", title: "SOGI と職場の安全衛生", desc: "本人の意向を確かめて相談情報を扱う" },
+            { href: "/diversity/lgbtq", title: "LGBTQ 配慮の実務", desc: "更衣場所の選択肢と貸与品の受け渡し" },
+            { href: "/diversity/remote", title: "在宅勤務・テレワーク", desc: "自宅の作業環境と時間外の連絡ルール" },
           ].map((p) => (
             <li key={p.href}>
               <Link
@@ -502,9 +478,7 @@ export default function DiversityPage() {
         </ul>
       </section>
 
-      <p className="mt-10 text-center text-xs text-slate-400">
-        最終更新：2026年4月。多言語ページ（ja/en/vi/zh/pt/tl）は現在6言語骨組み公開中。
-      </p>
+
     </PageContainer>
   );
 }

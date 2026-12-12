@@ -1,22 +1,18 @@
 import { isGaEnabled } from "@/lib/analytics-env";
-import { configuredAdsensePublisherId } from "@/lib/adsense-account";
+import { productionAdsensePublisherId } from "@/lib/adsense-account";
 import { getRumServerReadiness } from "@/lib/rum/server-readiness";
-import { isPreviewSafetyMode } from "@/lib/server/deployment-safety";
 
 // Server component: reports deployment capability, not this browser's consent.
 // Audit reference: harsh-third-party-2026-05-16 G-005.
 export function PrivacyCookieStatus() {
   const gaEnabled = isGaEnabled();
-  // Keep the capability condition aligned with the root layout's adsEnabled.
-  const adsEnabled =
-    !isPreviewSafetyMode() && Boolean(configuredAdsensePublisherId(process.env.NEXT_PUBLIC_ADSENSE_PUB_ID));
+  const adsEnabled = Boolean(productionAdsensePublisherId());
   const rumReadiness = getRumServerReadiness();
 
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
       <p className="text-sm leading-7 text-slate-600">
         本サービスの配信設定に基づく Cookie の利用状況です。このブラウザの同意状態や、実際の広告表示・審査状況を示すものではありません。
-        任意 Cookie は、設定が有効でも許可前には使用しません。
       </p>
       <ul className="mt-3 space-y-1.5 text-sm text-slate-700">
         <li>
@@ -49,9 +45,9 @@ export function PrivacyCookieStatus() {
           {adsEnabled ? (
             <>
               <span className="ml-1 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                同意時のみ有効
+                対象ページの表示時に読み込み
               </span>
-              <span className="ml-2 text-slate-600">（初期状態は読み込みなし・送信先: Google および広告配信パートナー）</span>
+              <span className="ml-2 text-slate-600">（拒否・DNT・GPC で非パーソナライズを指定。欧州の対象地域でのパーソナライズ広告には認定 CMP が必要です）</span>
             </>
           ) : (
             <>

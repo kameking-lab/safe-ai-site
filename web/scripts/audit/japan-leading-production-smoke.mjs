@@ -611,6 +611,9 @@ record(
 // Keep this list aligned with COMPACT_NAV_CATEGORIES. /resources remains a
 // public, indexable feature reached through /features; it is intentionally not
 // part of the compact one-click navigation contract.
+const articleSitemap = await request("/sitemap-articles.xml");
+const hasArticles = articleSitemap.body.includes("<loc>");
+const expectedNavigationCount = hasArticles ? 23 : 22;
 const compactNavigationPaths = [
   "/risk",
   "/heat-illness-prevention",
@@ -626,7 +629,7 @@ const compactNavigationPaths = [
   "/fatal-accidents",
   "/accidents-analytics",
   "/tutorial",
-  "/articles",
+  ...(hasArticles ? ["/articles"] : []),
   "/training/visual-ky",
   "/education-certification",
   "/contact/automation-email",
@@ -638,11 +641,11 @@ const compactNavigationPaths = [
 ];
 record(
   "home:compact-navigation-contract",
-  compactNavigationPaths.length === 23 &&
-    new Set(compactNavigationPaths).size === 23 &&
+  compactNavigationPaths.length === expectedNavigationCount &&
+    new Set(compactNavigationPaths).size === expectedNavigationCount &&
     !compactNavigationPaths.includes("/resources"),
   {
-    expectedCount: 23,
+    expectedCount: expectedNavigationCount,
     actualCount: compactNavigationPaths.length,
     uniqueCount: new Set(compactNavigationPaths).size,
     resourcesIncluded: compactNavigationPaths.includes("/resources"),
@@ -744,6 +747,15 @@ record(
   "sitemap:resources-present",
   sitemapResult.body.includes("/resources</loc>"),
   { path: "/resources" },
+);
+record(
+  "articles:discovery",
+  articleSitemap.status === 200 &&
+    articleSitemap.body.includes("<urlset") &&
+    home.body.includes('href="/articles"') === hasArticles &&
+    sitemapResult.body.includes("/articles</loc>") === hasArticles &&
+    sitemapIndexResult.body.includes("/sitemap-articles.xml</loc>") === hasArticles,
+  { hasArticles },
 );
 for (const heatPath of heatPaths) {
   record(

@@ -37,6 +37,7 @@ const LazyInstallPwaPrompt = lazy(() =>
 type DeferredGlobalEnhancementsProps = {
   analyticsEnabled: boolean;
   adsEnabled: boolean;
+  showCookieNotice?: boolean;
   rumReady: boolean;
   rumBuildId: string;
   rumSampleRate: number;
@@ -60,13 +61,13 @@ function getOfflineSnapshot() {
 }
 
 /**
- * Non-critical global behavior starts after first paint. Web Vitals observers
- * use buffered entries, while consent gates remain fail-closed before mount.
- * This keeps PWA, RUM and optional scripts out of the LCP dependency graph.
+ * When the head may contain AdSense, mount the navigation guards and consent
+ * controls at hydration. PWA and buffered Web Vitals can still wait for idle.
  */
 export function DeferredGlobalEnhancements({
   analyticsEnabled,
   adsEnabled,
+  showCookieNotice,
   rumReady,
   rumBuildId,
   rumSampleRate,
@@ -134,16 +135,19 @@ export function DeferredGlobalEnhancements({
           オフラインモード
         </div>
       ) : null}
+      {adsEnabled || (ready && (analyticsEnabled || rumReady)) ? (
+        <Suspense fallback={null}>
+          <LazyOptionalThirdPartyScripts
+            analyticsEnabled={analyticsEnabled}
+            adsEnabled={adsEnabled}
+            showCookieNotice={showCookieNotice}
+            rumEnabled={rumReady}
+            nonce={nonce}
+          />
+        </Suspense>
+      ) : null}
       {ready ? (
         <Suspense fallback={null}>
-          {analyticsEnabled || adsEnabled || rumReady ? (
-            <LazyOptionalThirdPartyScripts
-              analyticsEnabled={analyticsEnabled}
-              adsEnabled={adsEnabled}
-              rumEnabled={rumReady}
-              nonce={nonce}
-            />
-          ) : null}
           {rumReady ? (
             <LazyRumWebVitals
               buildId={rumBuildId}

@@ -1011,7 +1011,7 @@ export function PhotoKy({
                   </div>
                 )}
                 {!sample && <small>写真は無料で1日1回（ログイン）。顔は自動でぼかせます。</small>}
-                <div ref={workInput} className="pk-description" data-input-mode={initialMode ?? undefined}>
+                <div ref={workInput} className="pk-description min-w-0" data-input-mode={initialMode ?? undefined}>
                   <label htmlFor="ky-work-description">作業の内容</label>
                   <TextareaWithVoice
                     id="ky-work-description" data-primary-focus

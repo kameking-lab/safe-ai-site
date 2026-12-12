@@ -20,6 +20,36 @@ export type RouteContentChange = {
 };
 
 export const ROUTE_CONTENT_CHANGES = {
+  "/fatal-accidents/by-industry": {
+    changedOn: "2026-12-12",
+    evidence: "8557036 死亡災害データの独自分析ページ",
+    change: "業種別の事故の型・起因物の集計と個票への導線を追加",
+  },
+  "/fatal-accidents/by-type": {
+    changedOn: "2026-12-12",
+    evidence: "8557036 死亡災害データの独自分析ページ",
+    change: "事故の型別の業種・起因物の集計と個票への導線を追加",
+  },
+  "/about": {
+    changedOn: "2026-12-12",
+    evidence: "7134a9a",
+    change: "編集方針と訂正依頼の案内を更新",
+  },
+  "/about/quality": {
+    changedOn: "2026-12-12",
+    evidence: "7134a9a",
+    change: "編集方針と出典の読み方を追加",
+  },
+  "/contact": {
+    changedOn: "2026-12-12",
+    evidence: "7134a9a",
+    change: "掲載内容の訂正と個人情報の問い合わせ手順を追加",
+  },
+  "/privacy": {
+    changedOn: "2026-12-12",
+    evidence: "7134a9a",
+    change: "下書きの保存と消去、個人情報に関する請求の案内を更新",
+  },
   "/chatbot": {
     changedOn: "2026-10-11",
     evidence:

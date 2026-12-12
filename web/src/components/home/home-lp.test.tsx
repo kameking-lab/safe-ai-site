@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { HomeLatestAccidentNews } from "@/lib/home/home-accident-server";
 import { HOME_FEATURED_LAW_REFORM } from "@/lib/home/effect-first-data";
@@ -10,6 +10,31 @@ const unavailable: HomeLatestAccidentNews = {
 };
 
 describe("朝礼から始められるトップ", () => {
+  it("報道の取得中もKYと速報一覧を使え、取得後もリンクのフォーカスを保つ", async () => {
+    const pending = Promise.withResolvers<HomeLatestAccidentNews>();
+    await act(async () => {
+      render(<HomeLP latestNews={pending.promise} />);
+    });
+    expect(screen.getByRole("status").textContent).toContain("「事故速報」からご確認ください");
+    expect(screen.getByRole("link", { name: "文章から" }).getAttribute("href")).toBe("/ky?mode=text");
+    const link = screen.getByRole("link", { name: "事故速報" });
+    link.focus();
+    expect(link.getAttribute("href")).toBe("/accident-news");
+    const images = document.querySelectorAll<HTMLImageElement>("[data-home-lp] img");
+    expect(images).toHaveLength(5);
+    for (const image of images) {
+      expect(image.sizes).toMatch(/px, [0-9]+px$/);
+      expect(image.width * image.height).toBeGreaterThan(0);
+    }
+    await act(async () => {
+      pending.resolve(unavailable);
+      await pending.promise;
+    });
+    expect(await screen.findByText("直近の報道を取得できませんでした。")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(document.activeElement).toBe(link);
+  });
+
   it("3つの入力方法と今日の安全を先に置き、既存の横断検索に送る", () => {
     const { container } = render(<HomeLP latestNews={unavailable} />);
     expect(screen.getByRole("heading", { level: 1, name: "朝礼・作業前" })).toBeTruthy();
@@ -37,5 +62,16 @@ describe("朝礼から始められるトップ", () => {
     expect(screen.getByText("原因未確認")).toBeTruthy();
     expect(screen.getByText("報道媒体")).toBeTruthy();
     expect(screen.getByText("2026/10/8").getAttribute("datetime")).toBe(report.publishedAt);
+  });
+
+  it("対象読者と朝礼の例を示し、役割別のページへ案内する", () => {
+    render(<HomeLP latestNews={unavailable} />);
+    expect(screen.getByText(/職長・作業者・安全衛生担当者/)).toBeTruthy();
+    expect(screen.getByText(/危険予知（KY）用紙を作成/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "朝礼の準備に進む" }).getAttribute("href")).toBe("/quick");
+    const roles = within(screen.getByRole("navigation", { name: "役割から探す" }));
+    expect(roles.getAllByRole("link").map((link) => link.getAttribute("href")))
+      .toEqual(["/for/construction", "/for/solo", "/for/manager", "/for/consultant"]);
+    expect(screen.getByText(/事故の有無は判断できません/)).toBeTruthy();
   });
 });

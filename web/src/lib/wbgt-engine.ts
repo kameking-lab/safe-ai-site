@@ -1,24 +1,3 @@
-/**
- * WBGT (Wet-Bulb Globe Temperature) calculation engine.
- *
- * Implements the JIS Z 8504 / ISO 7243 formulas:
- *   Outdoor (with solar load): WBGT = 0.7 * Tnwb + 0.2 * Tg + 0.1 * Ta
- *   Indoor / no solar load   : WBGT = 0.7 * Tnwb + 0.3 * Tg
- *
- * Tnwb is the natural wet-bulb temperature. When only air temperature
- * and relative humidity are available, we approximate Tnwb using the
- * Stull (2011) one-line formula, which is accurate to ~0.3 K for the
- * range 5 < Ta < 50 deg C and 5 < RH < 99 %.
- *
- * Risk-level thresholds follow the JSOH occupational heat-stress
- * reference values for acclimatized vs. non-acclimatized workers, with
- * work-intensity adjustment. These are the same thresholds cited in the
- * MHLW R7 (2025) "Heat Illness Prevention Manual for the Workplace".
- *
- * This module is intentionally pure (no I/O, no React) so it can be
- * exercised from API routes, SSR, and unit tests alike.
- */
-
 import type {
   AcclimatizationState,
   Recommendation,
@@ -36,13 +15,24 @@ const STULL_C4 = 0.00391838;
 const STULL_C5 = 0.023101;
 const STULL_C6 = 4.686035;
 
-/**
- * Stull (2011) natural wet-bulb approximation.
- * Returns Celsius. Inputs: dry-bulb Celsius and relative humidity 0-100.
- */
-export function estimateNaturalWetBulb(airTempC: number, humidity: number): number {
-  if (humidity < 0 || humidity > 100) {
-    throw new RangeError("humidity must be between 0 and 100");
+// 2026-12-12 確認。Stull の式 (1) は標準海面気圧を想定。低温・低湿の組合せを
+// 避けるため、この教材では原論文の範囲のうち気温10°C以上に限定する。
+// https://doi.org/10.1175/JAMC-D-11-0143.1
+export const WBGT_INPUT_LIMITS = {
+  airTempC: { min: 10, max: 50 },
+  humidity: { min: 5, max: 99 },
+} as const;
+
+export function canEstimateWetBulb(airTempC: number, humidity: number): boolean {
+  const limits = WBGT_INPUT_LIMITS;
+  return Number.isFinite(airTempC) && Number.isFinite(humidity) &&
+    airTempC >= limits.airTempC.min && airTempC <= limits.airTempC.max &&
+    humidity >= limits.humidity.min && humidity <= limits.humidity.max;
+}
+
+export function estimateWetBulb(airTempC: number, humidity: number): number {
+  if (!canEstimateWetBulb(airTempC, humidity)) {
+    throw new RangeError("Unsupported temperature or humidity for wet-bulb estimation");
   }
   const T = airTempC;
   const RH = humidity;
@@ -53,71 +43,23 @@ export function estimateNaturalWetBulb(airTempC: number, humidity: number): numb
   return t1 + t2 - t3 + t4 - STULL_C6;
 }
 
-/**
- * Approximate globe temperature when no measurement is available.
- * Uses the Liljegren (2008) simplification: Tg ~ Ta + k*S/(wind+1),
- * with k ~ 0.025 for typical outdoor conditions. Indoor environments
- * with negligible solar load fall back to Ta + 1.
- */
-function estimateGlobeTemp(
-  airTempC: number,
-  solarRadiationWm2: number | undefined,
-  windSpeedMps: number | undefined,
-  environment: "outdoor" | "indoor",
-): number {
-  if (environment === "indoor") {
-    return airTempC + 1;
-  }
-  const solar = solarRadiationWm2 ?? 600;
-  const wind = Math.max(windSpeedMps ?? 1, 0.3);
-  return airTempC + 0.025 * (solar / (wind + 1));
-}
-
-/**
- * Calculate WBGT.
- *
- * - Outdoor with measured Tg: 0.7*Tnwb + 0.2*Tg + 0.1*Ta
- * - Indoor with measured Tg : 0.7*Tnwb + 0.3*Tg
- * - If Tg not provided, the engine estimates it (clearly flagged in `formula`).
- */
+// 日射の有無による重み付け（2026-12-12 確認）。自然湿球温度には近似値を代用。
+// https://www.wbgt.env.go.jp/pdf/sympo/20220707_1.pdf#page=5
 export function calculateWBGT(input: WbgtInput): WbgtResult {
-  const { airTempC, humidity, globeTempC, windSpeedMps, solarRadiationWm2, environment } = input;
-
-  if (airTempC < -20 || airTempC > 60) {
-    throw new RangeError("airTempC out of supported range (-20 .. 60)");
+  const { airTempC, humidity, globeTempC, hasSolarLoad } = input;
+  if (!Number.isFinite(globeTempC) || typeof hasSolarLoad !== "boolean") {
+    throw new RangeError("Measured globe temperature and solar load selection are required");
   }
 
-  const naturalWetBulbC = estimateNaturalWetBulb(airTempC, humidity);
-
-  const haveMeasuredGlobe = typeof globeTempC === "number" && Number.isFinite(globeTempC);
-  const globeTempUsedC = haveMeasuredGlobe
-    ? (globeTempC as number)
-    : estimateGlobeTemp(airTempC, solarRadiationWm2, windSpeedMps, environment);
-
-  let wbgt: number;
-  let formula: WbgtResult["formula"];
-  let notes: string;
-
-  if (environment === "outdoor") {
-    wbgt = 0.7 * naturalWetBulbC + 0.2 * globeTempUsedC + 0.1 * airTempC;
-    formula = haveMeasuredGlobe ? "outdoor-with-globe" : "outdoor-estimated";
-    notes = haveMeasuredGlobe
-      ? "JIS Z 8504 outdoor formula: 0.7 Tnwb + 0.2 Tg + 0.1 Ta"
-      : "Outdoor formula with estimated Tg (Liljegren simplification). Measure Tg for compliance.";
-  } else {
-    wbgt = 0.7 * naturalWetBulbC + 0.3 * globeTempUsedC;
-    formula = haveMeasuredGlobe ? "indoor-with-globe" : "indoor-estimated";
-    notes = haveMeasuredGlobe
-      ? "JIS Z 8504 indoor formula: 0.7 Tnwb + 0.3 Tg"
-      : "Indoor formula with estimated Tg (Ta + 1 °C). Use a globe thermometer when feasible.";
-  }
-
+  const wetBulbC = estimateWetBulb(airTempC, humidity);
+  const wbgt = hasSolarLoad
+    ? 0.7 * wetBulbC + 0.2 * globeTempC + 0.1 * airTempC
+    : 0.7 * wetBulbC + 0.3 * globeTempC;
   return {
     wbgt: roundTo(wbgt, 1),
-    naturalWetBulbC: roundTo(naturalWetBulbC, 1),
-    globeTempUsedC: roundTo(globeTempUsedC, 1),
-    formula,
-    notes,
+    wetBulbC: roundTo(wetBulbC, 1),
+    globeTempUsedC: roundTo(globeTempC, 1),
+    formula: hasSolarLoad ? "with-solar-load" : "without-solar-load",
   };
 }
 

@@ -1,5 +1,6 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { OPTIONAL_TRACKING_CONSENT_EVENT } from "@/lib/analytics-privacy";
 import { RumWebVitals } from "./rum-web-vitals";
 
 const mocks = vi.hoisted(() => ({
@@ -76,6 +77,7 @@ describe("RumWebVitals storage consent boundary", () => {
       Reflect.deleteProperty(window.navigator, "globalPrivacyControl");
     }
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("does not create an anonymous bucket before explicit consent", () => {
@@ -108,6 +110,27 @@ describe("RumWebVitals storage consent boundary", () => {
       expect(sessionStorage.getItem(BUCKET_KEY)).toBeNull();
     },
   );
+
+  it.each(["event", "before-event"])("stops sending and clears the bucket on withdrawal (%s)", (timing) => {
+    setPrivacySignals({});
+    window.history.replaceState({}, "", "/safety-ai");
+    localStorage.setItem(CONSENT_KEY, "granted");
+    const send = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("fetch", send);
+    sessionStorage.setItem(BUCKET_KEY, "rum_0123456789abcdef01234567");
+    render(<RumWebVitals buildId="build_20260729" sampleRate={1} />);
+    act(() => mocks.callback?.(metric));
+    expect(send).toHaveBeenCalledOnce();
+
+    localStorage.removeItem(CONSENT_KEY);
+    if (timing === "event") {
+      window.dispatchEvent(new CustomEvent(OPTIONAL_TRACKING_CONSENT_EVENT, { detail: "denied" }));
+      expect(sessionStorage.getItem(BUCKET_KEY)).toBeNull();
+    }
+    act(() => mocks.callback?.(metric));
+    expect(sessionStorage.getItem(BUCKET_KEY)).toBeNull();
+    expect(send).toHaveBeenCalledOnce();
+  });
 
   it("does not create a bucket on a sensitive route after consent", () => {
     localStorage.setItem(CONSENT_KEY, "granted");

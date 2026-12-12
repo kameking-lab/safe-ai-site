@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import { useReportWebVitals } from "next/web-vitals";
 import {
   OPTIONAL_TRACKING_CONSENT_EVENT,
-  OPTIONAL_TRACKING_CONSENT_KEY,
+  hasOptionalTrackingConsent,
+  hasPrivacySignalOptOut,
 } from "@/lib/analytics-privacy";
 import {
   createRumAdapter,
@@ -13,14 +14,6 @@ import {
 } from "@/lib/rum/privacy-adapter";
 
 const SESSION_BUCKET_KEY = "safe-ai:rum-session-bucket:v1";
-
-function readConsent(): boolean {
-  try {
-    return window.localStorage.getItem(OPTIONAL_TRACKING_CONSENT_KEY) === "granted";
-  } catch {
-    return false;
-  }
-}
 
 function clearBucket() {
   try {
@@ -89,14 +82,7 @@ export function RumWebVitals({
   buildId: string;
   sampleRate: number;
 }) {
-  const privacySignal =
-    typeof navigator === "undefined" ||
-      navigator.doNotTrack === "1" ||
-      Boolean(
-        (navigator as Navigator & { globalPrivacyControl?: boolean })
-          .globalPrivacyControl,
-      );
-  const privacySignalRef = useRef(privacySignal);
+  const privacySignal = hasPrivacySignalOptOut();
   const eligibleRef = useRef(false);
   const adapterRef = useRef(
     createRumAdapter({
@@ -119,23 +105,14 @@ export function RumWebVitals({
   );
 
   useEffect(() => {
-    if (readConsent() && !privacySignalRef.current) {
-      eligibleRef.current = true;
-      adapterRef.current.grantConsent();
-    } else {
-      eligibleRef.current = false;
-      adapterRef.current.withdrawConsent();
-    }
-    const handleConsent = (event: Event) => {
-      const next = (event as CustomEvent<"granted" | "denied">).detail;
-      if (next === "granted" && !privacySignalRef.current) {
-        eligibleRef.current = true;
-        adapterRef.current.grantConsent();
-      } else {
-        eligibleRef.current = false;
-        adapterRef.current.withdrawConsent();
-      }
+    const handleConsent = (event?: Event) => {
+      const granted = (!event || (event as CustomEvent).detail === "granted") &&
+        hasOptionalTrackingConsent() && !hasPrivacySignalOptOut();
+      eligibleRef.current = granted;
+      if (granted) adapterRef.current.grantConsent();
+      else adapterRef.current.withdrawConsent();
     };
+    handleConsent();
     window.addEventListener(OPTIONAL_TRACKING_CONSENT_EVENT, handleConsent);
     return () =>
       window.removeEventListener(OPTIONAL_TRACKING_CONSENT_EVENT, handleConsent);
@@ -143,6 +120,12 @@ export function RumWebVitals({
 
   useReportWebVitals((metric) => {
     if (!eligibleRef.current) return;
+    // A metric may arrive before the other tab's storage event.
+    if (!hasOptionalTrackingConsent() || hasPrivacySignalOptOut()) {
+      eligibleRef.current = false;
+      adapterRef.current.withdrawConsent();
+      return;
+    }
     if (window.location.search || window.location.hash) return;
     if (!isRumRouteEligible(window.location.pathname)) return;
     const bucket = getBucket();

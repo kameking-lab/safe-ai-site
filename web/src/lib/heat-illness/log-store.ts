@@ -31,6 +31,8 @@ export type HeatLogEntry = {
   /** 黒球温度（未測定は null）。 */
   globeTempC: number | null;
   environment: Environment;
+  /** 旧記録では日射の有無は未記録。 */
+  hasSolarLoad?: boolean;
   workIntensity: WorkIntensity;
   acclimatization: AcclimatizationState;
   /** 算出 WBGT（℃）。 */
@@ -160,7 +162,9 @@ export function recordToCsv(rec: HeatLogRecord): string {
       e.airTempC,
       e.humidity,
       e.globeTempC,
-      ENV_JA[e.environment],
+      e.hasSolarLoad === undefined
+        ? ENV_JA[e.environment]
+        : `${ENV_JA[e.environment]}（日射${e.hasSolarLoad ? "あり" : "なし"}）`,
       INTENSITY_JA[e.workIntensity],
       ACCLIM_JA[e.acclimatization],
       e.wbgt,

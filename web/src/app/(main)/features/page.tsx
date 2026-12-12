@@ -9,14 +9,14 @@ import { PageJsonLd } from "@/components/page-json-ld";
 const VISIBLE_FEATURE_COUNT = FEATURE_PORTFOLIO.filter(
   (feature) => feature.tier !== 4 && feature.searchable,
 ).length;
-const FEATURES_DESCRIPTION = `利用できる${VISIBLE_FEATURE_COUNT}件の入口を、主力機能・実務支援・自動化サンプルに分けて表示します。再検証中・非公開の機能は主力導線から除外しています。`;
+const FEATURES_DESCRIPTION = `朝礼の準備、法令の確認、安全教育などに使える${VISIBLE_FEATURE_COUNT}件の機能と自動化の例を、目的やキーワードで探せます。`;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/features" },
-  title: "全機能｜主力・実務支援・自動化サンプル",
+  title: "全機能｜朝礼・法令確認・安全教育のツールを探す",
   description: FEATURES_DESCRIPTION,
   openGraph: withSiteOpenGraph("/features", {
-    title: "全機能｜主力・実務支援・自動化サンプル",
+    title: "全機能｜朝礼・法令確認・安全教育のツールを探す",
     description: FEATURES_DESCRIPTION,
   }),
 };
@@ -25,7 +25,7 @@ export default function FeaturesPage() {
   return (
     <>
       <PageJsonLd
-        name="全機能｜主力・実務支援・自動化サンプル"
+        name="全機能"
         description={FEATURES_DESCRIPTION}
         path="/features"
       />

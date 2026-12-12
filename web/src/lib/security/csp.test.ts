@@ -65,6 +65,17 @@ describe("request-scoped Content Security Policy", () => {
     expect(directive(compatibility, "script-src")).not.toContain("'nonce-");
   });
 
+  it("permits Google consent messages in both policies", () => {
+    for (const policy of [
+      buildContentSecurityPolicy({ nonce: "test", development: false }),
+      buildPreviewEnforcedContentSecurityPolicy(false),
+    ]) {
+      for (const name of ["script-src", "connect-src", "frame-src"]) {
+        expect(directive(policy, name)).toContain("https://fundingchoicesmessages.google.com");
+      }
+    }
+  });
+
   it("creates a fresh base64 nonce", () => {
     const first = createCspNonce();
     const second = createCspNonce();

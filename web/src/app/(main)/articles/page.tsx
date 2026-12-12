@@ -1,7 +1,8 @@
-﻿import type { Metadata } from "next";
+﻿import { WorkedExample } from "../_components/worked-example";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, ClipboardList, HardHat, type LucideIcon } from "lucide-react";
-import { getPublishedArticleIndex } from "@/lib/articles";
+import { getPublishedArticleIndex, hasPublishedArticles } from "@/lib/articles";
 import { ogImageUrl } from "@/lib/og-url";
 import { PageContainer } from "@/components/layout";
 import { PageJsonLd } from "@/components/page-json-ld";
@@ -10,7 +11,7 @@ import { SafetyGuideLinks } from "@/components/safety-guide-links";
 const _title = "労働安全 解説記事一覧";
 const _desc = "労働安全衛生の解説記事と現場の安全ガイド。KY用紙の記入例、化学物質RAの進め方、サイネージの使い方を確認できます。";
 
-export const metadata: Metadata = {
+const pageMetadata: Metadata = {
   title: _title,
   description: _desc,
   alternates: { canonical: "/articles" },
@@ -31,6 +32,12 @@ export const metadata: Metadata = {
   },
 };
 
+export function generateMetadata(): Metadata {
+  return hasPublishedArticles()
+    ? pageMetadata
+    : { ...pageMetadata, robots: { index: false, follow: true } };
+}
+
 const CATEGORY_LABELS: Record<string, { icon: LucideIcon; label: string }> = {
   "law-update": { icon: ClipboardList, label: "法改正" },
   guide: { icon: BookOpen, label: "運用ガイド" },
@@ -49,6 +56,17 @@ export default function ArticlesIndexPage() {
           労働安全 解説記事
         </h1>
       </header>
+      {articles.length === 0 && (
+        <p className="mb-4 text-sm leading-6 text-slate-700 dark:text-slate-300">
+          現在、公開中の解説記事はありません。KY用紙の記入例や作業前の確認方法は、下の「現場の安全ガイド」からご覧ください。
+        </p>
+      )}
+      <WorkedExample
+        title="記事を朝礼の問いに変える"
+        example="KY用紙の記入例を読むときは、例文の場所と作業を自分の班のものに置き換えます。「足元に注意」なら「裏口の段差は、荷物を持った状態で見えるか」と問い、現地で見え方を確かめてから対策を書きます。"
+        question="記事の日付はどれを見ればよい？"
+        answer="「公開」は記事を出した日、「編集更新」は記事の編集やデータの更新をした日です。人が本文を確認した日は「人手内容確認」、出典のリンク先にアクセスできた日は「公式URL取得確認」で示します。法令を引用するときは資料本文の施行日も確認してください。"
+      />
       <SafetyGuideLinks />
 
       {articles.length > 0 ? (

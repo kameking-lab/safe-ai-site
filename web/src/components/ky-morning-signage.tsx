@@ -68,7 +68,7 @@ export function KyMorningSignage() {
     };
   }, []);
 
-  const fitActive = fitEnabled && !printing;
+  const fitActive = fitEnabled && record !== null && !printing;
   const { outerRef, contentRef, scale } = useFitToScreen({
     enabled: fitActive,
     deps: [record, lang, twoCol],
@@ -185,8 +185,11 @@ export function KyMorningSignage() {
     : "";
 
   return (
-    <main className={`${fitActive && record ? "h-[100dvh] overflow-hidden" : "min-h-[100dvh]"} bg-slate-900 text-white print:h-auto print:overflow-visible print:bg-white print:text-slate-900`}>
-      <div className={`mx-auto flex w-full max-w-[2200px] flex-col px-[clamp(1rem,3vw,4rem)] py-[clamp(0.75rem,2vw,2rem)] ${fitActive && record ? "h-full max-h-full" : "min-h-[100dvh]"}`}>
+    <main
+      data-signage-fullscreen={fitActive || undefined}
+      className={`${fitActive ? "h-[100dvh] overflow-hidden" : "min-h-[100dvh]"} bg-slate-900 text-white print:h-auto print:overflow-visible print:bg-white print:text-slate-900`}
+    >
+      <div className={`mx-auto flex w-full max-w-[2200px] flex-col px-[clamp(1rem,3vw,4rem)] py-[clamp(0.75rem,2vw,2rem)] ${fitActive ? "h-full max-h-full" : "min-h-[100dvh]"}`}>
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 print:hidden">
           <p className="text-sm font-bold tracking-widest text-emerald-300">{L.signageTitle}</p>
           <div className="flex flex-wrap items-center gap-2">

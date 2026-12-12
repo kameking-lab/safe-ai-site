@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import {
   hasOptionalTrackingConsent,
+  hasPrivacySignalOptOut,
   OPTIONAL_TRACKING_CONSENT_EVENT,
 } from "@/lib/analytics-privacy";
 import {
@@ -64,16 +65,6 @@ function deviceClass(): RawAutomationFunnelEvent["deviceClass"] {
   return "desktop";
 }
 
-function privacySignalPresent(): boolean {
-  return (
-    navigator.doNotTrack === "1" ||
-    Boolean(
-      (navigator as Navigator & { globalPrivacyControl?: boolean })
-        .globalPrivacyControl,
-    )
-  );
-}
-
 /**
  * Clears both session identifiers as soon as optional consent is withdrawn.
  * This boundary is mounted independently from event calls so a later
@@ -81,7 +72,7 @@ function privacySignalPresent(): boolean {
  */
 export function AutomationFunnelConsentBoundary() {
   useEffect(() => {
-    if (!hasOptionalTrackingConsent()) clearBucket();
+    if (!hasOptionalTrackingConsent() || hasPrivacySignalOptOut()) clearBucket();
     const handleConsent = (event: Event) => {
       const next = (event as CustomEvent<"granted" | "denied">).detail;
       if (next !== "granted") clearBucket();
@@ -112,7 +103,7 @@ export function queueAutomationFunnelEvent(
     typeof window === "undefined" ||
     window.location.hostname !== "www.anzen-ai-portal.jp" ||
     !hasOptionalTrackingConsent() ||
-    privacySignalPresent()
+    hasPrivacySignalOptOut()
   ) {
     clearBucket();
     return;

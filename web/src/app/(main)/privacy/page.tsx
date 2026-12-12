@@ -22,8 +22,20 @@ export default function PrivacyPage() {
       <PageJsonLd name="プライバシーポリシー" description="安全AIポータルのプライバシーポリシー。個人情報の取り扱いについて説明しています。" path="/privacy" />
         <div>
           <h1 className="text-xl font-bold text-slate-900">プライバシーポリシー</h1>
-          <p className="mt-2 text-sm text-slate-500">最終更新日: 2026年11月10日</p>
+          <p className="mt-2 text-sm text-slate-500">最終更新日　<time dateTime="2026-12-12">2026年12月12日</time></p>
         </div>
+
+        <nav aria-label="プライバシーポリシーの目次" className="flex flex-wrap gap-x-5 rounded-xl bg-slate-50 px-4 py-2 text-sm font-bold text-emerald-900 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:underline">
+          <a href="#collection">取得する情報</a>
+          <a href="#purpose">利用目的</a>
+          <a href="#external-services">委託先</a>
+          <a href="#ai-processing">AIへの入力</a>
+          <a href="#retention">保有期間</a>
+          <a href="#cookies">Cookieと広告</a>
+          <a href="#cookie-status">現在の設定</a>
+          <a href="#requests">開示・訂正・削除の請求</a>
+          <a href="#ios-app">iOSアプリ</a>
+        </nav>
 
         <section id="security" className="scroll-mt-24 space-y-3">
           <h2 className="text-base font-bold text-slate-900">情報を守るための取り組み</h2>
@@ -31,7 +43,7 @@ export default function PrivacyPage() {
             <li className="list-disc">通信は暗号化（HTTPS）して送受信します。</li>
             <li className="list-disc">ログインは Google などの外部アカウントで行い、パスワードを当サイトに保存しません。</li>
             <li id="oauth" className="list-disc scroll-mt-24">
-              Google・Apple のログインで受け取るのは、氏名、メールアドレス、プロフィール画像（標準のログイン範囲）だけです。本人確認と、会員のデータ・購入の持ち主の識別に使います。Google Drive、連絡先、カレンダーの権限は要求しません。ログインしなくても資料の閲覧・検索は使えます。登録情報の削除は<a className="underline hover:text-emerald-700" href="/contact">お問い合わせ</a>（アプリでは「会員・Pro」のアカウント削除）から依頼できます。
+              Google・Apple のログインで受け取るのは、氏名、メールアドレス、プロフィール画像（標準のログイン範囲）だけです。本人確認と、会員のデータ・購入の持ち主の識別に使います。Google Drive、連絡先、カレンダーの権限は要求しません。ログインしなくても資料の閲覧・検索は使えます。登録情報の削除は<a className="underline hover:text-emerald-700" href="/contact?category=other">お問い合わせ</a>（アプリでは「会員・Pro」のアカウント削除）から依頼できます。
             </li>
             <li className="list-disc">お問い合わせ・ご相談・メール登録の内容は、第3項の目的以外に使いません。問い合わせ受信・フィードバック・メルマガ登録のサーバーログには、氏名・メールアドレス・相談内容を記録しません。</li>
             <li className="list-disc">AIへの質問は、名前や住所などを書かなくても使えます。個人情報らしい入力を検知した場合は外部へ送信しません。</li>
@@ -49,12 +61,12 @@ export default function PrivacyPage() {
             個人情報保護に関するお問い合わせは
             <a className="underline hover:text-emerald-700" href={OPERATOR_INFO_PATH}>運営者情報</a>
             <span aria-hidden="true"> · </span>
-            <a className="underline hover:text-emerald-700" href="/contact">お問い合わせフォーム</a>
+            <a className="underline hover:text-emerald-700" href="/contact?category=other">お問い合わせフォーム</a>
             よりご連絡ください。
           </p>
         </section>
 
-        <section className="space-y-3">
+        <section id="collection" className="scroll-mt-24 space-y-3">
           <h2 className="text-base font-bold text-slate-900">2. 取得する情報と取得方法</h2>
           <p className="text-sm leading-7 text-slate-600">
             当方は、以下の情報を取得します。
@@ -70,7 +82,12 @@ export default function PrivacyPage() {
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">Cookie・ローカルストレージ</span>
-              ：表示言語、表示サイズ、ふりがな表示設定、KY用紙・打合せ・安全記録のドラフト、選択地点、テーマ設定などの利用者設定・現場記録。お問い合わせの下書きもブラウザに一時保存し、フォームから消去できます
+              ：表示言語、表示サイズ、ふりがな表示設定、KY用紙・打合せ・安全記録のドラフト、選択地点、テーマ設定などの利用者設定・現場記録。
+            </li>
+            <li className="list-disc">
+              <span className="font-semibold text-slate-700">お問い合わせの下書き</span>
+              ：入力内容はこのブラウザに一時保存します。用件が指定されたリンクから開くと、用件を切り替えるたびにその用件の下書きを表示します。リンクでテーマも指定された場合は、そのテーマ専用の下書きを使います。用件の指定がない場合は、用件を変えても同じ下書きを使います。
+              最後の保存から24時間を過ぎた下書きは、次にその下書きを読み込む際に削除します。共有端末では、使った下書きごとに「下書きを消去」を選んでください。
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">AI 機能の入力内容</span>
@@ -86,7 +103,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <section className="space-y-3">
+        <section id="purpose" className="scroll-mt-24 space-y-3">
           <h2 className="text-base font-bold text-slate-900">3. 利用目的</h2>
           <ul className="ml-4 space-y-1 text-sm text-slate-600">
             <li className="list-disc">お問い合わせ・導入相談への返信、見積り、打合せ調整</li>
@@ -96,7 +113,7 @@ export default function PrivacyPage() {
             <li className="list-disc">月次メールダイジェスト（法改正・労災速報のまとめ）の配信（購読者のみ）。解除時は配信停止状態に変更します。コンタクト情報自体の削除は、お問い合わせ窓口から別途請求できます</li>
             <li className="list-disc">サービスの安定運用・障害調査・不正アクセス防止・セキュリティ確保</li>
             <li className="list-disc">利用傾向の統計分析、機能改善、品質向上</li>
-            <li className="list-disc">同意に基づく広告配信、広告の効果測定、不正利用防止</li>
+            <li className="list-disc">広告の配信とパーソナライズ、広告の効果測定、不正利用防止</li>
             <li className="list-disc">法令・行政機関・裁判所の要請に応じた対応</li>
           </ul>
         </section>
@@ -134,7 +151,7 @@ export default function PrivacyPage() {
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">アクセス解析・広告配信</span>
-              ：Google LLC（米国・Google Analytics / Google AdSense）および広告配信パートナー — 任意 Cookie の許可後に、閲覧ページ、IPアドレス、端末・ブラウザ情報、Cookie識別子等を処理する場合があります。広告配信では第三者配信事業者・広告ネットワークの Cookie が使用される場合があります。詳細と設定方法は第6項をご覧ください。
+              ：Google Analytics によるアクセス解析は、許可を得た場合に行います。Google AdSense の広告スクリプトは、対象ページを開いたときに読み込みます。Google は、これらのサービスを利用するサイトでの情報の取り扱いを公開しています。詳細と設定方法は第6項をご覧ください。
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">アフィリエイト</span>
@@ -147,7 +164,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <section className="space-y-3">
+        <section id="ai-processing" className="scroll-mt-24 space-y-3">
           <h2 className="text-base font-bold text-slate-900">4-2. AI機能のデータ処理（Gemini API）</h2>
           <p className="text-sm leading-7 text-slate-600">
             本サービスの生成AI機能は、Google LLC が提供する
@@ -193,7 +210,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <section className="space-y-3">
+        <section id="retention" className="scroll-mt-24 space-y-3">
           <h2 className="text-base font-bold text-slate-900">5. 保有期間</h2>
           <ul className="ml-4 space-y-1 text-sm text-slate-600">
             <li className="list-disc">購入監査情報：退会後も取引所有者を監査用の仮名IDへ置き換え、不正利用・重複購入の確認のため7年間保持します。完全に匿名化された情報という意味ではありません。</li>
@@ -206,7 +223,7 @@ export default function PrivacyPage() {
           </ul>
         </section>
 
-        <section className="space-y-3">
+        <section id="cookies" className="scroll-mt-24 space-y-3">
           <h2 className="text-base font-bold text-slate-900">6. Cookie・ローカルストレージ</h2>
           <p className="text-sm leading-7 text-slate-600">
             本サービスは、表示設定・KYドラフト・地点選択などの利用者体験を維持するため、ブラウザのローカルストレージと Cookie を利用します。
@@ -224,13 +241,23 @@ export default function PrivacyPage() {
               <span className="font-semibold text-slate-700">分析（Analytics）</span>
               ：本サービスでは、利用傾向の把握および機能改善のため、環境変数
               <code className="mx-1 rounded bg-slate-100 px-1 text-xs text-slate-700">NEXT_PUBLIC_GA_MEASUREMENT_ID</code>
-              が設定されている場合に Google Analytics 4（GA4）を導入することがあります。GA4 は利用者が任意 Cookie を許可した後にだけ読み込まれ、`_ga` 等の Cookie によりページ閲覧の統計情報（匿名化された利用者識別子、ページパス、滞在時間など）が Google LLC（米国）へ送信されます。URLの検索語・クエリ文字列は送信せず、検索・AI・アカウント等の機微な入力画面は計測対象外です。お問い合わせに関する計測では、同意後に限り、相談ボタンのクリックや受付完了を、用件などの大分類で集計します。お問い合わせ画面での送信操作と受付完了は同じタブに一時保持し、30分以内に計測対象ページを開いた場合に送信します。名前、メール、会社名、相談本文、受付番号および入力したツール名は送信しません。導入の有無は本ページ末尾の「現在の Cookie 利用状況」で確認できます。GA4 のデータ取扱いは
+              が設定されている場合に Google Analytics 4（GA4）を導入することがあります。GA4 は利用者が任意 Cookie を許可した後にだけ読み込まれ、`_ga` 等の Cookie によりページ閲覧の統計情報（匿名化された利用者識別子、ページパス、滞在時間など）が Google LLC（米国）へ送信されます。当サイトが作成する閲覧イベントの URL からは検索語などを除き、共有元を示す所定の値だけを残します。検索・AI・アカウント等の機微な入力画面は計測対象外です。お問い合わせに関する計測では、同意後に限り、相談ボタンのクリックや受付完了を、用件などの大分類で集計します。お問い合わせ画面での送信操作と受付完了は同じタブに一時保持し、30分以内に計測対象ページを開いた場合に送信します。名前、メール、会社名、相談本文、受付番号および入力したツール名は送信しません。導入の有無は第6-2項の「現在の Cookie 利用状況」で確認できます。GA4 のデータ取扱いは
               <a className="ml-0.5 underline hover:text-emerald-700" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google プライバシーポリシー</a>
               に従います。
             </li>
             <li className="list-disc">
-              <span className="font-semibold text-slate-700">広告（Advertising）</span>
-              ：本サービスでは Google AdSense を利用した第三者配信広告を掲載する場合があります。広告配信が有効な環境で、利用者が任意 Cookie を許可した後にのみ広告スクリプトを読み込みます。Google およびそのパートナーは広告 Cookie を使用し、本サービスや他のサイトへの過去のアクセス情報に基づく広告を配信する場合があります。配信時には、閲覧ページのURL、IPアドレス、端末・ブラウザ情報、Cookie識別子等が Google や広告配信事業者へ送信され、広告配信・効果測定・不正利用防止等に利用される場合があります。詳しくは
+              {/* 2026-12-12 確認
+                  https://support.google.com/adsense/answer/7670312?hl=ja
+                  https://support.google.com/adsense/answer/13554116?hl=ja
+                  https://support.google.com/adsense/answer/10960768?hl=ja
+                  https://policies.google.com/technologies/partner-sites?hl=ja */}
+              <span className="font-semibold text-slate-700">広告（Google AdSense）</span>
+              ：解説や事故事例、計算ツールなど一部の公開ページでは、当サイトの「許可する」を選ぶ前から広告スクリプトを読み込みます。
+              日本などでは初期設定で、過去の閲覧情報などに基づくパーソナライズ広告が表示される場合があります。
+              欧州経済領域（EEA）・英国・スイスの利用者にパーソナライズ広告を配信する場合、Google は Google 認定の同意管理ツール（CMP）の使用を求めています。同意画面が表示された場合は、そこで広告に関する設定を選択してください。
+              <a className="underline" href="https://support.google.com/adsense/answer/13554116?hl=ja">Google の同意管理要件</a>（2026年12月12日確認）。
+
+              Google にページの URL や IP アドレスなどが送信され、Google が Cookie を読み書きすることがあります。詳しくは
               <a className="ml-0.5 underline hover:text-emerald-700" href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener noreferrer">Google によるパートナーサイトの情報利用</a>
               をご覧ください。
             </li>
@@ -244,13 +271,15 @@ export default function PrivacyPage() {
             </li>
           </ul>
           <p className="text-sm leading-7 text-slate-600">
-            <span className="font-semibold text-slate-700">分析・広告 Cookie のオプトアウト：</span>
-            本ページなどに表示される画面左下の「Cookie設定」から「拒否する」を選ぶと、同意を撤回できます。変更後はページを再読み込みしてください。当サイトから削除可能な Google の任意 Cookie は削除しますが、第三者ドメインの Cookie はブラウザの設定から削除・ブロックしてください。GA4 の計測は
+            <span className="font-semibold text-slate-700">アクセス解析と広告のパーソナライズを止めるには：</span>
+            本ページなどの画面左下の「Cookie設定」を開き、「拒否する」を選ぶと、アクセス解析への同意を撤回できます。
+            同じブラウザで開いている当サイトの別タブにも、設定変更を受け取った時点で反映します。休止中のタブでは反映が遅れることがあります。
+            当サイトから削除できる Google の対象 Cookie は削除します。第三者ドメインの Cookie はブラウザの設定から削除・ブロックしてください。GA4 の計測は
             <a className="ml-0.5 underline hover:text-emerald-700" href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">Google アナリティクス オプトアウト アドオン</a>
             の導入でも無効化できます。
           </p>
           <p className="text-sm leading-7 text-slate-600">
-            パーソナライズド広告は
+            Google のパーソナライズド広告は
             <a className="ml-0.5 underline hover:text-emerald-700" href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Google の広告設定</a>
             で無効にできます。その他の第三者配信事業者については、各事業者の設定、または
             <a className="ml-0.5 underline hover:text-emerald-700" href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">第三者広告のオプトアウト（AboutAds）</a>
@@ -259,27 +288,36 @@ export default function PrivacyPage() {
           <p className="text-sm leading-7 text-slate-600">
             <span className="font-semibold text-slate-700">データに関するご請求：</span>
             分析・広告 Cookie の利用範囲・送信先・オプトアウト手段は本ポリシーに記載しています。適用される法令に基づく開示・訂正・削除・処理停止等のご請求は
-            <a className="underline hover:text-emerald-700" href="/contact">お問い合わせフォーム</a>
+            <a className="underline hover:text-emerald-700" href="/contact?category=other">お問い合わせフォーム</a>
             よりお寄せいただけます。
           </p>
           <p className="text-sm leading-7 text-slate-600">
             <span className="font-semibold text-slate-700">同意管理バナーについて：</span>
-            任意の分析・広告スクリプトは初期状態では読み込まず、同意管理バナーで「許可する」を選んだ場合のみ有効化します。「拒否する」を選んでも必須機能は利用できます。選択はこのブラウザのローカルストレージに保存され、本ページなどの画面左下の「Cookie設定」から変更できます。DNT（Do Not Track）または GPC（Global Privacy Control）が有効な場合や、検索語・個人情報等を扱う対象外の画面では、許可後も任意スクリプトを読み込みません。
+            アクセス解析と匿名Web Vitals計測は「許可する」を選んだ後に限ります。「閉じる」だけでは許可になりません。
+            許可・拒否の選択はこのブラウザのローカルストレージに保存し、「Cookie設定」から変更できます。
+            「拒否する」を選んだ場合や、DNT（Do Not Track）または GPC（Global Privacy Control）を検出した場合は、任意の計測を停止し、以後の広告リクエストには非パーソナライズを指定します。
+            広告スクリプトの読み込みや広告の表示は続きます。非パーソナライズ広告でも、広告の表示回数の制限や集計に Cookie が使われる場合があります。
+            拒否しても必須機能は利用できます。サイネージ、AIチャット、アカウントなどの画面は広告の対象外です。
           </p>
         </section>
 
-        <section className="space-y-3">
+        <section id="cookie-status" className="scroll-mt-24 space-y-3">
           <h2 className="text-base font-bold text-slate-900">6-2. 現在の Cookie 利用状況（動的表示）</h2>
           <PrivacyCookieStatus />
         </section>
 
-        <section className="space-y-3">
+        <section id="requests" className="scroll-mt-24 space-y-3">
           <h2 className="text-base font-bold text-slate-900">7. 開示・訂正・利用停止等のご請求</h2>
           <p className="text-sm leading-7 text-slate-600">
-            利用者は、当方が保有する自身の個人情報について、個人情報保護法に基づき、利用目的の通知・開示・訂正・追加・削除・利用停止・消去・第三者提供の停止を請求することができます。
-            本人確認のうえ合理的な範囲で対応します。
-            <a className="underline hover:text-emerald-700" href="/contact">お問い合わせフォーム</a>
-            よりご連絡ください。
+            ご自身の保有個人データについて、開示を請求できます。内容が事実と異なる場合は、訂正・追加・削除を請求できます。
+            利用目的の通知、利用停止・消去、第三者提供の停止なども含め、手続きごとに法令上の条件があります。
+            ご請求の際は、対象のサービスと希望する手続きを
+            <a className="underline hover:text-emerald-700" href="/contact?category=other">お問い合わせフォーム</a>
+            の「その他」にご記入ください。
+          </p>
+          <p className="text-sm leading-7 text-slate-600">
+            <a className="underline hover:text-emerald-700" href="https://www.ppc.go.jp/personalinfo/legal/guidelines_tsusoku/">個人情報保護委員会「個人情報の保護に関する法律についてのガイドライン（通則編）」</a>
+            （<time dateTime="2026-12-12">2026年12月12日</time>確認）
           </p>
         </section>
 
@@ -309,7 +347,7 @@ export default function PrivacyPage() {
           <h2 className="text-base font-bold text-slate-900">11. お問い合わせ窓口</h2>
           <p className="text-sm leading-7 text-slate-600">
             本ポリシーに関するご質問・ご請求は、
-            <a className="underline hover:text-emerald-700" href="/contact">お問い合わせフォーム</a>
+            <a className="underline hover:text-emerald-700" href="/contact?category=other">お問い合わせフォーム</a>
             よりご連絡ください。
           </p>
         </section>
@@ -318,7 +356,7 @@ export default function PrivacyPage() {
           <p className="text-sm leading-7 text-slate-600">危険と対策の候補を作るため、「危険を探す」を押すと、入力した説明と天気をGoogleのGeminiに送ります。写真を使う場合は、端末で顔を自動で探してぼかし、ぼかしを確かめてもらってから送ります（自動では見落とすことがあるため、指でなぞってぼかせます）。位置情報は消してから送ります。写真はAIでの解析のあと、サーバーには残しません。参加者の名前・顔写真・サインは参加確認用で、AIには送りません。</p>
           <p className="text-sm leading-7 text-slate-600">記録は端末に、Proのクラウド保存（初回に同意を得ます）では本人だけが開ける非公開領域に保存します。保存期間は3年です。Proの解約後90日間は保存済みPDFを取り出せ、90日を過ぎたクラウドの記録は消します。退会したときは、クラウドの記録をすべて消します。「保存した記録」の「削除」で、写真とサインを含む記録を、料金プランに関係なくいつでも消せます。端末には、記録と、入力を楽にするため最近の参加者の名前（30人まで）を残します。共有端末では端末を使う人がこれらを見られます。</p>
         </section>
-        <section id="ios-app" className="space-y-3">
+        <section id="ios-app" className="scroll-mt-24 space-y-3">
           <h2 className="text-base font-bold text-slate-900">iOSアプリのデータ処理</h2>
           <p className="text-sm leading-7 text-slate-600">ログイン資格情報は端末のKeychain、表示設定等は端末ストレージに保存します。Apple・GoogleのログインとRevenueCatの購入処理に会員対応IDを使用します。退会時、ウェブ購読は現在の支払い期間の終了日に解約します。App Storeの購読は先にApp Storeで解約してください。Apple、Stripe、RevenueCat側に残る購入記録は各社の方針に従い、本サービスの退会だけで同時に削除されるものではありません。外部事業者側のデータ削除についてはお問い合わせ窓口で受け付けます。</p>
         </section>

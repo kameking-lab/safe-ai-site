@@ -32,10 +32,17 @@ function make(over: Partial<IncidentReport> = {}): IncidentReport {
 }
 
 describe("summarizeIncident / FORM_TYPE_JA", () => {
-  it("サマリーに主要項目が入り、様式名が和名化", () => {
+  it("既存の保存値をサマリーとCSVで報告区分として表示する", () => {
     const s = summarizeIncident(make());
     expect(s.victimName).toBe("被災 太郎");
-    expect(FORM_TYPE_JA[s.formType]).toContain("様式第23号");
+    expect(FORM_TYPE_JA[s.formType]).toBe("死亡または休業4日以上");
+    expect(FORM_TYPE_JA["24"]).toBe("休業4日未満");
+    for (const formType of ["23", "24"] as const) {
+      const csv = incidentToCsv(make({ formType }));
+      expect(csv).toContain("報告区分");
+      expect(csv).toContain(FORM_TYPE_JA[formType]);
+      expect(csv).not.toContain("様式");
+    }
   });
 });
 

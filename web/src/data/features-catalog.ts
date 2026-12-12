@@ -531,6 +531,26 @@ const ALL_FEATURES: FeatureItem[] = [
     tags: ["事故", "死亡災害", "DB"],
   },
   {
+    slug: "fatal-accidents-by-industry",
+    title: "死亡災害の業種別分析",
+    summary: "業種ごとの事故の型と起因物を確認",
+    description:
+      "原典照合済みの死亡災害個票を業種別に集計。発生年・月・時間帯・事業場規模の内訳を確認し、組み合わせごとに事例を読めます。",
+    href: "/fatal-accidents/by-industry",
+    category: "databases",
+    tags: ["業種", "死亡災害", "統計"],
+  },
+  {
+    slug: "fatal-accidents-by-type",
+    title: "死亡災害の事故の型別分析",
+    summary: "同じ事故の型を業種・起因物で比較",
+    description:
+      "墜落・転落やはさまれ・巻き込まれなどの死亡災害を事故の型から調べ、業種ごとの起因物と発生状況を照合済み個票で確認できます。",
+    href: "/fatal-accidents/by-type",
+    category: "databases",
+    tags: ["事故の型", "死亡災害", "統計"],
+  },
+  {
     slug: "accidents-analytics",
     title: "事故分析ダッシュボード",
     summary: "死亡災害個票を12種類の条件で分析",
@@ -675,10 +695,10 @@ const ALL_FEATURES: FeatureItem[] = [
   // LMS entry removed: pre-launch β waitlist only. Audit reference F-001.
   {
     slug: "notifications",
-    title: "通知センター・配信設定",
-    summary: "気象警報・法改正・重大災害情報を見逃さない",
+    title: "RSS購読とサイネージの通知",
+    summary: "更新情報の購読と気象警報の通知方法",
     description:
-      "ヘッダーの通知センター（ベル）、画面表示中のOS通知、RSS購読を提供します。気象警報メール配信は、重複防止と配信監視の整備中です。",
+      "法改正や事故速報などのRSSフィードを選べます。サイネージの表示中に使えるOS通知の設定方法も紹介します。",
     href: "/notifications",
     category: "management",
     tags: ["通知", "配信"],
@@ -735,6 +755,15 @@ export const FEATURES: FeatureItem[] = ALL_FEATURES.filter(
     feature.slug !== "construction-calc" &&
     isPublicRouteAvailable(feature.href),
 );
+
+// 操作へのリンクが中心の短い紹介ページは、本文の拡充まで検索対象から外す。
+const SHORT_FEATURE_CATEGORIES = new Set<FeatureCategoryId>([
+  "ai-chat", "chemical-ra", "ky", "safety-equipment", "education", "management", "signage",
+]);
+
+export function isIndexableFeatureCategory(id: FeatureCategoryId): boolean {
+  return !SHORT_FEATURE_CATEGORIES.has(id) && getFeaturesByCategory(id).length > 0;
+}
 
 export function getFeaturesByCategory(categoryId: FeatureCategoryId): FeatureItem[] {
   return FEATURES.filter((f) => f.category === categoryId);

@@ -114,8 +114,10 @@ type AccidentDatabasePanelProps = {
   errorMessage?: string | null;
 };
 
-function filterOptions(cases: AccidentCase[]) {
+function filterOptions(cases: AccidentCase[], selectedType: AccidentDatabasePanelProps["selectedType"]) {
   const set = new Set<AccidentType>();
+  // 旧URL・履歴から復元した条件は、現在の収録件数が0でも選択欄に残す。
+  if (selectedType !== "すべて") set.add(selectedType);
   for (const item of cases) {
     set.add(item.type);
   }
@@ -134,7 +136,7 @@ export function AccidentDatabasePanel({
   errorMessage,
 }: AccidentDatabasePanelProps) {
   const router = useRouter();
-  const options = filterOptions(allCases);
+  const options = filterOptions(allCases, selectedType);
   const categoryOptions = ["すべて", ...ALL_ACCIDENT_CATEGORIES] as const;
   const [page, setPage] = useState(0);
   const [selectedIndustries, setSelectedIndustriesState] = useState<Set<IndustryKey>>(new Set());

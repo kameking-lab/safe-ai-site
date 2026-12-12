@@ -75,9 +75,8 @@ export function NotificationSettingsPanel() {
         </p>
         <p className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 font-semibold text-amber-900">
           <Info className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />
-          制約（正直な注記）: この通知は<span className="underline">ページを開いているタブからのみ</span>発火します。
-          ブラウザを閉じている端末には届きません。閉じていても届く本来のプッシュ通知（Web Push）は、
-          通知鍵（VAPID）の発行後に対応予定です（発行手順は5分・docs/vapid-push-setup-guide に用意済み）。
+          このサイトを開いている間だけ通知します。「気象警報の対象地域」を選び、ブラウザで通知を許可してください。
+          通知を止めるときは「画面表示中のOS通知を出す」のチェックを外してください。
         </p>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">

@@ -10,7 +10,7 @@ import type { AccidentCase } from "@/lib/types/domain";
  * Combines three data sources:
  *  1. compact.json (MHLW deaths 2019-2023, 4,043 entries with type/industry/cause/time/size)
  *  2. records-2024.jsonl (MHLW deaths 2024, 739 entries with prefecture/age)
- *  3. curated cases (real-accident-cases-*.ts, ~290 entries with severity/causes/prevention)
+ *  3. public case library (primary-source verified records only)
  *
  * The combined dataset feeds case-level aggregations; pre-computed JSON
  * aggregates in src/data/aggregates-mhlw/ feed full-DB scale views.

@@ -20,6 +20,14 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // 保存用ハッシュの対象。生成元が付けた先頭コメントを削除せずに検査する。
+  {
+    files: [
+      "src/data/laws/egov-verified-corpus.generated.ts",
+      "src/data/laws/egov-verified-excerpts.generated.ts",
+    ],
+    linterOptions: { reportUnusedDisableDirectives: "off" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

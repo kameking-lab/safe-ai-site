@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { GET } from "./route";
+import { getPublishedArticleIndex } from "@/lib/articles";
 import { computeSitemapFreshness } from "@/lib/sitemap/freshness";
 
 // 柱C-3-4 / A-3: sitemap-index.xml の子サイトマップ lastmod を「実データ最新日」に揃えた
@@ -11,6 +12,8 @@ import { computeSitemapFreshness } from "@/lib/sitemap/freshness";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const BASE = "https://www.anzen-ai-portal.jp";
+
+const hasArticles = getPublishedArticleIndex().length > 0;
 
 async function getXml(): Promise<string> {
   const res = await GET();
@@ -28,12 +31,12 @@ describe("GET /sitemap-index.xml", () => {
     );
   });
 
-  it("は公開可能な6つの子サイトマップを順に列挙し、隔離中の事故・保護具を除外する", async () => {
+  it("は公開記事の有無に応じて子サイトマップを順に列挙し、隔離中の事故・保護具を除外する", async () => {
     const xml = await getXml();
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     expect(locs).toEqual([
       `${BASE}/sitemap.xml`,
-      `${BASE}/sitemap-articles.xml`,
+      ...(hasArticles ? [`${BASE}/sitemap-articles.xml`] : []),
       `${BASE}/sitemap-fatal-accidents.xml`,
       `${BASE}/sitemap-circulars.xml`,
       `${BASE}/sitemap-chemicals.xml`,
@@ -44,12 +47,12 @@ describe("GET /sitemap-index.xml", () => {
     expect(locs).not.toContain(`${BASE}/sitemap-equipment.xml`);
   });
 
-  it("の全 lastmod は YYYY-MM-DD 形式で6件", async () => {
+  it("の全 lastmod は YYYY-MM-DD 形式で子サイトマップごとに1件", async () => {
     const xml = await getXml();
     const mods = [...xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map(
       (m) => m[1],
     );
-    expect(mods.length).toBe(6);
+    expect(mods.length).toBe(hasArticles ? 6 : 5);
     for (const m of mods) expect(m).toMatch(ISO);
   });
 
@@ -62,9 +65,9 @@ describe("GET /sitemap-index.xml", () => {
     ].map((m) => [m[1], m[2]] as const);
     const map = Object.fromEntries(pairs);
     expect(map[`${BASE}/sitemap.xml`]).toBe(f.siteFreshest);
-    expect(map[`${BASE}/sitemap-articles.xml`]).toBe(f.freshestArticle);
+    expect(map[`${BASE}/sitemap-articles.xml`]).toBe(hasArticles ? f.freshestArticle : undefined);
     expect(map[`${BASE}/sitemap-accidents.xml`]).toBeUndefined();
-    expect(map[`${BASE}/sitemap-fatal-accidents.xml`]).toBe("2026-11-17");
+    expect(map[`${BASE}/sitemap-fatal-accidents.xml`]).toBe("2026-12-12");
     expect(map[`${BASE}/sitemap-circulars.xml`]).toBe("2026-08-02");
     expect(map[`${BASE}/sitemap-equipment.xml`]).toBeUndefined();
     expect(map[`${BASE}/sitemap-chemicals.xml`]).toBe(f.chemicalsDataUpdated);
@@ -78,7 +81,7 @@ describe("GET /sitemap-index.xml", () => {
  * と同型）: 実在する **子サイトマップルート** `sitemap-<slug>.xml/route.ts` が sitemap-index.xml
  * へ登録されているかを機械検知する。
  *
- * 上の "6つの子サイトマップを...列挙する" は forward（index が列挙する loc の面子・順序・lastmod）を
+ * 上の子サイトマップ列挙テスト は forward（index が列挙する loc の面子・順序・lastmod）を
  * 固定するが、逆向き「実在する route → index への登録」は皆無だった＝当班/他班が新しい子サイトマップ
  * `src/app/sitemap-<slug>.xml/route.ts` を新設しても sitemap-index.xml/route.ts の `children` へ
  * 追加し忘れると、その子サイトマップは index から参照されず **クローラの入口（robots.ts の
@@ -120,6 +123,7 @@ describe("sitemap-index.xml（逆カバレッジガード: 実在する子サイ
 
   const childRoutes = collectChildSitemapRoutes();
   const intentionallyUnlisted = new Set([
+    ...(hasArticles ? [] : ["/sitemap-articles.xml"]),
     // 一次個票との本文一致を再検証中の事故データは空urlsetで維持し、indexから外す。
     "/sitemap-accidents.xml",
     // 未検証の商品データを含むため空urlsetで維持し、indexからは明示的に外す。

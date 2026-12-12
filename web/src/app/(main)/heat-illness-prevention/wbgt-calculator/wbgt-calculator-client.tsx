@@ -1,48 +1,25 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import {
-  Droplet,
-  Wind,
-  Sun,
-  Activity,
-} from "lucide-react";
-import { calculateWBGT } from "@/lib/wbgt-engine";
+import { useState } from "react";
+import { Activity, Droplet } from "lucide-react";
+import { calculateWBGT, canEstimateWetBulb, WBGT_INPUT_LIMITS } from "@/lib/wbgt-engine";
 import { CollapsibleDetail } from "@/components/ui/collapsible-detail";
-import type { Environment } from "@/types/heat-illness";
 
-type FormState = {
-  airTempC: number;
-  humidity: number;
-  globeTempC: string;
-  windSpeedMps: number;
-  solarRadiationWm2: number;
-  environment: Environment;
-};
-
-const DEFAULTS: FormState = {
+const DEFAULTS = {
   airTempC: 32,
   humidity: 70,
   globeTempC: "",
-  windSpeedMps: 1.5,
-  solarRadiationWm2: 700,
-  environment: "outdoor",
+  hasSolarLoad: true,
 };
 
 export function WbgtCalculatorClient() {
-  const [form, setForm] = useState<FormState>(DEFAULTS);
-
-  const result = useMemo(() => {
-    const globe = parseFloat(form.globeTempC);
-    return calculateWBGT({
-      airTempC: form.airTempC,
-      humidity: form.humidity,
-      globeTempC: Number.isFinite(globe) ? globe : undefined,
-      windSpeedMps: form.windSpeedMps,
-      solarRadiationWm2: form.solarRadiationWm2,
-      environment: form.environment,
-    });
-  }, [form]);
+  const [form, setForm] = useState(DEFAULTS);
+  const { airTempC, humidity } = WBGT_INPUT_LIMITS;
+  const validWeather = canEstimateWetBulb(form.airTempC, form.humidity);
+  const globeTempC = form.globeTempC === "" ? NaN : Number(form.globeTempC);
+  const result = validWeather && Number.isFinite(globeTempC)
+    ? calculateWBGT({ ...form, globeTempC })
+    : null;
 
   function handleReset() {
     setForm(DEFAULTS);
@@ -52,9 +29,17 @@ export function WbgtCalculatorClient() {
     <div className="space-y-6">
       <section role="status" className="rounded-2xl border-2 border-sky-300 bg-sky-50 p-5 text-sky-950">
         <p className="text-sm font-bold">参考推定値（実測WBGTではありません）</p>
-        <p className="mt-1 text-4xl font-black tabular-nums">{result.wbgt.toFixed(1)} °C</p>
+        {result ? (
+          <p className="mt-1 text-4xl font-black tabular-nums">{result.wbgt.toFixed(1)} °C</p>
+        ) : !validWeather ? (
+          <p className="mt-2 font-bold">
+            気温は{airTempC.min}〜{airTempC.max}°C、相対湿度は{humidity.min}〜{humidity.max}%の範囲で入力してください。
+          </p>
+        ) : (
+          <p className="mt-2 font-bold">実測した黒球温度を入力してください。未測定の場合は計算できません。</p>
+        )}
         <p className="mt-3 text-sm leading-6">
-          気温・湿度から自然湿球温度を近似し、黒球温度が未入力の場合はさらに推定しています。
+          標準海面気圧を仮定し、自然湿球温度の代わりに気温と相対湿度から求めた湿球温度を使います。
           この値から作業中止、休憩時間、飲水量を決めたり、日次記録へ実測値として転記したりしないでください。
         </p>
         <a className="mt-3 inline-flex min-h-11 items-center font-bold underline" href="https://neccyusho.mhlw.go.jp/" target="_blank" rel="noopener noreferrer">
@@ -83,8 +68,7 @@ export function WbgtCalculatorClient() {
             value={form.airTempC}
             step={0.1}
             stepBy={0.5}
-            min={-10}
-            max={55}
+            {...airTempC}
             onChange={(v) => setForm((s) => ({ ...s, airTempC: v }))}
           />
           <NumberField
@@ -92,75 +76,38 @@ export function WbgtCalculatorClient() {
             value={form.humidity}
             step={1}
             stepBy={5}
-            min={5}
-            max={100}
+            {...humidity}
             onChange={(v) => setForm((s) => ({ ...s, humidity: v }))}
           />
           <div>
             <label className="block text-xs font-semibold text-slate-700">
               黒球温度 (°C)
-              <span className="ml-1 font-normal text-slate-400">（任意）</span>
             </label>
             <input
               type="number"
               inputMode="decimal"
               step={0.1}
+              aria-label="黒球温度 (°C)"
               value={form.globeTempC}
               onChange={(e) =>
                 setForm((s) => ({ ...s, globeTempC: e.target.value }))
               }
               className="mt-1 h-11 w-full rounded-md border border-slate-300 px-3 text-base focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-400"
-              placeholder="未測定なら空欄"
+              required
               autoComplete="off"
             />
-            <p className="mt-1 text-[11px] text-slate-500">
-              未入力の場合は風速・日射量から推計値を使用します。
-            </p>
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-700">
-              作業環境
-            </label>
+          <label className="block text-xs font-semibold text-slate-700">
+            日射の有無
             <select
-              value={form.environment}
-              onChange={(e) =>
-                setForm((s) => ({
-                  ...s,
-                  environment: e.target.value as Environment,
-                }))
-              }
+              value={form.hasSolarLoad ? "sun" : "shade"}
+              onChange={(e) => setForm((s) => ({ ...s, hasSolarLoad: e.target.value === "sun" }))}
               className="mt-1 h-11 w-full rounded-md border border-slate-300 px-2 text-base focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-400"
             >
-              <option value="outdoor">屋外（日射あり）</option>
-              <option value="indoor">屋内（日射なし）</option>
+              <option value="sun">日射あり</option>
+              <option value="shade">日射なし（屋外の日陰を含む）</option>
             </select>
-          </div>
-          {form.environment === "outdoor" && !form.globeTempC && (
-            <>
-              <NumberField
-                label="風速 (m/s)"
-                value={form.windSpeedMps}
-                step={0.1}
-                stepBy={0.5}
-                min={0}
-                max={20}
-                onChange={(v) => setForm((s) => ({ ...s, windSpeedMps: v }))}
-                icon={<Wind className="h-3.5 w-3.5 text-slate-500" />}
-              />
-              <NumberField
-                label="日射量 (W/m²)"
-                value={form.solarRadiationWm2}
-                step={10}
-                stepBy={50}
-                min={0}
-                max={1200}
-                onChange={(v) =>
-                  setForm((s) => ({ ...s, solarRadiationWm2: v }))
-                }
-                icon={<Sun className="h-3.5 w-3.5 text-slate-500" />}
-              />
-            </>
-          )}
+          </label>
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
@@ -187,21 +134,30 @@ export function WbgtCalculatorClient() {
         </ul>
       </section>
 
-      <CollapsibleDetail summary="参考推定の内訳（作業判断には使用不可）" className="print:hidden">
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <CollapsibleDetail summary="参考推定の内訳・計算式と根拠（作業判断には使用不可）" className="print:hidden">
+        {result && <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <ResultStat
-            label="自然湿球温度"
-            value={`${result.naturalWetBulbC.toFixed(1)} °C`}
+            label="湿球温度（近似）"
+            value={`${result.wetBulbC.toFixed(1)} °C`}
           />
           <ResultStat
             label="使用した黒球温度"
             value={`${result.globeTempUsedC.toFixed(1)} °C`}
           />
-        </dl>
-        <p className="mt-3">式：{result.notes}</p>
+        </dl>}
+        <p className="mt-3 font-bold">
+          {form.hasSolarLoad
+            ? "日射ありのWBGT＝0.7 × 湿球温度 ＋ 0.2 × 黒球温度 ＋ 0.1 × 気温"
+            : "日射なしのWBGT＝0.7 × 湿球温度 ＋ 0.3 × 黒球温度"}
+        </p>
         <p className="mt-2">
-          計算式の出典：JIS Z 8504 「暑熱環境－WBGT 指数に基づく作業者の熱ストレスの評価」、
-          JSOH「許容濃度等の勧告（暑熱）」、厚生労働省「職場における熱中症予防対策マニュアル」。
+          各温度は°Cで入力し、計算後に小数第1位まで表示します。湿球温度はStullの近似式で求めます。
+          低温と低湿度が重なる条件を避けるため、この教材では気温{airTempC.min}°C以上に絞っています。
+        </p>
+        <p className="mt-2">
+          出典（<time dateTime="2026-12-12">2026年12月12日</time>確認）：
+          <a className="underline" href="https://www.wbgt.env.go.jp/pdf/sympo/20220707_1.pdf#page=5" target="_blank" rel="noopener noreferrer">環境省掲載資料「WBGTの算出」</a>
+          、<a className="underline" href="https://doi.org/10.1175/JAMC-D-11-0143.1" target="_blank" rel="noopener noreferrer">Stull（2011）式（1）・図2</a>
         </p>
         <p className="mt-1">
           本ツールは近似計算の教育用参考値です。自然湿球温度を実測していないため、WBGT実測値の代替にはなりません。
@@ -219,7 +175,6 @@ function NumberField({
   min,
   max,
   onChange,
-  icon,
 }: {
   label: string;
   value: number;
@@ -229,7 +184,6 @@ function NumberField({
   min: number;
   max: number;
   onChange: (v: number) => void;
-  icon?: React.ReactNode;
 }) {
   const safeValue = Number.isFinite(value) ? value : 0;
   const bump = (dir: 1 | -1) => {
@@ -241,7 +195,6 @@ function NumberField({
   return (
     <div>
       <label className="flex items-center gap-1 text-xs font-semibold text-slate-700">
-        {icon}
         {label}
       </label>
       <div className="mt-1 flex items-stretch gap-1.5">
@@ -260,11 +213,9 @@ function NumberField({
           step={step}
           min={min}
           max={max}
-          value={safeValue}
-          onChange={(e) => {
-            const next = parseFloat(e.target.value);
-            if (Number.isFinite(next)) onChange(next);
-          }}
+          aria-label={label}
+          value={Number.isFinite(value) ? value : ""}
+          onChange={(e) => onChange(e.target.valueAsNumber)}
           className="h-11 w-full min-w-0 rounded-md border border-slate-300 px-2 text-center text-base focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-400"
         />
         <button

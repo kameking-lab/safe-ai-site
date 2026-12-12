@@ -12,6 +12,10 @@ function jp(n: number): string {
   return n.toLocaleString("ja-JP");
 }
 
+function periodLabel({ meta: { yearsCovered } }: AnalyticsAggregates): string {
+  return yearsCovered.from > 0 ? `${yearsCovered.from}〜${yearsCovered.to}年` : "発生年の情報なし";
+}
+
 function filterLabel(a: AnalyticsAggregates): string {
   const filters = [
     a.meta.filters.industry,
@@ -26,7 +30,7 @@ function filterLabel(a: AnalyticsAggregates): string {
     a.meta.filters.age,
     a.meta.filters.severity,
     a.meta.filters.source !== "official"
-      ? `データ源:${a.meta.filters.source}`
+      ? `データ源:${a.meta.filters.source === "curated" ? "照合済み事例" : a.meta.filters.source}`
       : null,
   ].filter(Boolean);
   return filters.length > 0 ? filters.join(" × ") : "公式死亡個票";
@@ -42,22 +46,21 @@ export function analyticsToCsv(a: AnalyticsAggregates): string {
         ["絞り込み条件", filterLabel(a)],
         ["対象件数（件）", a.meta.filteredCases],
         ["選択データ源の総件数（件）", a.meta.datasetCases],
-        [
-          "収録期間",
-          `${a.meta.yearsCovered.from}〜${a.meta.yearsCovered.to}年`,
-        ],
-        ["curated詳細事例（件）", a.meta.curatedCases],
+        ["収録期間", periodLabel(a)],
+        ["照合済み事例（件）", a.meta.curatedCases],
         ["厚労省 死亡災害DB（件）", a.meta.mhlwDeathsCount],
-        [`${a.kpi.recentYearLabel}の事故件数（件）`, a.kpi.recentYearCount],
-        ["直近12ヶ月の事故件数（件）", a.kpi.trailing12mCount],
+        ...(a.yearTrend.length ? [
+          [`${a.kpi.recentYearLabel}の事故件数（件）`, a.kpi.recentYearCount],
+          ["直近12ヶ月の事故件数（件）", a.kpi.trailing12mCount],
+        ] : []),
         ["死亡事例の構成比（%）", a.kpi.fatalRatePercent],
         ["業種欠損率（%）", a.meta.coverage.industry.missingRatePercent],
         ["事故型欠損率（%）", a.meta.coverage.type.missingRatePercent],
         ["発生月欠損率（%）", a.meta.coverage.month.missingRatePercent],
-        [
+        ...(a.yearTrend.length ? [[
           `前年比 ${a.yoyComparison.previousYear.year}→${a.yoyComparison.currentYear.year}（%）`,
           a.yoyComparison.deltaPercent,
-        ],
+        ]] : []),
       ],
     },
     {
@@ -109,8 +112,8 @@ export function analyticsToSummaryText(a: AnalyticsAggregates): string {
   const delta = `${a.yoyComparison.deltaPercent > 0 ? "+" : ""}${a.yoyComparison.deltaPercent}%`;
   return [
     `【事故統計サマリー】${filterLabel(a)}・対象${jp(a.meta.filteredCases)}件（全${jp(a.meta.datasetCases)}件）`,
-    `収録期間：${a.meta.yearsCovered.from}〜${a.meta.yearsCovered.to}年`,
-    `${a.kpi.recentYearLabel}の事故件数：${jp(a.kpi.recentYearCount)}件（前年比 ${delta}）`,
+    `収録期間：${periodLabel(a)}`,
+    ...(a.yearTrend.length ? [`${a.kpi.recentYearLabel}の事故件数：${jp(a.kpi.recentYearCount)}件（前年比 ${delta}）`] : []),
     `死亡事例の構成比：${a.kpi.fatalRatePercent}%`,
     `収録件数上位業種TOP3：${top3i}`,
     `事故種類TOP3：${top3t}`,

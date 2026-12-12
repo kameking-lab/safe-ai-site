@@ -1,3 +1,4 @@
+import { WorkedExample } from "../../_components/worked-example";
 import type { Metadata } from "next";
 import { MHLW_MERGED_CHEMICAL_COUNT } from "@/lib/mhlw-chemicals";
 import Link from "next/link";
@@ -6,9 +7,9 @@ import { ProductSearchPanel } from "@/components/product-search-panel";
 import { RelatedPageCards } from "@/components/related-page-cards";
 import { ogImageUrl } from "@/lib/og-url";
 
-const _title = "SDS製品検索＋自動リスクアセスメント";
+const _title = "SDS製品検索｜製品名から含有成分を確認";
 const _desc =
-  "製品名・メーカー名から内蔵SDSデータと含有成分を検索し、製品固有の最新SDSと収録済み公的情報の確認を支援します。自動ばく露推定やリスクレベル判定は行いません。";
+  "製品名・メーカー名から内蔵SDSデータと含有成分を検索し、製品固有の最新SDSと収録済み公的情報の確認を支援します。成分の評価は化学物質RAで作業条件を確認して進めます。";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/chemical-ra/product-search" },
@@ -38,6 +39,12 @@ export default function ProductSearchPage() {
         </Link>
       </div>
       <ProductSearchPanel />
+      <WorkedExample
+        title="似た製品名を見分ける手順"
+        example="同じシリーズの洗浄剤でも、原液と希釈済み品では成分の割合が異なることがあります。容器の製品名・品番・供給者を控え、手元の安全データシート（SDS）の製品識別情報と照合します。候補を選んだ後も、成分ごとに名称と含有量の範囲を読み合わせます。"
+        question="製品が見つからなければ、似た製品で評価できる？"
+        answer="代用すると成分の違いを見落とします。供給者から該当製品の最新版のSDSを入手し、特定できない成分や濃度は推測で埋めず、確認事項として残してください。"
+      />
       <RelatedPageCards
         heading="合わせて使う"
         pages={[

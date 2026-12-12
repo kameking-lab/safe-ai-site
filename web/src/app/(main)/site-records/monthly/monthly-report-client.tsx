@@ -122,7 +122,7 @@ export function MonthlyReportClient() {
         )}
 
         <div className="mt-5">
-          <p className="text-xs font-bold text-slate-600">総括・next month の重点</p>
+          <p className="text-xs font-bold text-slate-600">総括・翌月の重点</p>
           <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={3} placeholder="例: 開口部の手すり是正を完了。来月は熱中症対策（WBGT測定・休憩計画）を重点。" className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
         </div>
 

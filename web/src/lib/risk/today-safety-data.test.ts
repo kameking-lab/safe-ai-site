@@ -5,6 +5,10 @@ import {
 import { heatSeason } from "./today-safety-model";
 import { todayBriefingTopics } from "./today-briefing";
 
+// 日時・震度は境界条件を試す合成値。区域コードと配信形式は気象庁で確認（2026-12-12）。
+// https://xml.kishou.go.jp/jmaxml_20261210_Code.zip
+// https://www.jma.go.jp/bosai/quake/data/list.json
+// https://www.jma.go.jp/bosai/probability/data/probability/r8/map.json
 const now = new Date("2026-12-06T11:00:00Z");
 const issued = "2026-12-06T17:00:00+09:00";
 const map: JmaAreaMap = {
@@ -56,10 +60,10 @@ describe("今日の安全の気象庁データ", () => {
 
   it("震源名や県内の最大震度で現場の強い揺れを代用しない", () => {
     const quake = { eid: "test", at: issued, ift: "発表", int: [{ code: "14", maxi: "6-", city: [
-      { code: "1410011", maxi: "4" }, { code: "1413000", maxi: "6-" },
+      { code: "1410100", maxi: "4" }, { code: "1413100", maxi: "6-" },
     ] }] };
     expect(summarizeStrongQuake([quake], area, now)?.event).toBeNull();
-    const local = { ...quake, int: [{ code: "14", maxi: "6-", city: [{ code: "1410012", maxi: "5+" }] }] };
+    const local = { ...quake, int: [{ code: "14", maxi: "6-", city: [{ code: "1410400", maxi: "5+" }] }] };
     expect(summarizeStrongQuake([local], area, now)?.event).toEqual({ occurredAt: issued, intensity: "5強" });
     expect(summarizeStrongQuake([{ eid: "test", ift: "取消" }, local], area, now)?.event).toBeNull();
   });
@@ -72,5 +76,79 @@ describe("今日の安全の気象庁データ", () => {
       .toContain("12/1〜1/15");
     expect(todayBriefingTopics("2027-01-16", { ...news, items: [] }).map(({ id }) => id))
       .not.toContain("winter-campaign-2026");
+  });
+});
+
+describe("現場リスクの対象区域と有効期間", () => {
+  it("未登録の市を県全域に広げない", () => {
+    expect(resolveJmaSafetyArea(map, {
+      label: "神奈川県 未登録市", prefectureIso: "JP-14", municipality: true,
+    })).toBeNull();
+  });
+
+  it("県を選んだ場合は全市を含め、重複する予報区をまとめる", () => {
+    expect(resolveJmaSafetyArea(map, {
+      label: "神奈川県", prefectureIso: "JP-14", municipality: false,
+    })).toMatchObject({
+      offices: ["140000"], districtCodes: ["140010"],
+      cityCodes: ["1410011", "1410012", "1413000"],
+    });
+  });
+
+  it("対象区域の情報なしと、対象区域で警報級の可能性なしを区別する", () => {
+    const forecast = (code: string) => [[{
+      reportDatetime: issued,
+      timeSeries: [{
+        timeDefines: [issued],
+        areas: [{ code, properties: [{ type: "大雨の警報級の可能性", probabilities: [""] }] }],
+      }],
+    }]];
+    expect(summarizeEarlyRisk(forecast("140020"), area, now)).toBeNull();
+    expect(summarizeEarlyRisk(forecast("140010"), area, now)).toEqual({ reportAt: issued, risks: [] });
+  });
+
+  it("日本時間の前日を除外し、同日の後続の中で高を上書きしない", () => {
+    const report = {
+      reportDatetime: issued,
+      timeSeries: [{
+        timeDefines: ["2026-12-06T23:00:00+09:00", "2026-12-07T00:00:00+09:00", "2026-12-07T03:00:00+09:00"],
+        areas: [{ code: "140010", properties: [{ type: "大雨", probabilities: ["中", "高", "中"] }] }],
+      }],
+    };
+    expect(summarizeEarlyRisk([[report]], area, new Date("2026-12-06T15:00:00Z"))?.risks)
+      .toEqual([{ date: "2026-12-07", type: "大雨", level: "高" }]);
+  });
+
+  const quake = (at: string) => ({
+    at, eid: at,
+    int: [{ code: "14", maxi: "7", city: [
+      { code: "1410100", maxi: "5-" }, { code: "1410400", maxi: "6+" }, { code: "1413100", maxi: "7" },
+    ] }],
+  });
+
+  it("24時間ちょうどの地震を含め、対象市の各区の最大震度を採用する", () => {
+    const at = "2026-12-05T11:00:00Z";
+    expect(summarizeStrongQuake([quake(at)], area, now)?.event).toEqual({ occurredAt: at, intensity: "6強" });
+  });
+
+  it("気象警報が市単位の川崎市でも区の震度を拾い、県選択時だけ県の最大震度を使う", () => {
+    const input = { label: "神奈川県 川崎市", prefectureIso: "JP-14", municipality: true };
+    const city = resolveJmaSafetyArea(map, input)!;
+    const prefecture = resolveJmaSafetyArea(map, { ...input, label: "神奈川県", municipality: false })!;
+    expect(summarizeStrongQuake([quake(issued)], city, now)?.event?.intensity).toBe("7");
+    const prefectureOnly = { eid: "test", at: issued, int: [{ code: "14", maxi: "7" }] };
+    expect(summarizeStrongQuake([prefectureOnly], city, now)?.event).toBeNull();
+    expect(summarizeStrongQuake([prefectureOnly], prefecture, now)?.event?.intensity).toBe("7");
+  });
+
+  it("24時間を超えた地震と未来の地震は表示しない", () => {
+    expect(summarizeStrongQuake([
+      quake("2026-12-05T10:59:59Z"), quake("2026-12-06T11:00:01Z"),
+    ], area, now)?.event).toBeNull();
+  });
+
+  it("形式不正の地震一覧を該当なしと取り違えない", () => {
+    expect(summarizeStrongQuake([quake("不明")], area, now)).toBeNull();
+    expect(summarizeStrongQuake([], area, now)).toEqual({ event: null, retrievedAt: now.toISOString() });
   });
 });

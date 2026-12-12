@@ -6,41 +6,20 @@ import { useLanguage } from "@/contexts/language-context";
 interface AccidentsMetaInfoProps {
   total: number;
   mhlw: number;
-  curated: number;
-  synthetic: number;
-  preliminary?: number;
 }
 
-export function AccidentsMetaInfo({ total, mhlw, curated, synthetic, preliminary = 0 }: AccidentsMetaInfoProps) {
+export function AccidentsMetaInfo({ total, mhlw }: AccidentsMetaInfoProps) {
   const { language } = useLanguage();
   const isEn = language === "en";
   return (
     <>
       <span className="flex w-fit max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs leading-5 text-slate-600">
-        <strong className="whitespace-nowrap">{isEn ? `${total} cases` : `収録 ${total}件`}</strong>
+        <strong className="whitespace-nowrap">{isEn ? `${total} ${total === 1 ? "case" : "cases"}` : `収録 ${total}件`}</strong>
         <span className="whitespace-nowrap font-semibold text-emerald-700">
           {isEn
             ? `primary-source verified ${mhlw}`
             : `一次資料照合済み ${mhlw}`}
         </span>
-        <span className="whitespace-nowrap font-semibold text-sky-700">{isEn ? "edited" : "編集済み"} {curated}</span>
-        {preliminary > 0 ? (
-            <span
-              className="whitespace-nowrap font-semibold text-orange-700"
-              title={
-                isEn
-                  ? "Representative pattern cases derived from MHLW monthly preliminary tallies — not individual records."
-                  : "厚労省月次速報集計値から導出した代表パターン事例。実報告（個票）ではありません。"
-              }
-            >
-              {isEn ? `representative ${preliminary}` : `想定例 ${preliminary}`}
-            </span>
-        ) : null}
-        {synthetic > 0 ? (
-            <span className="whitespace-nowrap font-semibold text-amber-700">
-              {isEn ? `learning examples ${synthetic}` : `架空の学習例 ${synthetic}`}
-            </span>
-        ) : null}
       </span>
     </>
   );
@@ -49,37 +28,17 @@ export function AccidentsMetaInfo({ total, mhlw, curated, synthetic, preliminary
 export function AccidentsMetaCaption() {
   const { language } = useLanguage();
   const isEn = language === "en";
-  if (isEn) {
-    return (
-      <p className="mt-1 text-[10px] text-slate-500">
-        Breakdown: see{" "}
-        <a href="/about/data-sources" className="underline hover:text-slate-700">
-          Data sources
-        </a>
-        . <strong>primary-source verified</strong> = the local record and an
-        official individual case have been checked as the same material,{" "}
-        <strong>edited</strong> = public information restructured by the
-        editorial team, including records whose individual primary source has
-        not yet been verified,{" "}
-        <span className="font-semibold text-orange-700">representative (preliminary-based)</span>{" "}
-        = example cases derived from MHLW monthly preliminary tallies — NOT real individual reports. Will be replaced after the R07 worker injury/illness open dataset is released,{" "}
-        <strong>learning examples</strong> = fictional training supplements.
-      </p>
-    );
-  }
   return (
-    <p className="mt-1 text-[10px] text-slate-500">
-      内訳の定義:{" "}
-      <a href="/about/data-sources" className="underline hover:text-slate-700">
-        データソース一覧
+    <p className="mt-1 text-xs leading-5 text-slate-600">
+      {isEn
+        ? "Search and totals include only cases checked against individual MHLW records. Unverified and hypothetical cases are excluded. "
+        : "厚生労働省の個票と本文を照合した事例だけを収録しています。未照合の事例と想定例は検索・集計から除外しています。"}
+      <a href="https://anzeninfo.mhlw.go.jp/jirei/sai_100620.html" className="underline hover:text-slate-700">
+        {isEn ? "MHLW No.100620 (checked 2026-12-12)" : "厚生労働省 No.100620（2026年12月12日確認）"}
       </a>{" "}
-      を参照。<strong>一次資料照合済み</strong> =
-      ローカル本文と公式個票が同一資料であることを確認できたもの、
-      <strong>編集済み</strong> =
-      公開情報・統計を編集部が再構成したもの（個別の一次資料を未照合の記録を含む）、
-      <span className="font-semibold text-orange-700">想定例(速報基準)</span>{" "}
-      = 厚労省月次速報集計値から導出した代表パターン事例（実報告ではない架空例）。確定個票（R07労働者死傷病報告オープンデータ）公開後に置換予定、
-      <strong>架空の学習例</strong> = 実事故ではない教材用事例。
+      <a href="/about/data-sources" className="underline hover:text-slate-700">
+        {isEn ? "Data sources" : "データソース一覧"}
+      </a>
     </p>
   );
 }

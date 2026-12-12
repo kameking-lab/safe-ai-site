@@ -1,33 +1,73 @@
-import { render } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { OPTIONAL_TRACKING_CONSENT_KEY } from "@/lib/analytics-privacy";
+import { ADSENSE_ACCOUNT_META } from "@/lib/adsense-account";
 import AdSenseScript from "./AdSenseScript";
 
-vi.mock("@/lib/adsense-account", () => ({
-  configuredAdsensePublisherId: () => "ca-pub-test",
-}));
+function renderHead() {
+  const html = renderToStaticMarkup(
+    <html>
+      {/* eslint-disable-next-line @next/next/no-head-element -- Full HTML fixture for the initial document. */}
+      <head>
+        <AdSenseScript nonce="test-nonce" publisherId={ADSENSE_ACCOUNT_META} />
+      </head>
+      <body />
+    </html>,
+  );
+  return new DOMParser().parseFromString(html, "text/html").head;
+}
+
+function runBootstrap(path = "/laws") {
+  window.history.replaceState(null, "", path);
+  window.eval(renderHead().querySelector("#adsense-bootstrap")!.textContent!);
+}
 
 afterEach(() => {
-  document.getElementById("adsense-init")?.remove();
+  vi.restoreAllMocks();
+  localStorage.clear();
+  delete document.documentElement.dataset.privacyOptOut;
+  Reflect.deleteProperty(window, "adsbygoogle");
+  Reflect.deleteProperty(navigator, "globalPrivacyControl");
+  Reflect.deleteProperty(navigator, "doNotTrack");
   window.history.replaceState(null, "", "/");
 });
 
-describe("AdSenseScript", () => {
-  it("inserts the script immediately only on an eligible reading page", () => {
-    window.history.replaceState(null, "", "/laws");
-    const view = render(<AdSenseScript nonce="test-nonce" />);
-    const script = document.getElementById("adsense-init") as HTMLScriptElement | null;
-    expect(script?.src).toContain("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js");
-    expect(script?.nonce).toBe("test-nonce");
-    view.unmount();
-
-    window.history.replaceState(null, "", "/guides/annual-safety-plan-generator");
-    render(<AdSenseScript />);
-    expect(document.querySelectorAll("#adsense-init")).toHaveLength(1);
+describe("AdSense server HTML", () => {
+  it("renders a single real async loader after the privacy initializer in the initial head", () => {
+    const head = renderHead();
+    const scripts = head.querySelectorAll("script");
+    expect([...scripts].map((script) => script.id)).toEqual(["adsense-bootstrap", "adsense-init"]);
+    for (const script of scripts) expect(script.nonce).toBe("test-nonce");
+    expect(scripts[1].hasAttribute("async")).toBe(true);
+    expect(scripts[1].crossOrigin).toBe("anonymous");
+    expect(scripts[1].src).toBe(
+      `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_ACCOUNT_META}`,
+    );
   });
 
-  it("does not insert on a tool or unknown detail page", () => {
-    window.history.replaceState(null, "", "/articles/unknown");
-    render(<AdSenseScript />);
-    expect(document.getElementById("adsense-init")).toBeNull();
+  it.each([null, "granted", "denied", "unknown"])("applies %s before the first request", (choice) => {
+    if (choice) localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, choice);
+    runBootstrap();
+    expect(window.adsbygoogle).toBeDefined();
+    expect(window.adsbygoogle?.pauseAdRequests).toBeUndefined();
+    expect(window.adsbygoogle?.requestNonPersonalizedAds).toBe(
+      choice === "denied" || choice === "unknown" ? 1 : undefined,
+    );
+  });
+
+  it.each(["DNT", "GPC", "header", "storage"])("honors %s despite a prior grant", (signal) => {
+    localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, "granted");
+    if (signal === "storage") vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
+    if (signal === "header") document.documentElement.dataset.privacyOptOut = "1";
+    if (signal === "DNT") Object.defineProperty(navigator, "doNotTrack", { configurable: true, value: "1" });
+    if (signal === "GPC") Object.defineProperty(navigator, "globalPrivacyControl", { configurable: true, value: true });
+    runBootstrap();
+    expect(window.adsbygoogle?.requestNonPersonalizedAds).toBe(1);
+    expect(window.adsbygoogle?.pauseAdRequests).toBeUndefined();
+  });
+
+  it("pauses ad requests on sensitive URL fragments", () => {
+    runBootstrap("/laws#access_token=test");
+    expect(window.adsbygoogle?.pauseAdRequests).toBe(1);
   });
 });

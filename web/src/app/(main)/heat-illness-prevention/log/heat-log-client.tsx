@@ -11,7 +11,7 @@ import {
   FilePlus2,
   FolderOpen,
 } from "lucide-react";
-import { assess } from "@/lib/wbgt-engine";
+import { assess, canEstimateWetBulb, WBGT_INPUT_LIMITS } from "@/lib/wbgt-engine";
 import type {
   AcclimatizationState,
   Environment,
@@ -53,6 +53,7 @@ type AddForm = {
   humidity: number;
   globeTempC: string;
   environment: Environment;
+  hasSolarLoad: boolean;
   workIntensity: WorkIntensity;
   acclimatization: AcclimatizationState;
   measures: string;
@@ -65,6 +66,7 @@ const ADD_DEFAULTS: AddForm = {
   humidity: 70,
   globeTempC: "",
   environment: "outdoor",
+  hasSolarLoad: true,
   workIntensity: "moderate",
   acclimatization: "acclimatized",
   measures: "",
@@ -92,13 +94,10 @@ export function HeatLogClient() {
     const hhmm = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 初回マウント時の既定値設定（SSRハイドレーション差異回避のためeffectで実行）
     setRecId(newHeatLogId());
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 同上
     setDate(today);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 同上
     setList(getHeatLogList());
 
     const draft = takeHeatLogDraft();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- WBGT計算機からの下書きを初期フォームへ反映
     setAdd((s) => ({
       ...s,
       time: hhmm,
@@ -108,6 +107,7 @@ export function HeatLogClient() {
             humidity: draft.humidity,
             globeTempC: draft.globeTempC === null ? "" : String(draft.globeTempC),
             environment: draft.environment,
+            hasSolarLoad: draft.hasSolarLoad ?? ADD_DEFAULTS.hasSolarLoad,
             workIntensity: draft.workIntensity,
             acclimatization: draft.acclimatization,
             measures: draft.suggestedMeasures ?? "",
@@ -118,12 +118,13 @@ export function HeatLogClient() {
 
   const preview = useMemo(() => {
     const globe = parseFloat(add.globeTempC);
+    if (!Number.isFinite(globe) || !canEstimateWetBulb(add.airTempC, add.humidity)) return null;
     return assess(
       {
         airTempC: add.airTempC,
         humidity: add.humidity,
-        globeTempC: Number.isFinite(globe) ? globe : undefined,
-        environment: add.environment,
+        globeTempC: globe,
+        hasSolarLoad: add.hasSolarLoad,
       },
       add.workIntensity,
       add.acclimatization,
@@ -144,6 +145,7 @@ export function HeatLogClient() {
   );
 
   function applyRecommended() {
+    if (!preview) return;
     const r = preview.recommendation;
     const text = [
       `作業/休憩 ${r.workRestRatio}`,
@@ -155,6 +157,7 @@ export function HeatLogClient() {
   }
 
   function addEntry() {
+    if (!preview) return;
     const globe = parseFloat(add.globeTempC);
     const entry: HeatLogEntry = {
       id: newHeatLogId(),
@@ -163,6 +166,7 @@ export function HeatLogClient() {
       humidity: add.humidity,
       globeTempC: Number.isFinite(globe) ? globe : null,
       environment: add.environment,
+      hasSolarLoad: add.hasSolarLoad,
       workIntensity: add.workIntensity,
       acclimatization: add.acclimatization,
       wbgt: preview.wbgt.wbgt,
@@ -248,7 +252,7 @@ export function HeatLogClient() {
     setList(deleteHeatLog(id));
   }
 
-  const previewColor = RISK_VISUAL[preview.risk.level];
+  const previewColor = preview && RISK_VISUAL[preview.risk.level];
   const worst = worstEntry(entries);
 
   return (
@@ -340,15 +344,15 @@ export function HeatLogClient() {
               className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
             />
           </Field>
-          <NumberField label="気温 (℃)" value={add.airTempC} step={0.1} min={-10} max={55} onChange={(v) => setAdd((s) => ({ ...s, airTempC: v }))} />
-          <NumberField label="湿度 (%)" value={add.humidity} step={1} min={5} max={100} onChange={(v) => setAdd((s) => ({ ...s, humidity: v }))} />
-          <Field label="黒球温度 (℃) 任意">
+          <NumberField label="気温 (℃)" value={add.airTempC} step={0.1} {...WBGT_INPUT_LIMITS.airTempC} onChange={(v) => setAdd((s) => ({ ...s, airTempC: v }))} />
+          <NumberField label="湿度 (%)" value={add.humidity} step={1} {...WBGT_INPUT_LIMITS.humidity} onChange={(v) => setAdd((s) => ({ ...s, humidity: v }))} />
+          <Field label="黒球温度 (℃) 必須">
             <input
               type="number"
               step={0.1}
               value={add.globeTempC}
               onChange={(e) => setAdd((s) => ({ ...s, globeTempC: e.target.value }))}
-              placeholder="未測定は空欄"
+              required
               className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
               autoComplete="off"
             />
@@ -359,8 +363,18 @@ export function HeatLogClient() {
               onChange={(e) => setAdd((s) => ({ ...s, environment: e.target.value as Environment }))}
               className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
             >
-              <option value="outdoor">屋外（日射あり）</option>
-              <option value="indoor">屋内（日射なし）</option>
+              <option value="outdoor">屋外</option>
+              <option value="indoor">屋内</option>
+            </select>
+          </Field>
+          <Field label="日射の有無">
+            <select
+              value={add.hasSolarLoad ? "sun" : "shade"}
+              onChange={(e) => setAdd((s) => ({ ...s, hasSolarLoad: e.target.value === "sun" }))}
+              className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+            >
+              <option value="sun">日射あり</option>
+              <option value="shade">日射なし（屋外の日陰を含む）</option>
             </select>
           </Field>
           <Field label="作業強度">
@@ -388,16 +402,20 @@ export function HeatLogClient() {
         </div>
 
         {/* 算出プレビュー: 追加前から色とデカ数字で危険度が分かる */}
-        <div className={`mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border ${previewColor.soft} px-4 py-3`}>
-          <span className={`text-3xl font-bold leading-none ${previewColor.text}`}>
-            {preview.wbgt.wbgt.toFixed(1)}
-            <span className="ml-0.5 text-base font-bold">℃</span>
-          </span>
-          <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-bold ${previewColor.chip}`}>
-            {preview.risk.label}
-          </span>
-          <span className="text-xs opacity-80">{preview.risk.summary}</span>
-        </div>
+        {preview && previewColor ? (
+          <div className={`mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border ${previewColor.soft} px-4 py-3`}>
+            <span className={`text-3xl font-bold leading-none ${previewColor.text}`}>
+              {preview.wbgt.wbgt.toFixed(1)}
+              <span className="ml-0.5 text-base font-bold">℃</span>
+            </span>
+            <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-bold ${previewColor.chip}`}>
+              {preview.risk.label}
+            </span>
+            <span className="text-xs opacity-80">{preview.risk.summary}</span>
+          </div>
+        ) : (
+          <p className="mt-4 text-sm">気温は{WBGT_INPUT_LIMITS.airTempC.min}〜{WBGT_INPUT_LIMITS.airTempC.max}℃、湿度は{WBGT_INPUT_LIMITS.humidity.min}〜{WBGT_INPUT_LIMITS.humidity.max}%の範囲で、黒球温度は実測値を入力してください。</p>
+        )}
 
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="実施した対策">
@@ -411,6 +429,7 @@ export function HeatLogClient() {
             <button
               type="button"
               onClick={applyRecommended}
+              disabled={!preview}
               className="mt-1 text-[11px] font-semibold text-amber-700 hover:underline"
             >
               ＋ このWBGTの推奨対策を反映
@@ -431,6 +450,7 @@ export function HeatLogClient() {
           <button
             type="button"
             onClick={addEntry}
+            disabled={!preview}
             className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-4 py-2 text-sm font-bold text-white hover:bg-amber-700"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -613,11 +633,8 @@ function NumberField({
         step={step}
         min={min}
         max={max}
-        value={Number.isFinite(value) ? value : 0}
-        onChange={(e) => {
-          const next = parseFloat(e.target.value);
-          if (Number.isFinite(next)) onChange(next);
-        }}
+        value={Number.isFinite(value) ? value : ""}
+        onChange={(e) => onChange(e.target.valueAsNumber)}
         className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400"
       />
     </Field>

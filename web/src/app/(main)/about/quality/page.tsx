@@ -1,3 +1,4 @@
+import { inquiryTopicHref } from "@/lib/inquiry/topics";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
@@ -8,10 +9,9 @@ import { withoutEmergencyNumberLabels } from "@/lib/accident-news/public-record-
 import { SOURCE_REGISTRY_STATUS_LABELS } from "@/lib/evidence/types";
 import currentRevisionVerification from "@/data/laws/current-revision-verification.json";
 
-const TITLE = "情報品質・更新状態・訂正履歴";
+const TITLE = "編集方針・情報品質・更新状態・訂正履歴";
 const DESCRIPTION =
-  "安全AIポータルの出典確認、更新状態、stale・quarantine、人手確認待ち、AI評価方法、訂正履歴、既知の制約を公開します。";
-const AS_OF = "2026-08-01";
+  "安全AIポータルの編集方針、出典と更新日の読み方、AIの評価方法を紹介します。掲載内容の訂正履歴や、誤りを報告する手順も確認できます。";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -73,15 +73,16 @@ const LIMITATIONS = [
   "気象庁の市区町村コードを確実に対応付けられない地域では、公式警報を「未解決」として保留します。",
   "Open-Meteoの気温・風・降水は予報です。現場のWBGT、風速、濃度などの実測値を置き換えません。",
   "AI回答・AI要約・AI候補は補助です。根拠不足時は保留し、帳票確定・法的判断・作業開始には人間確認が必要です。",
-  "NVDA・VoiceOverの実機検証はこのローカル監査では未実施です。自動検査の合格を実機確認済みとは表示しません。",
-  "実利用時のCore Web Vitalsは収集開始直後でサンプル不足です。ページごとに100件以上または7日以上になるまで、性能変更の根拠には使いません。",
-  "自動化相談のWebフォームは、provider、検証済みFrom、配送運用の全条件が整うまで表示しません。現在は利用者のメールアプリから送信する導線を使います。",
-  "Search Consoleは対象サイトの外部権限付与待ちです。検索実績を取得できるまで、推測値を実績として表示しません。",
+  "読み上げソフトで操作しづらい箇所があれば、該当ページとお使いのソフト名をお知らせください。",
 ] as const;
 
 export default function QualityPage() {
   const automationAvailability = getAutomationConsultAvailability();
   const sources = getPublicSourceRegistry();
+  const latestSourceDate = sources
+    .flatMap(({ retrievedAt, verifiedAt }) => [retrievedAt, verifiedAt ?? ""])
+    .sort()
+    .at(-1);
   const counts = sources.reduce<Record<string, number>>((acc, source) => {
     acc[source.status] = (acc[source.status] ?? 0) + 1;
     return acc;
@@ -109,35 +110,39 @@ export default function QualityPage() {
       />
       <div className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
         <header>
-          <p className="text-sm font-bold tracking-wider text-emerald-700">QUALITY &amp; TRACEABILITY</p>
+          <p className="text-sm font-bold tracking-wider text-emerald-700">安全AIポータル</p>
           <h1 className="mt-2 text-3xl font-bold text-slate-950">{TITLE}</h1>
           <p className="mt-3 max-w-3xl text-base leading-7 text-slate-700">
-            公式一次資料を正本として尊重し、本サイトが行う整理・検索・AI支援の根拠、鮮度、限界を追跡できるようにします。
-            不明値は推測で埋めず、確認待ち・stale・quarantine・取得不能として止めます。
+            法令や行政の発表は、発行元の原文（公式一次資料）を優先します。サイト独自の要約やAIの回答は、原文の該当箇所を探すための補助としてお使いください。
+            確認できない値は推測で補いません。
           </p>
-          <p className="mt-2 text-sm font-semibold text-slate-600">
-            入口URLレジストリの集計基準日: {AS_OF} JST。下の訂正・法令版照合とは確認範囲が異なります。
-          </p>
-          <p className="mt-3 text-sm leading-6 text-slate-700">
-            初めて利用する方は
-            <Link
-              href="/safety-ai"
-              className="mx-1 inline-flex min-h-11 items-center font-bold text-emerald-800 underline underline-offset-4"
-            >
-              安全AIとは
-            </Link>
-            から、今すぐ使える機能を確認できます。
-          </p>
-          <p className="mt-1 text-sm leading-6 text-slate-700">
-            この品質方針と編集体制は
-            <Link
-              href="/about/project-story"
-              className="mx-1 inline-flex min-h-11 items-center font-bold text-emerald-800 underline underline-offset-4"
-            >
-              プロジェクトについて
-            </Link>
-            で公開しています。
-          </p>
+          <p className="mt-3 text-sm">編集方針の更新日　<time dateTime="2026-12-12">2026年12月12日</time></p>
+          <nav aria-label="編集方針の関連情報" className="flex flex-wrap gap-x-5 text-sm font-bold text-emerald-800 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:underline">
+            <Link href="/about/data-sources">データの出典</Link>
+            <Link href="#corrections-title">訂正履歴</Link>
+            <Link href={inquiryTopicHref("data-correction")}>掲載内容の訂正を依頼</Link>
+            <Link href="/about/project-story">プロジェクトについて</Link>
+            <Link href="/safety-ai">安全AIとは</Link>
+          </nav>
+          <section className="mt-4 rounded-xl border border-slate-300 p-5">
+            <h2 className="text-xl font-bold">出典と日付の読み方</h2>
+            <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm leading-6 sm:grid-cols-[auto_1fr] [&_dt]:font-bold">
+              <dt>法令・通達</dt>
+              <dd>出典の法令名と条文番号を原文と照合し、作業日にどの規定が適用されるかを施行日で確認してください。記事の更新日と施行日は異なります。</dd>
+              <dt>災害事例・教材</dt>
+              <dd>公表資料と、学習用に編集した事例を区別してください。事例の発生日と資料の公表日は別です。</dd>
+              <dt>気象・警報</dt>
+              <dd>取得時刻はサイトが取得処理の際に記録した時刻です。気象庁の警報では、通信を始める前に記録します。対象地域と発表時刻、予報の対象時刻を確認し、表示が古い場合は発表元を参照してください。</dd>
+              <dt>更新と訂正</dt>
+              <dd>上の更新日は編集方針の改訂日です。確認日の記載がない場合や情報が古い場合は、発行元で最新版をご確認ください。誤りのご連絡には該当ページと根拠資料を添えてください。</dd>
+            </dl>
+            <p className="mt-3 text-sm leading-6 text-slate-700 [&_a]:underline">
+              参考資料（<time dateTime="2026-12-12">2026年12月12日</time>確認）
+              <a href="https://www.mhlw.go.jp/web/t_doc?dataId=74001000&amp;dataType=0">厚生労働省「労働安全衛生法」</a>、
+              <a href="https://anzeninfo.mhlw.go.jp/anzen/sai/saigai_index.html/">職場のあんぜんサイト「労働災害事例」</a>、
+              <a href="https://www.jma.go.jp/jma/kishou/know/bosai/warning.html">気象庁「気象警報・注意報」</a>
+            </p>
+          </section>
         </header>
 
         <section
@@ -156,7 +161,7 @@ export default function QualityPage() {
               <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-800">
                 <li>今日の現場リスク、警報・気象・WBGTの確認</li>
                 <li>法令・事故検索、安衛法チャットボット</li>
-                <li>化学物質の公的情報と作業条件の整理（リスク値は未算出）</li>
+                <li>化学物質の公的情報の確認と、入力した作業条件に基づくリスクレベルの判定</li>
                 <li>KY用紙、工程書、資格finder、現場の掲示画面</li>
                 <li>安全AIの使い方・限界・一次資料への案内</li>
               </ul>
@@ -198,10 +203,15 @@ export default function QualityPage() {
             <Database className="mt-1 h-6 w-6 text-emerald-800" aria-hidden="true" />
             <div>
               <h2 id="registry-status-title" className="text-xl font-bold text-slate-950">
-                公開出典レジストリの状態
+                出典の確認状況
               </h2>
+              {latestSourceDate && (
+                <p className="text-sm text-slate-600">
+                  一覧の取得日・内容確認日のうち最も新しい日　<time dateTime={latestSourceDate}>{latestSourceDate}</time>
+                </p>
+              )}
               <p className="mt-1 text-sm leading-6 text-slate-600">
-                下記は入口URLの状態です。個別の条文・通達・事故・SDSの確認状態は各レコードで別に表示します。
+                下の集計は表に掲載した出典が対象です。出典ごとの取得日と内容確認日は表でご確認ください。
               </p>
             </div>
           </div>
@@ -225,8 +235,7 @@ export default function QualityPage() {
           {humanVerified === 0 ? (
             <p role="status" className="mt-4 rounded-xl border border-amber-500 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
               <span className="font-bold">注意:</span>{" "}
-              現時点の共通レジストリは入口URL確認までで、個別文書内容を共通基準で人手確認済みとしたレコードは0件です。
-              URL確認済みを内容確認済みとして表示しません。
+              リンク先にアクセスできることと、資料の内容を人が確認したことは区別しています。照合した範囲は各出典の注記をご覧ください。
             </p>
           ) : null}
 
@@ -322,7 +331,7 @@ export default function QualityPage() {
           <div className="flex items-start gap-3">
             <CheckCircle2 className="mt-1 h-6 w-6 text-emerald-800" aria-hidden="true" />
             <div>
-              <h2 id="corrections-title" className="text-xl font-bold text-slate-950">
+              <h2 id="corrections-title" className="scroll-mt-24 text-xl font-bold text-slate-950">
                 訂正履歴
               </h2>
               <p className="mt-1 text-sm leading-6 text-slate-600">
@@ -352,11 +361,12 @@ export default function QualityPage() {
             <ShieldCheck className="mt-1 h-6 w-6 text-violet-900" aria-hidden="true" />
             <div>
               <h2 id="ai-quality-title" className="text-xl font-bold text-violet-950">
-                AI評価と承認境界
+                AIの評価と人による確認
               </h2>
               <p className="mt-2 text-sm leading-6 text-violet-950">
-                緊急、PII、曖昧質問、誤前提、将来施行、根拠なし、不支持引用、通信・モデル障害を独立ケースで評価します。
-                retrieval件数やscoreを正答率として表示せず、引用が許可された根拠を支持しない場合は生成回答を破棄します。
+                評価用の設問には、個人情報を含む入力、前提が曖昧な質問や誤った質問、施行前の法令、根拠の不足、引用の誤り、通信やAIの障害を扱うものがあります。
+                この評価から、実際のサービスが緊急時の質問にどう応答するかは判断できません。
+                検索結果の件数や関連度は、回答の正しさを示すものではありません。引用元が回答を裏付けているか確認してください。
               </p>
               <p className="mt-2 text-sm leading-6 text-violet-950">
                 AI回答・KY候補・事故要約・帳票候補は、人間が根拠と現場条件を確認して承認するまで確定情報ではありません。
@@ -397,7 +407,7 @@ export default function QualityPage() {
             相談フォームには健康情報、現場固有の秘密、第三者の個人情報を入力しないでください。
           </p>
           <Link
-            href="/contact?category=data-correction"
+            href={inquiryTopicHref("data-correction")}
             className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-sky-900 px-4 py-2 text-sm font-bold text-white hover:bg-sky-950"
           >
             修正・不具合を報告

@@ -59,6 +59,19 @@ export default function QualificationsPage() {
       <div className="mt-6">
         <QualificationClient />
       </div>
+
+      <section className="mt-8 max-w-3xl space-y-3 border-t pt-6 text-base leading-7 print:hidden">
+        <h2 className="text-xl font-bold">配置前に名簿と証明書を照らし合わせる</h2>
+        <p>担当する作業と使用機械を具体的にし、資格・教育名で候補者を絞ります。本人の証明書で正式名称、対象範囲、取得日を確認し、似た名称をまとめずに記録します。</p>
+        <p className="border-l-4 border-emerald-500 pl-4">
+          <strong className="block">現場での例</strong>
+          「運搬を担当」とだけ聞いたときは、車両の運転か、荷の積み下ろしの補助かを先に確認します。交代要員についても、実際に任せる作業ごとに照合します。
+        </p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-bold">氏名が検索結果にあれば配置できる？</summary>
+          <p>名簿は確認の入口です。証明書の範囲や現場の教育状況が分からないときは配置判断を保留し、担当者に照会します。共有用の名簿には不要な個人情報を載せないようにします。</p>
+        </details>
+      </section>
     </PageContainer>
   );
 }

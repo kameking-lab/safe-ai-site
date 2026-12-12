@@ -22,7 +22,9 @@ export function estimateReskillingCost(input: TrainingEstimateInput) {
   const rule = RESKILLING_RULES[input.companySize];
   const tier = input.hours < 100 ? 0 : input.hours < 200 ? 1 : 2;
   const cap = input.method === "elearning" ? rule.elearningCap : rule.classroomCaps[tier];
-  const amount = Math.min(Math.floor(input.eligibleCostPerPerson * rule.rate), cap);
+  // 様式第6-2号の算定額は100円未満切り捨て。事業主負担割合は100%とする。
+  const calculated = Math.floor((input.eligibleCostPerPerson * rule.rate) / 100) * 100;
+  const amount = Math.min(calculated, cap);
   return { rate: rule.rate, cap, amount, remainingCost: input.eligibleCostPerPerson - amount };
 }
 

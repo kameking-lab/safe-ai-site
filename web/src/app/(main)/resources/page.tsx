@@ -88,6 +88,15 @@ export default function ResourcesPage() {
 
       <ResourcesClient notices={mhlwNotices} leaflets={mhlwLeaflets} />
 
+      <section className="mx-auto my-6 max-w-3xl space-y-3 px-4 text-base leading-7 print:hidden">
+        <h2 className="text-xl font-bold">配布資料と判断の根拠を探し分ける</h2>
+        <p>朝礼で図を見せたいときはリーフレットから、社内手順の根拠を確認したいときは関係する通達や告示の原文から調べます。</p>
+        <p>例えば新しい保護具を導入するなら、配布用の図が実物と合うかを確認します。選定の根拠を残す資料には、発出元、文書番号、該当箇所と対象作業を控えます。</p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-bold">同じ名前の資料が複数ある場合は？</summary>
+          <p>表紙の日付と改訂履歴、別添の有無を発行元で確認します。旧版を引用している社内資料があれば、変更箇所を照合してから差し替えます。</p>
+        </details>
+      </section>
       <section aria-label="関連リソース" className="mt-10 border-t border-slate-200 pt-6">
         <h2 className="mb-3 text-base font-bold text-slate-900">関連する公式資料・検索</h2>
         <ul className="grid gap-3 sm:grid-cols-2">

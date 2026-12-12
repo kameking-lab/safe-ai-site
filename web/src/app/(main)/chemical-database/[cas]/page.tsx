@@ -14,6 +14,7 @@ import {
   CONCENTRATION_LIMITS,
   findByCas,
   normalizeCas,
+  type NiteGhsClassifications,
 } from "@/lib/mhlw-chemicals";
 import { RegulationTagsSection } from "@/components/regulation-tags-section";
 import { RegulationSummarySection } from "@/components/chemical/regulation-summary-section";
@@ -27,6 +28,15 @@ import { GHS_PARTIAL_COVERAGE_NOTICE } from "@/lib/chemical/ghs-coverage";
 
 type Params = Promise<{ cas: string }>;
 
+// 厚生労働省 CREATE-SIMPLE マニュアル p.13–14（2026-12-12 確認）
+// https://anzeninfo.mhlw.go.jp/user/anzen/kag/pdf/CREATE-SIMPLE_manual_v3.1.2.pdf#page=14
+const assessmentNotice =
+  "リスク評価は別画面で行います。物性データなどが不足すると、評価できない項目があります。";
+
+function listedGhsItems(classifications?: NiteGhsClassifications) {
+  return Object.entries(classifications ?? {}).filter(([, value]) => value);
+}
+
 export const revalidate = 2592000;
 export const dynamicParams = true;
 
@@ -36,18 +46,21 @@ export async function generateMetadata({
   params: Params;
 }): Promise<Metadata> {
   const { cas: rawCas } = await params;
-  const cas = decodeURIComponent(rawCas);
-  const entry = CONCENTRATION_LIMITS.substances[normalizeCas(cas)];
+  const cas = normalizeCas(decodeURIComponent(rawCas));
+  const entry = CONCENTRATION_LIMITS.substances[cas];
   if (!entry) {
     return { title: "化学物質が見つかりません" };
   }
-  const name = entry.name ?? `CAS ${cas}`;
+  const identity = entry.name?.trim() ? `${entry.name}（CAS ${cas}）` : `CAS ${cas}`;
+  const topics = listedGhsItems(entry.niteGhsClassifications).length
+    ? "収録済みのGHS区分と法令の該当状況"
+    : "法令の該当状況";
   return {
     // root layout の title template でサイト名を一度だけ付与する。
-    title: `${name}（CAS ${cas}）｜化学物質DB`,
-    description: `${name} の収録済みGHS区分・関連法令区分候補と公的参照先を確認できます。作業条件を選べば、そのまま吸入・経皮吸収・爆発火災のリスクレベルを判定できます。`,
+    title: `${identity}｜化学物質DB`,
+    description: `${identity}の${topics}を、確認できた範囲で掲載しています。${assessmentNotice}`,
     alternates: { canonical: `/chemical-database/${cas}` },
-    robots: isIndexableChemical(normalizeCas(cas), entry)
+    robots: isIndexableChemical(cas, entry)
       ? { index: true, follow: true }
       : { index: false, follow: true },
   };
@@ -230,9 +243,7 @@ function NiteGhsBlock({
   cas,
   sourceUrl,
 }: {
-  classifications: NonNullable<
-    (typeof CONCENTRATION_LIMITS.substances)[string]["niteGhsClassifications"]
-  >;
+  classifications: NiteGhsClassifications;
   cas: string;
   sourceUrl?: string;
 }) {
@@ -249,7 +260,7 @@ function NiteGhsBlock({
     stotRepeat: "特定標的臓器毒性 (反復)",
     aspiration: "誤えん有害性",
   };
-  const items = Object.entries(classifications).filter(([, v]) => v);
+  const items = listedGhsItems(classifications);
   const niteUrl = verifiedNiteGhsDocumentUrl(sourceUrl, cas);
   if (items.length === 0) return null;
   return (
@@ -278,10 +289,10 @@ function CrossLinksBlock({ cas, name }: { cas: string; name: string }) {
     <section className="rounded-2xl border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 p-5 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between print:hidden">
       <div>
         <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-          この物質でリスクアセスメントする
+          {name}のリスクアセスメント
         </p>
         <p className="text-xs text-slate-600 dark:text-slate-400">
-          {name} の作業条件を数タップで選ぶと、吸入・経皮吸収・爆発火災のリスクレベルと、レベルを下げる具体策を表示します。
+          {assessmentNotice}製品の最新SDSで成分と含有率を確認し、作業条件を入力してください。
         </p>
       </div>
       <div className="flex gap-2">
@@ -289,7 +300,7 @@ function CrossLinksBlock({ cas, name }: { cas: string; name: string }) {
           href={`/chemical-ra?cas=${encodeURIComponent(cas)}`}
           className="inline-flex min-h-[44px] items-center gap-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 text-sm font-medium"
         >
-          リスクを判定
+          評価画面へ
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </Link>
         <Link

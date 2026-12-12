@@ -95,6 +95,11 @@ export function getPublishedArticles(now = new Date()): Article[] {
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }
 
+/** 記事一覧への導線は、詳細と同じ公開条件を満たす記事がある場合だけ出す。 */
+export function hasPublishedArticles(now = new Date()): boolean {
+  return loadAll().some((article) => isArticlePublished(article, now));
+}
+
 /**
  * 一覧・サイトマップに掲載できる公開済み記事のインデックスを返す。
  */

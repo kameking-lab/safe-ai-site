@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
+import { hasPublishedArticles } from "@/lib/articles";
 import { PAID_MODE } from "@/lib/paid-mode";
 import {
   FEATURE_CATEGORIES,
-  getFeaturesByCategory,
+  isIndexableFeatureCategory,
 } from "@/data/features-catalog";
 import { CONSTRUCTION_CALCULATORS } from "@/lib/construction-calc/registry";
 import { constructionCalculatorRegistry } from "@/data/construction-calculators/formula-registry";
@@ -20,7 +21,7 @@ import { COURT_CASES } from "@/data/court-cases";
 import { CANONICAL_HAZARD_TYPES } from "@/lib/accidents/type-normalization";
 import { EDUCATION_DECKS } from "@/data/education-decks";
 import { latestIsoDate } from "@/lib/sitemap/lastmod";
-import { computeSitemapFreshness } from "@/lib/sitemap/freshness";
+import { computeSitemapFreshness, SITE_MAP_CHANGED_ON } from "@/lib/sitemap/freshness";
 import { routeContentChangedOn } from "@/lib/sitemap/content-changes";
 import { SITE_URL } from "@/lib/seo-metadata";
 import { isPublicRouteAvailable } from "@/lib/public-content-policy";
@@ -30,6 +31,9 @@ import {
   SAFETY_IMAGE_LIBRARY_PATH,
   SAFETY_IMAGE_THEMES,
 } from "@/data/safety-image-library";
+
+// 時限公開の記事が増えたときも記事用サイトマップと同じ間隔で再判定する。
+export const revalidate = 3600;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // 柱C-3 / S DRY: 絶対URLのオリジンは seo-metadata.ts の SITE_URL を単一ソースにする
@@ -81,12 +85,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
     },
     // /equipment-finder と /equipment/[id] は商品出典確認が完了するまで noindex / 404。
-    {
-      url: "/articles",
-      lastModified: freshestArticle,
-      priority: 0.8,
-      changeFrequency: "daily",
-    },
+    ...(hasPublishedArticles()
+      ? [{
+          url: "/articles",
+          lastModified: freshestArticle,
+          priority: 0.8,
+          changeFrequency: "daily" as const,
+        }]
+      : []),
     {
       url: "/accidents-analytics",
       lastModified: accidentsDataUpdated,
@@ -112,6 +118,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: accidentsDataUpdated,
       priority: 0.85,
       changeFrequency: "weekly",
+    },
+    {
+      url: "/fatal-accidents/by-industry",
+      lastModified: routeContentChangedOn("/fatal-accidents/by-industry"),
+      priority: 0.8,
+      changeFrequency: "monthly",
+    },
+    {
+      url: "/fatal-accidents/by-type",
+      lastModified: routeContentChangedOn("/fatal-accidents/by-type"),
+      priority: 0.8,
+      changeFrequency: "monthly",
     },
     {
       url: "/accidents-reports",
@@ -683,6 +701,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
     },
     {
+      url: "/site-map",
+      lastModified: SITE_MAP_CHANGED_ON,
+      priority: 0.7,
+      changeFrequency: "monthly",
+    },
+    {
       url: "/features",
       lastModified: "2026-05-15",
       priority: 0.8,
@@ -727,7 +751,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // /safety-signs と配下は法令・指針・JIS境界の再検証中につき noindex/quarantine。
     {
       url: "/about",
-      lastModified: "2026-04-19",
+      lastModified: routeContentChangedOn("/about"),
       priority: 0.5,
       changeFrequency: "yearly",
     },
@@ -752,7 +776,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: "/about/quality",
-      lastModified: "2026-08-01",
+      lastModified: routeContentChangedOn("/about/quality"),
       priority: 0.6,
       changeFrequency: "monthly",
     },
@@ -824,12 +848,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
     },
     {
-      url: "/newsletter",
-      lastModified: "2026-04-19",
-      priority: 0.5,
-      changeFrequency: "monthly",
-    },
-    {
       url: "/resources/mlit",
       lastModified: "2026-05-15",
       priority: 0.6,
@@ -867,7 +885,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: "/contact",
-      lastModified: "2026-04-22",
+      lastModified: routeContentChangedOn("/contact"),
       priority: 0.5,
       changeFrequency: "yearly",
     },
@@ -887,59 +905,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
       changeFrequency: "monthly",
     },
-    // 記録キット（現場記録ツール群。SSR本文・固有見出しを持つ実ページ）。
+    // 記録キット。入力・集計中心の noindex ページは収載しない。
     {
       url: "/site-records",
       lastModified: "2026-06-11",
       priority: 0.7,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/patrol",
-      lastModified: "2026-06-11",
-      priority: 0.6,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/near-miss",
-      lastModified: "2026-06-11",
-      priority: 0.6,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/inspection",
-      lastModified: "2026-06-11",
-      priority: 0.6,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/committee",
-      lastModified: "2026-06-11",
-      priority: 0.6,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/induction",
-      lastModified: "2026-06-11",
-      priority: 0.6,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/monthly",
-      lastModified: "2026-06-11",
-      priority: 0.6,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/procedure",
-      lastModified: "2026-06-11",
-      priority: 0.6,
-      changeFrequency: "monthly",
-    },
-    {
-      url: "/site-records/incident-report",
-      lastModified: "2026-06-11",
-      priority: 0.6,
       changeFrequency: "monthly",
     },
     {
@@ -956,7 +926,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: "/privacy",
-      lastModified: "2025-10-01",
+      lastModified: routeContentChangedOn("/privacy"),
       priority: 0.3,
       changeFrequency: "yearly",
     },
@@ -981,7 +951,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // 同一URLが2つのサイトマップに二重掲載され、役割分担が崩壊するためここでは出力しない。
 
   const featureCategoryPages: typeof pages = FEATURE_CATEGORIES.filter(
-    (category) => getFeaturesByCategory(category.id).length > 0,
+    (category) => isIndexableFeatureCategory(category.id),
   ).map((category) => ({
     url: `/features/${category.id}`,
     lastModified: "2026-05-15",

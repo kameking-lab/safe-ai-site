@@ -12,6 +12,7 @@ const _desc =
   "現場の安全記録キット（安全パトロール・ヒヤリハット・作業開始前点検・受入教育・安全衛生委員会・WBGT記録）の当月分を自動集計し、月次の安全衛生報告書を1枚で作成・印刷。元請提出・社内報告・委員会資料づくりの手間を大幅に削減します。登録不要・この端末のデータから生成。";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   title: _title,
   description: _desc,
   alternates: { canonical: "/site-records/monthly" },
@@ -59,6 +60,19 @@ export default function MonthlyReportPage() {
       <div className="mt-6">
         <MonthlyReportClient />
       </div>
+
+      <section className="mt-8 max-w-3xl space-y-3 border-t pt-6 text-base leading-7 print:hidden">
+        <h2 className="text-xl font-bold">報告前に集計範囲を確かめる</h2>
+        <p>対象月を選び、元の記録と件数を照合します。現場名は報告書に載せる名称です。入力しても集計対象は絞られないため、同じ端末で複数現場を扱う場合は内訳を確認します。</p>
+        <p className="border-l-4 border-emerald-500 pl-4">
+          <strong className="block">現場での例</strong>
+          所見には「東棟の通路に関する指摘が継続。仮置場を変更したので、次回巡視では搬入直後に通路幅を確認」と書くと、翌月の確認につながります。
+        </p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-bold">報告があったのに集計がゼロなのは？</summary>
+          <p>記録を保存した端末とブラウザー、記録日、対象月を照合してください。別端末の分は担当者から集め、重複を除いてから報告します。未入力の月を無災害と判断することはできません。</p>
+        </details>
+      </section>
     </PageContainer>
   );
 }

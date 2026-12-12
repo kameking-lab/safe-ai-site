@@ -1,3 +1,4 @@
+import { ArticleComparisonLink } from "@/components/fatal-accidents/article-comparison";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -6,7 +7,6 @@ import { NewsFeedSection } from "@/components/news-feed-section";
 import {
   AccidentsMetaInfo,
   AccidentsMetaCaption,
-  AccidentsPreliminaryBanner,
 } from "@/components/accidents-meta-info";
 import { ogImageUrl } from "@/lib/og-url";
 import { SITE_URL, withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
@@ -30,7 +30,7 @@ import { resolveAccidentProvenance } from "@/lib/accident-source";
 
 const _title = "労働災害 事故事例データベース";
 const _desc =
-  "公表事例、編集再構成、教材用の想定例を区別して検索できます。ページ全体はindex対象にせず、個別詳細は一次資料照合済み事例だけ公開します。";
+  "一次資料照合済みの労働災害事例を業種や事故の型で検索できます。未照合の事例と想定例は検索・集計から除外しています。一覧はindex対象にせず、厚生労働省の個票と照合した事例だけを公開します。";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/accidents" },
@@ -91,9 +91,6 @@ export default function AccidentsPage() {
           <AccidentsMetaInfo
             total={totalCount}
             mhlw={provenanceCounts.mhlw}
-            curated={provenanceCounts.curated}
-            preliminary={provenanceCounts.preliminary ?? 0}
-            synthetic={provenanceCounts.synthetic}
           />
         </div>
         <noscript>
@@ -104,6 +101,12 @@ export default function AccidentsPage() {
         </noscript>
       </HomeScreen>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <ArticleComparisonLink
+          href="/fatal-accidents#accident-provisions"
+          className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4"
+        >
+          事故の型別に死亡災害事例と安衛則を読み比べる
+        </ArticleComparisonLink>
         <details
           data-accidents-advanced-actions
           className="mt-6 rounded-xl border border-slate-200 bg-white px-3"
@@ -141,9 +144,8 @@ export default function AccidentsPage() {
               <AccidentTypeGrid counts={typeCounts} />
             </div>
           </CollapsibleDetail>
-          <CollapsibleDetail summary="収録データの内訳と速報値の注意" className="mt-2">
+          <CollapsibleDetail summary="収録データの内訳と集計範囲" className="mt-2">
             <AccidentsMetaCaption />
-            <AccidentsPreliminaryBanner />
           </CollapsibleDetail>
           </section>
           </div>

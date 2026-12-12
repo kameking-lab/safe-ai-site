@@ -1,4 +1,7 @@
 export const homeFrontPageClasses = {
+  paths: "home-front-paths",
+  example: "home-front-example",
+  scope: "home-front-scope",
   root: "home-front-root",
   wrap: "home-front-wrap",
   hero: "home-front-hero",
@@ -74,10 +77,10 @@ export const homeFrontPageCss = String.raw`
 }
 .home-front-wrap { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: 16px; }
 .home-front-hero { background: var(--home-band); color: white; padding-block: 18px 20px; }
-.home-front-hero-heading { display: flex; align-items: end; justify-content: space-between; margin-bottom: 12px; }
-.home-front-hero-heading p { color: var(--home-band-sub); font-size: .75rem; font-weight: 700; }
+.home-front-hero-heading { display: flex; align-items: center; gap: 8px; justify-content: space-between; margin-bottom: 12px; }
+.home-front-hero-heading p { text-wrap: balance; color: var(--home-band-sub); font-size: .75rem; font-weight: 700; }
 .home-front-hero-heading h1 { font-size: 1.5rem; font-weight: 900; }
-.home-front-hero-heading img { width: 76px; height: 76px; object-fit: contain; margin-bottom: -8px; }
+.home-front-hero-heading img { flex: none; width: 68px; height: 68px; object-fit: contain; margin-bottom: -8px; }
 .home-front-shift-tools { display: grid; gap: 12px; }
 .home-front-ky {
   display: grid; gap: 4px 20px; padding: 14px;
@@ -101,7 +104,25 @@ export const homeFrontPageCss = String.raw`
 .home-front-risk strong { display: block; }
 .home-front-risk small { color: var(--home-band-sub); font-size: .75rem; }
 .home-front-research { padding-block: 20px; scroll-margin-top: 5rem; }
-.home-front-research h2 { color: var(--home-sub); font-size: .875rem; font-weight: 700; margin-bottom: 8px; }
+.home-front-research h2, .home-front-paths h2 { font-size: 1.125rem; font-weight: 900; }
+.home-front-scope { display: block; font-size: .875rem; color: var(--home-sub); margin-bottom: 8px; }
+.home-front-hero-heading h1 + p { color: white; font-size: .9375rem; font-weight: 500; }
+.home-front-paths { padding-block: 22px 8px; }
+.home-front-example { padding: 18px; border-inline-start: 4px solid var(--home-accent); background: var(--home-surface); margin-bottom: 24px; }
+.home-front-example p { margin-top: 6px; line-height: 1.75; }
+.home-front-example p + p, .home-front-paths small { display: block; color: var(--home-sub); font-size: .875rem; font-weight: 500; }
+.home-front-paths nav { display: grid; gap: 10px; margin-top: 12px; }
+.home-front-paths a { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--home-accent); font-weight: 800; }
+.home-front-paths svg { width: 18px; flex: none; }
+.home-front-paths nav a { padding: 14px; background: var(--home-surface); border: 1px solid var(--home-line); border-radius: 12px; }
+@media (min-width: 540px) {
+  .home-front-paths nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (min-width: 960px) {
+  .home-front-paths nav { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .home-front-example { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .home-front-example a { flex: none; }
+}
 .home-front-search {
   display: flex; align-items: center; gap: 8px; padding: 4px 5px 4px 12px;
   background: var(--home-surface); border: 2px solid var(--home-accent); border-radius: 999px;
@@ -128,11 +149,13 @@ export const homeFrontPageCss = String.raw`
 .home-front-news-heading img { width: 38px; height: 38px; object-fit: contain; }
 .home-front-news-grid { display: grid; gap: 10px; }
 .home-front-news-grid article { min-width: 0; padding: 12px; border: 1px solid var(--home-line); border-radius: 14px; }
+.home-front-news-grid [data-lp-news="accident"] { min-height: 9rem; overflow-wrap: anywhere; }
 .home-front-news-grid h3 { font-size: 1rem; font-weight: 700; line-height: 1.5; }
 .home-front-news-grid h3 a, .home-front-source { text-underline-offset: 3px; }
 .home-front-news-grid h3 a:hover, .home-front-source { text-decoration: underline; }
 .home-front-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; font-size: .75rem; font-weight: 700; }
-.home-front-chips > * { padding: 2px 8px; border-radius: 999px; background: var(--home-chip); color: var(--home-sub); }
+.home-front-chips > * { max-width: 100%; padding: 2px 8px; border-radius: 999px; background: var(--home-chip); color: var(--home-sub); }
+.home-front-chips a { display: inline-flex; align-items: center; min-height: 28px; }
 .home-front-chips .home-front-accident-tag { background: var(--home-accident); color: var(--home-on-accident); }
 .home-front-chips .home-front-law-tag { background: var(--home-law); color: var(--home-on-law); }
 .home-front-chips .home-front-unverified { background: transparent; box-shadow: inset 0 0 0 1px var(--home-line); }
