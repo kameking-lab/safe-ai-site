@@ -262,7 +262,7 @@ const SECTIONS: DiversitySection[] = [
   },
   {
     id: "remote",
-    label: "在宅・フリーランス",
+    label: "在宅勤務・テレワーク",
     icon: HomeIcon,
     color: "slate",
     intro:
@@ -419,7 +419,7 @@ export default function DiversityPage() {
           現場で使える基本フレーズ（5言語・参考訳）
         </h2>
         <p className="mb-4 text-xs leading-5 text-slate-600">
-          UI全体の翻訳は2026年夏に着手予定です。先に <strong>命に関わる基本フレーズ</strong> を、英語・ベトナム語・中国語・ポルトガル語・タガログ語で公開します。印刷して現場掲示にもどうぞ。
+          現場で使う短い声かけの対訳例です。掲示する前に、現場の合図と同じ意味で伝わるかを話し手と聞き手で確認してください。
         </p>
         <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-900">
           <strong className="font-semibold">参考訳の位置付け：</strong>
@@ -467,25 +467,24 @@ export default function DiversityPage() {
           </table>
         </div>
         <p className="mt-3 text-[11px] text-slate-500">
-          作成方法：辞書・公式安全衛生掲示の対訳をベースに編集部が監修。母語話者監修・専門翻訳サービスへの差し替えはロードマップに掲載中（2026年下期予定）。
+          緊急時の言葉は、誰がどこで何をするかを実際の場所で示し、通訳者などにも表現を確認してもらいましょう。
         </p>
       </section>
 
-      {/* 個別深掘りページ（骨組み公開中） */}
       <section className="mt-10">
         <h2 className="mb-3 text-lg font-bold text-slate-900">
-          個別深掘りページ（β骨組み公開中）
+          職場の場面別に確認する
         </h2>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[
             { href: "/diversity/women", title: "女性労働者・妊産婦", desc: "労基法64条の3・女性則・母性健康管理措置の整理" },
-            { href: "/diversity/elderly", title: "高齢労働者（エイジフレンドリー）", desc: "厚労省ガイドライン・補助金・体力チェック" },
-            { href: "/diversity/foreign-workers", title: "外国人労働者 × 労働安全衛生", desc: "OTIT・JITCO 相談窓口 / 多言語KY" },
-            { href: "/diversity/non-regular", title: "非正規・パート・スポットワーク", desc: "派遣法第45条・タイミー型単発労働" },
-            { href: "/diversity/disability", title: "障害者雇用 × 労働安全衛生", desc: "合理的配慮・ジョブコーチ制度・特例子会社" },
-            { href: "/diversity/sogi", title: "SOGI と職場の安全衛生", desc: "パワハラ防止法 × 経産省トイレ事件判例" },
-            { href: "/diversity/lgbtq", title: "LGBTQ 配慮の実務", desc: "アウティング禁止・更衣室・研修プログラム" },
-            { href: "/diversity/remote", title: "在宅・フリーランス", desc: "VDT作業ガイドライン・労災特別加入制度" },
+            { href: "/diversity/elderly", title: "高齢労働者（エイジフレンドリー）", desc: "明暗差や荷物で見えにくい段差の点検" },
+            { href: "/diversity/foreign-workers", title: "外国人労働者 × 労働安全衛生", desc: "多言語の朝礼で待機場所と合図を確認" },
+            { href: "/diversity/non-regular", title: "非正規・パート・スポットワーク", desc: "短時間勤務者への変更連絡と担当範囲" },
+            { href: "/diversity/disability", title: "障害者雇用 × 労働安全衛生", desc: "合図の受け取り方と交替時の引継ぎ" },
+            { href: "/diversity/sogi", title: "SOGI と職場の安全衛生", desc: "本人の意向を確かめて相談情報を扱う" },
+            { href: "/diversity/lgbtq", title: "LGBTQ 配慮の実務", desc: "更衣場所の選択肢と貸与品の受け渡し" },
+            { href: "/diversity/remote", title: "在宅勤務・テレワーク", desc: "自宅の作業環境と時間外の連絡ルール" },
           ].map((p) => (
             <li key={p.href}>
               <Link
@@ -502,9 +501,7 @@ export default function DiversityPage() {
         </ul>
       </section>
 
-      <p className="mt-10 text-center text-xs text-slate-400">
-        最終更新：2026年4月。多言語ページ（ja/en/vi/zh/pt/tl）は現在6言語骨組み公開中。
-      </p>
+
     </PageContainer>
   );
 }

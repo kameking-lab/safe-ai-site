@@ -1,3 +1,4 @@
+import { WorkedExample } from "../_components/worked-example";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Calculator, ShieldAlert } from "lucide-react";
@@ -86,6 +87,12 @@ export default function ConstructionCalcPage() {
           </Link>
         </section>
 
+        <WorkedExample
+          title="図面から数値を拾うときの確認"
+          example="長さを入力する前に、図面の寸法線が示す範囲と入力欄の単位を照合します。例えば、全体の長さと支点間の距離が併記されている場合は、選んだ計算式で使う区間に印を付けてから転記します。"
+          question="手計算と結果が合わないときは？"
+          answer="単位の換算、端数処理の順番、式の前提を順に比較します。差の理由が説明できるまでは数値を施工判断に使わず、図面の版と入力値を添えて担当者に確認します。"
+        />
         <ConstructionCalcHub calcs={HUB_ITEMS} />
 
         <section

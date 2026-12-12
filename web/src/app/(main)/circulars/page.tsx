@@ -1,3 +1,4 @@
+import { WorkedExample } from "../_components/worked-example";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -58,6 +59,12 @@ export default function CircularsIndexPage() {
     <LawHubNav current="circulars" />
       </CircularsFilterableList>
 
+      <WorkedExample
+        title="似た件名の通達を区別する"
+        example="同じテーマの文書が並んだら、発出日と文書番号を対にして控えます。本文の宛先、対象作業、別添を読み、後から出た文書でどの箇所が変更されたかを原文で追います。"
+        question="新しい文書だけ読めばよい？"
+        answer="一部改正の通知では、変更した部分しか書かれていない場合があります。元の文書と変更箇所を並べ、自社の作業に関係する記述が残っているかを確認します。"
+      />
       <CourtPrecedentsList precedents={[]} />
 
       <CircularsFooter />

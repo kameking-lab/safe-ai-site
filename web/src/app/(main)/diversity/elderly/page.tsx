@@ -1,10 +1,11 @@
+import { WorkedExample } from "../../_components/worked-example";
 import type { Metadata } from "next";
 import { ScaffoldPage } from "@/components/scaffold-page";
 import { ogImageUrl } from "@/lib/og-url";
 
-const TITLE = "高齢労働者の安全衛生｜エイジフレンドリーガイドライン";
+const TITLE = "高齢労働者の安全衛生｜通路と運搬作業の見直し";
 const DESCRIPTION =
-  "高齢労働者（60歳以上）の転倒・腰痛・熱中症リスクへの対応。厚労省「エイジフレンドリーガイドライン」に基づく安全配慮義務・健康管理・職場環境改善の実務ポイントを解説します。";
+  "高齢の作業者を含む班で転倒を防ぐには、年齢だけで役割を決めず、歩きにくい場所や負担の大きい動作を本人から聞き取ります。空荷での巡視では気付きにくい場所に注目しましょう。";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/diversity/elderly" },
@@ -31,34 +32,9 @@ export default function DiversityElderlyPage() {
       title={TITLE}
       lead={DESCRIPTION}
       keyPoints={[
-        "エイジフレンドリーガイドライン（令和2年厚労省）— 高齢者の就労継続支援と安全確保の基本方針",
-        "転倒災害対策：床面整備・段差解消・照度確保・滑り止め靴の選定（転倒は60歳以上の労働災害の主要原因）",
-        "腰痛予防：重量物制限・作業姿勢改善・補助機器（アシストスーツ）導入のポイント",
-        "熱中症リスク管理：加齢による体温調節機能低下への対応と休憩・水分補給の徹底",
-        "健康管理：定期健康診断に加えた生活習慣病フォローと就業可否判断の手順",
-        "体力低下・視力・聴力に配慮した作業設計と機械設備のリスクアセスメント",
-      ]}
-      relatedLaws={[
-        {
-          label: "安衛法 第22条・第66条（健康診断・健康管理）",
-          href: "/laws",
-          description: "事業者の健康管理義務と特定業務従事者への健診強化",
-        },
-        {
-          label: "労働施策総合推進法（70歳就業確保措置）",
-          href: "/laws",
-          description: "65〜70歳の就業機会確保に関する努力義務（令和3年〜）",
-        },
-        {
-          label: "高年齢者雇用安定法",
-          href: "/laws",
-          description: "65歳までの雇用確保義務と高齢者雇用推進の枠組み",
-        },
-      ]}
-      resources={[
-        { label: "多様性と安全 トップ", href: "/diversity" },
-        { label: "メンタル・カスハラ", href: "/mental-health" },
-        { label: "事故データベース", href: "/accidents" },
+        "屋内外の境目や床材の変わる場所を図面に記し、作業する時間帯に明るさと足元の見え方を確かめます。",
+        "運ぶ荷物の大きさや持ち方を聞き、段差や曲がり角で視界を遮るものを洗い出します。",
+        "通路の障害物や運搬方法を見直し、次の勤務で歩きやすさがどう変わったかを本人と確認します。",
       ]}
       officialRefs={[
         {
@@ -70,6 +46,13 @@ export default function DiversityElderlyPage() {
           href: "https://www.mhlw.go.jp/stf/houdou/2r98520000034et4.html",
         },
       ]}
-    />
+    >
+      <WorkedExample
+        title="夕方だけ見えにくい倉庫の出口"
+        example="日中の巡視では目立つ段差でも、夕方には扉の影と重なることがあります。照明の向きや荷物の仮置き位置を見直し、改善後も同じ時間帯に出口の両側から床を確かめます。"
+        question="本人が「慣れている」と言ったら？"
+        answer="「最近、立ち止まって足元を見る場所はありますか」と行動を尋ねます。他の班にも同じ場所の見え方を聞き、通路全体の改善に生かします。"
+      />
+    </ScaffoldPage>
   );
 }

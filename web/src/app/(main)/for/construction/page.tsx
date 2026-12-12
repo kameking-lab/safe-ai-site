@@ -1,3 +1,4 @@
+import { WorkedExample } from "../../_components/worked-example";
 import type { Metadata } from "next";
 import {
   RoleActionPortal,
@@ -61,6 +62,13 @@ export default function ForConstructionPage() {
       heading="今日の条件を確認し、KYと工程打合せへ。"
       introduction="一般的な注意事項を並べず、地域、作業、設備、同時作業、変更点など今日の条件を正規機能へ引き継ぎます。"
       actions={ACTIONS}
-    />
+    >
+      <WorkedExample
+        title="朝礼の進め方｜搬入経路が変わる日"
+        example="雨で資材置場が使えず、搬入車が仮設通路を横切る場面を想定します。朝礼で配置図を広げ、運転者と歩行者が互いに見えない位置を指してもらいます。KY用紙に通行を止める場所と合図の担当者を記し、現地で確認した結果を日報に残します。"
+        question="朝礼後に別の協力会社が入ったら？"
+        answer="合流前に作業を調整し、変更した経路と待機場所を現地で案内します。新しく入る人に経路を指し示してもらい、認識の違いを解消してから搬入を再開します。"
+      />
+    </RoleActionPortal>
   );
 }

@@ -1,3 +1,4 @@
+import { WorkedExample } from "../_components/worked-example";
 import type { Metadata } from "next";
 import { Star } from "lucide-react";
 import { PageContainer } from "@/components/layout";
@@ -33,6 +34,12 @@ export default function FavoritesPage() {
           </p>
         </header>
         <FavoritesList />
+        <WorkedExample
+          title="報告書に引用する前の確認"
+          example="同じ作業について条文と通達を保存したら、条文で対象業務を、通達で解釈の前提を確認します。報告書にはお気に入り画面のURLではなく、参照した資料名、条番号や文書番号、確認日を記録しましょう。"
+          question="別のブラウザで一覧が空なのはなぜ？"
+          answer="保存先はブラウザごとに分かれます。登録に使った端末とブラウザの同じプロフィールで開いてください。サイトデータを消去すると登録内容も失われることがあります。"
+        />
       </PageContainer>
     </>
   );

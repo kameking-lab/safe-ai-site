@@ -9,6 +9,7 @@ export type RoleAction = {
 };
 
 type RoleActionPortalProps = {
+  children: React.ReactNode;
   roleLabel: string;
   heading: string;
   introduction: string;
@@ -16,6 +17,7 @@ type RoleActionPortalProps = {
 };
 
 export function RoleActionPortal({
+  children,
   roleLabel,
   heading,
   introduction,
@@ -82,6 +84,8 @@ export function RoleActionPortal({
           ))}
         </ul>
       </section>
+
+      {children}
 
       <section
         aria-labelledby="role-trust-title"

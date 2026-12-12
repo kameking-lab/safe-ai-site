@@ -1,3 +1,4 @@
+import { WorkedExample } from "../_components/worked-example";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChemicalDatabaseClient } from "@/components/chemical-database-client";
@@ -103,6 +104,12 @@ export default function ChemicalDatabasePage() {
           </div>
         </div>
       </ChemicalDatabaseClient>
+      <WorkedExample
+        title="成分の検索結果をSDSと照合する"
+        example="混合物を調べるときは、製品の安全データシート（SDS）で成分名とCAS番号の組を拾います。検索結果の名称が略称と違う場合は番号に加え、塩や水和物などの表記も読み比べ、どの成分の情報かを記録します。"
+        question="分類欄に記載がなければ危険性はない？"
+        answer="空欄だけでは判断できません。検索した物質の同一性と出典の対象範囲を確認し、製品としての取扱いは供給者のSDSと実際の作業条件に照らしてください。"
+      />
       <RelatedPageCards
         heading="合わせて使う"
         pages={[

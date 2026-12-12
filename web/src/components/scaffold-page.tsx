@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, ExternalLink, Sparkles, Wrench } from "lucide-react";
+import { BookOpen, ExternalLink, Sparkles } from "lucide-react";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { JsonLd } from "@/components/json-ld";
 import { isPublicRouteAvailable } from "@/lib/public-content-policy";
@@ -24,7 +24,7 @@ export type ScaffoldPageProps = {
   eyebrow: string;
   title: string;
   lead: string;
-  /** Key bullets describing the scope of the page (intro骨組) */
+  children: React.ReactNode;
   keyPoints: string[];
   /** Relevant laws / ordinances / notices */
   relatedLaws?: ScaffoldLink[];
@@ -40,11 +40,6 @@ export type ScaffoldPageProps = {
   };
 };
 
-/**
- * 共通スカフォールド ページ。大規模提案の骨組みだけを先出しする場合に使用する
- * 軽量レイアウト。各ページの個別実装（フォーム・ツール等）が揃ったら、
- * このコンポーネントの利用を外して独自 UI に置き換える想定。
- */
 export function ScaffoldPage({
   backLabel,
   backHref,
@@ -52,6 +47,7 @@ export function ScaffoldPage({
   eyebrow,
   title,
   lead,
+  children,
   keyPoints,
   relatedLaws = [],
   resources = [],
@@ -100,11 +96,6 @@ export function ScaffoldPage({
         <p className="mt-2 text-sm leading-relaxed text-slate-700 sm:text-base">
           {lead}
         </p>
-        <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-          <Wrench className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />この特集ページは<strong>骨組み公開中</strong>です。
-          利用者の要望が多いテーマを確定版に先んじて立ち上げています。
-          解説本文・図表・事例集は今後のアップデートで拡充していきます。
-        </div>
       </header>
 
       <section aria-labelledby="key-points" className="mb-6">
@@ -112,17 +103,18 @@ export function ScaffoldPage({
           id="key-points"
           className="mb-2 text-base font-bold text-slate-900 sm:text-lg"
         >
-          このページで扱う論点
+          現場での進め方
         </h2>
-        <ul className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <ol className="list-decimal space-y-1.5 rounded-xl border border-slate-200 bg-white p-4 pl-9 shadow-sm">
           {keyPoints.map((p) => (
-            <li key={p} className="flex items-start gap-2 text-sm leading-6 text-slate-700">
-              <span className="mt-1 inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full bg-emerald-500" />
+            <li key={p} className="pl-1 text-sm leading-6 text-slate-700 marker:font-bold marker:text-emerald-800">
               {p}
             </li>
           ))}
-        </ul>
+        </ol>
       </section>
+
+      {children}
 
       {relatedLaws.length > 0 && (
         <section aria-labelledby="related-laws" className="mb-6">
@@ -167,7 +159,7 @@ export function ScaffoldPage({
             id="official-refs"
             className="mb-2 text-base font-bold text-slate-900 sm:text-lg"
           >
-            公的機関の一次情報
+            関連資料・相談先
           </h2>
           <ul className="space-y-2">
             {officialRefs.map((r) => (

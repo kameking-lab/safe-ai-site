@@ -1,10 +1,11 @@
+import { WorkedExample } from "../../_components/worked-example";
 import type { Metadata } from "next";
 import { ScaffoldPage } from "@/components/scaffold-page";
 import { ogImageUrl } from "@/lib/og-url";
 
 const TITLE = "SOGI と職場の安全衛生";
 const DESCRIPTION =
-  "性的指向・性自認（SOGI）に関するハラスメント・アウティングの防止と、トランスジェンダー従業員の更衣室・トイレ運用。パワハラ防止法（2020年施行）の指針と安衛法の安全配慮義務が交差する論点を整理します。";
+  "性的指向・性自認（SOGI）に関する相談を受けたときは、困っている言動への対応と、本人の情報を誰に伝えるかを分けて考えます。本人の了解なく周囲に伝えるアウティングによる二次被害を防ぎます。";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/diversity/sogi" },
@@ -31,28 +32,9 @@ export default function DiversitySogiPage() {
       title={TITLE}
       lead={DESCRIPTION}
       keyPoints={[
-        "SOGI ハラスメントの法的位置づけ（パワハラ防止法 指針・令和2年厚労告5号）",
-        "アウティング（暴露）禁止と事業主の雇用管理上の措置義務",
-        "トランスジェンダー従業員の更衣室・トイレ運用事例（行政・民間3社）",
-        "経済産業省トイレ使用制限事件（最三小判令5.7.11）と合理的配慮",
-        "相談窓口体制の整備（匿名性・秘密保持・二次被害防止）",
-      ]}
-      relatedLaws={[
-        {
-          label: "パワハラ防止法 指針（令和2年厚労告示第5号）",
-          href: "/circulars",
-          description: "SOGI ハラ・アウティングも対象と明示",
-        },
-        {
-          label: "最三小判令5.7.11 トイレ使用制限事件",
-          href: "/circulars",
-          description: "職場SOGIに関する合理的配慮義務の最高裁判例",
-        },
-      ]}
-      resources={[
-        { label: "多様性と安全 トップ", href: "/diversity" },
-        { label: "メンタル・カスハラ", href: "/mental-health" },
-        { label: "障害者雇用", href: "/diversity/disability" },
+        "人目を避けて話せる場所を選び、今も続く言動や差し迫った危険があるか、本人が望む連絡方法は何かを確認します。",
+        "聞いた事実と相談者の希望を分けて記録します。記録の保管先と閲覧者、対応に必要な共有の範囲を説明します。",
+        "関係者への確認で本人が特定される可能性も伝え、進め方と次回の連絡方法を相談します。対応後に詮索や不利益が生じていないか確かめます。",
       ]}
       officialRefs={[
         {
@@ -64,6 +46,13 @@ export default function DiversitySogiPage() {
           href: "https://www.moj.go.jp/JINKEN/LGBT/index.html",
         },
       ]}
-    />
+    >
+      <WorkedExample
+        title="休憩室で私生活を繰り返し聞かれる場合"
+        example="班長はその場で「答えたくない私生活の質問はやめましょう」と言動を止めます。後から個別に話を聞き、全体への注意喚起で相談者や具体的なやり取りを明かさずに済むか検討します。"
+        question="上司に相談記録をそのまま転送してよい？"
+        answer="上司に依頼する対応を明確にし、必要な情報と伝え方を本人と確認します。上司が相談の対象なら別の窓口を選びます。安全確保のため緊急の共有が必要な場合も範囲を絞ります。"
+      />
+    </ScaffoldPage>
   );
 }

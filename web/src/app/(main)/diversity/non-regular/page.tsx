@@ -1,10 +1,11 @@
+import { WorkedExample } from "../../_components/worked-example";
 import type { Metadata } from "next";
 import { ScaffoldPage } from "@/components/scaffold-page";
 import { ogImageUrl } from "@/lib/og-url";
 
 const TITLE = "非正規雇用労働者の安全衛生｜派遣・パート・アルバイト";
 const DESCRIPTION =
-  "派遣労働者・パートタイム・有期雇用者の安全衛生管理。同一労働同一賃金（保護具支給等）、雇入れ時の安全衛生教育義務、派遣元・派遣先の責任分担を実務目線で解説します。";
+  "派遣・パート・アルバイトの人が途中から合流する職場では、朝礼だけで手順変更を伝えると情報が届かないことがあります。勤務開始時と持ち場を移るときに確認する内容を決めます。";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/diversity/non-regular" },
@@ -31,34 +32,9 @@ export default function DiversityNonRegularPage() {
       title={TITLE}
       lead={DESCRIPTION}
       keyPoints={[
-        "雇入れ時の安全衛生教育（安衛法第59条）：パート・有期・派遣を問わず義務。未実施は法令違反",
-        "派遣元・派遣先の責任分担：作業手順・保護具は派遣先、健診・特別教育は原則として派遣元",
-        "同一労働同一賃金と安全配慮：保護具支給・特殊健診・健康管理費用でも均等待遇原則が適用",
-        "有期雇用労働者の特性：短期雇用による危険作業への不慣れリスク→OJT・安全観察の強化",
-        "雇用形態によらない安全衛生委員会への参画：非正規者の意見反映とゼロ災ベースライン管理",
-        "特定業務（高所・クレーン・溶接等）従事時の特別教育・技能講習の確認と記録保存",
-      ]}
-      relatedLaws={[
-        {
-          label: "安衛法 第59条（雇入れ時教育・作業変更時教育）",
-          href: "/laws",
-          description: "雇用形態を問わず全労働者への安全衛生教育義務",
-        },
-        {
-          label: "労働者派遣法（派遣元・派遣先の安全衛生責任）",
-          href: "/laws",
-          description: "派遣元は特別教育、派遣先は作業環境・保護具提供が原則",
-        },
-        {
-          label: "パートタイム・有期雇用労働法（均等待遇）",
-          href: "/laws",
-          description: "正規・非正規の不合理な待遇差禁止と安全配慮への影響",
-        },
-      ]}
-      resources={[
-        { label: "多様性と安全 トップ", href: "/diversity" },
-        { label: "外国人労働者・技能実習", href: "/diversity/foreign-workers" },
-        { label: "事故データベース", href: "/accidents" },
+        "受入担当者は依頼した業務と実際の持ち場を照合し、任せる作業と判断に迷ったときの連絡先を本人に示します。",
+        "始業時に前回勤務からの変更点を現地で伝えます。担当者が不在の時間帯は代理の説明者を決めます。",
+        "作業が変わるときは説明済みの範囲を確認します。派遣の場合は派遣元と派遣先で業務範囲や教育の分担に食い違いがないか確認します。",
       ]}
       officialRefs={[
         {
@@ -70,6 +46,13 @@ export default function DiversityNonRegularPage() {
           href: "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000046152.html",
         },
       ]}
-    />
+    >
+      <WorkedExample
+        title="夕方の補充担当が朝礼に出られない場合"
+        example="昼に搬入口が閉鎖されたら、掲示の貼り替えに加え、夕方の受入担当へ変更を引き継ぎます。補充担当と一緒に迂回路を歩き、古い案内が残っていないか確認してから荷物を動かします。"
+        question="同じ職場で働いた経験があれば説明を省ける？"
+        answer="前回の勤務日以降に変わった設備、通路、担当者を一緒に確認します。経験した作業と今回の依頼が違えば、必要な説明や教育を確認するまで新しい作業を任せません。"
+      />
+    </ScaffoldPage>
   );
 }
