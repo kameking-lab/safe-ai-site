@@ -16,6 +16,8 @@ import {
 import { JsonLd, legalDocumentSchema, breadcrumbSchema } from "@/components/json-ld";
 import { LawHubNav } from "@/components/law-hub-nav";
 import { ArticleAiExplain } from "@/components/law-navi/article-ai-explain";
+import { ArticleNoteView } from "@/components/law-navi/article-note";
+import { articleNumber, noteLaws } from "@/lib/law-navi/article-notes";
 import { ArticleRefText } from "@/components/law-navi/article-ref-text";
 import { PlainLanguageSection } from "@/components/law-navi/plain-language-section";
 import { getFreshPlainArticle } from "@/data/plain";
@@ -168,6 +170,11 @@ export default async function LawNaviArticlePage({
   const a = entry.article;
   const sourceVerified = hasVerifiedPrimaryText(entry);
   const egovUrl = egovUrlForEntry(entry);
+  // 解説は e-Gov の条単位で照合済み。項別ページや枝番が異なる収録本文には付けない。
+  const noteLaw = !isDeleted && a.articleNum === articleNumber(artSlug)
+    ? noteLaws.find(({ id }) => id === lawId)
+    : undefined;
+  const note = noteLaw ? (await noteLaw.load()).default[artSlug] : undefined;
   const topics = topicsForArticle(a.lawShort, a.articleNum);
   const relatedCalcs = relatedCalculatorsForArticle(a.lawShort, a.articleNum);
   const relatedVisualKy = getVisualKyScenariosByLawArticle(
@@ -354,7 +361,9 @@ export default async function LawNaviArticlePage({
               )}
             </section>
 
-            {/* 現場ことば版（原文の直下・検証済みのみ表示。未生成/staleは区画ごと非表示） */}
+            {note && <ArticleNoteView lawId={lawId} slug={artSlug} note={note} />}
+
+            {/* 現場ことば版（検証済みのみ表示。未生成/staleは区画ごと非表示） */}
             {sourceVerified ? (
               <PlainLanguageSection egovLawId={entry.egovLawId} article={a} />
             ) : null}
