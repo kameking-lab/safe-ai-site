@@ -1,5 +1,7 @@
 "use client";
 
+import { useServerInsertedHTML } from "next/navigation";
+import { useRef } from "react";
 import {
   OPTIONAL_TRACKING_CONSENT_KEY,
   SENSITIVE_FRAGMENT,
@@ -20,27 +22,41 @@ const AD_PRIVACY_INIT = `(function() {
   if (optOut) ads.requestNonPersonalizedAds = 1;
   // Fragments are never available to the server.
   if (${SENSITIVE_FRAGMENT}.test(location.hash)) ads.pauseAdRequests = 1;
+
+  function onLoaderSettled(event) {
+    if (event.target.id !== "adsense-init") return;
+    if (event.type === "error") event.target.dataset.loadFailed = "1";
+    document.removeEventListener("error", onLoaderSettled, true);
+    document.removeEventListener("load", onLoaderSettled, true);
+  }
+  document.addEventListener("error", onLoaderSettled, true);
+  document.addEventListener("load", onLoaderSettled, true);
 })();`;
 
 export default function AdSenseScript({ nonce, publisherId }: { nonce: string; publisherId: string }) {
-  return (
-    <>
-      <script
-        id="adsense-bootstrap"
-        nonce={nonce}
-        suppressHydrationWarning
-        dangerouslySetInnerHTML={{ __html: AD_PRIVACY_INIT }}
-      />
-      {/* An event handler prevents React from hoisting the async script above the privacy initializer. */}
-      <script
-        id="adsense-init"
-        nonce={nonce}
-        suppressHydrationWarning
-        async
-        crossOrigin="anonymous"
-        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publisherId}`}
-        onError={(event) => { event.currentTarget.dataset.loadFailed = "1"; }}
-      />
-    </>
-  );
+  // 初回の head にだけ出力し、hydration のやり直しでもタグを再作成しない。
+  const inserted = useRef(false);
+  useServerInsertedHTML(() => {
+    if (inserted.current) return null;
+    inserted.current = true;
+    return (
+      <>
+        <script
+          id="adsense-bootstrap"
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: AD_PRIVACY_INIT }}
+        />
+        {/* onError は SSR で async タグが先頭へ移動するのを防ぐ。失敗の検知は上の初期化時に登録する。 */}
+        <script
+          id="adsense-init"
+          nonce={nonce}
+          async
+          crossOrigin="anonymous"
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publisherId}`}
+          onError={() => {}}
+        />
+      </>
+    );
+  });
+  return null;
 }

@@ -1,15 +1,8 @@
-/*
- * Print-only portal styles.
- *
- * RootLayout loads this file with media="print" so screen rendering does not
- * wait for print layout rules.
- */
 @media print {
   .mobile-bottom-nav {
     display: none !important;
   }
 
-  /* Dark mode is a screen preference; printed documents use a light palette. */
   html.dark {
     --background: #ffffff;
     --foreground: #000000;
@@ -34,7 +27,6 @@
     display: none !important;
   }
 
-  /* Printed documents can contain their own header and footer inside main. */
   #main-content:not(:has([data-inquiry-receipt])) :is(header, footer):not(.print\:hidden) {
     display: revert !important;
   }
@@ -55,7 +47,6 @@
     min-height: 0 !important;
   }
 
-  /* Print only the receipt and let long messages flow across pages. */
   body:has([data-inquiry-receipt])
     :not(:has([data-inquiry-receipt])):not([data-inquiry-receipt], [data-inquiry-receipt] *) {
     display: none !important;
