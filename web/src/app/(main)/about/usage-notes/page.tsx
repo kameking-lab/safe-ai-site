@@ -73,10 +73,10 @@ export default function UsageNotesPage() {
           {TITLE}
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-700">
-          掲載情報は教育・参考用です。AIの回答を含め、正確性・網羅性・最新性を保証するものではありません。
-          作業の可否は、最新の公式資料と現場の状況を照らし合わせ、必要に応じて専門家に確認したうえで判断してください。
+          作業の可否は、最新の公式資料と現場の状況を照らし合わせ、必要に応じて専門家に相談して判断してください。
         </p>
         <p className="mt-2 text-sm leading-6">
+          掲載情報は教育・参考用です。AIの回答を含め、正確性・網羅性・最新性を保証するものではありません。
           損害に対する責任の範囲と例外は、
           <Link href="/terms#disclaimer" prefetch={false} className="font-bold underline">利用規約第3条（情報の性質・免責事項）</Link>
           をご確認ください。

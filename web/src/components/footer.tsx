@@ -28,7 +28,7 @@ function TrustLinks() {
 // 専用画面と、通常フッターを非表示にするチャット用。
 export function StandaloneFooter() {
   return (
-    <footer className="bg-slate-900 px-4 py-2 text-white print:hidden [body:has([data-signage-fullscreen])_&]:hidden [body:has([data-site-footer]):not(:has([data-chatbot-page]))_&]:hidden">
+    <footer className="bg-slate-900 px-4 py-2 text-white print:hidden [body:has([data-signage-fullscreen])_&]:hidden min-[1024px]:[body:has([data-signage-presentation])_&]:hidden [body:has([data-site-footer]):not(:has([data-chatbot-page]))_&]:hidden">
       <nav aria-label="運営・規約" className="mx-auto flex max-w-7xl flex-wrap gap-x-5 text-sm [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
         <TrustLinks />
       </nav>

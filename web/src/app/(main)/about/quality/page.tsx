@@ -11,7 +11,7 @@ import currentRevisionVerification from "@/data/laws/current-revision-verificati
 
 const TITLE = "編集方針・情報品質・更新状態・訂正履歴";
 const DESCRIPTION =
-  "安全AIポータルの編集方針、出典と更新日の読み方、AIの評価方法、訂正履歴を掲載しています。";
+  "安全AIポータルの編集方針、出典と更新日の読み方、AIの評価方法を紹介します。掲載内容の訂正履歴や、誤りを報告する手順も確認できます。";
 
 export const metadata: Metadata = {
   title: TITLE,
