@@ -1,0 +1,32 @@
+{
+  "552": {
+    "sourceUrl": "https://laws.e-gov.go.jp/law/347M50002000032",
+    "revisionId": "20261001_508M60000100116",
+    "checkedAt": "2026-12-12",
+    "points": ["要点の見本"],
+    "examples": ["具体例の見本"],
+    "related": [
+      { "lawId": "347M50002000032", "artSlug": "563", "note": "個別収録の見本" },
+      { "lawId": "347M50002000032", "artSlug": "34-2-3", "note": "全文収録の見本" },
+      { "lawId": "347M50002000032", "artSlug": "46", "note": "削除条" },
+      { "lawId": "347M50002000032", "artSlug": "99999", "note": "存在しない条" },
+      { "lawId": "000NONE", "artSlug": "1", "note": "存在しない法令" }
+    ]
+  },
+  "563": {
+    "sourceUrl": "https://laws.e-gov.go.jp/law/347M50002000032",
+    "revisionId": "20261001_508M60000100116",
+    "checkedAt": "2026-12-12",
+    "points": ["要点のみ"],
+    "examples": [" "],
+    "related": [{ "lawId": "000NONE", "artSlug": "1", "note": "対象外" }]
+  },
+  "574": {
+    "sourceUrl": "https://laws.e-gov.go.jp/law/347M50002000032",
+    "revisionId": "20261001_508M60000100116",
+    "checkedAt": "2026-12-12",
+    "points": [],
+    "examples": [],
+    "related": []
+  }
+}
