@@ -54,7 +54,7 @@ const examples = {
   training: ["現場の安全研修をお願いしたいです。参加者は新入社員が中心です。事例紹介とグループでの演習を組み合わせたいです。", "We would like safety training for new employees, with examples and a group exercise."],
   automation: ["毎週、複数のExcelファイルから数値を転記しています。集計を自動化し、担当者が確認する項目だけを一覧にしたいです。", "We copy numbers from several Excel files each week. We'd like to automate the summary and flag items for review."],
   ai: ["定型の報告書を作る業務にAIを使いたいです。試行する業務の選び方と、入力データや確認手順を相談したいです。", "We'd like to trial AI for routine reports and discuss which tasks, inputs and review steps to use."],
-  feedback: ["対象ページのURL：\n該当箇所：\n気づいた点・参考資料：", "Page URL:\nSection:\nFeedback or source:"],
+  feedback: ["ページ名：\n見出し・該当箇所：\n気づいた点：\n参考資料（あれば）：", "Page title:\nHeading or section:\nFeedback:\nSource (optional):"],
   other: ["お問い合わせしたいこと：\n確認したいこと：", "Reason for contacting us:\nWhat I'd like to find out:"],
 } satisfies Record<(typeof inquiryCategories)[number], [string, string]>;
 
@@ -282,6 +282,14 @@ export default function InquiryForm({
     ? "?subject=" + encodeURIComponent(prefill.theme)
     : "";
   const addressLink = fallbackEmail && <a href={"mailto:" + fallbackEmail + mailSubject} className="inline-flex min-h-11 items-center gap-2 break-all font-bold underline"><Mail className="size-4 shrink-0" aria-hidden="true" />{fallbackEmail}</a>;
+  const unavailableNotice = !deliveryAvailable && (
+    <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
+      <p>{fallbackEmail
+        ? l("フォーム送信を利用できないため、メールでご連絡ください。", "The form is unavailable. Please contact us by email.")
+        : l("フォーム送信を利用できません。時間をおいてお試しください。", "The form is unavailable. Please try again later.")}</p>
+      {addressLink}
+    </div>
+  );
   const deliveryText = fallbackEmail
     ? l("送信できませんでした。メールで連絡してください。", "We couldn't send your inquiry. Please contact us by email.")
     : l("送信できませんでした。時間をおいてお試しください。", "We couldn't send your inquiry. Please try again later.");
@@ -361,10 +369,11 @@ export default function InquiryForm({
             {error === "delivery" && addressLink}
           </div>
         )}
-        <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+        {!error && unavailableNotice}
+        {deliveryAvailable && <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
           {l("送信すると、内容はメール配信サービスを通じて運営者に届きます。", "We use an email delivery service to send your inquiry to the operator.")}{" "}
           <Link href="/privacy" className="font-bold underline">{l("プライバシーポリシー", "Privacy policy")}</Link>
-        </p>
+        </p>}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
           <button type="button" onClick={() => setReview(false)} disabled={sending} className={secondary}>{l("入力に戻る", "Back to editing")}</button>
           <button type="button" onClick={send} disabled={sending} className={primary}>{sending ? l("送信中…", "Sending…") : l("送信する", "Send inquiry")}</button>
@@ -375,6 +384,7 @@ export default function InquiryForm({
 
   return (
     <form id="inquiry-form" onSubmit={reviewInput} className="space-y-5">
+      {unavailableNotice}
       <fieldset disabled={!ready} className={card}>
         <legend className="px-2 text-lg font-black">{l("ご用件", "Reason for contacting us")}</legend>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -391,6 +401,10 @@ export default function InquiryForm({
       {draft.category && (
         <fieldset disabled={!ready} className={card + " space-y-5"}>
           <legend className="px-2 text-lg font-black">{l("お問い合わせ内容", "Your inquiry")}</legend>
+          <div className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+            <p>{l("入力内容はこのブラウザに一時保存されます。共有端末では、入力を中断する前に使った下書きごとに「下書きを消去」を選んでください。", "Drafts are saved temporarily in this browser. On a shared device, clear each draft before leaving.")}</p>
+            <Link href="/privacy#collection" prefetch={false} className="font-bold underline">{l("入力情報と下書きの取り扱い", "How we handle your information and drafts")}</Link>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">{fieldInput("name", true)}{fieldInput("email", true)}</div>
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -411,12 +425,8 @@ export default function InquiryForm({
           </div>
           <p className="text-sm text-slate-600 dark:text-slate-300">{l("第三者の個人情報、現場の機密、認証情報は入力しないでください。", "Leave out other people's personal information, site secrets and credentials.")}</p>
           {validation && <p role="alert" className="text-sm font-bold text-red-800 dark:text-red-300">{validation}</p>}
-          {!deliveryAvailable && <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950"><p>{fallbackEmail ? l("フォーム送信を利用できないため、メールでご連絡ください。", "The form is unavailable. Please contact us by email.") : l("フォーム送信を利用できません。時間をおいてお試しください。", "The form is unavailable. Please try again later.")}</p>{addressLink}</div>}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="text-sm text-slate-600 dark:text-slate-300">
-              <p>{l("入力内容はこのブラウザに一時保存されます。", "Your draft is temporarily saved in this browser.")}</p>
-              <button type="button" onClick={reset} className="min-h-11 font-bold underline">{l("下書きを消去", "Clear draft")}</button>
-            </div>
+            <button type="button" onClick={reset} className="min-h-11 text-sm font-bold text-slate-600 underline dark:text-slate-300">{l("下書きを消去", "Clear draft")}</button>
             <button type="submit" className={primary}>{l("内容を確認する", "Review inquiry")}<ArrowRight aria-hidden="true" className="size-4" /></button>
           </div>
         </fieldset>

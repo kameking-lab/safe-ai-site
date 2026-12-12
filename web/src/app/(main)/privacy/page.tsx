@@ -26,6 +26,7 @@ export default function PrivacyPage() {
         </div>
 
         <nav aria-label="プライバシーポリシーの目次" className="flex flex-wrap gap-x-5 rounded-xl bg-slate-50 px-4 py-2 text-sm font-bold text-emerald-900 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:underline">
+          <a href="#operator">運営者・連絡先</a>
           <a href="#collection">取得する情報</a>
           <a href="#purpose">利用目的</a>
           <a href="#external-services">委託先</a>
@@ -54,15 +55,14 @@ export default function PrivacyPage() {
             </li>
           </ul>
         </section>
-        <section className="space-y-3">
+        <section id="operator" className="scroll-mt-24 space-y-3">
           <h2 className="text-base font-bold text-slate-900">1. 事業者の名称・連絡先</h2>
           <p className="text-sm leading-7 text-slate-600">
             本サービス「安全AIポータル」（以下「本サービス」）の個人情報取扱窓口は、安全AIポータル編集部（以下「当方」）です。
-            個人情報保護に関するお問い合わせは
-            <a className="underline hover:text-emerald-700" href={OPERATOR_INFO_PATH}>運営者情報</a>
-            <span aria-hidden="true"> · </span>
+            運営会社については<a className="underline hover:text-emerald-700" href={OPERATOR_INFO_PATH}>運営者情報</a>をご覧ください。
+            個人情報に関するご連絡は
             <a className="underline hover:text-emerald-700" href="/contact?category=other">お問い合わせフォーム</a>
-            よりご連絡ください。
+            の「その他」からお送りください。
           </p>
         </section>
 
