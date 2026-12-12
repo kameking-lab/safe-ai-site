@@ -110,7 +110,7 @@ export default function QualityPage() {
           <p className="text-sm font-bold tracking-wider text-emerald-700">安全AIポータル</p>
           <h1 className="mt-2 text-3xl font-bold text-slate-950">{TITLE}</h1>
           <p className="mt-3 max-w-3xl text-base leading-7 text-slate-700">
-            法令や行政の発表は、発行元の原文を優先します。サイト独自の要約やAIの回答は、原文の該当箇所を探すための補助としてお使いください。
+            法令や行政の発表は、発行元の原文（公式一次資料）を優先します。サイト独自の要約やAIの回答は、原文の該当箇所を探すための補助としてお使いください。
             確認できない値は推測で補いません。
           </p>
           <p className="mt-3 text-sm">編集方針の更新日　<time dateTime="2026-12-12">2026年12月12日</time></p>
