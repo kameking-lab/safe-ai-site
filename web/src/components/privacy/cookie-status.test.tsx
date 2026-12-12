@@ -29,7 +29,7 @@ describe("AdSense privacy disclosure follows deployment capability", () => {
         .getByText("広告 Cookie（Google AdSense）：")
         .closest("li")!;
       expect(
-        within(row).getByText(enabled ? "許可前・拒否後は非パーソナライズ広告" : "無効"),
+        within(row).getByText(enabled ? "日本からのアクセスと判定され、同意がある場合のみ" : "無効"),
       ).toBeTruthy();
       expect(within(row).queryByText("未導入")).toBeNull();
       expect(

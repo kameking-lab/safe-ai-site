@@ -44,38 +44,14 @@ const BLOCKED_PARAM_NAME =
 
 // Ads are limited to public reading pages. Analytics may run on a broader set
 // of routes, including tools where an ad could interrupt a safety workflow.
-// Exclude free-response courses and pages with in-memory KY/chat handoffs.
-// Check topic slugs against the catalog in tests to keep legal data out of the client.
+// Keep the pre-review scope, excluding the now quarantined industry guide.
 export const AD_READING_PAGES: ReadonlySet<string> = new Set([
   "/laws",
   "/laws/glossary",
-  "/law-hierarchy",
-  "/law-navi/beppyo",
-  "/glossary",
-  "/circulars",
-  "/circulars/mhlw-notice-0014",
-  "/guides",
   "/guides/ky-sheet",
   "/guides/safety-signage",
   "/guides/chemical-ra-create-simple",
-  "/guides/anzeneho-ai-chatbot",
-  "/automation-examples",
-  "/accident-news",
-  "/morning-briefing",
-  "/accidents-analytics",
-  "/e-learning/safety",
-  "/e-learning/safety/first-class-health-officer",
-  "/e-learning/safety/second-class-health-officer",
-  "/training/safety-seminars",
-  "/training/safety-seminars/safety-management-basics-osh-law",
-  "/training/safety-seminars/fall-prevention",
-  "/training/safety-seminars/chemicals-sds-risk-assessment",
-  "/training/visual-ky",
-  ...[
-    "forklift", "crane", "tamagake", "ashiba", "fall-arrest", "sanketsu",
-    "yuki-solvent", "tokka", "funjin", "asbestos", "heatstroke", "denki",
-    "kensetsu-kikai", "kosho-sagyosha",
-  ].map((slug) => `/law-navi/topics/${slug}`),
+  "/circulars/mhlw-notice-0014",
 ]);
 
 function safeAttribution(searchParams: URLSearchParams): URLSearchParams {

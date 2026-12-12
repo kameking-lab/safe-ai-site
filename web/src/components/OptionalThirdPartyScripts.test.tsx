@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OptionalThirdPartyScripts } from "./OptionalThirdPartyScripts";
-import { OPTIONAL_TRACKING_CONSENT_KEY } from "@/lib/analytics-privacy";
+import { OPTIONAL_TRACKING_CONSENT_EVENT, OPTIONAL_TRACKING_CONSENT_KEY } from "@/lib/analytics-privacy";
 import { ChatbotClientBridge } from "@/app/(main)/chatbot/ChatbotClientBridge";
 import { TransientChatLink } from "./home-safety-cockpit/transient-chat-link";
 import {
@@ -37,7 +37,17 @@ vi.mock("@/components/chatbot-panel", () => ({
   ),
 }));
 
+beforeEach(() => {
+  window.history.replaceState(null, "", "/laws");
+  const bootstrap = document.createElement("script");
+  bootstrap.id = "adsense-bootstrap";
+  document.head.appendChild(bootstrap);
+});
+
 afterEach(() => {
+  // Remove the navigation guards before resetting history for the next case.
+  cleanup();
+  document.getElementById("adsense-bootstrap")?.remove();
   currentPathname = "/laws";
   router.push.mockReset();
   __resetTransientChatNavigationForTests();
@@ -170,7 +180,7 @@ describe("OptionalThirdPartyScripts consent lifecycle", () => {
     expect(document.querySelector("script[src*=adsbygoogle]")).toBeNull();
   });
 
-  it("only enables personalization and analytics after an explicit grant", async () => {
+  it("enables analytics without enabling personalized ads after a grant", async () => {
     window.adsbygoogle = { requestNonPersonalizedAds: 1 };
     render(<OptionalThirdPartyScripts analyticsEnabled adsEnabled />);
     expect(screen.queryByTestId("analytics-script")).toBeNull();
@@ -178,12 +188,13 @@ describe("OptionalThirdPartyScripts consent lifecycle", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "許可する" }));
     expect(await screen.findByTestId("analytics-script")).toBeTruthy();
-    expect(window.adsbygoogle.requestNonPersonalizedAds).toBe(0);
+    expect(window.adsbygoogle.requestNonPersonalizedAds).toBe(1);
     expect(document.querySelector("script[src*=adsbygoogle]")).toBeNull();
     expect(localStorage.getItem(OPTIONAL_TRACKING_CONSENT_KEY)).toBe("granted");
   });
 
   it("keeps analytics consent while excluding ads from an interactive print page", async () => {
+    document.getElementById("adsense-bootstrap")?.remove();
     currentPathname = "/training/visual-ky/scaffold-fall/print";
     window.history.replaceState(null, "", currentPathname);
     localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, "granted");
@@ -194,24 +205,66 @@ describe("OptionalThirdPartyScripts consent lifecycle", () => {
     expect(document.querySelector("script[src*=adsbygoogle]")).toBeNull();
   });
 
-  it("keeps non-personalized ads on initial rejection", () => {
+  it("blocks ad requests on initial rejection", () => {
     window.adsbygoogle = { requestNonPersonalizedAds: 1 };
     render(<OptionalThirdPartyScripts analyticsEnabled adsEnabled />);
     fireEvent.click(screen.getByRole("button", { name: "拒否する" }));
     expect(window.adsbygoogle.requestNonPersonalizedAds).toBe(1);
+    expect(window.adsbygoogle.pauseAdRequests).toBe(1);
     expect(screen.queryByTestId("analytics-script")).toBeNull();
     expect(localStorage.getItem(OPTIONAL_TRACKING_CONSENT_KEY)).toBe("denied");
   });
 
-  it("honors revocation in another tab without reloading the script", async () => {
-    localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, "granted");
-    window.adsbygoogle = { requestNonPersonalizedAds: 0 };
-    render(<OptionalThirdPartyScripts analyticsEnabled adsEnabled />);
-    await screen.findByTestId("analytics-script");
-    localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, "denied");
-    fireEvent(window, new StorageEvent("storage", { key: OPTIONAL_TRACKING_CONSENT_KEY }));
-    expect(window.adsbygoogle.requestNonPersonalizedAds).toBe(1);
-    expect(screen.queryByTestId("analytics-script")).toBeNull();
+  it.each(["denied", "removed", "clear", "restore"])(
+    "propagates a withdrawal from another tab (%s) to all optional clients",
+    async (change) => {
+      localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, "granted");
+      window.adsbygoogle = { requestNonPersonalizedAds: 1 };
+      const gtag = vi.fn();
+      window.gtag = gtag;
+      document.cookie = "_ga=host-only; Path=/";
+      document.cookie = "portal_preference=keep; Path=/";
+      sessionStorage.setItem("safe-ai:inquiry-events:v1", "[]");
+      const onChange = vi.fn();
+      render(<OptionalThirdPartyScripts analyticsEnabled adsEnabled rumEnabled />);
+      await screen.findByTestId("analytics-script");
+      window.addEventListener(OPTIONAL_TRACKING_CONSENT_EVENT, onChange);
+      if (change === "clear") localStorage.clear();
+      else if (change === "removed") localStorage.removeItem(OPTIONAL_TRACKING_CONSENT_KEY);
+      else localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, "denied");
+      if (change === "restore") fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+      else fireEvent(window, new StorageEvent("storage", {
+        key: change === "clear" ? null : OPTIONAL_TRACKING_CONSENT_KEY,
+      }));
+      window.removeEventListener(OPTIONAL_TRACKING_CONSENT_EVENT, onChange);
+      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ detail: "denied" }));
+      expect(window.adsbygoogle.pauseAdRequests).toBe(1);
+      expect(screen.queryByTestId("analytics-script")).toBeNull();
+      expect(gtag).toHaveBeenCalledWith("consent", "update", {
+        analytics_storage: "denied", ad_storage: "denied",
+        ad_user_data: "denied", ad_personalization: "denied",
+      });
+      expect(document.cookie).not.toContain("_ga=");
+      expect(document.cookie).toContain("portal_preference=keep");
+      expect(sessionStorage.getItem("safe-ai:inquiry-events:v1")).toBeNull();
+    },
+  );
+
+  it.each([
+    { ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true },
+    { button: 1 }, { target: "_blank" }, { target: "other" }, { download: "" },
+  ])("leaves native link actions alone (%j)", (action) => {
+    const click = vi.fn((event: React.MouseEvent) => {
+      expect(event.defaultPrevented).toBe(false);
+      event.preventDefault();
+    });
+    const { target, download, ...options } = { target: undefined, download: undefined, ...action };
+    render(<>
+      <OptionalThirdPartyScripts analyticsEnabled adsEnabled />
+      <a href="/privacy" target={target} download={download} onClick={click}>設定</a>
+    </>);
+    fireEvent.click(screen.getByRole("link", { name: "設定" }), options);
+    expect(click).toHaveBeenCalledOnce();
   });
 
   it("withdraws consent, disables personalization and unmounts analytics", async () => {

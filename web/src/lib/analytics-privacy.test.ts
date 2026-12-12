@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findLawNaviTopic } from "@/data/law-navi/topics";
 import { INDIVIDUALLY_VERIFIED_NOTICE_IDS } from "@/data/public-mhlw-notices";
-import { findSafetyCourse } from "@/data/safety-elearning/courses";
 import {
   AD_READING_PAGES,
   isAdEligiblePath,
@@ -18,6 +16,14 @@ describe("analytics privacy", () => {
     for (const path of [
       "/laws",
       "/guides/ky-sheet",
+      "/laws/glossary",
+      "/guides/safety-signage",
+      "/guides/chemical-ra-create-simple",
+      "/circulars/mhlw-notice-0014",
+    ]) {
+      expect(isAdEligiblePath(path), path).toBe(true);
+    }
+    for (const path of [
       "/law-hierarchy",
       "/law-navi/topics/forklift",
       "/accident-news",
@@ -26,11 +32,6 @@ describe("analytics privacy", () => {
       "/training/safety-seminars/fall-prevention",
       "/training/visual-ky",
       "/e-learning/safety/first-class-health-officer",
-      "/circulars/mhlw-notice-0014",
-    ]) {
-      expect(isAdEligiblePath(path), path).toBe(true);
-    }
-    for (const path of [
       "/laws/bcp",
       "/laws/gig-work",
       "/laws/freelance-rosai",
@@ -81,13 +82,7 @@ describe("analytics privacy", () => {
     for (const path of AD_READING_PAGES) {
       expect(isAdEligibleUrl(path), path).toBe(true);
       const slug = path.split("/").at(-1)!;
-      if (path.startsWith("/law-navi/topics/")) expect(findLawNaviTopic(slug)).toBeDefined();
       if (path.startsWith("/circulars/")) expect(INDIVIDUALLY_VERIFIED_NOTICE_IDS.has(slug)).toBe(true);
-      if (path.startsWith("/e-learning/safety/")) {
-        const course = findSafetyCourse(slug);
-        expect(course?.published).toBe(true);
-        expect(course?.unscoredDescriptiveResources).toHaveLength(0);
-      }
     }
   });
 

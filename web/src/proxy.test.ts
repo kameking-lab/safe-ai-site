@@ -55,9 +55,16 @@ describe("Proxy CSP boundary", () => {
     vi.stubEnv("VERCEL_ENV", "production");
     const decision = (path: string, headers: Record<string, string> = {}) =>
       proxy(new NextRequest(`https://example.test${path}`, {
-        headers: { "x-ad-eligible": "1", ...headers },
+        headers: { "x-ad-eligible": "1", "x-vercel-ip-country": "JP", ...headers },
       })).headers.get("x-middleware-request-x-ad-eligible");
     expect(decision("/laws")).toBe("1");
+    for (const country of ["DE", "GB", "CH", "US", "", "JP, DE"]) {
+      expect(decision("/laws", { "x-vercel-ip-country": country })).toBe("0");
+    }
+    const unknown = proxy(new NextRequest("https://example.test/laws", {
+      headers: { "x-ad-eligible": "1" },
+    }));
+    expect(unknown.headers.get("x-middleware-request-x-ad-eligible")).toBe("0");
     expect(decision("/laws?query=text")).toBe("0");
     expect(decision("/account")).toBe("0");
     expect(decision("/laws", { dnt: "1" })).toBe("0");

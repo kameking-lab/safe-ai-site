@@ -193,7 +193,7 @@ export default async function RootLayout({
           <ScrollPositionRestorer />
           <DeferredGlobalEnhancements
             analyticsEnabled={analyticsEnabled}
-            adsEnabled={Boolean(publisherId)}
+            adsEnabled={Boolean(publisherId && nonce && requestHeaders.get("x-ads-enabled") === "1")}
             rumReady={rumReadiness.ready}
             rumBuildId={rumBuildId}
             rumSampleRate={rumReadiness.sampleRate}

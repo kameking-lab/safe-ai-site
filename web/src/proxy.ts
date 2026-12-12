@@ -214,9 +214,14 @@ export function proxy(request: NextRequest) {
   requestHeaders.set("x-nonce", nonce);
   // Overwrite any caller-supplied value. Only pass a decision to the layout,
   // never duplicate the URL or potentially sensitive query in another header.
-  const adEligible = !preview && !development &&
-    request.headers.get("dnt") !== "1" && request.headers.get("sec-gpc") !== "1" &&
-    isAdEligibleUrl(request.url);
+  // 2026-12-12 確認。認定 CMP を導入していないため、地域不明を含め日本以外は配信しない。
+  // https://support.google.com/adsense/answer/13554116?hl=ja
+  // https://vercel.com/docs/headers/request-headers#x-vercel-ip-country
+  const adsEnabled = !preview && !development &&
+    request.headers.get("x-vercel-ip-country") === "JP" &&
+    request.headers.get("dnt") !== "1" && request.headers.get("sec-gpc") !== "1";
+  requestHeaders.set("x-ads-enabled", adsEnabled ? "1" : "0");
+  const adEligible = adsEnabled && isAdEligibleUrl(request.url);
   requestHeaders.set("x-ad-eligible", adEligible ? "1" : "0");
   requestHeaders.set("Content-Security-Policy", strictPolicy);
 

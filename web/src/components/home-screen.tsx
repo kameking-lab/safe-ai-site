@@ -311,7 +311,7 @@ export function HomeScreen({
   const handleSelectForQuestion = (revisionId: string) => {
     // Switching tabs in place would leave Auto Ads running over the composer.
     // Use the existing chat tab and public revision anchor, never question text.
-    if (document.getElementById("adsense-init")) {
+    if (document.getElementById("adsense-bootstrap")) {
       window.location.assign(`/laws?tab=chat#rev-${encodeURIComponent(revisionId)}`);
       return;
     }

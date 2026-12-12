@@ -45,9 +45,9 @@ export function PrivacyCookieStatus() {
           {adsEnabled ? (
             <>
               <span className="ml-1 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                許可前・拒否後は非パーソナライズ広告
+                日本からのアクセスと判定され、同意がある場合のみ
               </span>
-              <span className="ml-2 text-slate-600">（送信先: Google および広告配信パートナー）</span>
+              <span className="ml-2 text-slate-600">（一部の公開ページで非パーソナライズ広告を指定）</span>
             </>
           ) : (
             <>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Analytics, { trackEvent } from "@/components/Analytics";
 import { discardInquiryEvents, inquiryCtaEvent, queueInquiryEvent } from "@/lib/inquiry/analytics";
@@ -11,7 +11,6 @@ import {
   isOptionalTrackingUrl,
   OPTIONAL_TRACKING_CONSENT_KEY,
   OPTIONAL_TRACKING_CONSENT_EVENT,
-  SENSITIVE_FRAGMENT,
 } from "@/lib/analytics-privacy";
 import { removeGoogleOptionalCookies } from "@/lib/google-cookie-privacy";
 import { consumeTransientChatNavigation } from "@/lib/transient-chat-navigation";
@@ -25,27 +24,34 @@ declare global {
   }
 }
 
-function updateAdPersonalization(consent: string | null) {
-  if (!window.adsbygoogle) return;
-  window.adsbygoogle.requestNonPersonalizedAds = consent === "granted" &&
-    !hasPrivacySignalOptOut() && isAdEligibleUrl(window.location.href) ? 0 : 1;
-}
-
+// https://developers.google.com/tag-platform/security/guides/consent#change_user_consent_choices
+// 2026-12-12 確認
 function denyGoogleProcessing() {
-  if (window.adsbygoogle) window.adsbygoogle.requestNonPersonalizedAds = 1;
+  if (window.adsbygoogle) {
+    window.adsbygoogle.pauseAdRequests = 1;
+    window.adsbygoogle.requestNonPersonalizedAds = 1;
+  }
   window.gtag?.("consent", "update", {
     analytics_storage: "denied",
     ad_storage: "denied",
     ad_user_data: "denied",
     ad_personalization: "denied",
   });
-  removeGoogleOptionalCookies();
+  try {
+    removeGoogleOptionalCookies();
+  } catch {
+    // Browsers may block document.cookie as well as localStorage.
+  }
 }
 
 function adRuntimePresent(): boolean {
   return Boolean(
     document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle"]'),
   );
+}
+
+function hasAdBootstrap(): boolean {
+  return Boolean(document.getElementById("adsense-bootstrap"));
 }
 
 export function OptionalThirdPartyScripts({
@@ -66,6 +72,20 @@ export function OptionalThirdPartyScripts({
   const committedTransientChatNavigationRef = useRef(false);
   const committedTransientChemicalNavigationRef = useRef(false);
 
+  const applyConsent = useCallback((next: Consent, persisted = true) => {
+    const granted = next === "granted" && !hasPrivacySignalOptOut();
+    setConsent(next);
+    if (!granted) {
+      discardInquiryEvents();
+      denyGoogleProcessing();
+    }
+    window.dispatchEvent(
+      new CustomEvent(OPTIONAL_TRACKING_CONSENT_EVENT, { detail: granted ? "granted" : "denied" }),
+    );
+    // Removing a script element cannot stop an already running ad runtime.
+    if (persisted && !granted && adRuntimePresent()) window.location.reload();
+  }, []);
+
   useEffect(() => {
     if (!configured) return;
     // SSR初期描画はnullで固定し、hydration後のフレームで端末設定を同期する。
@@ -76,8 +96,7 @@ export function OptionalThirdPartyScripts({
       } catch {
         stored = "denied";
       }
-      setConsent(stored === "granted" ? "granted" : stored === "denied" ? "denied" : null);
-      if (adsEnabled) updateAdPersonalization(stored);
+      applyConsent(stored === "granted" ? "granted" : stored === "denied" ? "denied" : null);
     }
     const frame = window.requestAnimationFrame(syncConsent);
     // A restored document can still have the previous choice in memory.
@@ -94,7 +113,7 @@ export function OptionalThirdPartyScripts({
       window.removeEventListener("pageshow", onRestore);
       window.removeEventListener("storage", onStorage);
     };
-  }, [configured, adsEnabled]);
+  }, [configured, applyConsent]);
 
   // Googleタグ読込後のSPA遷移は、コンポーネントのunmountだけでは履歴計測を
   // 止められない。機微URLへの同一オリジン遷移をタグより先に捕捉し、consentを
@@ -106,15 +125,17 @@ export function OptionalThirdPartyScripts({
       try {
         const target = new URL(String(value), window.location.href);
         if (target.origin !== window.location.origin) return false;
-        return !isOptionalTrackingUrl(target) ||
-          (adsEnabled && adRuntimePresent() && !isAdEligibleUrl(target));
+        if (!isOptionalTrackingUrl(target)) return true;
+        // A shared layout retains the initial document's head. Cross the
+        // boundary in both directions so the proxy checks the destination.
+        return adsEnabled && isAdEligibleUrl(target) !== hasAdBootstrap();
       } catch {
         return true;
       }
     };
     const isolate = (value: string | URL) => {
       const target = new URL(String(value), window.location.href);
-      denyGoogleProcessing();
+      if (!isOptionalTrackingUrl(target) || adRuntimePresent()) denyGoogleProcessing();
       window.location.assign(target.href);
     };
     const isExactChatbotUrl = (value: string | URL | null | undefined) => {
@@ -134,7 +155,10 @@ export function OptionalThirdPartyScripts({
     const onClick = (event: MouseEvent) => {
       const element = event.target instanceof Element ? event.target : null;
       const anchor = element?.closest<HTMLAnchorElement>("a[href]");
-      if (!anchor) return;
+      if (!anchor || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+        anchor.hasAttribute("download") ||
+        (anchor.target && anchor.target.toLowerCase() !== "_self")) return;
       if (analyticsEnabled) {
         const item = inquiryCtaEvent(anchor.dataset.inquiryCategory, anchor.dataset.inquiryPosition);
         if (item && isOptionalTrackingUrl(window.location.href) && typeof window.gtag === "function") {
@@ -146,14 +170,7 @@ export function OptionalThirdPartyScripts({
       if (!shouldIsolate(anchor.href)) return;
       if (
         anchor.hasAttribute("data-transient-chat-handoff") &&
-        isExactChatbotUrl(anchor.href) &&
-        event.button === 0 &&
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.shiftKey &&
-        !event.altKey &&
-        !anchor.download &&
-        (!anchor.target || anchor.target === "_self")
+        isExactChatbotUrl(anchor.href)
       ) {
         // Let React stage the question and emit the data-free authorization
         // event. Deny optional processing before any route transition.
@@ -215,8 +232,7 @@ export function OptionalThirdPartyScripts({
     window.history.pushState = guardedPushState;
     window.history.replaceState = guardedReplaceState;
     const onPopState = () => {
-      if (!isOptionalTrackingUrl(window.location.href) ||
-        (adsEnabled && adRuntimePresent() && !isAdEligibleUrl(window.location.href))) {
+      if (shouldIsolate(window.location.href)) {
         denyGoogleProcessing();
         window.location.replace(window.location.href);
       }
@@ -233,6 +249,11 @@ export function OptionalThirdPartyScripts({
 
   useEffect(() => {
     if (!configured) return;
+    // A navigation can finish while this lazy component is still loading.
+    if (adsEnabled && isAdEligibleUrl(window.location.href) && !hasAdBootstrap()) {
+      window.location.reload();
+      return;
+    }
     const adMustLeave = adsEnabled && adRuntimePresent() &&
       !isAdEligibleUrl(window.location.href);
     if (isOptionalTrackingUrl(window.location.href) && !adMustLeave) return;
@@ -259,11 +280,7 @@ export function OptionalThirdPartyScripts({
       document.querySelector('script[src*="googletagmanager.com"],script[src*="googlesyndication.com"]'),
     );
     denyGoogleProcessing();
-    // A fragment never reaches the server. Reloading a blocked fragment
-    // would keep returning the same paused AdSense script forever.
-    if (tagWasLoaded && !(adRuntimePresent() && SENSITIVE_FRAGMENT.test(window.location.hash))) {
-      window.location.replace(window.location.href);
-    }
+    if (tagWasLoaded) window.location.reload();
   }, [configured, adsEnabled, pathname]);
 
   function choose(next: Exclude<Consent, null>) {
@@ -272,23 +289,16 @@ export function OptionalThirdPartyScripts({
       window.localStorage.setItem(OPTIONAL_TRACKING_CONSENT_KEY, next);
       persisted = true;
     } catch {
-      // Storage denial is treated as no consent.
+      // If a quota error left a stale grant, try to remove it before reload.
       next = "denied";
-    }
-    const wasPersonalized = window.adsbygoogle?.requestNonPersonalizedAds === 0;
-    if (adsEnabled) updateAdPersonalization(next);
-    window.dispatchEvent(
-      new CustomEvent(OPTIONAL_TRACKING_CONSENT_EVENT, { detail: next }),
-    );
-    if (next === "denied") {
-      discardInquiryEvents();
-      denyGoogleProcessing();
-      // Clear personalized creatives already displayed before withdrawal.
-      if (persisted && wasPersonalized && adRuntimePresent()) {
-        window.location.replace(window.location.href);
+      try {
+        window.localStorage.removeItem(OPTIONAL_TRACKING_CONSENT_KEY);
+        persisted = true;
+      } catch {
+        // Keep this document paused when storage is inaccessible.
       }
     }
-    setConsent(next);
+    applyConsent(next, persisted);
     setEditing(false);
   }
 
@@ -311,7 +321,7 @@ export function OptionalThirdPartyScripts({
           <p className="text-sm font-bold text-slate-900">アクセス解析・広告の設定</p>
           <p className="mt-1 text-xs leading-5 text-slate-600">
             アクセス解析・匿名Web Vitals計測は許可後のみ行います。
-            {adsEnabled ? "一部の公開ページでは、許可前や拒否後も非パーソナライズ広告を配信し、表示回数の制限や集計に Cookie を使う場合があります。許可すると広告のパーソナライズも有効になります。" : null}
+            {adsEnabled ? "許可すると、一部の公開ページで非パーソナライズ広告をリクエストします。表示回数の制限や集計に Cookie が使われる場合があります。" : null}
             詳細は <a href="/privacy" className="underline">プライバシーポリシー</a> をご確認ください。
           </p>
           <div className="mt-3 flex flex-wrap justify-end gap-2">
