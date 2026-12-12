@@ -83,7 +83,7 @@ const gsiSource = constructionFormulaSources[3];
 const mathSource = constructionFormulaSources[4];
 
 const roundingRule =
-  "全計算を未丸め値で完了後、表示・CSV・PDFの最終値だけを指定小数桁（0〜6）で四捨五入、切上げ、切捨てする。四捨五入はhalf-up、切上げ/切捨ては+∞/-∞方向。台数とピッチ区間数は式の定義として常に整数切上げ。";
+  "全計算を未丸め値で完了後、表示・CSV・PDFの最終値だけを指定小数桁（0〜6）で四捨五入、切上げ、切捨てする。四捨五入はhalf-up、切上げ/切捨ては+∞/-∞方向。";
 
 function numberInput(
   key: string,

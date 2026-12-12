@@ -43,6 +43,23 @@ describe("/tools/construction-calculators/[slug]", () => {
     expect(html).not.toContain("法令に適合します");
   });
 
+  it.each([
+    ["polygon-area", "面積と外周の長さ", "枚数"],
+    ["paint-quantity", "缶・袋数", "枚数"],
+    ["board-panel-quantity", "予備込み枚数", "缶・袋数"],
+    ["excavation-backfill", "四捨五入", "ピッチ区間数"],
+  ])("%sでは計算対象に合う丸め方だけを表示する", async (slug, expected, unrelated) => {
+    const node = await ConstructionCalculatorDetailPage({
+      params: Promise.resolve({ slug }),
+      searchParams: Promise.resolve({}),
+    });
+    const page = document.createElement("div");
+    page.innerHTML = renderToStaticMarkup(node);
+    const formula = page.querySelector('details[aria-labelledby="formula-title"]')?.textContent;
+    expect(formula).toContain(expected);
+    expect(formula).not.toContain(unrelated);
+  });
+
   it("self canonicalで、入力queryをURL正本にせずnoindexにする", async () => {
     const canonical = await generateMetadata({
       params: Promise.resolve({ slug: "slope-angle-length" }),

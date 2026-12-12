@@ -62,28 +62,19 @@ export type RiskLevel =
 export interface WbgtInput {
   /** Dry-bulb air temperature in Celsius. */
   airTempC: number;
-  /** Relative humidity, 0–100 (percent). */
+  /** Relative humidity in percent. */
   humidity: number;
-  /** Globe (black-globe) temperature in Celsius. Required for outdoor; optional indoor. */
-  globeTempC?: number;
-  /** Wind speed in m/s. Used only when globe temperature is not measured. */
-  windSpeedMps?: number;
-  /** Solar radiation in W/m^2. Used only when globe temperature is not measured. */
-  solarRadiationWm2?: number;
-  environment: Environment;
+  /** Measured globe temperature in Celsius. */
+  globeTempC: number;
+  hasSolarLoad: boolean;
 }
 
 export interface WbgtResult {
-  /** Computed WBGT in degrees Celsius (rounded to 1 dp). */
   wbgt: number;
-  /** Natural wet-bulb temperature estimate, Celsius. */
-  naturalWetBulbC: number;
-  /** Effective globe temperature actually used in the formula. */
+  /** Stull wet-bulb estimate, not a natural wet-bulb measurement. */
+  wetBulbC: number;
   globeTempUsedC: number;
-  /** Which formula path was applied. */
-  formula: "outdoor-with-globe" | "indoor-with-globe" | "outdoor-estimated" | "indoor-estimated";
-  /** Brief explanation of the calculation path, JIS Z 8504 reference. */
-  notes: string;
+  formula: "with-solar-load" | "without-solar-load";
 }
 
 export interface RiskAssessment {
