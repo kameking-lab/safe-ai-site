@@ -15,7 +15,7 @@ function resolveArticle(artSlug: string) {
   return entry;
 }
 
-function loadSample(slug: string, directory = join(import.meta.dirname, "__fixtures__")) {
+function loadSample(slug: string, directory = join(import.meta.dirname, "../../__fixtures__/revamp2-article-notes")) {
   const cwd = vi.spyOn(process, "cwd").mockReturnValue(directory);
   try {
     return getArticleNotes({ entry: resolveArticle(slug), isDeleted: false });

@@ -1,4 +1,4 @@
-import adPages from "./ad-pages.json";
+import adPages from "@/data/ad-pages.json";
 import { isPublicRouteAvailable } from "@/lib/public-content-policy";
 
 export const OPTIONAL_TRACKING_CONSENT_KEY = "safe-ai:optional-tracking-consent:v1";

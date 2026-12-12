@@ -46,5 +46,5 @@ it("公開・index 対象のうち、解説・教材・データ・計算機の�
     .filter(([cas, entry]) => isIndexableChemical(cas, entry))
     .map(([cas]) => cas).sort();
   const index = { paths: paths.sort(), laws, chemicals };
-  await expect(JSON.stringify(index, null, 2) + "\n").toMatchFileSnapshot("./ad-pages.json");
+  await expect(JSON.stringify(index, null, 2) + "\n").toMatchFileSnapshot("../data/ad-pages.json");
 });
