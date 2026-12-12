@@ -19,6 +19,7 @@ import {
 import { ILLNESS_CATEGORIES } from "@/data/illness-considerations";
 import { COURT_CASES } from "@/data/court-cases";
 import { CANONICAL_HAZARD_TYPES } from "@/lib/accidents/type-normalization";
+import { MLIT_LINKS_CHECKED_ON } from "@/data/mlit-resources";
 import { EDUCATION_DECKS } from "@/data/education-decks";
 import { latestIsoDate } from "@/lib/sitemap/lastmod";
 import { computeSitemapFreshness, SITE_MAP_CHANGED_ON } from "@/lib/sitemap/freshness";
@@ -821,7 +822,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: "/resources/mlit",
-      lastModified: "2026-05-15",
+      lastModified: MLIT_LINKS_CHECKED_ON,
       priority: 0.6,
       changeFrequency: "monthly",
     },

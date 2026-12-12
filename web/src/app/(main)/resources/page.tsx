@@ -100,9 +100,9 @@ export default function ResourcesPage() {
               href="/resources/mlit"
               className="block min-h-[64px] rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900 hover:bg-emerald-100"
             >
-              国交省（MLIT）安全衛生資料
+              国交省・建災防 安全資料DB
               <span className="mt-0.5 block text-[11px] font-normal text-emerald-700">
-                建設業労働災害防止対策・通達・要綱の建設専門コーナー
+                建設工事・道路・鉄道などの分野や所管から、公式ページとPDFを探す
               </span>
             </Link>
           </li>

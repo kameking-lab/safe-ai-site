@@ -6,7 +6,7 @@ import { ogImageUrl } from "@/lib/og-url";
 
 const SITE = "https://www.anzen-ai-portal.jp";
 const TITLE = "国交省・建災防 安全資料DB";
-const DESCRIPTION = `国土交通省（航空・道路・鉄道・港湾・河川）と建設業労働災害防止協会の安全関連ガイドライン・マニュアル・通達を ${mlitResources.length} 件横断検索。一次ソース（PDF・公式ページ）への直リンク付き。`;
+const DESCRIPTION = `国土交通省と建設業労働災害防止協会の安全資料${mlitResources.length}件を分野・所管・対象者で検索。公式ページごとに関連するPDFをまとめ、資料名から直接開けます。`;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/resources/mlit" },
@@ -38,7 +38,7 @@ export default function MlitResourcesPage() {
         path="/resources/mlit"
         breadcrumbs={[
           { name: "ホーム", url: SITE },
-          { name: "厚労省一次資料DB", url: `${SITE}/resources` },
+          { name: "厚労省の資料を探す", url: `${SITE}/resources` },
           { name: "国交省・建災防 安全資料DB", url: `${SITE}/resources/mlit` },
         ]}
       />
