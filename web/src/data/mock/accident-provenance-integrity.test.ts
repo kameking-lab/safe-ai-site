@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   getAccidentCasesDataset,
   getAccidentProvenanceCounts,
-  getExcludedAccidentCounts,
 } from "./accident-cases";
+import { getExcludedAccidentCounts } from "./excluded-accident-counts";
 import { resolveAccidentProvenance } from "@/lib/accident-source";
+import { realAccidentCases } from "./real-accident-cases";
 import { realAccidentCases20242026 } from "./real-accident-cases-2024-2026";
 import { realAccidentCases2025Preliminary } from "./real-accident-cases-2025-preliminary";
 import { mockAccidentService } from "@/lib/services/accident-service";
@@ -16,23 +17,19 @@ describe("accident provenance integrity", () => {
   it("一次資料照合済み100620だけをmhlwとし、他の宣言はcuratedへ降格する", () => {
     const dataset = getAccidentCasesDataset();
     const counts = getAccidentProvenanceCounts();
-    const verified = dataset.filter(
-      (accident) => accident.provenance === "mhlw",
-    );
+    expect(dataset.map((accident) => accident.id)).toEqual(["mhlw-100620"]);
+    expect(counts).toEqual({ mhlw: 1, curated: 0, synthetic: 0, preliminary: 0 });
+    expect(getExcludedAccidentCounts().curated).toBeGreaterThan(0);
+  });
 
-    expect(verified.map((accident) => accident.id)).toEqual(["mhlw-100620"]);
-    expect(counts.mhlw).toBe(1);
-    expect(
-      dataset
-        .filter((accident) => accident.id !== "mhlw-100620")
-        .some((accident) => accident.provenance === "mhlw"),
-    ).toBe(false);
-    expect(
-      counts.mhlw +
-        counts.curated +
-        counts.preliminary +
-        counts.synthetic,
-    ).toBe(dataset.length);
+  it("No.100600の誤記を訂正し、公開許可のない候補を検索に含めない", async () => {
+    const record = realAccidentCases.find((item) => item.id === "mhlw-100600");
+    expect(record).toMatchObject({ type: "感電", severity: "死亡", occurredOn: "" });
+    expect(record?.summary).toContain("かす取り");
+    expect(JSON.stringify(record)).not.toContain("旋盤");
+    const records = await mockAccidentService.getAllAccidentCases();
+    expect(records.some((item) => item.id === record?.id)).toBe(false);
+    expect(records.every((item) => resolveAccidentProvenance(item) === "mhlw")).toBe(true);
   });
 
   it("公開一覧・検索に想定例を含めず、除外件数は出典別に保つ", async () => {

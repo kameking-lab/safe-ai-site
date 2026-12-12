@@ -9,7 +9,7 @@ import { IncidentReportClient } from "./incident-report-client";
 
 const _title = "労働者死傷病報告 作成補助（下書き）｜労災発生時の届出に必要な情報を整理・印刷";
 const _desc =
-  "労働災害で労働者が死亡・休業したときに必要な「労働者死傷病報告」（安衛則97条・様式23号/24号）の提出に向けて、事業場・被災者・災害発生状況などの情報を整理する下書きを作成。印刷・保存に対応し、電子申請の前準備に使えます。提出様式そのものではありません。登録不要・この端末に保存。";
+  "労働災害で労働者が死亡・休業したときに必要な「労働者死傷病報告」の提出に向けて、事業場・被災者・災害発生状況などの情報を整理する下書きを作成。印刷・保存に対応し、電子申請の前準備に使えます。提出様式そのものではありません。登録不要・この端末に保存。";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: true },
@@ -52,7 +52,7 @@ export default function IncidentReportPage() {
       <div className="print:hidden">
         <PageHeader
           title="労働者死傷病報告 作成補助（下書き）"
-          description="労災発生時の届出（安衛則97条・様式23/24号）に必要な情報を整理。印刷・保存で電子申請の前準備に。提出様式そのものではありません。"
+          description="労災発生時の届出に必要な情報を整理。印刷・保存で電子申請の前準備に。提出様式そのものではありません。"
           icon={FileWarning}
           iconColor="red"
         />

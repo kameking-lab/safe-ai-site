@@ -30,8 +30,8 @@ export const SITE_STATS = {
   lawUpdates10yCount: "31",
   /** 死亡労災件数（令和5年・建設業）厚労省統計 */
   fatalDisastersR5: "1,389",
-  /** 事故検索の公開収録件数（想定例を除外） */
-  siteCuratedCaseCount: "275",
+  /** 事故検索の公開収録件数（一次資料照合済みのみ） */
+  siteCuratedCaseCount: "1",
   /** 厚労省 化学物質情報データベース 取込件数 */
   chemicalsMhlwCount: "3,984",
   /** 化学物質検索DBの収録物質数（厚労省取込＋curated DB のマージ後 distinct） */
@@ -114,7 +114,7 @@ export const SITE_STATS_META: Record<
     asOf: "2024-05",
   },
   siteCuratedCaseCount: {
-    source: "事故事例検索の収録データ（一次資料照合済み・編集済み）",
+    source: "事故事例検索の収録データ（一次資料照合済みのみ）",
     sourceUrl: "https://www.anzen-ai-portal.jp/accidents",
     asOf: "2026-12",
   },

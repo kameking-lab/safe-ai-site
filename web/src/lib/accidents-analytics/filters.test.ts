@@ -6,7 +6,7 @@ import {
   normalizeWorkplaceSize,
 } from "./aggregators";
 import { getAccidentCasesDataset } from "@/data/mock/accident-cases";
-import { analyticsToCsv } from "./export";
+import { analyticsToCsv, analyticsToSummaryText } from "./export";
 import { loadCombinedCases, type CombinedCase } from "./loader";
 
 function accident(id: string, values: Partial<CombinedCase>): CombinedCase {
@@ -130,12 +130,21 @@ describe("想定例を含まない公開データの集計", () => {
   const published = getAccidentCasesDataset();
   const official = combined.filter((item) => item.source !== "curated");
 
-  it("曜日・重傷度の集計前に教材用と速報由来の想定例を除く", () => {
+  it("曜日・重傷度の集計前に未照合の事例と想定例を除く", () => {
     expect(published.length).toBeGreaterThan(0);
-    expect(published.every((item) => item.provenance === "curated" || item.provenance === "mhlw")).toBe(true);
+    expect(published.every((item) => item.provenance === "mhlw")).toBe(true);
     expect(combined.filter((item) => /^(synthetic|preliminary)-/i.test(item.id))).toEqual([]);
     expect(filterAnalyticsCases(combined, { source: "curated" }).map((item) => item.id))
       .toEqual(published.map((item) => item.id));
+  });
+
+  it("発生日がない照合済み事例に年や前年比を補わない", () => {
+    const result = getAnalyticsAggregates({ source: "curated" });
+    expect(result.yearTrend).toEqual([]);
+    for (const output of [analyticsToCsv(result), analyticsToSummaryText(result)]) {
+      expect(output).toContain("発生年の情報なし");
+      expect(output).not.toMatch(/0〜0年|前年比|直近12ヶ月/);
+    }
   });
 
   it.each(getAnalyticsAggregates().meta.filterOptions.sources)(

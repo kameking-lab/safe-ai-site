@@ -73,7 +73,7 @@ const SOURCE_LABELS: Record<string, string> = {
   official: "公式死亡個票（既定）",
   "mhlw-deaths-compact": "厚労省 死亡災害 2019〜2023",
   "mhlw-deaths-2024": "厚労省 死亡災害 2024",
-  curated: "編集済み事例",
+  curated: "照合済み事例",
   all: "全ソース",
 };
 
@@ -258,6 +258,7 @@ function RiskVisualSummary({
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-sm font-bold text-slate-900">月別件数</h3>
           </div>
+          {seasonality.length === 0 && <p className="mt-2 text-xs text-slate-600">月別データなし</p>}
           <div className="mt-2 grid grid-cols-4 gap-1" role="list" aria-label="月別の事故件数">
             {seasonality.map((item) => {
               const intensity =
@@ -432,7 +433,7 @@ export function AnalyticsDashboardImpl({
     count: m.count,
   }));
 
-  const seasonalityData = aggregates.seasonalityByMonth.map((s) => ({
+  const seasonalityData = aggregates.meta.coverage.month.known === 0 ? [] : aggregates.seasonalityByMonth.map((s) => ({
     name: s.name,
     count: s.count,
   }));
@@ -474,6 +475,7 @@ export function AnalyticsDashboardImpl({
   }));
   const fullDbIndustryTop10 = aggregates.fullDbIndustryRanking.slice(0, 10);
 
+  const hasYear = yearTrendData.length > 0;
   const yoy = aggregates.yoyComparison;
   const periodLabel =
     aggregates.meta.yearsCovered.from > 0
@@ -664,7 +666,8 @@ export function AnalyticsDashboardImpl({
 
           spacing="tight"
         >
-          <CardGrid cols={2} gap="md">
+          {!hasYear && <p className="text-sm text-slate-600">発生年を確認できる事例がないため、時系列と前年比は表示していません。</p>}
+          {hasYear && <CardGrid cols={2} gap="md">
             <KpiCard
               label={`${aggregates.kpi.recentYearLabel}の事故件数`}
               value={`${formatNumber(aggregates.kpi.recentYearCount)} 件`}
@@ -679,7 +682,7 @@ export function AnalyticsDashboardImpl({
               }
               tone="amber"
             />
-          </CardGrid>
+          </CardGrid>}
           <CardGrid cols={2} gap="md" className="mt-3">
             <div className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
               <div className="text-[11px] font-semibold tracking-wide text-slate-500 sm:text-xs">
@@ -735,7 +738,7 @@ export function AnalyticsDashboardImpl({
         </Section>
 
         {/* ===== Section 1: Time-series ===== */}
-        <Section
+        {hasYear && <Section
           title="時系列分析"
 
           spacing="tight"
@@ -828,7 +831,7 @@ export function AnalyticsDashboardImpl({
               </BarChart>
             </ChartCard>
           )}
-        </Section>
+        </Section>}
 
         {/* ===== Section 2: Industry ===== */}
         <Section
@@ -925,7 +928,7 @@ export function AnalyticsDashboardImpl({
               </BarChart>
             </ChartCard>
 
-            <ChartCard title="事故種類 TOP5 の年次トレンド" height={360}>
+            {hasYear && <ChartCard title="事故種類 TOP5 の年次トレンド" height={360}>
               <LineChart data={typeTrend}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="year" tick={{ fontSize: 11 }} />
@@ -943,7 +946,7 @@ export function AnalyticsDashboardImpl({
                   />
                 ))}
               </LineChart>
-            </ChartCard>
+            </ChartCard>}
           </CardGrid>
         </Section>
 
@@ -1016,7 +1019,7 @@ export function AnalyticsDashboardImpl({
 
           spacing="tight"
         >
-          <CardGrid cols={3} gap="md">
+          {hasYear && <CardGrid cols={3} gap="md">
             <KpiCard
               label={`${yoy.previousYear.year}年`}
               value={`${formatNumber(yoy.previousYear.count)} 件`}
@@ -1034,7 +1037,7 @@ export function AnalyticsDashboardImpl({
               note={yoy.deltaPercent >= 0 ? "増加" : "減少"}
               tone={yoy.deltaPercent >= 0 ? "rose" : "emerald"}
             />
-          </CardGrid>
+          </CardGrid>}
 
           <CardGrid cols={2} gap="md">
             <ChartCard
@@ -1086,13 +1089,13 @@ export function AnalyticsDashboardImpl({
         <details className="rounded-lg border border-slate-200 bg-white p-3">
           <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-slate-800 ui-press">数え方と出典</summary>
           <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700">
-            <li>母集団：{SOURCE_LABELS[aggregates.meta.filters.source]} {formatNumber(aggregates.meta.datasetCases)}件（{yearRangeLabel(yearOptions)}）。編集済み事例はデータ源で選んだ場合だけ含めます。</li>
+            <li>母集団：{SOURCE_LABELS[aggregates.meta.filters.source]} {formatNumber(aggregates.meta.datasetCases)}件（{yearRangeLabel(yearOptions)}）。事例検索の収録分は「照合済み事例」と「全ソース」に含めます。</li>
             <li>構成比の分母は、同じ業種・年・データ源などで事故型条件だけを除いた件数。死亡事例割合の分母は、業種ごとの収録件数です。</li>
             <li>各図は該当項目の欠損値を除いて集計します。</li>
             <li>都道府県・年齢は厚労省2024年データ（739件）の範囲で集計します。</li>
-            <li>曜日は年月日がそろった編集済み事例から集計します。重傷度の集計では、死亡災害データベースの個票を「死亡」として数えます。</li>
+            <li>曜日は年月日がそろった照合済み事例から集計します。重傷度の集計では、死亡災害データベースの個票を「死亡」として数えます。</li>
             <li>長期参照は厚労省全件DB（2006〜2021年・{formatNumber(aggregates.meta.mhlwFullDbCount)}件）の事前集計で、絞り込み対象外です。</li>
-            <li>事例検索は別のデータベースです。統計の対象件数と事例検索の件数は一致しません。</li>
+            <li>事例検索は別のデータベースです。死亡災害データベースの件数とは集計範囲が異なります。</li>
             {caseSearch.transferred.length > 0 && <li>引き継ぐ条件：{caseSearch.transferred.join(" / ")}</li>}
             {caseSearch.omitted.length > 0 && <li>引き継げない条件：{caseSearch.omitted.join(" / ")}</li>}
           </ul>

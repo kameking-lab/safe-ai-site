@@ -29,7 +29,7 @@ import { resolveAccidentProvenance } from "@/lib/accident-source";
 
 const _title = "労働災害 事故事例データベース";
 const _desc =
-  "公表事例と編集済み事例を業種や事故の型で検索できます。想定例は検索・集計から除外しています。一覧はindex対象にせず、個別詳細は一次資料照合済みの事例だけ公開しています。";
+  "一次資料照合済みの労働災害事例を業種や事故の型で検索できます。未照合の事例と想定例は検索・集計から除外しています。一覧はindex対象にせず、厚生労働省の個票と照合した事例だけを公開します。";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/accidents" },
@@ -90,7 +90,6 @@ export default function AccidentsPage() {
           <AccidentsMetaInfo
             total={totalCount}
             mhlw={provenanceCounts.mhlw}
-            curated={provenanceCounts.curated}
           />
         </div>
         <noscript>

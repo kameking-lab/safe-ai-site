@@ -1,56 +1,43 @@
 import type { AccidentCase, AccidentProvenance } from "@/lib/types/domain";
-import { realAccidentCases } from "@/data/mock/real-accident-cases";
-import { realAccidentCasesExtra } from "@/data/mock/real-accident-cases-extra";
-import { realAccidentCasesExtra2 } from "@/data/mock/real-accident-cases-extra2";
-import { realAccidentCasesExtra3 } from "@/data/mock/real-accident-cases-extra3";
-import { realAccidentCasesDiverseIndustries } from "@/data/mock/real-accident-cases-diverse-industries";
-import { realAccidentCases20242026 } from "@/data/mock/real-accident-cases-2024-2026";
-import { realAccidentCases2025Preliminary } from "@/data/mock/real-accident-cases-2025-preliminary";
-import { resolveAccidentProvenance } from "@/lib/accident-source";
+import { isAccidentEligibleForOperationalEvidence } from "@/lib/accident-source";
 
-function toSortKey(occurredOn: string | undefined): number {
-  if (!occurredOn) return 0;
-  const match = occurredOn.match(/(\d{4})\D*(\d{1,2})?\D*(\d{1,2})?/);
-  if (!match) return 0;
-  const year = Number(match[1] ?? 0);
-  const month = Number(match[2] ?? 1);
-  const day = Number(match[3] ?? 1);
-  return year * 10000 + month * 100 + day;
-}
+// 個票と照合し、公開を許可した事例だけをここへ移す。未照合の候補データは読み込まない。
+const reviewedCases: AccidentCase[] = [
+  // 2026-12-12 確認 https://anzeninfo.mhlw.go.jp/jirei/sai_100620.html
+  {
+    id: "mhlw-100620",
+    title: "休憩時間に吊り足場を移動中、川に墜落",
+    occurredOn: "個票に記載なし",
+    type: "墜落",
+    workCategory: "建設業",
+    severity: "死亡",
+    summary:
+      "橋梁塗装工事用の吊り足場を解体中、防網を撤去した足場上で休憩していた作業者が川へ墜落し、溺死した。厚生労働省『職場のあんぜんサイト』No.100620 の発生状況・原因・対策と照合済み。",
+    mainCauses: [
+      "墜落危険箇所に親綱等を設けず、安全帯を使用させていなかった",
+      "経験のない18歳未満の作業者を足場解体作業に従事させた",
+      "作業計画、統括安全管理、作業主任者による監視が不十分だった",
+    ],
+    preventionPoints: [
+      "作業時と移動時に使用できる親綱等を設け、墜落制止用器具を確実に使用する",
+      "18歳未満の者を足場の解体・変更作業に従事させない",
+      "作業計画と連絡調整を行い、作業主任者が配置・保護具使用を監視する",
+    ],
+    industry_detail: "橋梁建設工事業",
+    source: {
+      site: "職場のあんぜんサイト",
+      caseId: "100620",
+      url: "https://anzeninfo.mhlw.go.jp/anzen_pg/SAI_DET.aspx?joho_no=100620",
+    },
+    provenance: "mhlw",
+  },
+];
 
-function buildPublicDataset() {
-  const records: AccidentCase[] = [];
-  const excluded = { synthetic: 0, preliminary: 0 };
-  for (const item of [
-    ...realAccidentCases,
-    ...realAccidentCasesExtra,
-    ...realAccidentCasesExtra2,
-    ...realAccidentCasesExtra3,
-    ...realAccidentCasesDiverseIndustries,
-    ...realAccidentCases20242026,
-    ...realAccidentCases2025Preliminary,
-  ]) {
-    // 分析用に出典が一律 curated へ変換される前に、想定例を取り除く。
-    const provenance = resolveAccidentProvenance(item);
-    if (provenance === "synthetic" || provenance === "preliminary") {
-      excluded[provenance] += 1;
-      continue;
-    }
-    records.push({ ...item, provenance });
-  }
-  records.sort((a, b) => toSortKey(b.occurredOn) - toSortKey(a.occurredOn));
-  return { records, excluded };
-}
-
-const { records, excluded } = buildPublicDataset();
+const records = reviewedCases.filter(isAccidentEligibleForOperationalEvidence);
 
 /** 事例検索・分析・CSVで同じ公開範囲を使う。 */
 export function getAccidentCasesDataset(): AccidentCase[] {
   return records;
-}
-
-export function getExcludedAccidentCounts() {
-  return { ...excluded };
 }
 
 /** provenance ごとの件数集計（UI ディスクレーマー用） */

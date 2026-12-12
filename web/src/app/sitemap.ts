@@ -830,12 +830,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
     },
     {
-      url: "/newsletter",
-      lastModified: "2026-04-19",
-      priority: 0.5,
-      changeFrequency: "monthly",
-    },
-    {
       url: "/resources/mlit",
       lastModified: "2026-05-15",
       priority: 0.6,

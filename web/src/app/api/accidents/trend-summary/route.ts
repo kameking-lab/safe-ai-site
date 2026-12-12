@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { accidentCasesMock, getExcludedAccidentCounts } from "@/data/mock/accident-cases";
+import { accidentCasesMock } from "@/data/mock/accident-cases";
+import { getExcludedAccidentCounts } from "@/data/mock/excluded-accident-counts";
 import { computeAccidentTrend } from "@/lib/accidents/trend";
 import { getMonthlySokuhouSummary } from "@/lib/accidents/monthly-sokuhou-summary";
 import {

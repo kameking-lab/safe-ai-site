@@ -7,9 +7,9 @@ import { JsonLd } from "@/components/json-ld";
 import { ogImageUrl } from "@/lib/og-url";
 import { PatrolClient } from "./patrol-client";
 
-const _title = "安全パトロール・職場巡視 記録（安衛法13条対応）｜チェック＋指摘の是正管理・印刷・CSV";
+const _title = "安全パトロール・職場巡視 記録｜チェック＋指摘の是正管理・印刷・CSV";
 const _desc =
-  "安全パトロール・職場巡視を、5大災害＋衛生の標準チェック項目で記録。指摘事項を場所・危険度・担当・期日・是正状況まで管理し、印刷・CSV出力できます。衛生管理者の週1回巡視（安衛法13条・安衛則6条）や月例パトロールの証跡づくりを、登録不要・スマホ対応でこの端末に保存。";
+  "安全パトロール・職場巡視を、5大災害＋衛生の標準チェック項目で記録。指摘事項を場所・危険度・担当・期日・是正状況まで管理し、印刷・CSV出力できます。衛生管理者の定期巡視やパトロールの記録をこの端末に保存できます。";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: true },

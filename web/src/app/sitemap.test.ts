@@ -560,6 +560,7 @@ describe("sitemap.xml（逆カバレッジガード: 実在 indexable ページ�
     // 端末設定と、解説本文が未完成の特集は検索用sitemapに載せない。
     expect(sitemapPaths.has("/profile")).toBe(false);
     expect(sitemapPaths.has("/notifications")).toBe(false);
+    expect(sitemapPaths.has("/newsletter")).toBe(false);
     expect(sitemapPaths.has("/laws/bcp")).toBe(false);
     expect(sitemapPaths.has("/laws/freelance-rosai")).toBe(false);
     expect(sitemapPaths.has("/laws/gig-work")).toBe(false);

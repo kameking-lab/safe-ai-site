@@ -120,8 +120,9 @@ export function IncidentReportClient() {
       )}
 
       <section className="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 text-xs leading-5 text-rose-900 print:hidden">
-        労働災害で労働者が死亡・休業したときは、事業者は「労働者死傷病報告」を所轄労働基準監督署長に提出する義務があります（安衛則97条。休業4日以上は様式23号で遅滞なく、4日未満は様式24号で四半期報告。2025年1月から電子申請が原則義務化）。
-        <strong className="font-semibold">本ツールは提出様式そのものではなく、必要情報を整理する下書きです。</strong>実際の提出は電子申請等で行ってください。
+        <strong className="font-semibold">このページで作成できるのは下書きです。保存や印刷だけでは報告は完了しません。</strong>
+        労働者死傷病報告は2025年1月1日から原則として電子申請です。電子申請が困難な場合は、当分の間、書面でも報告できます。
+        <a className="underline" href="https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/denshishinsei_00002.html">厚生労働省の電子申請案内・現行の報告様式</a>（2026年12月12日確認）
       </section>
 
       {/* 帳票本体（印刷対象） */}
@@ -129,10 +130,10 @@ export function IncidentReportClient() {
         <header className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b-2 border-slate-800 pb-2">
           <h2 className="text-lg font-bold text-slate-900">労働者死傷病報告（下書き）</h2>
           <div className="print:hidden">
-            <label className="text-xs font-semibold text-slate-700">様式区分
+            <label className="text-xs font-semibold text-slate-700">報告区分
               <select value={f.formType} onChange={(e) => up("formType", e.target.value as ReportFormType)} className="ml-2 rounded-md border border-slate-300 px-2 py-1 text-sm">
-                <option value="23">様式23号（休業4日以上・死亡）</option>
-                <option value="24">様式24号（休業4日未満）</option>
+                <option value="23">{FORM_TYPE_JA["23"]}</option>
+                <option value="24">{FORM_TYPE_JA["24"]}</option>
               </select>
             </label>
           </div>

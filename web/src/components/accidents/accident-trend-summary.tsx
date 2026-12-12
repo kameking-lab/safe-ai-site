@@ -143,8 +143,8 @@ export function AccidentTrendSummary() {
             <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs leading-5 text-indigo-950">
               <p className="font-bold">集計根拠の範囲（公式統計ではありません）</p>
               <p>
-                厚生労働省公開事例の再収録 {evidenceScope.officialRepublished}件、
-                編集済み事例 {evidenceScope.curated}件。架空の学習例{" "}
+                厚生労働省の個票と照合した {evidenceScope.officialRepublished}件のうち、発生日が対象期間内の事例を集計します。
+                未照合の事例と、架空の学習例{" "}
                 {evidenceScope.excludedSynthetic}件と速報に基づく想定例{" "}
                 {evidenceScope.excludedPreliminary}件は除外しています。
               </p>
@@ -152,7 +152,7 @@ export function AccidentTrendSummary() {
           ) : null}
           {trend.total === 0 ? (
             <p className="text-xs text-slate-600">
-              この期間の事例標本はありません。期間を広げてください。
+              この期間に発生したと確認できる収録事例はありません。
             </p>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
