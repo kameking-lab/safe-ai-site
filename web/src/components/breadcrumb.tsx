@@ -11,6 +11,7 @@ export type BreadcrumbItem = {
  * Mirrors BreadcrumbList JSON-LD data as a visible <nav> for users and crawlers.
  */
 export function Breadcrumb({ items }: { items: BreadcrumbItem[] }) {
+  if (!items.length) return null;
   return (
     <nav aria-label="パンくずリスト" className="mb-3 flex flex-wrap items-center gap-1 text-xs text-portal-muted">
       <Link
@@ -24,10 +25,10 @@ export function Breadcrumb({ items }: { items: BreadcrumbItem[] }) {
       {items.map((item, i) => {
         const isLast = i === items.length - 1;
         return (
-          <span key={item.name} className="flex items-center gap-1">
-            <ChevronRight className="h-3 w-3 text-slate-400" aria-hidden="true" />
+          <span key={i} className="flex min-w-0 items-center gap-1 [overflow-wrap:anywhere]">
+            <ChevronRight className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
             {isLast || !item.href ? (
-              <span className="font-medium text-slate-700" aria-current="page">
+              <span className="font-medium dark:text-slate-200 text-slate-700" aria-current={isLast ? "page" : undefined}>
                 {item.name}
               </span>
             ) : (

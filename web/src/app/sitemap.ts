@@ -20,7 +20,7 @@ import { COURT_CASES } from "@/data/court-cases";
 import { CANONICAL_HAZARD_TYPES } from "@/lib/accidents/type-normalization";
 import { EDUCATION_DECKS } from "@/data/education-decks";
 import { latestIsoDate } from "@/lib/sitemap/lastmod";
-import { computeSitemapFreshness } from "@/lib/sitemap/freshness";
+import { computeSitemapFreshness, SITE_MAP_CHANGED_ON } from "@/lib/sitemap/freshness";
 import { routeContentChangedOn } from "@/lib/sitemap/content-changes";
 import { SITE_URL } from "@/lib/seo-metadata";
 import { isPublicRouteAvailable } from "@/lib/public-content-policy";
@@ -681,6 +681,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: "2026-07-24",
       priority: 0.5,
       changeFrequency: "weekly",
+    },
+    {
+      url: "/site-map",
+      lastModified: SITE_MAP_CHANGED_ON,
+      priority: 0.7,
+      changeFrequency: "monthly",
     },
     {
       url: "/features",

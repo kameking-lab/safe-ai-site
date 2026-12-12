@@ -28,7 +28,7 @@ export function AppShellNavLink({ href, ...props }: AppShellNavLinkProps) {
       {...props}
       href={href}
       data-nav-active={active ? "true" : undefined}
-      aria-current={active ? "page" : undefined}
+      aria-current={pathname === href.split(/[?#]/u, 1)[0] ? "page" : undefined}
     />
   );
 }

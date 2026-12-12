@@ -1,3 +1,4 @@
+import { getPublishedArticleIndex } from "@/lib/articles";
 import { NextResponse } from "next/server";
 import { computeSitemapFreshness } from "@/lib/sitemap/freshness";
 import { SITE_URL } from "@/lib/seo-metadata";
@@ -21,7 +22,7 @@ export async function GET() {
     // 本体（静的＋カテゴリ＋判例個別ページ等）。最新日はサイト全体の最新データ日に追従。
     { loc: `${BASE}/sitemap.xml`, lastmod: siteFreshest },
     // 記事個別ページ。公開記事の publishedAt / lastReviewedAt の最大値。
-    { loc: `${BASE}/sitemap-articles.xml`, lastmod: freshestArticle },
+    ...(getPublishedArticleIndex().length > 0 ? [{ loc: `${BASE}/sitemap-articles.xml`, lastmod: freshestArticle }] : []),
     { loc: `${BASE}/sitemap-fatal-accidents.xml`, lastmod: FATAL_RECORDS_VERIFIED_ON },
     // ローカル事故個票は一次資料との本文一致を再検証中のため、空の互換
     // sitemap は維持するが index からは列挙しない。

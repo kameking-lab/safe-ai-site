@@ -48,6 +48,14 @@ describe("AppShellNavLink", () => {
     ).toBe(false);
   });
 
+  it("親セクションは強調し、現在ページの印は完全一致に限る", () => {
+    currentPathname = "/laws/glossary";
+    render(<NavigationFixture />);
+    const parent = screen.getByRole("link", { name: "法改正" });
+    expect(parent.dataset.navActive).toBe("true");
+    expect(parent.hasAttribute("aria-current")).toBe(false);
+  });
+
   it("Next SPA遷移と戻る・進むでactiveを一意に更新する", () => {
     const { rerender } = render(<NavigationFixture />);
 
