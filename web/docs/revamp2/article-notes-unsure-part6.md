@@ -9,3 +9,13 @@
 | 女性労働基準規則 | 4 | なし |
 | 育児休業、介護休業等育児又は家族介護を行う労働者の福祉に関する法律 | 78 | 第36条、第37条、第38条、第39条、第40条、第41条、第42条、第43条、第44条、第45条、第46条、第47条、第48条、第49条、第50条、第51条、第52条 |
 | 石綿障害予防規則 | 61 | 第11条 |
+
+## 出典と確認日
+
+2026-12-12 に e-Gov 法令検索の同日施行版を確認した。各解説の条番号は JSON のキーに対応する。確認日、照合した版、条文へのリンクと補足資料は `src/data/revamp2/article-notes.ts` で管理する。解説の確認日は、法令ナビに従来から収録されている本文の確認日とは別に扱う。
+
+- [粉じん障害防止規則 第6条の3](https://laws.e-gov.go.jp/law/354M50002000018#Mp-At_6_3) で遊離けい酸の含有率の測定を省ける条件を確認。
+- [労働者派遣法 第23条の2](https://laws.e-gov.go.jp/law/360AC0000000088#Mp-At_23_2) の派遣割合を[施行規則 第18条の3第4項](https://laws.e-gov.go.jp/law/361M50002000020#Mp-At_18_3) と[厚生労働省の算定式](https://www.mhlw.go.jp/content/11600000/000644421.pdf#page=2) で照合。[第30条の3第2項](https://laws.e-gov.go.jp/law/360AC0000000088#Mp-At_30_3) では比較条件と正当な理由に関する要件を確認。
+- [女性労働基準規則](https://laws.e-gov.go.jp/law/361M50002000003) の全4条を収録。第4条の関連条文は[労働基準法 第100条](https://laws.e-gov.go.jp/law/322AC0000000049#Mp-At_100)。
+- [育児・介護休業法 第21条](https://laws.e-gov.go.jp/law/403AC0000000076#Mp-At_21) と[厚生労働省の改正案内](https://www.mhlw.go.jp/seisakunitsuite/bunya/koyou_roudou/koyoukintou/ryouritsu/ikuji/law-amendment/) で意向聴取と配慮を確認。[第24条](https://laws.e-gov.go.jp/law/403AC0000000076#Mp-At_24) の現場例では出産前に準備することを明記。
+- [石綿障害予防規則 第4条の2](https://laws.e-gov.go.jp/law/417M60000100021#Mp-At_4_2) と[厚生労働省の報告基準](https://www.ishiwata.mhlw.go.jp/procedures/) で請負代金に消費税を含むことを確認。[第33条](https://laws.e-gov.go.jp/law/417M60000100021#Mp-At_33) で喫煙・飲食禁止の表示義務を確認。
