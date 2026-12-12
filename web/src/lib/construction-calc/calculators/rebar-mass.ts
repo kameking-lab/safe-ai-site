@@ -17,6 +17,7 @@
  * 長さ・質量の割増は含まない（現場の鉄筋加工図・加工帳で別途確認）。
  */
 
+import { ceilCount } from "../../construction-calculators/core";
 import type { CalcCheckItem, CalcOutcome, CalcValues, ConstructionCalculator } from "../schema";
 import { formatNumber } from "../schema";
 
@@ -95,7 +96,7 @@ function computeRebarMass(values: CalcValues): CalcOutcome {
   // massToCount
   const perBarMass = unitMass * length;
   const countRaw = perBarMass > 0 ? totalMass / perBarMass : 0;
-  const countCeil = Math.ceil(countRaw);
+  const countCeil = ceilCount(countRaw);
   const items: CalcCheckItem[] = [
     { label: "呼び名", value: barSize, note: `公称直径 ${formatNumber(REBAR_NOMINAL_DIAMETER_MM[barSize], 2)}mm` },
     { label: "単位質量（1mあたり）", value: `${formatNumber(unitMass, 3)} kg/m` },

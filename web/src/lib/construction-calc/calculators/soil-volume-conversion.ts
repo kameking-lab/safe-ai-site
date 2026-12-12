@@ -10,6 +10,7 @@
  * 計算は決定論的な比率換算のみ（AIは使わない）。
  */
 
+import { ceilCount } from "../../construction-calculators/core";
 import type { CalcOutcome, CalcValues, ConstructionCalculator } from "../schema";
 import { formatNumber } from "../schema";
 
@@ -60,7 +61,7 @@ function computeSoilVolume(values: CalcValues): CalcOutcome {
 
   const looseM3 = naturalM3 * L;
   const compactedM3 = naturalM3 * C;
-  const dumpCount = dumpCapacity > 0 ? Math.ceil(looseM3 / dumpCapacity) : 0;
+  const dumpCount = dumpCapacity > 0 ? ceilCount(looseM3 / dumpCapacity) : 0;
 
   const warnings: string[] = [];
   warnings.push(

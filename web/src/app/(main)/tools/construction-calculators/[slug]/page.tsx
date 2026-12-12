@@ -1,3 +1,4 @@
+import { workedExamples } from "@/data/construction-calculators/worked-examples";
 import { CALCULATOR_TASKS } from "@/data/construction-calculators/input-guide-copy";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -48,6 +49,8 @@ export default async function ConstructionCalculatorDetailPage({ params }: PageP
   if (!calculator) notFound();
   const path = `${CONSTRUCTION_CALCULATOR_HUB_PATH}/${calculator.slug}`;
   const normalFixture = calculator.testFixtures.find((fixture) => fixture.kind === "normal" && fixture.expectedOk);
+  const example = workedExamples[slug];
+  const target = calculator.outputDefinitions.find(({ key }) => key === example.output);
   const defaultInput = { ...(normalFixture?.input ?? {}), ...(["rebar-weight","rebar-spacing"].includes(slug) ? {barType:"deformed",barDesignation:"D13",rounding:{decimalPlaces:3,mode:"round"}} : {}) };
   const { testFixtures: _testFixtures, ...publicDefinition } = calculator;
 
@@ -104,11 +107,18 @@ export default async function ConstructionCalculatorDetailPage({ params }: PageP
         </div>
 
         <aside className="space-y-5 xl:sticky xl:top-24 xl:self-start">
+          <section className="rounded-2xl bg-emerald-50 p-5 text-sm leading-6 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-50">
+            <h2 className="font-black">手計算で検算する例</h2>
+            <p className="mt-2">{example.explanation}</p>
+            <p className="mt-2 font-bold">{target?.label}は {example.answer} {example.unit} です。</p>
+            <p className="mt-2 text-xs">例の数値は仮定です。入力中の条件とは連動しません。</p>
+          </section>
           <details aria-labelledby="formula-title" className="rounded-2xl border-2 border-slate-300 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
             <summary id="formula-title" className="flex items-center gap-2 text-xl font-black"><BookOpenCheck className="h-5 w-5 text-emerald-800 dark:text-emerald-300" aria-hidden="true" />計算式</summary>
             <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm font-semibold leading-6">
               {calculator.formula.map((formula) => <li key={formula}>{formula}</li>)}
             </ol>
+            <p className="mt-3 text-sm leading-6">{calculator.roundingRule}</p>
           </details>
           <details aria-labelledby="assumptions-title" className="rounded-2xl border-2 border-slate-300 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
             <summary id="assumptions-title" className="cursor-pointer text-base font-black">前提・適用範囲</summary>
@@ -124,7 +134,11 @@ export default async function ConstructionCalculatorDetailPage({ params }: PageP
             <ul className="mt-3 space-y-3 text-sm leading-6">
               {calculator.sources.map((source) => (
                 <li key={source.sourceId}>
-                  <a href={source.url} target="_blank" rel="noreferrer" className="font-black text-emerald-800 underline underline-offset-4 dark:text-emerald-300">{source.title}</a>
+                  {source.sourceKind === "mathematical-derivation" ? (
+                    <strong>{source.title}（当サイトの計算方法）</strong>
+                  ) : (
+                    <a href={source.url} target="_blank" rel="noreferrer" className="font-black text-emerald-800 underline underline-offset-4 dark:text-emerald-300">{source.title}</a>
+                  )}
                   <span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">{source.publisher}／{source.locator}</span>
                 </li>
               ))}

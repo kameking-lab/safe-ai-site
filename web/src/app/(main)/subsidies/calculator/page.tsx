@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { FUNDING_SCHEMES, FUNDING_VERIFIED_ON } from "@/data/business-funding";
+import { FUNDING_SCHEMES } from "@/data/business-funding";
 import {
   estimateReskillingCost,
   formatYen,
@@ -35,7 +35,7 @@ export default function SubsidiesCalculatorPage() {
         事業展開等リスキリング支援コースの、対象条件を確認済みの単一方法・非定額制の研修について1人分を試算します。申請資格や支給額の判定ではありません。
       </p>
       <p className="mt-2 text-sm text-slate-700">
-        公式情報の確認日：<time dateTime={FUNDING_VERIFIED_ON}>2026年10月14日</time>
+        助成率・上限・端数処理の確認日：<time dateTime="2026-12-12">2026年12月12日</time>
         。令和9年度の継続は未確認です。
       </p>
       <p className="mt-3 text-sm leading-6 text-slate-700">
@@ -121,7 +121,7 @@ export default function SubsidiesCalculatorPage() {
             onChange={(event) => update("conditionsConfirmed", event.target.checked)}
           />
           <span>
-            雇用保険・DX等の事業計画・職務に直結する内容・事前の計画届・受講記録などの対象条件を公式窓口で確認済みです。eラーニングの場合は年度1回の制限も確認済みです。
+            雇用保険・DX等の事業計画・職務に直結する内容・事前の計画届・受講記録などの対象条件を公式窓口で確認済みです。eラーニングの場合は受講回数の制限と経過措置も確認済みです。
           </span>
         </label>
         <button
@@ -144,13 +144,28 @@ export default function SubsidiesCalculatorPage() {
               。対象経費から経費助成を引いた参考差額 {formatYen(result.remainingCost)}。
             </p>
             <p className="mt-2 text-sm leading-6 text-slate-800">
-              賃金助成は含みません。事業所の年度上限・他の訓練・端数処理等により実際の支給額は変わります。全額の立替が必要で、採択・支給を保証しません。
+              賃金助成は含みません。事業所の年度上限や他の訓練の受講状況により、実際の支給額は変わります。採択・支給を保証するものではありません。
             </p>
           </section>
         ) : (
           <p className="text-sm text-slate-700">対象条件の確認後に参考額を計算できます。</p>
         )}
       </div>
+      <section className="mt-5 space-y-2 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-800">
+        <h2 className="font-black">計算式・前提と根拠</h2>
+        <p>事業主が対象経費を全額負担し、受講者が1人の場合を想定します。対象経費に企業規模別の助成率を掛け、100円未満を切り捨てます。その算定額と助成上限のうち、小さい方が経費助成の参考額です。</p>
+        <p>対面・同時双方向の上限は、10時間以上100時間未満、100時間以上200時間未満、200時間以上の区分で決まります。eラーニングの上限は時間区分によらず、企業規模で決まります。</p>
+        <p>例えば中小企業で対面10時間、対象経費399,999円と仮定すると、75%を掛けた299,999.25円を299,900円に切り捨てます。上限300,000円を下回るため、参考差額は399,999円 − 299,900円 ＝ 100,099円です。</p>
+        <p>賃金助成・事業所の年度上限・他の訓練による影響は計算に含めません。複数人をまとめて申請するときは、人数を掛けた金額と申請様式での算定額が異なる場合があります。</p>
+        <a
+          href="https://www.mhlw.go.jp/content/11800000/001686402.pdf#page=1"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-[44px] items-center font-bold text-emerald-900 underline"
+        >
+          厚生労働省「様式第6-2号」第1面 4 経費助成額の算定（PDF・別タブ）
+        </a>
+      </section>
       <div className="mt-4 flex flex-wrap gap-x-5">
         {scheme?.sources.map((source) => (
           <a
