@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   ArrowRight,
   Search,
@@ -27,18 +27,39 @@ const VISIBLE_FEATURES = FEATURE_PORTFOLIO.filter(
 
 export function FeaturesIndexClient() {
   const [activeTier, setActiveTier] = useState<TierFilter>("all");
-  const filtered = useMemo(
-    () =>
-      activeTier === "all"
-        ? VISIBLE_FEATURES
-        : VISIBLE_FEATURES.filter((feature) => feature.tier === activeTier),
-    [activeTier],
-  );
+  const [query, setQuery] = useState("");
+  const terms = query.normalize("NFKC").toLowerCase().trim().split(/\s+/);
+  const filtered = VISIBLE_FEATURES.filter((feature) => {
+    if (activeTier !== "all" && activeTier !== feature.tier) return false;
+    const text = [
+      feature.label,
+      feature.userValue,
+      FEATURE_SEARCH_GROUP_LABELS[feature.searchGroup],
+      ...feature.keywords,
+    ].join(" ").normalize("NFKC").toLowerCase();
+    return terms.every((term) => text.includes(term));
+  });
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:py-10">
       <header>
         <h1 className="text-3xl font-black tracking-tight text-brand-secondary dark:text-white">全機能</h1>
+        <p className="mt-2 text-portal-muted">
+          朝礼を進める方は<Link className="font-bold underline" href="/quick">朝礼クイックアクセス</Link>へ。
+          安全衛生の担当者は、作業や調べたい内容で機能を絞り込めます。
+        </p>
+        <label className="mt-5 block font-bold" htmlFor="feature-query">機能名・目的で絞り込む</label>
+        <div className="mt-2 flex max-w-2xl items-center gap-3 rounded-xl border border-slate-400 px-4 focus-within:ring-2 focus-within:ring-emerald-600">
+          <Search aria-hidden="true" size={20} />
+          <input
+            id="feature-query"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="例　KY、化学物質、点検"
+            className="min-h-12 min-w-0 flex-1 bg-transparent text-base"
+          />
+        </div>
         <div role="group" aria-label="機能区分" className="mt-3 flex flex-wrap gap-2">
           {TIER_FILTERS.map(([tier, label]) => (
             <button
@@ -61,7 +82,7 @@ export function FeaturesIndexClient() {
               id="feature-list-heading"
               className="mt-1 text-2xl font-black text-brand-secondary dark:text-white"
             >
-              利用できる入口
+              機能一覧
             </h2>
           </div>
           <p role="status" className="text-sm font-bold text-portal-muted">
@@ -69,6 +90,22 @@ export function FeaturesIndexClient() {
           </p>
         </div>
 
+        {filtered.length === 0 && (
+          <div className="mt-4 rounded-xl border p-5">
+            <p>該当する機能がありません。短い言葉に変えるか、区分を「すべて」にしてください。</p>
+            <button
+              type="button"
+              className="mt-3 min-h-11 font-bold underline"
+              onClick={() => {
+                setActiveTier("all");
+                setQuery("");
+                document.getElementById("feature-query")?.focus();
+              }}
+            >
+              絞り込みを解除
+            </button>
+          </div>
+        )}
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((feature) => (
             <li
@@ -98,6 +135,8 @@ export function FeaturesIndexClient() {
               )}
               <Link
                 href={feature.route}
+                prefetch={false}
+                aria-label={`${feature.label}の${feature.tier === 3 ? "サンプルを確認" : "機能を開く"}`}
                 className="ui-press mt-4 inline-flex min-h-11 items-center gap-2 font-black text-brand-primary underline decoration-2 underline-offset-4"
               >
                 {feature.tier === 3 ? "サンプルを確認" : "機能を開く"}

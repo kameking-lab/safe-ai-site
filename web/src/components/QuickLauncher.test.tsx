@@ -21,4 +21,13 @@ describe("QuickLauncher", () => {
     const hrefs = links.map((el) => el.getAttribute("href"));
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
+
+  it("気象、事例、危険予知の順に朝礼を進められる", () => {
+    render(<QuickLauncher />);
+    const tasks = screen.getByRole("list").querySelectorAll("a");
+    expect(Array.from(tasks, (task) => task.getAttribute("href"))).toEqual([
+      "/risk", "/accidents", "/ky",
+    ]);
+    expect(screen.getByRole("link", { name: "法令をAIに聞く" }).getAttribute("href")).toBe("/chatbot");
+  });
 });
