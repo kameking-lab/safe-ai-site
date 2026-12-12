@@ -4,9 +4,9 @@ import { PageJsonLd } from "@/components/page-json-ld";
 import { ogImageUrl } from "@/lib/og-url";
 import { SafetyCalendarClient } from "./safety-calendar-client";
 
-const _title = "年間 安全衛生カレンダー｜全国安全週間・労働衛生週間・季節リスク・毎月の法定義務を一覧";
+const _title = "年間 安全衛生カレンダー｜季節ごとの注意点と今月のチェックリスト";
 const _desc =
-  "全国安全週間（7月）・全国労働衛生週間（10月）・年末年始無災害運動、季節ごとの災害リスク（熱中症・凍結等）、毎月の安全衛生委員会・パトロール・KYなどを月別に一覧化。今月やるべき安全衛生の活動が一目で分かり、各ツールへワンタップで進めます。無料・登録不要。";
+  "全国安全週間や全国労働衛生週間、季節ごとの注意点を月別に確認できます。今月の予定にチェックを付け、残りの件数を確認できます。点検記録や議事録の作成画面にも進めます。";
 
 export const metadata: Metadata = {
   title: _title,
