@@ -71,10 +71,14 @@ export const plainJinpaiHo: PlainArticle[] = [
     sourceTextHash: "33d2f14bfde192d5",
   },
   {
-    ...META,
-    articleNum: "第23条", // 管理4と決定された者の取扱い
-    plainText:
-      "じん肺管理区分が管理4と決定された労働者は、療養が必要とされ、事業者は粉じん作業に従事させてはいけません。合併症（肺結核・続発性気管支炎など）を含めて医療給付の対象になります。事業者は配置転換などの措置を講じる必要があります。",
-    sourceTextHash: "46cc02e77867d525",
+    egovLawId: "335AC0000000030",
+    articleNum: "第23条",
+    plainText: "じん肺管理区分が管理四と決まった人は療養が必要です。合併症にかかっていると認められる人も、それだけで療養が必要な対象に含まれます。",
+    fieldCheck: "管理区分の決定と合併症の有無を、別々の条件として確認しましたか？",
+    sourceTextHash: "6e3f5cb7def6ec01",
+    sourceRevisionId: "20200401_429AC0000000045",
+    generatedAt: "2026-12-13",
+    model: "GPT-6",
+    checkStatus: "verified",
   },
 ];

@@ -180,11 +180,14 @@ export const plainTokkaKisoku: PlainArticle[] = [
     sourceTextHash: "0d1df808216c021e",
   },
   {
-    ...META,
+    egovLawId: "347M50002000039",
     articleNum: "第48条",
-    generatedAt: "2026-07-13",
-    plainText:
-      "法第56条第1項の許可は、令別表第3第1号の物ごとに、かつその物を製造するプラントごとに行うものとされています。第1類物質（ジクロルベンジジン等）を製造しようとする人は、安衛法第56条第1項により、あらかじめ厚生労働大臣の許可を受けなければなりません。",
-    sourceTextHash: "9377f650f4bdda76",
+    plainText: "法第56条第1項の許可は、令別表第3第1号の物ごとに、さらに製造するプラントごとに行います。同じ物でも、製造するプラントが違えば許可の単位が分かれます。",
+    fieldCheck: "製造する物とプラントの組合せごとに許可を確認しましたか？",
+    sourceTextHash: "a59917b1e6294ceb",
+    sourceRevisionId: "20261001_508M60000100116",
+    generatedAt: "2026-12-13",
+    model: "GPT-6",
+    checkStatus: "verified",
   },
 ];

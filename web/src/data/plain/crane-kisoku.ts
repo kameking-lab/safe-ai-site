@@ -354,10 +354,14 @@ export const plainCraneKisoku: PlainArticle[] = [
     sourceTextHash: "13ec1b2da9017dab",
   },
   {
-    ...META,
-    articleNum: "第70条の2", // 移動式クレーンの定格荷重の表示等
-    plainText:
-      "事業者は、移動式クレーンを使って作業を行うときは、移動式クレーンの運転者と玉掛けをする人がその移動式クレーンの定格荷重を常時知ることができるよう、表示その他の措置を講じなければなりません。定格荷重表ステッカー・運転室内表示・銘板表示などが挙げられます。",
-    sourceTextHash: "75fcdfe1277fabff",
+    egovLawId: "347M50002000034",
+    articleNum: "第70条の2",
+    plainText: "事業者は移動式クレーンで作業するとき、そのクレーンの定格荷重をいつでも確認できるよう表示などの措置を講じなければなりません。定格荷重を確認するのは、運転者と玉掛けをする人の両方です。",
+    fieldCheck: "運転席からも玉掛けする位置からも、定格荷重を確認できますか？",
+    sourceTextHash: "91e01bd03ff5c0b2",
+    sourceRevisionId: "20260401_508M60000100003",
+    generatedAt: "2026-12-13",
+    model: "GPT-6",
+    checkStatus: "verified",
   },
 ];
