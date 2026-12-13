@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { isPublicRouteAvailable } from "@/lib/public-content-policy";
 import { SAFETY_CALENDAR, RECURRING_ITEMS, MONTH_LABEL } from "./safety-calendar";
 
 describe("SAFETY_CALENDAR", () => {
@@ -14,6 +15,18 @@ describe("SAFETY_CALENDAR", () => {
     const oct = SAFETY_CALENDAR.find((m) => m.month === 10)!;
     expect(jul.items.some((i) => i.label.includes("全国安全週間"))).toBe(true);
     expect(oct.items.some((i) => i.label.includes("全国労働衛生週間"))).toBe(true);
+  });
+
+  it("公開対象外のツールだけに停止状況と案内先を明示する", () => {
+    const items = [...RECURRING_ITEMS, ...SAFETY_CALENDAR.flatMap((month) => month.items)];
+    for (const item of items) {
+      if (!item.href || isPublicRouteAvailable(item.href)) {
+        expect(item.guide, item.label).toBeUndefined();
+      } else {
+        expect(item.guide?.status, item.label).toContain("停止中");
+        expect(item.guide?.linkText, item.label).toMatch(/.+を見る$/);
+      }
+    }
   });
 });
 

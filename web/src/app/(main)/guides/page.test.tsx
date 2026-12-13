@@ -39,7 +39,7 @@ describe("/guides ハブ（柱0 アイコンファースト）", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "検索意図別 機能解説ガイド",
+        name: "安全衛生ツールの使い方",
       }),
     ).toBeDefined();
     expect(metadata.alternates?.canonical).toBe("/guides");

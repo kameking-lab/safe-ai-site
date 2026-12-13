@@ -5,6 +5,7 @@ import {
   chemicalDetailUrl,
 } from "./cross-search";
 import { foldKana, normalizeSearchText } from "./fuzzy-search";
+import type { FeatureSearchGroup } from "@/config/feature-portfolio";
 import { isPublicRouteAvailable } from "./public-content-policy";
 
 export type SearchCategory =
@@ -28,6 +29,8 @@ export interface SearchItem {
   title: string;
   subtitle: string;
   category: SearchCategory;
+  /** 機能一覧での分野。機能ページも該当する分野のタブに表示する。 */
+  searchGroup?: FeatureSearchGroup;
   url: string;
   /**
    * 追加のマッチ用キーワード（title/subtitle に出ない別名・分類ラベル・関連語）。
@@ -1351,6 +1354,7 @@ export async function buildSearchIndexWithStatus(): Promise<SearchIndexBuild> {
             title: p.title,
             subtitle: p.subtitle.slice(0, 90),
             category: "feature",
+            searchGroup: p.searchGroup,
             keywords: p.keywords,
             url: p.url,
           });
@@ -1371,6 +1375,7 @@ export async function buildSearchIndexWithStatus(): Promise<SearchIndexBuild> {
             id: e.id,
             title: e.title,
             subtitle: e.subtitle.slice(0, 90),
+            searchGroup: "tool",
             category: "feature",
             keywords: e.keywords,
             url: e.url,
@@ -1389,6 +1394,7 @@ export async function buildSearchIndexWithStatus(): Promise<SearchIndexBuild> {
           title: "災害の型別 安全教育スライド",
           subtitle:
             "厚労省21分類の統計→原因→対策→クイズを自動生成。投影16:9・A4横印刷対応",
+          searchGroup: "education",
           category: "feature",
           keywords: [
             "安全教育",
@@ -1407,6 +1413,7 @@ export async function buildSearchIndexWithStatus(): Promise<SearchIndexBuild> {
             title: `${t.label}の安全教育スライド`,
             subtitle:
               "統計・多い原因・対策チェックリスト（根拠条文つき）・確認クイズの6枚構成",
+            searchGroup: "education",
             category: "feature",
             keywords: [
               t.label,
@@ -1440,6 +1447,7 @@ export async function buildSearchIndexWithStatus(): Promise<SearchIndexBuild> {
           id: `illness-guide-${c.id}`,
           title: `${c.shortLabel}と仕事の両立支援ガイド`,
           subtitle: c.summary.slice(0, 90),
+          searchGroup: "education",
           category: "feature",
           // 疾患名（正式名/短縮名）・両立支援の頻用語・病態別リスク（症状語で引ける）から着地。
           keywords: [
@@ -1469,6 +1477,7 @@ export async function buildSearchIndexWithStatus(): Promise<SearchIndexBuild> {
           id: `law-navi-topic-${t.id}`,
           title: t.name,
           subtitle: `法令ナビ｜${t.fieldGroup}の条文${t.articles.length}件＋通達${t.circularIds.length}件を体系順に`,
+          searchGroup: "law",
           category: "feature",
           keywords: [
             ...t.aliases,

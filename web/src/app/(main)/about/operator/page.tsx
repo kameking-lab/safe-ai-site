@@ -31,6 +31,7 @@ export default function OperatorPage() {
       </p>
       <nav aria-label="運営に関する情報" className="flex flex-wrap gap-x-6 text-sm font-bold">
         <Link href="/contact" prefetch={false} className="inline-flex min-h-11 items-center underline">お問い合わせ</Link>
+        <Link href="/privacy" prefetch={false} className="inline-flex min-h-11 items-center underline">プライバシーポリシー</Link>
         <Link href="/about/quality" prefetch={false} className="inline-flex min-h-11 items-center underline">編集方針・訂正履歴</Link>
         <Link href="/pricing/terms" className="inline-flex min-h-11 items-center text-sm font-bold underline">
           特定商取引法に基づく表示

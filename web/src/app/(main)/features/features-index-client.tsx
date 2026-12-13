@@ -7,9 +7,10 @@ import {
   Search,
 } from "lucide-react";
 import {
-  FEATURE_PORTFOLIO,
+  getSearchablePortfolioFeatures,
   FEATURE_SEARCH_GROUP_LABELS,
 } from "@/config/feature-portfolio";
+import { FEATURE_SHORTCUTS, type FeatureShortcut } from "@/config/feature-shortcuts";
 
 type VisibleTier = 1 | 2 | 3;
 type TierFilter = "all" | VisibleTier;
@@ -21,16 +22,13 @@ const TIER_FILTERS = [
   [3, "自動化の例"],
 ] as const;
 
-const VISIBLE_FEATURES = FEATURE_PORTFOLIO.filter(
-  (feature) => feature.tier !== 4 && feature.searchable,
-);
+const VISIBLE_FEATURES = getSearchablePortfolioFeatures();
 
 export function FeaturesIndexClient() {
   const [activeTier, setActiveTier] = useState<TierFilter>("all");
   const [query, setQuery] = useState("");
   const terms = query.normalize("NFKC").toLowerCase().trim().split(/\s+/);
-  const filtered = VISIBLE_FEATURES.filter((feature) => {
-    if (activeTier !== "all" && activeTier !== feature.tier) return false;
+  function matches(feature: FeatureShortcut) {
     const text = [
       feature.label,
       feature.userValue,
@@ -38,15 +36,19 @@ export function FeaturesIndexClient() {
       ...feature.keywords,
     ].join(" ").normalize("NFKC").toLowerCase();
     return terms.every((term) => text.includes(term));
-  });
+  }
+  const filtered = VISIBLE_FEATURES.filter(
+    (feature) => (activeTier === "all" || activeTier === feature.tier) && matches(feature),
+  );
+  const shortcuts = activeTier === "all" || activeTier === 2 ? FEATURE_SHORTCUTS.filter(matches) : [];
+  const resultCount = filtered.length + shortcuts.length;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:py-10">
       <header>
         <h1 className="text-3xl font-black tracking-tight text-brand-secondary dark:text-white">全機能</h1>
         <p className="mt-2 text-portal-muted">
-          朝礼を進める方は<Link className="font-bold underline" href="/quick">朝礼クイックアクセス</Link>へ。
-          安全衛生の担当者は、作業や調べたい内容で機能を絞り込めます。
+          作業や目的で探せます。「研修 スライド」のように空白で区切ると、両方の言葉を含む機能に絞れます。
         </p>
         <label className="mt-5 block font-bold" htmlFor="feature-query">機能名・目的で絞り込む</label>
         <div className="mt-2 flex max-w-2xl items-center gap-3 rounded-xl border border-slate-400 px-4 focus-within:ring-2 focus-within:ring-emerald-600">
@@ -67,7 +69,7 @@ export function FeaturesIndexClient() {
               type="button"
               onClick={() => setActiveTier(tier)}
               aria-pressed={activeTier === tier}
-              className="ui-press portal-button-secondary min-h-11 items-center aria-pressed:border-brand-primary aria-pressed:bg-portal-surface-emphasis"
+              className="ui-press portal-button-secondary min-h-11 items-center aria-pressed:underline underline-offset-4 decoration-2 aria-pressed:border-brand-primary aria-pressed:bg-portal-surface-emphasis"
             >
               {label}
             </button>
@@ -86,11 +88,26 @@ export function FeaturesIndexClient() {
             </h2>
           </div>
           <p role="status" className="text-sm font-bold text-portal-muted">
-            {filtered.length}件を表示
+            {resultCount}件を表示
           </p>
         </div>
 
-        {filtered.length === 0 && (
+        {shortcuts.length > 0 && (
+          <nav aria-label="研修・実務ツール" className="mt-3 flex flex-wrap gap-2">
+            {shortcuts.map(({ route, label }) => (
+              <Link
+                key={route}
+                href={route}
+                prefetch={false}
+                className="ui-press inline-flex min-h-11 items-center gap-1 pr-2 text-sm font-bold text-brand-primary underline underline-offset-4"
+              >
+                {label}
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            ))}
+          </nav>
+        )}
+        {resultCount === 0 && (
           <div className="mt-4 rounded-xl border p-5">
             <p>該当する機能がありません。短い言葉に変えるか、区分を「すべて」にしてください。</p>
             <button
@@ -115,14 +132,9 @@ export function FeaturesIndexClient() {
               className="flex min-w-0 flex-col rounded-md border border-portal-border bg-portal-surface p-4 text-foreground [box-shadow:var(--shadow-xs)] [transition:border-color_160ms,box-shadow_160ms,transform_160ms] hover:border-[color-mix(in_srgb,var(--primary)_45%,var(--border))] hover:[box-shadow:var(--shadow-md)] hover:[transform:translateY(-2px)] sm:p-5"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="portal-status">
+                <span className={feature.tier === 3 ? "portal-status border-semantic-ai text-semantic-ai" : "portal-status"}>
                   {FEATURE_SEARCH_GROUP_LABELS[feature.searchGroup]}
                 </span>
-                {feature.tier === 3 ? (
-                  <span className="portal-status border-semantic-ai text-semantic-ai">
-                    サンプル
-                  </span>
-                ) : null}
               </div>
               <h3 className="mt-3 text-lg font-black text-brand-secondary dark:text-white">
                 {feature.label}
@@ -156,35 +168,6 @@ export function FeaturesIndexClient() {
           自動化の例
         </Link>
       </div>
-          <nav
-            aria-label="研修・実務ツール"
-            className="mt-2 flex flex-wrap gap-x-4"
-          >
-            <Link
-              href="/training/safety-seminars"
-              className="inline-flex min-h-11 items-center text-sm font-black text-brand-primary underline underline-offset-4"
-            >
-              安全研修
-            </Link>
-            <Link
-              href="/training/ai-seminars"
-              className="inline-flex min-h-11 items-center text-sm font-black text-brand-primary underline underline-offset-4"
-            >
-              AI実務研修
-            </Link>
-            <Link
-              href="/tools/construction-calculators"
-              className="inline-flex min-h-11 items-center text-sm font-black text-brand-primary underline underline-offset-4"
-            >
-              建設計算ツール
-            </Link>
-            <Link
-              href="/materials/safety-images"
-              className="inline-flex min-h-11 items-center text-sm font-black text-brand-primary underline underline-offset-4"
-            >
-              現場安全看板
-            </Link>
-          </nav>
     </div>
   );
 }

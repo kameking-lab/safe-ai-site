@@ -6,6 +6,7 @@ import { AlertTriangle, ChevronRight, ListTodo } from "lucide-react";
 import { SAFETY_TONE, dominantTone, type SafetyTone } from "@/lib/design/safety-tone";
 import { ConclusionCard } from "@/components/ui/conclusion-card";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { isPublicRouteAvailable } from "@/lib/public-content-policy";
 import {
   buildDailyActions,
   countBySeverity,
@@ -20,6 +21,7 @@ import { getInspectionList } from "@/lib/site-records/inspection-store";
 import { getCommitteeList } from "@/lib/site-records/committee-store";
 
 const VISIBLE_LIMIT = 6;
+const checkupAvailable = isPublicRouteAvailable("/health-checkup-scheduler");
 
 // 重大度→共通視覚言語トーン（柱0-0: 状態色は safety-tone 経由で統一）
 const SEVERITY_TONE: Record<DailyAction["severity"], SafetyTone> = {
@@ -51,7 +53,8 @@ export function DailyActionsPanel() {
           nearMissReports: getNearMissReports(),
           inspections: getInspectionList(),
           committees: getCommitteeList(),
-          checkupRecords: mergeCheckupTrackerMaps(readCheckupTrackerMaps()),
+          // 判定停止中は端末に残った旧記録も読み込まない。
+          checkupRecords: checkupAvailable ? mergeCheckupTrackerMaps(readCheckupTrackerMaps()) : {},
         },
         todayIso(),
       ),
@@ -75,6 +78,11 @@ export function DailyActionsPanel() {
         <ListTodo className="h-4 w-4 text-slate-500" aria-hidden="true" />
         要対応の記録（期限切れ・未対応）
       </h2>
+      {!checkupAvailable && (
+        <p className="mt-1 text-xs leading-5 text-slate-600">
+          健診の期限は集計対象外です。旧スケジューラの結果は期限管理に使わないでください。
+        </p>
+      )}
 
       {tone === "danger" ? (
         <ConclusionCard
@@ -150,9 +158,10 @@ export function DailyActionsPanel() {
               <li key={a.id}>
                 <Link
                   href={a.href}
-                  className="inline-flex min-h-[44px] items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-600 transition hover:border-slate-300 hover:bg-white"
+                  className="inline-flex min-h-[44px] flex-col justify-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs leading-5 text-slate-700 transition hover:border-slate-300 hover:bg-white"
                 >
                   {a.title}
+                  {a.detail && <span className="font-semibold text-emerald-800">{a.detail}</span>}
                 </Link>
               </li>
             ))}

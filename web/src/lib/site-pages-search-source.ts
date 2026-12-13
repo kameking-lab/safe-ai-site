@@ -32,6 +32,7 @@
  *  （/site-records）。いずれも機能名やトピック名では引けても「新着」「記録キット」等のハブ概念語で
  *  0 件だった独立ハブに限る。
  */
+import { FEATURE_SHORTCUTS } from '@/config/feature-shortcuts';
 import { FLAGSHIP_FEATURES } from '@/config/flagship-nav';
 import {
   FEATURE_ROLE_LABELS,
@@ -68,7 +69,7 @@ export interface SitePageSearchEntry {
 type SitePageSearchSeed = Pick<
   SitePageSearchEntry,
   'id' | 'title' | 'subtitle' | 'url' | 'keywords'
->;
+> & { searchGroup?: FeatureSearchGroup };
 
 /** ハッシュ（#section）・クエリ（?q=）を除いたベースパスを返す。 */
 function basePath(href: string): string {
@@ -130,7 +131,7 @@ function withPortfolioMetadata(seed: SitePageSearchSeed): SitePageSearchEntry {
   const role: FeaturePortfolioRole = feature?.role ?? 'practical-support';
   const status: FeatureOperationalStatus =
     feature?.operationalStatus ?? 'operational';
-  const searchGroup = feature?.searchGroup ?? inferSearchGroup(path);
+  const searchGroup = feature?.searchGroup ?? seed.searchGroup ?? inferSearchGroup(path);
   const labels = feature
     ? getFeaturePortfolioLabels(feature)
     : {
@@ -291,6 +292,14 @@ function taskSynonyms(path: string): string[] {
  * 制度名のみ keyword 化）。全 url が sitemap に実在することを drift ガードで固定する。
  */
 export const EXTRA_DESTINATION_PAGES: SitePageSearchSeed[] = [
+  ...FEATURE_SHORTCUTS.map(({ label, route, userValue, keywords, searchGroup }) => ({
+    id: `page-${route}`,
+    title: label,
+    subtitle: userValue,
+    url: route,
+    keywords: [label, ...keywords],
+    searchGroup,
+  })),
   {
     // 助成金・補助金ガイド（/subsidies）。中小企業/一人親方の安全投資に直結する高検索意図の
     // 独立ハブだが FLAGSHIP ナビ非掲載＝「助成金」「補助金」で横断検索が 0 件だった。
@@ -351,6 +360,7 @@ export const EXTRA_DESTINATION_PAGES: SitePageSearchSeed[] = [
     title: 'SDSの読み方と化学物質リスクアセスメントの使い方ガイド',
     subtitle: 'SDSのCAS番号・含有率を見ながら作業条件を選び、吸入・経皮吸収・爆発火災のリスクレベルをその場で判定する手順',
     url: '/guides/chemical-ra-create-simple',
+    searchGroup: 'chemical',
     keywords: [
       'SDS',
       '安全データシート',

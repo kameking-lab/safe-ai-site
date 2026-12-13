@@ -49,3 +49,15 @@ describe("GET /api/revisions trust boundaries", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
+
+it("初期表示と再取得で絞り込み用の属性・施行状況が変わらない", async () => {
+  const { lawRevisionCores } = await import("@/data/mock/law-revisions");
+  const response = await GET(new NextRequest("https://example.test/api/revisions"));
+  const { revisions } = await response.json();
+  expect(revisions).toHaveLength(lawRevisionCores.length);
+  for (const [index, item] of lawRevisionCores.entries()) {
+    for (const key of ["id", "industry_tags", "industry_detail", "worker_attribute", "company_size", "enforcement_status"] as const) {
+      expect(revisions[index][key]).toEqual(item[key]);
+    }
+  }
+});

@@ -71,22 +71,18 @@ export function KeywordLandingView({ data }: { data: KeywordLanding }) {
   );
   const aboutCopy = (
     <>
-      <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">
-        このページについて
+      <p className="text-sm leading-7 text-slate-700">
+        <Link href="/about" className="font-semibold underline hover:text-emerald-700">
+          安全AIポータルの運営者情報
+        </Link>
+        で編集方針と確認の範囲をご覧いただけます。
       </p>
       <p className="mt-2 text-sm leading-7 text-slate-700">
-        本ガイドは、安全AIポータル編集部が運用する研究プロジェクト
-        <Link href="/about" className="underline hover:text-emerald-700">
-          「安全AIポータル」
-        </Link>
-        が作成した解説ページです。プロジェクトの運営体制と、個別ページ・回答の内容確認は別に扱います。各根拠の確認状態と未確認事項は、本文と「情報品質・更新状態」で確認できます。具体的な判断は原典（e-Gov・厚労省）と現場の担当者・専門家に確認してください。
-      </p>
-      <p className="mt-3 text-[11px] leading-5 text-slate-500">
-        フィードバックは
-        <Link href="/contact" className="underline hover:text-emerald-700">
+        訂正のご連絡は
+        <Link href="/contact" className="font-semibold underline hover:text-emerald-700">
           お問い合わせフォーム
         </Link>
-        までお願いします。指摘事項はコミット履歴で公開PDCAの対象として反映します。
+        の「サイトへのご意見・訂正」から、ページ名と該当箇所をお知らせください。URLは不要です。
       </p>
     </>
   );
@@ -101,7 +97,7 @@ export function KeywordLandingView({ data }: { data: KeywordLanding }) {
 
       <header className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-amber-50 p-6 shadow-sm">
         <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-          検索意図ガイド
+          使い方ガイド
         </p>
         <h1 className="mt-2 text-2xl font-bold leading-snug text-slate-900 sm:text-3xl">
           {data.h1}
@@ -110,21 +106,21 @@ export function KeywordLandingView({ data }: { data: KeywordLanding }) {
         <Cluster gap="sm" className="mt-5">
           <Link
             href={data.toolHref}
-            className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
             {data.toolCta}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
           <Link
             href="/about"
-            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             運営・確認方針
           </Link>
         </Cluster>
         <p className="mt-4 text-[11px] leading-5 text-slate-500">
           公開日 {data.datePublished}　最終更新 {data.dateModified}　・
-          編集：安全AIポータル編集部。確認状態は本文に表示
+          編集：安全AIポータル編集部
         </p>
       </header>
 
@@ -139,7 +135,7 @@ export function KeywordLandingView({ data }: { data: KeywordLanding }) {
         ) : (
           <Section
             title="対象者・できること・限界"
-            description="ツールを使う前に、適用範囲と人による確認が必要な境界を確認してください。"
+            description="入力する情報や、担当者による確認が必要な点をまとめました。"
             spacing="default"
             className="mt-8"
           >
@@ -152,10 +148,9 @@ export function KeywordLandingView({ data }: { data: KeywordLanding }) {
         title={
           <span className="flex items-center gap-2">
             <ListChecks className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-            使い方ステップ
+            操作の手順
           </span>
         }
-        description="検索で辿り着いた読者がそのまま機能を試せるよう、最小ステップで案内します。"
         spacing="default"
         className="mt-8"
       >
@@ -175,9 +170,9 @@ export function KeywordLandingView({ data }: { data: KeywordLanding }) {
                   {step.url ? (
                     <Link
                       href={step.url}
-                      className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+                      className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
                     >
-                      関連ページ：{step.url}
+                      {step.url === data.toolHref ? data.toolCta : step.name}
                       <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     </Link>
                   ) : null}
@@ -201,10 +196,9 @@ export function KeywordLandingView({ data }: { data: KeywordLanding }) {
           title={
             <span className="flex items-center gap-2">
               <BookOpen className="h-4 w-4 text-sky-700" aria-hidden="true" />
-              よくある質問（ロングテール）
+              よくある質問
             </span>
           }
-          description="関連する周辺キーワードを Q&A 形式で解説します。各回答は条文・通達など一次資料の参照前提です。"
           spacing="default"
           className="mt-10"
         >
@@ -216,10 +210,10 @@ export function KeywordLandingView({ data }: { data: KeywordLanding }) {
         title={
           <span className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-amber-600" aria-hidden="true" />
-            参照している一次資料
+            出典・参考資料
           </span>
         }
-        description="検索意図に対する回答は、可能な限り厚労省・e-Gov・JISHA等の一次資料に紐づけて作成しています。"
+        description="資料は新しいタブで開きます。適用条件や改正の有無は原文でご確認ください。"
         spacing="default"
         className="mt-10"
       >
@@ -233,13 +227,19 @@ export function KeywordLandingView({ data }: { data: KeywordLanding }) {
                 href={src.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-sm font-semibold text-slate-800 hover:text-emerald-700"
+                className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-slate-800 underline hover:text-emerald-700"
               >
                 {src.label}
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
               {src.note ? (
-                <p className="mt-1 text-[11px] leading-5 text-slate-500">{src.note}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-600">{src.note}</p>
+              ) : null}
+              {src.unavailableUrl ? (
+                <details className="mt-1 text-xs leading-5 text-slate-600">
+                  <summary className="cursor-pointer py-2">閲覧できなかった旧URL</summary>
+                  <p className="break-all">{src.unavailableUrl}</p>
+                </details>
               ) : null}
             </li>
           ))}
@@ -248,7 +248,6 @@ export function KeywordLandingView({ data }: { data: KeywordLanding }) {
 
       <Section
         title="関連ページ・関連機能"
-        description="本テーマを深掘りするための内部リンク（hub & spoke）"
         spacing="default"
         className="mt-10"
       >
@@ -280,6 +279,7 @@ export function KeywordLandingView({ data }: { data: KeywordLanding }) {
         </details>
       ) : (
         <section className="mt-10 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="mb-2 text-sm font-bold text-slate-900">運営と訂正の窓口</h2>
           {aboutCopy}
         </section>
       )}

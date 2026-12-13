@@ -238,6 +238,7 @@ export function buildDailyActions(input: DailyActionsInput, todayIso: string): D
       source: "calendar",
       sourceLabel: SOURCE_LABEL.calendar,
       title: `今月: ${item.label}`,
+      detail: item.guide && `${item.guide.status}。${item.guide.linkText}`,
       severity: "info",
       href: item.href ?? "/site-records/calendar",
     });

@@ -129,7 +129,7 @@ export function SummaryPanel({
         <p>対象は業種名だけでは決まりません。上の作業場・測定条件を確認してください。</p>
         <ul className="space-y-2">{summaryContent.verification.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer" className="ui-press inline-block text-emerald-800 underline">{source.label}</a></li>)}</ul>
       </div> : <p className="mt-4 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
-        収録した改正情報の抜粋です。変更箇所・適用条件・対応事項の解説は未収録です。カードの公式原文から対象の条文と改正資料を確認してください。
+        適用条件や対応事項の解説は未収録です。一覧の「詳細・原文」から現行法令を開き、対象の条文と改正時点の内容を照合してください。
       </p>}
     </section>
   );

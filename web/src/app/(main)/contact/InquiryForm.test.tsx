@@ -38,6 +38,26 @@ async function prepare() {
 }
 
 describe("/contact form", () => {
+  it("案内から直接フォームを開いても下書きの扱いが分かり、訂正例はURLを求めない", async () => {
+    render(<InquiryForm prefill={getInquiryPrefill({ theme: "data-correction" })} />);
+    const link = screen.getByRole("link", { name: "入力情報と下書きの取り扱い" });
+    expect(link.getAttribute("href")).toBe("/privacy#collection");
+    expect(link.compareDocumentPosition(screen.getByLabelText("お名前")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const insert = screen.getByRole("button", { name: "例文を入れる" });
+    await waitFor(() => expect(insert.matches(":enabled")).toBe(true));
+    fireEvent.click(insert);
+    const text = (screen.getByLabelText("内容") as HTMLTextAreaElement).value;
+    expect(text).toContain("ページ名");
+    expect(text).not.toContain("URL");
+  });
+
+  it("フォーム送信が使えないときは用件を選ぶ前に連絡先を表示する", () => {
+    render(<InquiryForm deliveryAvailable={false} fallbackEmail="fallback@example.invalid" />);
+    expect(screen.queryByLabelText("お名前")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("フォーム送信を利用できない");
+    expect(screen.getByRole("link", { name: "fallback@example.invalid" }).getAttribute("href")).toBe("mailto:fallback@example.invalid");
+  });
+
   it("shows five reasons then asks only for fields relevant to the selected reason", async () => {
     render(<InquiryForm />);
     expect(screen.getAllByRole("radio")).toHaveLength(5);
@@ -146,6 +166,8 @@ describe("/contact form", () => {
   it("shows a working email fallback and preserves input when delivery is unconfigured", async () => {
     render(<InquiryForm prefill={{ category: "training", theme: "" }} deliveryAvailable={false} fallbackEmail="fallback@example.invalid" />);
     await prepare();
+    expect(screen.getByRole("status").textContent).toContain("フォーム送信を利用できない");
+    expect(screen.queryByText(/運営者に届きます/)).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "送信する" }));
     expect(screen.getByRole("alert").textContent).toContain("送信できませんでした。メールで連絡してください。");

@@ -11,7 +11,7 @@ export function VisualKyStaticReference({
     <section
       id="text-equivalent"
       aria-labelledby="text-equivalent-heading"
-      className="mt-8 rounded-3xl border border-slate-300 bg-white p-5 dark:border-slate-700 dark:bg-slate-950 sm:p-7"
+      className="mt-8 scroll-mt-24 rounded-3xl border border-slate-300 bg-white p-5 dark:border-slate-700 dark:bg-slate-950 sm:p-7"
     >
       <div className="flex items-start gap-3">
         <ShieldCheck
@@ -46,7 +46,8 @@ export function VisualKyStaticReference({
           return (
             <article
               key={hazard.id}
-              className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-900"
+              id={`hazard-${hazard.id}`}
+              className="scroll-mt-24 rounded-2xl border border-slate-200 bg-slate-50 p-5 target:border-emerald-600 dark:border-slate-800 dark:bg-slate-900"
             >
             <h3 className="text-lg font-black text-slate-950 dark:text-white">
               危険{index + 1}：{hazard.title}
@@ -122,32 +123,18 @@ export function VisualKyStaticReference({
               </div>
               <div>
                 <dt className="font-black text-sky-900 dark:text-sky-200">
-                  この危険の一次資料
+                  この危険の一次資料（該当箇所・確認日へ）
                 </dt>
                 <dd>
-                  <ul className="space-y-3">
+                  <ul>
                     {hazardSources.map((source) => (
                       <li key={source.id}>
                         <a
-                          href={source.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-bold text-sky-800 underline dark:text-sky-300"
+                          href={`#source-${source.id}`}
+                          className="inline-flex min-h-11 items-center font-bold text-sky-800 underline underline-offset-4 dark:text-sky-300"
                         >
-                          {source.organization}「{source.title}」
+                          {source.title}
                         </a>
-                        <span className="block">
-                          該当箇所: {source.locator}
-                        </span>
-                        <span className="block">
-                          適用範囲: {source.applicableScope}
-                        </span>
-                        <span className="block">
-                          URL確認日:{" "}
-                          <time dateTime={source.checkedDate}>
-                            {source.checkedDate}
-                          </time>
-                        </span>
                       </li>
                     ))}
                   </ul>
@@ -205,7 +192,8 @@ export function VisualKyStaticReference({
           {scenario.officialSources.map((source) => (
             <li
               key={source.id}
-              className="rounded-xl border border-slate-300 p-4 dark:border-slate-700"
+              id={`source-${source.id}`}
+              className="scroll-mt-24 rounded-xl border border-slate-300 p-4 target:border-emerald-600 dark:border-slate-700"
             >
               <a
                 href={source.url}
@@ -223,6 +211,17 @@ export function VisualKyStaticReference({
                 適用範囲: {source.applicableScope}／URL確認日:{" "}
                 <time dateTime={source.checkedDate}>{source.checkedDate}</time>
               </p>
+              <div className="flex flex-wrap gap-x-4 text-sm">
+                {scenario.hazards.map((hazard, index) => hazard.sourceIds.includes(source.id) && (
+                  <a
+                    key={hazard.id}
+                    href={`#hazard-${hazard.id}`}
+                    className="inline-flex min-h-11 items-center font-bold text-sky-800 underline underline-offset-4 dark:text-sky-300"
+                  >
+                    危険{index + 1}に戻る
+                  </a>
+                ))}
+              </div>
             </li>
           ))}
         </ul>

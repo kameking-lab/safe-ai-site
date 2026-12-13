@@ -2,7 +2,7 @@
 
 import { useLanguage } from "@/contexts/language-context";
 
-export function CircularsHeader() {
+export function CircularsHeader({ count }: { count: number }) {
   const { language } = useLanguage();
   const isEn = language === "en";
   return (
@@ -12,18 +12,11 @@ export function CircularsHeader() {
           ? "MHLW directives, notices, and guidelines"
           : "厚労省通達・告示・指針 一覧"}
       </h1>
+      <p className="mt-2 text-sm leading-6 text-slate-700">
+        {isEn
+          ? `This list only includes documents checked against the original (${count}). Search by title, topic, document number or issue date. Combine terms with spaces. For other documents, see the ministry database below.`
+          : `原文と照合した文書${count}件が検索対象です。件名・テーマ・文書番号・発出日を空白で区切って検索できます。発出年の範囲は西暦で指定します。`}
+      </p>
     </header>
-  );
-}
-
-export function CircularsFooter() {
-  const { language } = useLanguage();
-  const isEn = language === "en";
-  return (
-    <p className="mt-6 text-xs text-slate-500">
-      {isEn
-        ? "* Source: Japan Industrial Safety & Health Association (jaish.gr.jp). This list is organized by Anzen AI Portal from public information; the most recent issue date among the listed entries is shown above."
-        : "※ 出典: 中央労働災害防止協会 安全衛生情報センター（jaish.gr.jp）。本一覧は 安全AIポータル が公開情報を整理したもので、収録通達のうち最も新しい発出日を上部に表示しています。"}
-    </p>
   );
 }

@@ -8,9 +8,10 @@ import type { MhlwNotice, MhlwNoticeDocType } from "@/data/mhlw-notices";
 import { FavoriteButton } from "@/components/favorites/favorite-button";
 import { CopyCitationButton } from "@/components/favorites/copy-citation-button";
 import { formatNoticeCitation } from "@/lib/favorites";
+import { matchesNoticeSearch, NOTICE_CATEGORY_LABELS } from "@/lib/notice-search-normalize";
 import { ConclusionCard } from "@/components/ui/conclusion-card";
 
-// P1-I: /circulars にキーワード+期間+種別フィルタを追加。1069件全件をクライアントに渡す。
+// 検索対象はページから渡される原文照合済みの文書のみ。
 // 柱C-6/柱0: 初期表示は INITIAL_RENDER 件のみ（旧 200 件一括描画で約39,461px・スクロール負荷大）。
 // 「さらに表示」で PAGE_STEP 件ずつ伸ばす＝ファーストビューを軽く、必要な人だけ深掘り。
 
@@ -45,7 +46,6 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
   }, [all]);
 
   const filtered = useMemo(() => {
-    const needle = deferredQ.trim().toLowerCase();
     const yFrom = yearFrom ? Number.parseInt(yearFrom, 10) : null;
     const yTo = yearTo ? Number.parseInt(yearTo, 10) : null;
     return all.filter((n) => {
@@ -56,11 +56,7 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
         if (yFrom != null && year < yFrom) return false;
         if (yTo != null && year > yTo) return false;
       }
-      if (needle) {
-        const hay = `${n.title} ${n.noticeNumber ?? ""} ${n.issuer ?? ""} ${n.category ?? ""} ${n.lawRef ?? ""}`.toLowerCase();
-        if (!hay.includes(needle)) return false;
-      }
-      return true;
+      return matchesNoticeSearch(n, deferredQ);
     });
   }, [all, deferredQ, docType, yearFrom, yearTo]);
 
@@ -84,6 +80,7 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
     setYearTo("");
   };
 
+  const reversedYears = !!yearFrom && !!yearTo && Number(yearFrom) > Number(yearTo);
   const hasFilter = !!q || docType !== "all" || !!yearFrom || !!yearTo;
 
   return (
@@ -99,7 +96,7 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="キーワードで検索（例: 石綿、化学物質、墜落、安衛則）"
+              placeholder="件名・文書番号などで検索"
               aria-label="通達・告示・指針のキーワード検索"
               className="min-h-11 w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-14 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
             />
@@ -130,36 +127,35 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
               >
                 <t.Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {t.label}
+                <span className="text-xs">{t.value === "all" ? all.length : all.filter((n) => n.docType === t.value).length}件</span>
               </button>
             ))}
           </div>
 
           <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col text-[11px] font-semibold text-slate-700">
-              <span>発出年（From）</span>
+              <span>発出年（開始）</span>
               <input
                 type="number"
                 inputMode="numeric"
                 value={yearFrom}
-                onChange={(e) => setYearFrom(e.target.value.replace(/[^0-9]/g, ""))}
-                min={yearRange.min}
-                max={yearRange.max}
+                onChange={(e) => { if (/^\d{0,4}$/.test(e.target.value)) setYearFrom(e.target.value); }}
+                aria-invalid={reversedYears}
                 placeholder={String(yearRange.min)}
-                className="mt-1 w-24 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-200"
+                className="mt-1 min-h-11 w-24 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-200"
               />
             </label>
             <span className="pb-2 text-xs text-slate-400">〜</span>
             <label className="flex flex-col text-[11px] font-semibold text-slate-700">
-              <span>発出年（To）</span>
+              <span>発出年（終了）</span>
               <input
                 type="number"
                 inputMode="numeric"
                 value={yearTo}
-                onChange={(e) => setYearTo(e.target.value.replace(/[^0-9]/g, ""))}
-                min={yearRange.min}
-                max={yearRange.max}
+                onChange={(e) => { if (/^\d{0,4}$/.test(e.target.value)) setYearTo(e.target.value); }}
+                aria-invalid={reversedYears}
                 placeholder={String(yearRange.max)}
-                className="mt-1 w-24 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-200"
+                className="mt-1 min-h-11 w-24 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-200"
               />
             </label>
             {hasFilter && (
@@ -190,19 +186,18 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
       ) : (
         <ConclusionCard
           tone="warning"
-          title="該当なし"
-          description="キーワード・期間・種別を緩めてお試しください。"
+          title={reversedYears ? "発出年を確認" : all.length ? "該当なし" : "掲載なし"}
+          description={reversedYears
+            ? "開始年を終了年以前にしてください。年を指定しない欄は空欄にします。"
+            : all.length
+            ? "「条件をクリア」で一覧に戻れます。未掲載の文書は厚生労働省のサイトで探せます。"
+            : "原文を確認した文書はまだありません。"}
         />
       )}
 
-      {children}
-      <ul className="space-y-2">
-        {shown.length === 0 ? (
-          <li className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            条件に合致する通達・告示・指針が見つかりませんでした。キーワード・期間・種別を緩めてお試しください。
-          </li>
-        ) : (
-          shown.map((n) => (
+      {shown.length > 0 && (
+        <ul className="space-y-2">
+          {shown.map((n) => (
             <li
               key={n.id}
               className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-emerald-300"
@@ -211,8 +206,9 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
                 <span className="rounded bg-slate-100 px-1.5 py-0.5 font-bold text-slate-700">
                   {n.docType}
                 </span>
+                <span>{NOTICE_CATEGORY_LABELS[n.category] ?? n.category}</span>
                 {n.noticeNumber ? <span>{n.noticeNumber}</span> : null}
-                <span>{n.issuedDateRaw ?? n.issuedDate}</span>
+                <time dateTime={n.issuedDate ?? undefined}>{n.issuedDateRaw ?? n.issuedDate}</time>
                 {n.issuer ? <span>{n.issuer}</span> : null}
                 {/* P0-016 (usability-audit-day3): 通達の引用コピー + お気に入り */}
                 <span className="ml-auto flex items-center gap-1.5">
@@ -241,9 +237,9 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
                 {n.title}
               </Link>
             </li>
-          ))
-        )}
-      </ul>
+          ))}
+        </ul>
+      )}
 
       {hasMore && (
         <div className="flex flex-col items-center gap-1 pt-1">
@@ -260,6 +256,7 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
           </p>
         </div>
       )}
+      {children}
     </div>
   );
 }

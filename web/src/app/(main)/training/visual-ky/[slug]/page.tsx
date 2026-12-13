@@ -156,13 +156,21 @@ export default async function VisualKyScenarioPage({
             <h1 className="mt-2 max-w-4xl text-3xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl">
               {scenario.shortTitle}
             </h1>
-            <p className="mt-3 max-w-3xl leading-7 text-slate-700 dark:text-slate-200">イラストを見て、危険箇所と対策を選びます。</p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 leading-7 text-slate-700 dark:text-slate-200">
+              <p>イラストを見て、危険箇所と対策を選びます。</p>
+              <a
+                href="#text-equivalent"
+                className="inline-flex min-h-11 items-center font-bold text-teal-800 underline underline-offset-4 dark:text-teal-300"
+              >
+                テキスト版で危険と対策を読む
+              </a>
+            </div>
           </div>
         </header>
 
         <noscript>
           <div className="mb-5 rounded-xl border-2 border-teal-800 bg-teal-50 p-4 font-bold text-teal-950">
-            JavaScriptが無効でも、このページ下部の「場面説明・危険・対策のテキスト版」で全内容を学べます。
+            JavaScriptが無効でも、テキスト版で全内容を学べます。
           </div>
         </noscript>
 

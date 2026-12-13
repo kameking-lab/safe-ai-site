@@ -88,12 +88,13 @@ export function HomeLP({ latestNews }: HomeProps) {
       </section>
       <section id="tools" aria-labelledby="home-search-heading" className={`${styles.wrap} ${styles.research}`}>
         <h2 id="home-search-heading">調べる</h2>
-        <label htmlFor="home-search" className={styles.scope}>法令・化学物質・事故をまとめて検索</label>
+        <label htmlFor="home-search" className={styles.scope}>法令・化学物質・事故・機能名で検索</label>
         <form role="search" aria-labelledby="home-search-heading" action="/search" method="get" className={styles.search}>
           <Search size={22} aria-hidden="true" />
-          <input id="home-search" name="q" type="search" placeholder="例　足場、トルエン" maxLength={160} />
+          <input id="home-search" name="q" type="search" aria-describedby="home-search-note" placeholder="例　足場、トルエン" maxLength={160} />
           <button type="submit">検索</button>
         </form>
+        <p id="home-search-note" className={`${styles.scope} mt-1`}>検索語はURLに残ります。個人名や現場名は入力しないでください。</p>
         <nav data-home-strengths className={styles.strengths} aria-label="主な機能">
           {strengths.map(({ id, href, words, description, mascot }) => (
             <Link key={href} data-home-strength={id} aria-label={words.join("")} href={href} prefetch={false}>
@@ -114,7 +115,12 @@ export function HomeLP({ latestNews }: HomeProps) {
               <div className={styles.chips}>
                 <Link href="/accident-news" className={styles.accidentTag} prefetch={false}>事故速報</Link>
               </div>
-              <Suspense fallback={<p role="status">直近の報道は「事故速報」からご確認ください。</p>}>
+              <Suspense fallback={
+                <p role="status">
+                  <noscript>JavaScriptが無効なため、この欄では最新の報道を取得できません。事故の有無は判断できません。</noscript>
+                  直近の報道は「事故速報」からご確認ください。
+                </p>
+              }>
                 <AccidentCard latestNews={latestNews} />
               </Suspense>
             </article>

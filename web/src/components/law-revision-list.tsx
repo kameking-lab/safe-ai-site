@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { useRouter } from "next/navigation";
+import { normalizeKanjiNumbers } from "@/lib/article-number-normalize";
 import { ChevronDown, MessageSquare, Pencil, RotateCcw, Sparkles, Zap } from "lucide-react";
 import type { IndustryTag, LawRevision, RevisionImpact } from "@/lib/types/domain";
 import type { ServiceError } from "@/lib/types/api";
@@ -12,6 +12,7 @@ import { InputWithVoice } from "@/components/voice-input-field";
 import { Cluster } from "@/components/layout";
 import { loadProfile, profileIndustryToTag, relevanceScore, type CompanyProfile } from "@/lib/company-profile";
 import { buildEnforcementBadge, getEnforcementStatus, type EnforcementStatus } from "@/lib/law-revision-status";
+import { hasCuratedSummary } from "@/lib/laws/has-curated-summary";
 import { compactLawRevisionSummary } from "@/lib/laws/revision-summary";
 import { CABINET_ORDER_196_SOURCE, lawRevisionAmendmentTitle, lawRevisionFacts, lawRevisionKindLabel, lawRevisionTargetTitle } from "@/lib/laws/revision-presentation";
 
@@ -130,6 +131,29 @@ const PARAM_TO_STATUS: Record<string, EnforcementStatus> = {
   enforced: "enforced",
 };
 
+// 既存の共有条件だけを同期する。検索語はURLに残さず、個別の改正へのリンクを保つ。
+function updateFilters(changes: Partial<Record<"industries" | "impact" | "sort" | "status" | "articles", string>>) {
+  const url = new URL(window.location.href);
+  for (const [name, value] of Object.entries(changes)) {
+    if (value) url.searchParams.set(name, value);
+    else url.searchParams.delete(name);
+  }
+  window.history.replaceState(null, "", url);
+}
+
+function searchText(revision: LawRevision) {
+  return [
+    revision.title, lawRevisionTargetTitle(revision), lawRevisionAmendmentTitle(revision),
+    revision.summary, revision.issuer, revision.source?.label, revision.revisionNumber,
+    normalizeKanjiNumbers(revision.revisionNumber ?? ""), revision.official_notice_number,
+  ].filter(Boolean).join(" ");
+}
+
+function yearOf(revision: LawRevision, basis: "effective" | "published") {
+  const date = basis === "effective" ? revision.enforcement_date : revision.publication_date || revision.publishedAt;
+  return date?.slice(0, 4);
+}
+
 export function LawRevisionList({
   revisions,
   consumedHashRef,
@@ -142,14 +166,14 @@ export function LawRevisionList({
   onSelectSummary,
   onSelectForQuestion,
 }: LawRevisionListProps) {
-  const router = useRouter();
   const localConsumedHashRef = useRef<string | null>(null);
   const activeConsumedHashRef = consumedHashRef ?? localConsumedHashRef;
 
   const [search, setSearch] = useState("");
   const [articleHighlights, setArticleHighlights] = useState<string[]>([]);
-  const [yearFrom, setYearFrom] = useState(2016);
-  const [yearTo, setYearTo] = useState(2026);
+  const [yearBasis, setYearBasis] = useState<"effective" | "published">("effective");
+  const [yearFrom, setYearFrom] = useState("");
+  const [yearTo, setYearTo] = useState("");
   const [selectedKind, setSelectedKind] = useState<string>("すべて");
   // 影響度フィルタ + ソート (URLパラメータ連動)
   // C-1: useSearchParams は静的プリレンダーを Suspense フォールバックへ落とし
@@ -162,47 +186,22 @@ export function LawRevisionList({
     () => new Set<IndustryKey>()
   );
 
-  const updateUrl = useCallback(
-    (industries: Set<IndustryKey>, impact: RevisionImpact | "すべて", sort: "desc" | "asc") => {
-      const params = new URLSearchParams(window.location.search);
-      const industryVal = Array.from(industries).join(",");
-      const impactVal = IMPACT_TO_PARAM[impact];
-      if (industryVal) params.set("industries", industryVal); else params.delete("industries");
-      if (impactVal) params.set("impact", impactVal); else params.delete("impact");
-      if (sort !== "desc") params.set("sort", sort); else params.delete("sort");
-      router.replace(`?${params.toString()}`, { scroll: false });
-    },
-    [router]
-  );
-
-  const setSelectedImpact = useCallback(
-    (val: RevisionImpact | "すべて") => {
-      setSelectedImpactState(val);
-      updateUrl(selectedIndustries, val, sortOrder);
-    },
-    [updateUrl, selectedIndustries, sortOrder]
-  );
-
-  const setSortOrder = useCallback(
-    (val: "desc" | "asc") => {
-      setSortOrderState(val);
-      updateUrl(selectedIndustries, selectedImpact, val);
-    },
-    [updateUrl, selectedIndustries, selectedImpact]
-  );
-
-  // P0-1: 施行ステータスフィルタ（URL ?status=upcoming|enforced 連動。独立更新で他フィルタに非干渉）
   const [selectedStatus, setSelectedStatusState] = useState<EnforcementStatus | "すべて">("すべて");
-  const setSelectedStatus = useCallback(
-    (val: EnforcementStatus | "すべて") => {
-      setSelectedStatusState(val);
-      const params = new URLSearchParams(window.location.search);
-      if (val === "すべて") params.delete("status");
-      else params.set("status", val);
-      router.replace(`?${params.toString()}`, { scroll: false });
-    },
-    [router]
-  );
+
+  function setSelectedImpact(val: RevisionImpact | "すべて") {
+    setSelectedImpactState(val);
+    updateFilters({ impact: IMPACT_TO_PARAM[val] });
+  }
+
+  function setSortOrder(val: "desc" | "asc") {
+    setSortOrderState(val);
+    updateFilters({ sort: val === "desc" ? "" : val });
+  }
+
+  function setSelectedStatus(val: EnforcementStatus | "すべて") {
+    setSelectedStatusState(val);
+    updateFilters({ status: val === "すべて" ? "" : val });
+  }
 
   // マウント時にURLクエリからフィルタ状態を一度だけ復元（共有URL・深いリンクを維持）
   useEffect(() => {
@@ -221,32 +220,55 @@ export function LawRevisionList({
     if (status) setSelectedStatusState(status);
   }, []);
 
-  const toggleIndustry = useCallback(
-    (key: IndustryKey) => {
-      setSelectedIndustriesState((prev) => {
-        const next = new Set(prev);
-        if (next.has(key)) next.delete(key); else next.add(key);
-        updateUrl(next, selectedImpact, sortOrder);
-        return next;
-      });
-    },
-    [updateUrl, selectedImpact, sortOrder]
-  );
+  function toggleIndustry(key: IndustryKey) {
+    const next = new Set(selectedIndustries);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    setSelectedIndustriesState(next);
+    updateFilters({ industries: [...next].join(",") });
+  }
 
-  const resetIndustries = useCallback(() => {
-    const empty = new Set<IndustryKey>();
-    setSelectedIndustriesState(empty);
-    updateUrl(empty, selectedImpact, sortOrder);
-  }, [updateUrl, selectedImpact, sortOrder]);
+  function resetIndustries() {
+    setSelectedIndustriesState(new Set());
+    updateFilters({ industries: "" });
+  }
+
+  function resetArticles() {
+    setArticleHighlights([]);
+    updateFilters({ articles: "" });
+  }
 
   // 属性・規模フィルタ
   const [selectedWorkerAttribute, setSelectedWorkerAttribute] = useState<WorkerAttributeFilter>("すべて");
   const [selectedCompanySize, setSelectedCompanySize] = useState<CompanySizeFilter>("全規模");
-  // 詳細展開中のカードID
+  const years = useMemo(() => revisions
+    .map((r) => yearOf(r, yearBasis))
+    .filter((year): year is string => !!year)
+    .sort(), [revisions, yearBasis]);
+  const reversedYears = !!yearFrom && !!yearTo && Number(yearFrom) > Number(yearTo);
 
   // 自社プロファイル連動（5.2 / 5.3）
   const [profile, setProfile] = useState<CompanyProfile | null>(null);
   const [onlyRelevant, setOnlyRelevant] = useState(false);
+  const hasFilters = !!(search || yearFrom || yearTo || selectedIndustries.size || articleHighlights.length ||
+    selectedKind !== "すべて" || selectedStatus !== "すべて" || selectedImpact !== "すべて" ||
+    selectedWorkerAttribute !== "すべて" || selectedCompanySize !== "全規模" || onlyRelevant);
+
+  function resetFilters() {
+    setSearch("");
+    setYearFrom("");
+    setYearTo("");
+    setArticleHighlights([]);
+    setSelectedKind("すべて");
+    setSelectedImpactState("すべて");
+    setSelectedStatusState("すべて");
+    setSelectedIndustriesState(new Set());
+    setSelectedWorkerAttribute("すべて");
+    setSelectedCompanySize("全規模");
+    setOnlyRelevant(false);
+    updateFilters({ industries: "", impact: "", status: "", articles: "" });
+  }
+
   const [rewrites, setRewrites] = useState<Record<string, string>>({});
   const [rewriteBusyId, setRewriteBusyId] = useState<string | null>(null);
 
@@ -306,9 +328,10 @@ export function LawRevisionList({
   // フィルタ: 厳密一致版（業種タグ完全一致）と近接版（キーワードスコア）
   const filterBase = useCallback(
     (r: LawRevision): boolean => {
-      const q = search.trim().toLowerCase();
-      const y = Number(r.publishedAt.slice(0, 4));
-      if (y < yearFrom || y > yearTo) return false;
+      if (yearFrom || yearTo) {
+        const year = yearOf(r, yearBasis);
+        if (!year || (yearFrom && Number(year) < Number(yearFrom)) || (yearTo && Number(year) > Number(yearTo))) return false;
+      }
       if (selectedKind !== "すべて" && resolveKindLabel(r) !== selectedKind) return false;
       if (selectedImpact !== "すべて" && r.impact !== selectedImpact) return false;
       if (selectedStatus !== "すべて" && getEnforcementStatus(r) !== selectedStatus) return false;
@@ -324,11 +347,9 @@ export function LawRevisionList({
         const size = r.company_size ?? "全規模";
         if (size !== "全規模" && size !== selectedCompanySize) return false;
       }
-      if (!q) return true;
-      const target = `${r.title} ${r.summary} ${r.issuer} ${r.revisionNumber}`;
-      return fuzzyMatchAll(search.trim(), target);
+      return !search.trim() || fuzzyMatchAll(search, searchText(r));
     },
-    [search, yearFrom, yearTo, selectedKind, selectedImpact, selectedStatus, selectedIndustries, selectedWorkerAttribute, selectedCompanySize]
+    [search, yearBasis, yearFrom, yearTo, selectedKind, selectedImpact, selectedStatus, selectedIndustries, selectedWorkerAttribute, selectedCompanySize]
   );
 
   // 事故由来 articles でのプリフィルタ（OR検索 + 段階フォールバック）
@@ -344,7 +365,7 @@ export function LawRevisionList({
       return { items: revisions, mode: "none", matchedIds: new Set() };
     }
     const targetText = (r: LawRevision) =>
-      `${r.title} ${r.summary} ${r.issuer} ${r.category ?? ""} ${r.revisionNumber ?? ""}`;
+      `${searchText(r)} ${r.category ?? ""}`;
 
     // 厳密マッチ
     const strict = revisions.filter((r) =>
@@ -409,15 +430,18 @@ export function LawRevisionList({
 
   const { filtered, relevanceFallback } = useMemo(() => {
     const sourceList = articleFilterResult.items;
-    // 自社関連フィルタ無効時は通常フィルタのみ
+    const byDate = (a: LawRevision, b: LawRevision) => {
+      // 施行日未確認は、昇順・降順いずれも末尾に置く。
+      if (!a.enforcement_date || !b.enforcement_date) {
+        return Number(!!b.enforcement_date) - Number(!!a.enforcement_date);
+      }
+      const diff = a.enforcement_date.localeCompare(b.enforcement_date) || a.publishedAt.localeCompare(b.publishedAt);
+      return sortOrder === "desc" ? -diff : diff;
+    };
     if (!onlyRelevant || !profile?.wizardCompleted) {
-      const list = sourceList.filter(filterBase);
-      list.sort((a, b) => {
-        const diff = a.publishedAt.localeCompare(b.publishedAt);
-        return sortOrder === "desc" ? -diff : diff;
-      });
-      return { filtered: list, relevanceFallback: false };
+      return { filtered: sourceList.filter(filterBase).sort(byDate), relevanceFallback: false };
     }
+    const byRelevance = (a: LawRevision, b: LawRevision) => scoreFor(b) - scoreFor(a) || byDate(a, b);
 
     // 1段目: 業種タグ厳密一致 + 自社プロファイル関連
     const strict = sourceList.filter((r) => {
@@ -426,29 +450,19 @@ export function LawRevisionList({
       return industryMatchesRevision(profileIndustryTag, r) && scoreFor(r) >= 18;
     });
     if (strict.length > 0) {
-      strict.sort((a, b) => {
-        const ds = scoreFor(b) - scoreFor(a);
-        if (ds !== 0) return ds;
-        const diff = a.publishedAt.localeCompare(b.publishedAt);
-        return sortOrder === "desc" ? -diff : diff;
-      });
+      strict.sort(byRelevance);
       return { filtered: strict, relevanceFallback: false };
     }
 
     // 2段目: 近接フォールバック（キーワードスコアのみ）
     const loose = sourceList.filter((r) => filterBase(r) && scoreFor(r) >= 18);
-    loose.sort((a, b) => {
-      const ds = scoreFor(b) - scoreFor(a);
-      if (ds !== 0) return ds;
-      const diff = a.publishedAt.localeCompare(b.publishedAt);
-      return sortOrder === "desc" ? -diff : diff;
-    });
+    loose.sort(byRelevance);
     return { filtered: loose, relevanceFallback: loose.length > 0 };
   }, [articleFilterResult, filterBase, sortOrder, onlyRelevant, profile, profileIndustryTag, scoreFor]);
 
   const showEmptyState = status === "success" && !error && filtered.length === 0;
 
-  // C-1/C-6: 初期表示は12件（120件全描画は SSR HTML・hydration とも重い）。
+  // 初期表示を制限して SSR HTML と hydration の負荷を抑える。
   // 「もっと見る」で全件展開。フィルタ・検索は全件に対して効く（filtered が母集合）。
   const [showAllRevisions, setShowAllRevisions] = useState(false);
   const [hashTargetId, setHashTargetId] = useState<string | null>(null);
@@ -463,11 +477,6 @@ export function LawRevisionList({
         setHashTargetId(null);
         setPendingHashScrollId(null);
         return;
-      }
-      const year = Number(target.publishedAt.slice(0, 4));
-      if (Number.isFinite(year)) {
-        setYearFrom((current) => Math.min(current, year));
-        setYearTo((current) => Math.max(current, year));
       }
       setShowAllRevisions(true);
       setHashTargetId(target.id);
@@ -560,10 +569,7 @@ export function LawRevisionList({
             </div>
             <button
               type="button"
-              onClick={() => {
-                setArticleHighlights([]);
-                setSearch("");
-              }}
+              onClick={resetArticles}
               className="ui-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-violet-700 hover:bg-violet-100"
               aria-label="絞り込みを解除"
             >
@@ -572,8 +578,8 @@ export function LawRevisionList({
           </div>
         </div>
       )}
-      <div className="mt-3 grid grid-cols-1 gap-2 print:hidden sm:grid-cols-2 lg:grid-cols-3">
-        <div className="sm:col-span-2">
+      <div className="mt-3 flex flex-wrap items-end gap-2 print:hidden">
+        <div className="min-w-[12rem] flex-1">
           <label className="text-xs font-semibold text-slate-700" htmlFor="law-search">
             キーワード
           </label>
@@ -581,39 +587,45 @@ export function LawRevisionList({
             className="mt-1"
             id="law-search"
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="タイトル・概要・発出元で検索"
+            placeholder="法令名・法令番号など"
             value={search}
           />
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid min-w-[12rem] flex-1 grid-cols-3 gap-2">
           <label className="text-xs font-semibold text-slate-700">
-            年（自）
-            <input
-              className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              max={2026}
-              min={1990}
-              onChange={(e) => setYearFrom(Number(e.target.value))}
-              type="number"
-              value={yearFrom}
-            />
+            年の基準
+            <select
+              className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white text-sm"
+              value={yearBasis}
+              onChange={(e) => setYearBasis(e.target.value === "published" ? "published" : "effective")}
+            >
+              <option value="effective">施行年</option>
+              <option value="published">公布年</option>
+            </select>
           </label>
-          <label className="text-xs font-semibold text-slate-700">
-            年（至）
-            <input
-              className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              max={2030}
-              min={1990}
-              onChange={(e) => setYearTo(Number(e.target.value))}
-              type="number"
-              value={yearTo}
-            />
-          </label>
+          {(["開始年", "終了年"] as const).map((label, index) => (
+            <label key={label} className="text-xs font-semibold text-slate-700">
+              {label}
+              <input
+                className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-1 text-sm"
+                inputMode="numeric"
+                type="number"
+                aria-invalid={reversedYears}
+                placeholder={index === 0 ? years[0] : years.at(-1)}
+                value={index === 0 ? yearFrom : yearTo}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (/^\d{0,4}$/.test(value)) (index === 0 ? setYearFrom : setYearTo)(value);
+                }}
+              />
+            </label>
+          ))}
         </div>
       </div>
+      <p className="mt-1 text-xs leading-5 text-slate-600">
+        空白で区切ると、すべての語を含む改正を探せます。年は西暦で入力し、指定しない欄は空欄にします。
+      </p>
+      {reversedYears && <p role="alert" className="mt-1 text-sm text-rose-800">開始年を終了年以前にしてください。</p>}
       <details className="group mt-3 rounded-xl border border-slate-200 bg-slate-50 print:hidden">
         <summary className="ui-press flex min-h-[44px] cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-slate-800">
           詳しく絞り込む
@@ -623,7 +635,7 @@ export function LawRevisionList({
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-semibold text-slate-700">
-            業種フィルタ（複数選択可）
+            業種（複数選択可・業種を特定できない改正も含む）
             {selectedIndustries.size > 0 && (
               <span className="ml-1.5 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
                 {selectedIndustries.size}業種選択中 / {filtered.length}件
@@ -645,6 +657,7 @@ export function LawRevisionList({
             <button
               key={key}
               type="button"
+              aria-pressed={selectedIndustries.has(key)}
               onClick={() => toggleIndustry(key)}
               className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                 selectedIndustries.has(key)
@@ -659,13 +672,14 @@ export function LawRevisionList({
       </div>
       {/* 属性・規模フィルタ */}
       <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3">
-        <div>
+        {revisions.some((r) => r.worker_attribute?.length) && <div>
           <p className="text-xs font-semibold text-slate-700">対象属性</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {WORKER_ATTRIBUTE_OPTIONS.map((attr) => (
               <button
                 key={attr}
                 type="button"
+                aria-pressed={selectedWorkerAttribute === attr}
                 onClick={() => setSelectedWorkerAttribute(attr)}
                 className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                   selectedWorkerAttribute === attr
@@ -677,14 +691,15 @@ export function LawRevisionList({
               </button>
             ))}
           </div>
-        </div>
-        <div>
+        </div>}
+        {revisions.some((r) => r.company_size) && <div>
           <p className="text-xs font-semibold text-slate-700">事業所規模</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {COMPANY_SIZE_OPTIONS.map((size) => (
               <button
                 key={size}
                 type="button"
+                aria-pressed={selectedCompanySize === size}
                 onClick={() => setSelectedCompanySize(size)}
                 className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                   selectedCompanySize === size
@@ -696,15 +711,16 @@ export function LawRevisionList({
               </button>
             ))}
           </div>
-        </div>
+        </div>}
       </div>
       <div className="mt-3">
         <p className="text-xs font-semibold text-slate-700">種別フィルタ</p>
         <Cluster gap="sm" className="mt-1">
-            {["すべて", "法律", "政令", "省令", "通達", "告示", "ガイドライン"].map((k) => (
+            {["すべて", ...new Set(revisions.map(resolveKindLabel))].map((k) => (
             <button
               key={k}
               type="button"
+              aria-pressed={selectedKind === k}
               onClick={() => setSelectedKind(k)}
               className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                 selectedKind === k
@@ -720,13 +736,14 @@ export function LawRevisionList({
 
       {/* 影響度フィルタ + 施行日ソート */}
       <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <div>
+        {(selectedImpact !== "すべて" || revisions.some((r) => r.impact)) && <div>
           <p className="text-xs font-semibold text-slate-700">影響度</p>
           <div className="mt-1 flex flex-wrap gap-2">
             {(["すべて", "高", "中", "低"] as const).map((imp) => (
               <button
                 key={imp}
                 type="button"
+                aria-pressed={selectedImpact === imp}
                 onClick={() => setSelectedImpact(imp)}
                 className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                   selectedImpact === imp
@@ -738,7 +755,7 @@ export function LawRevisionList({
               </button>
             ))}
           </div>
-        </div>
+        </div>}
         <div>
           <p className="text-xs font-semibold text-slate-700">施行状況</p>
           <div className="mt-1 flex flex-wrap gap-2">
@@ -746,6 +763,7 @@ export function LawRevisionList({
               <button
                 key={s.label}
                 type="button"
+                aria-pressed={selectedStatus === s.value}
                 onClick={() => setSelectedStatus(s.value)}
                 className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                   selectedStatus === s.value
@@ -759,10 +777,11 @@ export function LawRevisionList({
           </div>
         </div>
         <div>
-          <p className="text-xs font-semibold text-slate-700">施行日順</p>
+          <p className="text-xs font-semibold text-slate-700">{onlyRelevant ? "関連度が同じ場合の施行日順" : "施行日順"}</p>
           <div className="mt-1 flex gap-2">
             <button
               type="button"
+              aria-pressed={sortOrder === "desc"}
               onClick={() => setSortOrder("desc")}
               className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                 sortOrder === "desc"
@@ -774,6 +793,7 @@ export function LawRevisionList({
             </button>
             <button
               type="button"
+              aria-pressed={sortOrder === "asc"}
               onClick={() => setSortOrder("asc")}
               className={`ui-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${
                 sortOrder === "asc"
@@ -795,26 +815,29 @@ export function LawRevisionList({
       {status === "loading" && (
         <p className="mt-2 text-xs text-portal-muted">法改正一覧を読み込み中です...</p>
       )}
+      {status === "success" && !error && filtered.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+          <p role="status">
+            {filtered.length}件該当／全{revisions.length}件
+            {hiddenRevisionCount > 0 && `（${visibleRevisions.length}件表示中）`}
+          </p>
+          {hasFilters && (
+            <button type="button" onClick={resetFilters} className="ui-press min-h-11 font-semibold text-blue-800 underline">
+              条件を全て解除
+            </button>
+          )}
+        </div>
+      )}
       {showEmptyState && (
         <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm font-bold text-amber-900">該当する法改正が見つかりませんでした</p>
           <p className="mt-1 text-xs leading-5 text-amber-800">
-            条件を緩めると関連する改正が表示される場合があります。
-            まずは絞り込み条件を解除してみてください。
+            この一覧の収録分での検索結果です。年の基準や絞り込み条件を確認してください。
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => {
-                setSearch("");
-                setArticleHighlights([]);
-                setSelectedKind("すべて");
-                setSelectedImpact("すべて");
-                resetIndustries();
-                setSelectedWorkerAttribute("すべて");
-                setSelectedCompanySize("全規模");
-                setOnlyRelevant(false);
-              }}
+              onClick={resetFilters}
               className="ui-press inline-flex min-h-[44px] items-center justify-center rounded-lg bg-semantic-caution-solid px-3 py-1.5 text-xs font-bold text-white hover:bg-semantic-caution-solid-hover"
             >
               <RotateCcw className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />条件を全て解除して再検索
@@ -822,7 +845,7 @@ export function LawRevisionList({
             {articleHighlights.length > 0 && (
               <button
                 type="button"
-                onClick={() => setArticleHighlights([])}
+                onClick={resetArticles}
                 className="ui-press inline-flex min-h-[44px] items-center justify-center rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-50"
               >
                 条文絞り込みのみ解除
@@ -896,7 +919,7 @@ export function LawRevisionList({
                     return (
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${ENFORCEMENT_BADGE_CLASS[badge.tone]}`}
-                        title="施行状況（施行日と本日の比較。最終確認はe-Gov公式で）"
+                        title="施行状況はe-Govの現行法令でご確認ください"
                       >
                         {badge.label}
                       </span>
@@ -938,7 +961,9 @@ export function LawRevisionList({
                   </p>
                 )}
                 {revision.id === CABINET_ORDER_196_SOURCE.revisionId && <p className="text-sm text-slate-700">{facts.target}</p>}
-                <p className="text-sm leading-6 text-slate-700">{isEgov ? facts.change : compactLawRevisionSummary(revision.summary)}</p>
+                <p className="text-sm leading-6 text-slate-700">{hasCuratedSummary(revision)
+                  ? "「収録要点を見る」で変更点・適用条件と照合した資料を確認できます。"
+                  : isEgov ? facts.change : compactLawRevisionSummary(revision.summary)}</p>
                 <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
                   <div className="flex gap-2">
                     <dt>{hasPubDate ? "公布日" : "発行日"}</dt>

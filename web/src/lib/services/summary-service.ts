@@ -35,17 +35,21 @@ async function getSummaryByRevisionIdMock(
     };
   }
 
-  // lr-real-* / lr-extra-* / lr-egov-* IDs use a generic stub so E2E smoke tests pass
-  // (lr-egov-* は e-Gov ETL が月次で自動追加するため、mockモードでも404にしない)
+  // 開発時も一覧と同じ改正に紐づく要点だけを返す。初期表示にはデータを同梱しない。
   if (/^lr-(real|extra|egov)-/.test(input.revisionId)) {
+    const [{ getLawRevisionById }, { recordedRevisionSummary }] = await Promise.all([
+      import("@/data/mock/law-revisions"),
+      import("@/lib/laws/recorded-revision-summary"),
+    ]);
+    const revision = getLawRevisionById(input.revisionId);
     return {
       ok: true,
       data: {
         revisionId: input.revisionId,
-        summary: summaryMockByRevisionId["lr-001"] ?? {
-          threeLineSummary: ["改正内容の詳細はe-Gov法令検索でご確認ください。"],
-          workplaceActions: ["担当者に内容を確認する"],
-          targetIndustries: ["全業種"],
+        summary: revision ? recordedRevisionSummary(revision) : {
+          threeLineSummary: ["この改正の要点は未収録です。", "法令名と法令番号を確認してください。", "詳細は公式原文で確認してください。"],
+          workplaceActions: [],
+          targetIndustries: [],
         },
       },
     };

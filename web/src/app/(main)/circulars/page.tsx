@@ -1,29 +1,29 @@
 import { WorkedExample } from "../_components/worked-example";
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  publicMhlwNotices as secondaryNoticeIndex,
-  verifiedMhlwNotices as mhlwNotices,
-} from "@/data/public-mhlw-notices";
+import { verifiedMhlwNotices as mhlwNotices } from "@/data/public-mhlw-notices";
 import { PageContainer } from "@/components/layout";
 import { LawHubNav } from "@/components/law-hub-nav";
 import { ogImageUrl } from "@/lib/og-url";
-import { CircularsHeader, CircularsFooter } from "./CircularsI18n";
+import { CircularsHeader } from "./CircularsI18n";
 import { CircularsFilterableList } from "./CircularsFilterableList";
 import { CourtPrecedentsList } from "@/components/circulars/court-precedents-list";
 import { SITE_STATS } from "@/data/site-stats";
 
 import { PageJsonLd } from "@/components/page-json-ld";
+
+const title = "厚労省通達・告示・指針 一覧";
+const description =
+  `このサイトで原文を確認した通達等${mhlwNotices.length}件を、件名・文書番号・発出年で探せます。未掲載の文書を厚生労働省のデータベースで探す方法も紹介します。`;
+
 export const metadata: Metadata = {
-  title: "厚労省通達・告示・指針 一覧",
-  description:
-    `労働安全衛生に関する通達・告示・指針の個別原文確認済みレコード (${mhlwNotices.length}件)。二次索引候補${secondaryNoticeIndex.length}件と未確認判例は判断画面から隔離しています。`,
+  title,
+  description,
   alternates: { canonical: "/circulars" },
   openGraph: {
-    title: "厚労省通達・告示・指針 一覧",
-    description:
-      `労働安全衛生に関する個別原文確認済みの通達等 ${mhlwNotices.length}件。未確認の二次索引と判例は隔離中です。`,
-    images: [{ url: ogImageUrl("厚労省通達・判例 一覧"), width: 1200, height: 630 }],
+    title,
+    description,
+    images: [{ url: ogImageUrl(title, description), width: 1200, height: 630 }],
   },
 };
 
@@ -35,28 +35,23 @@ export default function CircularsIndexPage() {
   );
 
   return (
-    <>
     <PageContainer width="wide">
-      <PageJsonLd name="厚労省通達・告示・指針 一覧" description={`個別原文・文書番号・発出日の確認済みレコード${mhlwNotices.length}件を表示。二次索引候補${secondaryNoticeIndex.length}件と未確認判例は隔離しています。`} path="/circulars" />
-      <CircularsHeader />
-
+      <PageJsonLd name={title} description={description} path="/circulars" />
+      <CircularsHeader count={sorted.length} />
       <CircularsFilterableList all={sorted}>
-      <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-        現在、個別原文まで確認済みの公開レコードは{mhlwNotices.length}件です。
-        二次索引候補{secondaryNoticeIndex.length}件は、本文・文書番号・発出日・後継文書の確認が終わるまで検索結果へ出しません。
-        通達等は
-        <a
-          href="https://www.mhlw.go.jp/hourei/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mx-1 font-semibold underline underline-offset-2"
-        >
-          厚生労働省 法令等データベースサービス
-        </a>
-        で確認してください。
-      </div>
-
-    <LawHubNav current="circulars" />
+        <aside className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-800">
+          <h2 className="font-bold">一覧にない文書を探すには</h2>
+          <p>厚生労働省のサイトで、通知は「通知検索」、告示は「法令検索」を選びます。最近の文書は「登載準備中」の欄も確認してください。</p>
+          <a
+            href="https://www.mhlw.go.jp/hourei/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2"
+          >
+            厚生労働省 法令等データベースサービス（別タブ）
+          </a>
+          <p className="text-xs text-slate-600">検索方法の確認日 2026-12-12</p>
+        </aside>
       </CircularsFilterableList>
 
       <WorkedExample
@@ -67,18 +62,17 @@ export default function CircularsIndexPage() {
       />
       <CourtPrecedentsList precedents={[]} />
 
-      <CircularsFooter />
+      <LawHubNav current="circulars" />
 
-      <section aria-label="補助ハブ" className="mt-8 border-t border-slate-200 pt-6">
-        <h2 className="mb-3 text-base font-bold text-slate-900">補助ハブ</h2>
+      <section aria-label="関連資料" className="mt-8 border-t border-slate-200 pt-6">
+        <h2 className="mb-3 text-base font-bold text-slate-900">関連資料</h2>
         <div className="grid gap-3 sm:grid-cols-1">
           <Link href="/resources" className="block min-h-[64px] rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-semibold text-violet-900 hover:bg-violet-100">
-            厚労省資料への確認導線
-            <span className="mt-0.5 block text-[11px] font-normal text-violet-700">個別確認済み通達等とリーフレット索引を確認（計 {SITE_STATS.mhlwResourcesTotalCount}件）</span>
+            確認済み通達等・リーフレット索引
+            <span className="mt-0.5 block text-[11px] font-normal text-violet-700">配布用の資料も探す（計 {SITE_STATS.mhlwResourcesTotalCount}件）</span>
           </Link>
         </div>
       </section>
     </PageContainer>
-    </>
   );
 }

@@ -72,7 +72,7 @@ export function buildMlitContext(resources: MlitResource[]): string {
   return resources
     .map(
       (resource) =>
-        `- ${resource.publisher}（${resource.bureau}）「${resource.title}」 ${resource.publishedDate ? `(${resource.publishedDate})` : ""} カテゴリ:${resource.category}/${resource.subcategory}`,
+        `- ${resource.publisher}（${resource.bureau}）「${resource.title}」 ${resource.dateNote ? `(${resource.dateNote})` : ""} カテゴリ:${resource.category}/${resource.subcategory}`,
     )
     .join("\n");
 }

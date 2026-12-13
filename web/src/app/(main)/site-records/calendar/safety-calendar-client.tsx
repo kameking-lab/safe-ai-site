@@ -11,8 +11,24 @@ import {
   toggleDoneLabel,
 } from "@/lib/site-records/calendar-progress";
 
+function ToolGuide({ item }: { item: CalendarItem }) {
+  if (!item.guide || !item.href) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 text-xs">
+      <span className="text-slate-600 dark:text-slate-300">{item.guide.status}</span>
+      <Link
+        href={item.href}
+        className="inline-flex min-h-11 items-center gap-1 font-bold text-emerald-800 underline underline-offset-2 dark:text-emerald-200"
+      >
+        {item.guide.linkText}
+        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+      </Link>
+    </div>
+  );
+}
+
 function ItemRow({ item }: { item: CalendarItem }) {
-  if (item.href) {
+  if (item.href && !item.guide) {
     return (
       <Link href={item.href} className="flex items-start gap-1.5 rounded-md px-1.5 py-1 text-sm text-emerald-800 hover:bg-emerald-50 dark:text-emerald-200 dark:hover:bg-emerald-500/10">
         <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" aria-hidden="true" />
@@ -21,17 +37,20 @@ function ItemRow({ item }: { item: CalendarItem }) {
     );
   }
   return (
-    <p className="flex items-start gap-1.5 px-1.5 py-1 text-sm text-slate-700 dark:text-slate-300">
+    <div className="flex items-start gap-1.5 px-1.5 py-1 text-sm text-slate-700 dark:text-slate-300">
       <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400" aria-hidden="true" />
-      {item.label}
-    </p>
+      <div>
+        {item.label}
+        <ToolGuide item={item} />
+      </div>
+    </div>
   );
 }
 
 /** 今月セクション専用: チェックで消し込める行（リンクは別タップ対象として右に分離） */
 function CheckRow({ item, done, onToggle }: { item: CalendarItem; done: boolean; onToggle: () => void }) {
   return (
-    <div className="flex min-h-[44px] items-center gap-1.5">
+    <div className="flex min-h-[44px] flex-wrap items-center gap-x-1.5">
       <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 hover:bg-emerald-100/60 dark:hover:bg-emerald-500/10">
         <input
           type="checkbox"
@@ -49,9 +68,14 @@ function CheckRow({ item, done, onToggle }: { item: CalendarItem; done: boolean;
           {item.label}
         </span>
       </label>
-      {item.href && (
+      {item.guide ? (
+        <div className="w-full pl-9">
+          <ToolGuide item={item} />
+        </div>
+      ) : item.href && (
         <Link
           href={item.href}
+          aria-label={`${item.label}を開く`}
           className="ui-press inline-flex min-h-[44px] shrink-0 items-center gap-0.5 rounded-md px-2 text-xs font-bold text-emerald-700 underline decoration-emerald-300 underline-offset-2 hover:bg-emerald-100/60 dark:text-emerald-200 dark:hover:bg-emerald-500/10"
         >
           開く
