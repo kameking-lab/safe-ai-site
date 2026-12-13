@@ -28,11 +28,15 @@ export const plainJimushoEiseiKijunKisoku: PlainArticle[] = [
     sourceTextHash: "02da2ae780259515",
   },
   {
-    ...META,
-    articleNum: "第2条", // 気積
-    plainText:
-      "事業者は、労働者を常時就業させる室（室）の気積を、設備の占める容積と床面から4メートルを超える高さにある空間を除いて、労働者1人について10立方メートル以上にしなければなりません。",
-    sourceTextHash: "b0df62a614f92020",
+    egovLawId: "347M50002000043",
+    articleNum: "第2条",
+    plainText: "事業者は、労働者が常時働く室の気積を労働者1人につき10立方メートル以上にしなければなりません。計算するときは、設備が占める容積と床面から4メートルを超える高さの空間を除きます。",
+    fieldCheck: "設備分と高い天井の空間を差し引いた後で、働く人数に見合う気積がありますか？",
+    sourceTextHash: "64e6f7054513e4eb",
+    sourceRevisionId: "20221201_503M60000100188",
+    generatedAt: "2026-12-13",
+    model: "GPT-6",
+    checkStatus: "verified",
   },
   {
     ...META,

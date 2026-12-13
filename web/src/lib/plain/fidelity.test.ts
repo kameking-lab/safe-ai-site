@@ -13,6 +13,7 @@
 
 import { describe, expect, it } from "vitest";
 import { sankketsuKisoku } from "@/data/laws/sankketsu-kisoku";
+import { LAW_NAVI_ENTRIES } from "@/lib/law-navi/permalink";
 import { plainSankketsuKisoku } from "@/data/plain/sankketsu-kisoku";
 import type { PlainArticle } from "@/data/plain/types";
 import {
@@ -90,7 +91,11 @@ describe("義務主体×義務種別の抽出", () => {
 describe("正しい言い換えは全緑", () => {
   it("酸欠則 現場ことば版 16条すべて violations 0", () => {
     for (const p of plainSankketsuKisoku) {
-      const a = article(p.articleNum);
+      // 条文ページと同じ解決済み本文を検査する（旧抄録と全文が異なる条を含む）。
+      const a = LAW_NAVI_ENTRIES.find(
+        (e) => e.egovLawId === p.egovLawId && e.article.articleNum === p.articleNum
+      )?.article;
+      if (!a) throw new Error(`法令ナビに ${p.articleNum} がありません`);
       expect(plainSourceHash(a.text), `${p.articleNum} の sourceTextHash`).toBe(p.sourceTextHash);
       const v = checkFidelity(a, p);
       expect(v, `${p.articleNum}: ${v.map((x) => x.message).join(" / ")}`).toEqual([]);
