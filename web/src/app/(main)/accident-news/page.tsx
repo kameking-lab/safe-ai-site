@@ -8,6 +8,7 @@ import { PageJsonLd } from "@/components/page-json-ld";
 import { WorkplaceShare } from "@/components/workplace-share";
 import { buildLegacyFatalAccidentsRedirect } from "@/lib/accident-news/legacy-route";
 import { loadHomeLatestAccidentNews } from "@/lib/home/home-accident-server";
+import { FRESH_DAYS } from "@/lib/home/latest-accident-news";
 import { ogImageUrl } from "@/lib/og-url";
 import { VERIFIED_CASE_NOTES } from "@/lib/accident-news/verified-case-notes";
 import { workplaceShareUrl } from "@/lib/workplace-share";
@@ -55,7 +56,7 @@ export default async function AccidentNewsPage({
 
         <header className="pt-6 sm:pt-9">
           <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
-                国内の死亡事故速報
+            国内の死亡事故速報
           </h1>
         </header>
 
@@ -78,6 +79,11 @@ export default async function AccidentNewsPage({
               掲載 {latestNews.items.length}記事
             </span>
           </div>
+
+          <p data-report-period className="mt-2 text-xs leading-5 text-slate-600">
+            <CalendarDays className="mr-1 inline h-4 w-4 align-text-bottom text-rose-600" aria-hidden="true" />
+            <time dateTime={latestNews.checkedAt}>{dateTimeFormatter.format(new Date(latestNews.checkedAt))}</time> JST 時点で、直近{FRESH_DAYS}日以内に公表された記事が対象です。
+          </p>
 
           {latestNews.items.length > 0 ? (
             <details className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 text-xs leading-6 text-amber-950">
@@ -141,20 +147,16 @@ export default async function AccidentNewsPage({
             </ol>
           ) : (
             <div role="status" className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm leading-6 text-amber-950">
-              取得できない状態を「事故なし」とは表示していません。時間をおいて再確認するか、下の死亡事故データベース・公式統計を確認してください。
+              時間をおいて再確認してください。過去の事例は「死亡事故データベース」、統計は「事故分析ダッシュボード」で確認できます。
             </div>
           )}
         </section>
 
         <div className="mb-6">
           <p data-page-description className="mt-3 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">
-            直近14日の日本国内の労働中の死亡事故報道を、新しい順に掲載します。見出しにない原因や法的評価は補いません。
+            国内の地名や作業に関する語を見出しから探し、新しい記事から順に掲載します。似た見出しはまとめます。
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-bold text-slate-600">
-            <span className="inline-flex items-center gap-1.5">
-              <CalendarDays className="h-4 w-4 text-rose-600" aria-hidden="true" />
-              取得確認 {dateTimeFormatter.format(new Date(latestNews.checkedAt))} JST
-            </span>
             <a
               href={latestNews.sourceUrl}
               target="_blank"
@@ -162,11 +164,11 @@ export default async function AccidentNewsPage({
               data-compact-text="true"
               className="inline-flex min-h-11 items-center gap-1 text-sky-800 underline underline-offset-4"
             >
-              {latestNews.sourceLabel}
+              見出しの取得元　{latestNews.sourceLabel}（リンク先はニュースのトップ）
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </div>
-      <AccidentHubNav current="accident-news" />
+          <AccidentHubNav current="accident-news" />
         </div>
 
         <section aria-labelledby="verified-case-heading" className="mb-8">

@@ -61,11 +61,11 @@ export async function assertNoJsAccidentNews(
   await expect(fallback).toBeVisible({ timeout: timeoutMs });
   await expect(message).toBeVisible({ timeout: timeoutMs });
   await expect(message).toHaveText(
-    /^(?:14日以内の国内労災報道を確認できませんでした。0件・事故なしとは判定しません。|報道RSSを取得できませんでした。0件・事故なしとは判定せず、厚労省速報集計を表示します。)$/,
+    /^(?:取得した見出しに掲載条件に合う記事がありませんでした。事故の有無は判断できません。|報道RSSから見出しを取得できませんでした。事故の有無は判断できません。)$/,
     { timeout: timeoutMs },
   );
   await expect(fallback).toHaveText(
-    "取得できない状態を「事故なし」とは表示していません。時間をおいて再確認するか、下の死亡事故データベース・公式統計を確認してください。",
+    "時間をおいて再確認してください。過去の事例は「死亡事故データベース」、統計は「事故分析ダッシュボード」で確認できます。",
     { timeout: timeoutMs },
   );
   await expect(recent.getByText("掲載 0記事", { exact: true })).toBeVisible({ timeout: timeoutMs });

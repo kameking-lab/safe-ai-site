@@ -19,8 +19,11 @@ export type HomeLatestAccidentPublicReport = HomeLatestAccidentReport & {
   contextWorkCategory: HomeAccidentWorkCategory;
 };
 
+type EmptyReason = "no-headlines" | "no-match";
+
 export type HomeLatestAccidentNews = {
   status: "live" | "unavailable";
+  emptyReason?: EmptyReason;
   checkedAt: string;
   items: HomeLatestAccidentPublicReport[];
   sourceLabel: string;
@@ -41,30 +44,46 @@ function publicReport(report: HomeLatestAccidentReport): HomeLatestAccidentPubli
   };
 }
 
+const newsSource = {
+  sourceLabel: "GoogleニュースRSS（各報道媒体の見出し）",
+  sourceUrl: "https://news.google.com/",
+};
+
+function unavailableNews(checkedAt: string, reason: EmptyReason): HomeLatestAccidentNews {
+  return {
+    status: "unavailable",
+    emptyReason: reason,
+    checkedAt,
+    items: [],
+    ...newsSource,
+    message: reason === "no-match"
+      ? "取得した見出しに掲載条件に合う記事がありませんでした。事故の有無は判断できません。"
+      : "報道RSSから見出しを取得できませんでした。事故の有無は判断できません。",
+  };
+}
+
 const loadCached = unstable_cache(
   async (): Promise<HomeLatestAccidentNews> => {
     const nowMs = Date.now();
     const checkedAt = new Date(nowMs).toISOString();
     const items = await fetchLaborTrendItems(40, nowMs);
+    if (!items.length) return unavailableNews(checkedAt, "no-headlines");
     // The dedicated accident-news page needs enough current reports to be useful.
     // Homepage consumers already slice this collection, so keeping one cached
     // server-side source avoids a second RSS request while preserving their layout.
     const selected = selectHomeLatestAccidentReports(items, nowMs, 10).map(
       publicReport,
     );
+    if (!selected.length) return unavailableNews(checkedAt, "no-match");
     return {
-      status: selected.length > 0 ? "live" : "unavailable",
+      status: "live",
       checkedAt,
       items: selected,
-      sourceLabel: "GoogleニュースRSS（各報道媒体の見出し）",
-      sourceUrl: "https://news.google.com/",
-      message:
-        selected.length > 0
-          ? "公表日時順。報道見出しであり、行政・捜査機関による事故確定情報ではありません。"
-          : "14日以内の国内労災報道を確認できませんでした。0件・事故なしとは判定しません。",
+      ...newsSource,
+      message: "公表日時順。報道見出しであり、行政・捜査機関による事故確定情報ではありません。",
     };
   },
-  ["home-latest-accident-news-domestic-fatal-v5"],
+  ["home-latest-accident-news-domestic-fatal-v6"],
   { revalidate: 3_600 },
 );
 
@@ -72,14 +91,6 @@ export async function loadHomeLatestAccidentNews(): Promise<HomeLatestAccidentNe
   try {
     return await loadCached();
   } catch {
-    return {
-      status: "unavailable",
-      checkedAt: new Date().toISOString(),
-      items: [],
-      sourceLabel: "GoogleニュースRSS（各報道媒体の見出し）",
-      sourceUrl: "https://news.google.com/",
-      message:
-        "報道RSSを取得できませんでした。0件・事故なしとは判定せず、厚労省速報集計を表示します。",
-    };
+    return unavailableNews(new Date().toISOString(), "no-headlines");
   }
 }

@@ -137,3 +137,19 @@ describe("P2-2 類似事例サジェスト・補助", () => {
     expect(getSeriousCaseById("nonexistent-id-xyz")).toBeNull();
   });
 });
+
+describe("本文を収録していない事例", () => {
+  it("画面の注意書きは検索対象に含めず、起因物では検索できる", () => {
+    const record = filterSeriousCases({ year: 2024, limit: 1 })[0];
+    expect(record.cause).toBeTruthy();
+    expect(filterSeriousCasesPage({ year: record.year, q: record.cause! }).total).toBeGreaterThan(0);
+    expect(filterSeriousCasesPage({ year: record.year, q: "発生状況" }).total).toBe(0);
+  });
+
+  it("共通の注意書きが類似度を押し上げない", () => {
+    const seed = filterSeriousCases({ year: 2024, limit: 1 })[0];
+    const ids = (description: string) => findSimilarSeriousCases({ ...seed, description }, 100)
+      .map(({ id }) => id);
+    expect(ids(seed.description)).toEqual(ids(""));
+  });
+});

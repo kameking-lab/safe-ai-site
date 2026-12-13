@@ -9,11 +9,9 @@
  * 行番号を確認できる個別ページを案内する。
  */
 import deathsCompact from "@/data/deaths-mhlw/compact.json";
-import { withoutEmergencyNumberSentences } from "@/lib/accident-news/public-record-display";
+import { hasNarrative, NO_NARRATIVE, withoutEmergencyNumberSentences } from "@/lib/accident-news/public-record-display";
 import { load2024Records } from "@/lib/accidents-analytics/loader";
 import { getVerifiedFatalRecord } from "@/lib/seo/fatal-records";
-
-const NO_NARRATIVE = "この収録データに発生状況の本文はありません。";
 
 export type DeathRecord = {
   id: string;
@@ -57,7 +55,8 @@ const additionalRecords: DeathRecord[] = load2024Records().map((record) => ({
 // Verbatim public narratives: hide only sentences with emergency numbers (see public-record-display).
 const entries = [...base.entries, ...additionalRecords].map((record) => ({
   ...record,
-  description: withoutEmergencyNumberSentences(record.description),
+  // 省略後に全文が空になった記録も、表示できる本文のない事例にまとめる。
+  description: withoutEmergencyNumberSentences(record.description) || NO_NARRATIVE,
 }));
 const compact = { ...base, entries, total: entries.length };
 const compactYears = [...new Set(entries.map((record) => record.year))].sort((a, b) => a - b);
@@ -142,7 +141,7 @@ export type SeriousCaseQuery = {
 };
 
 function matchesQuery(r: DeathRecord, q: string): boolean {
-  const hay = `${r.description} ${r.industry ?? ""} ${r.industryMedium ?? ""} ${r.cause ?? ""} ${r.type ?? ""}`;
+  const hay = `${hasNarrative(r) ? r.description : ""} ${r.industry ?? ""} ${r.industryMedium ?? ""} ${r.cause ?? ""} ${r.type ?? ""}`;
   return hay.includes(q);
 }
 
@@ -204,9 +203,9 @@ export function findSimilarSeriousCases(
   limit = 6,
   filters: SeriousCaseQuery = {},
 ): SeriousCase[] {
-  const seedTokens = new Set(
-    (seed.description ?? "").match(/[一-龥々]{2,6}|[ァ-ヴー]{2,8}/g) ?? [],
-  );
+  const tokens = (record: Pick<DeathRecord, "description">) =>
+    hasNarrative(record) ? record.description.match(/[一-龥々]{2,6}|[ァ-ヴー]{2,8}/g) ?? [] : [];
+  const seedTokens = new Set(tokens(seed));
   const scored: { r: DeathRecord; s: number }[] = [];
   const matchesFilters = seriousCaseMatcher(filters);
   for (const r of compact.entries ?? []) {
@@ -217,8 +216,7 @@ export function findSimilarSeriousCases(
     if (seed.cause && r.cause && r.cause === seed.cause) s += 2;
     if (s === 0) continue; // 型・業種・起因物分類のいずれも一致しないものは除外
     let overlap = 0;
-    const toks = (r.description ?? "").match(/[一-龥々]{2,6}|[ァ-ヴー]{2,8}/g) ?? [];
-    for (const t of toks) if (seedTokens.has(t)) overlap += 1;
+    for (const t of tokens(r)) if (seedTokens.has(t)) overlap += 1;
     s += Math.min(overlap, 4);
     scored.push({ r, s });
   }
@@ -256,7 +254,7 @@ export function filterSeriousCasesPage(
   const { limit = 120, offset = 0, order = "text-first" } = query;
   const filtered = (compact.entries ?? []).filter(seriousCaseMatcher(query));
   // 本文のある事例を先に出す（2024年分は本文が無いため、新しい順だけだと空の事例が先頭に並ぶ）。
-  const hasText = (r: (typeof filtered)[number]) => (order === "newest" || r.description !== NO_NARRATIVE ? 1 : 0);
+  const hasText = (r: DeathRecord) => (order === "newest" || hasNarrative(r) ? 1 : 0);
   filtered.sort((a, b) => hasText(b) - hasText(a) || b.year - a.year || (b.month ?? 0) - (a.month ?? 0));
   const safeOffset = Math.max(0, Math.trunc(offset));
   const safeLimit = Math.max(0, Math.trunc(limit));

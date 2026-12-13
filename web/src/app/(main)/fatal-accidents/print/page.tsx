@@ -6,6 +6,7 @@ import {
   getGeneralMeasures,
   SERIOUS_CASES_META,
 } from "@/lib/accident-news/serious-cases";
+import { hasNarrative } from "@/lib/accident-news/public-record-display";
 import { PrintButton } from "./print-button";
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ function condLabel(s: { industry: string; type: string; year: string; q: string 
   if (s.type) parts.push(`事故型:${s.type}`);
   if (s.year) parts.push(`年:${s.year}`);
   if (s.q) parts.push(`キーワード:${s.q}`);
-  return parts.length ? parts.join(" / ") : "全件（新しい順）";
+  return parts.length ? parts.join(" / ") : "指定なし";
 }
 
 export default async function AccidentNewsPrintPage({
@@ -46,7 +47,7 @@ export default async function AccidentNewsPrintPage({
   const dateStr = `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`;
 
   return (
-    <div className="mx-auto max-w-[820px] bg-white px-6 py-6 text-slate-900 print:px-0 print:py-0">
+    <div className="mx-auto max-w-[820px] bg-white px-4 py-6 text-slate-900 [overflow-wrap:anywhere] sm:px-6 print:px-0 print:py-0">
       {/* 操作バー（印刷時は隠す） */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Link
@@ -63,7 +64,8 @@ export default async function AccidentNewsPrintPage({
         >
           ← 一覧に戻る
         </Link>
-        <PrintButton />
+        <noscript><style>{`[data-print-action]{display:none!important}`}</style></noscript>
+        <div data-print-action=""><PrintButton /></div>
       </div>
 
       {/* 資料ヘッダ */}
@@ -71,6 +73,9 @@ export default async function AccidentNewsPrintPage({
         <h1 className="text-xl font-bold">死亡事故データベース（説明資料）</h1>
         <p className="mt-0.5 text-xs text-slate-600">
           絞り込み: {condLabel(selected)}　／　{cases.length}件　／　作成日: {dateStr}
+        </p>
+        <p className="mt-1 text-xs text-slate-600">
+          発生状況の本文がある事例を優先し、それぞれ発生年月の新しい順に掲載します。
         </p>
       </header>
 
@@ -87,11 +92,13 @@ export default async function AccidentNewsPrintPage({
               </span>
               {c.workplaceSize && <span className="text-slate-500">規模:{workplaceSizeLabel(c.workplaceSize)}</span>}
             </div>
-            <p className="mt-1 leading-snug">{c.description}</p>
+            {hasNarrative(c)
+              ? <p className="mt-1 leading-snug">{c.description}</p>
+              : <p className="mt-1 text-xs text-slate-600">本文なし</p>}
             <div className="mt-1 text-[12px] text-slate-600">
               {c.cause && <span>起因物分類: {c.cause}　</span>}
               {c.type && c.sameTypeTotal > 0 && (
-                <span className="font-semibold text-rose-700">同種事故 収録{c.sameTypeTotal}件</span>
+                <span className="font-semibold text-rose-700">全収録年の同じ事故型 {c.sameTypeTotal}件</span>
               )}
             </div>
             <p className="mt-1 text-[12px] text-emerald-900">

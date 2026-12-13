@@ -39,13 +39,18 @@ function AccidentCard({ latestNews }: HomeProps) {
     <>
       {report && (
         <div className={styles.chips}>
-          <time dateTime={report.publishedAt}>{dateFormatter.format(new Date(report.publishedAt))}</time>
+          <span>記事公表 <time dateTime={report.publishedAt}>{dateFormatter.format(new Date(report.publishedAt))}</time></span>
           <span>{report.publisher}</span><span className={styles.unverified}>原因未確認</span>
         </div>
       )}
       {report
         ? <h3><a href={report.href}>{report.title}</a></h3>
-        : <p>直近の報道を取得できませんでした。<span>事故の有無は判断できません。</span></p>}
+        : <p>
+            {news.emptyReason === "no-match"
+              ? "掲載条件に合う記事を取得できませんでした。"
+              : "直近の報道を取得できませんでした。"}
+            <span>事故の有無は判断できません。</span>
+          </p>}
     </>
   );
 }

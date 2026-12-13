@@ -42,6 +42,8 @@ export default async function FatalAccidentsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const resolvedSearchParams = await searchParams;
+  // 通常の一覧・個票は最初のHTMLで読めるようにする。ルート全体を
+  // loading.tsx で囲むと、JS無効時に本文が非表示のままになる。
   const streamProbe = resolvedSearchParams.playwright_stream_probe === "1";
   const results = streamProbe ? (
     <Suspense fallback={<FatalAccidentsResultsFallback />}>

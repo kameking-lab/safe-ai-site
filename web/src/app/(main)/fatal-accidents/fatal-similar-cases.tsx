@@ -5,6 +5,22 @@ import { useEffect, useState } from "react";
 import type { SeriousCase } from "@/lib/accident-news/serious-cases";
 import type { SelectedFilters } from "./fatal-accidents-filter";
 import { buildFatalAccidentsPageHref } from "./fatal-accidents-url";
+import { hasNarrative } from "@/lib/accident-news/public-record-display";
+import { FatalCaseNarrative } from "./fatal-case-narrative";
+
+function CaseSummary({ item }: { item: SeriousCase }) {
+  return (
+    <>
+      <span className="font-bold text-rose-700">{item.type ?? "死亡災害"}</span>
+      <span className="ml-2 font-semibold text-sky-800">{item.industry}</span>
+      <span className="ml-2 text-slate-600">{item.year}年{item.month ? `${item.month}月` : ""}</span>
+      {item.cause && <span className="ml-2">起因物分類　{item.cause}</span>}
+      {hasNarrative(item)
+        ? <span className="mt-1 block"><FatalCaseNarrative item={item} /></span>
+        : <span className="ml-2 text-xs text-slate-600">本文なし</span>}
+    </>
+  );
+}
 
 export function FatalSimilarCases({
   seed,
@@ -55,20 +71,13 @@ export function FatalSimilarCases({
         </Link>
       </div>
       <p className="mt-1 text-sm text-slate-800">
-        <span className="font-bold text-rose-700">{seed.type ?? "死亡災害"}</span>
-        <span className="ml-2 font-semibold text-sky-800">{seed.industry ?? ""}</span>
-        <span className="ml-2 text-slate-500">{seed.year}年</span>
-        <br />
-        {seed.description}
+        <CaseSummary item={seed} />
       </p>
       {cases?.length ? (
         <ul aria-label="似た事例の一覧" className="mt-2 space-y-1">
           {cases.map((item) => (
             <li key={item.id} className="rounded-lg bg-white/80 p-2 text-[13px]">
-              <span className="font-bold text-rose-700">{item.type ?? "—"}</span>
-              <span className="ml-2 font-semibold text-sky-800">{item.industry ?? ""}</span>
-              <span className="ml-2 text-slate-500">{item.year}年</span>
-              <span className="ml-2 text-slate-700">{item.description}</span>
+              <CaseSummary item={item} />
             </li>
           ))}
         </ul>

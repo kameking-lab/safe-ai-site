@@ -9,8 +9,7 @@ import {
 } from "@/lib/signage/parse-labor-rss";
 
 const DAY_MS = 86_400_000;
-const FUTURE_TOLERANCE_MS = 60 * 60 * 1000;
-const FRESH_DAYS = 14;
+export const FRESH_DAYS = 14;
 
 const FOREIGN_MARKERS =
   /コソボ|プリシュティナ|カンプ・ノウ|Vietnam\.vn|Chosunbiz|kossev|海外(?:の|で)|国外(?:の|で)|ベトナム(?:で|北部|南部|中部|の工場|の現場)|ハイフォン|Hải\s*Phòng|Hai\s*Phong|タイで|韓国で|中国で|米国で|アメリカで|インドで|スペインで/u;
@@ -157,7 +156,7 @@ export function selectHomeLatestAccidentReports(
         publishedMs: number;
       } =>
         entry.publishedMs !== null &&
-        entry.publishedMs <= nowMs + FUTURE_TOLERANCE_MS &&
+        entry.publishedMs <= nowMs &&
         nowMs - entry.publishedMs <= FRESH_DAYS * DAY_MS &&
         isDomesticFatalAccidentHeadline(entry.item.title) &&
         scoreLaborNewsSeriousness(entry.headline) >= 55,

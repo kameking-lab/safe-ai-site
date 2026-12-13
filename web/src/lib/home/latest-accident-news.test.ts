@@ -149,3 +149,15 @@ describe("selectHomeLatestAccidentReports", () => {
     expect(reports).toHaveLength(1);
   });
 });
+
+it("掲載判定時点から直近14日の両端を含み、少しでも未来の公表日時を除外する", () => {
+  const title = "工事現場で作業員が転落し死亡 愛知県 - 中日新聞Web";
+  const count = (ms: number) => selectHomeLatestAccidentReports(
+    [rss(title, new Date(ms).toISOString(), "boundary")], NOW,
+  ).length;
+  const start = NOW - 14 * 86_400_000;
+  expect(count(start - 1000)).toBe(0);
+  expect(count(start)).toBe(1);
+  expect(count(NOW)).toBe(1);
+  expect(count(NOW + 1000)).toBe(0);
+});

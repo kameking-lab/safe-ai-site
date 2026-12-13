@@ -3,9 +3,9 @@ import { assertNoJsAccidentNews } from "./support/nojs-accident-news";
 
 test.use({ javaScriptEnabled: false });
 
-const emptyMessage = "14日以内の国内労災報道を確認できませんでした。0件・事故なしとは判定しません。";
-const unavailableMessage = "報道RSSを取得できませんでした。0件・事故なしとは判定せず、厚労省速報集計を表示します。";
-const safeFallback = "取得できない状態を「事故なし」とは表示していません。時間をおいて再確認するか、下の死亡事故データベース・公式統計を確認してください。";
+const emptyMessage = "取得した見出しに掲載条件に合う記事がありませんでした。事故の有無は判断できません。";
+const unavailableMessage = "報道RSSから見出しを取得できませんでした。事故の有無は判断できません。";
+const safeFallback = "時間をおいて再確認してください。過去の事例は「死亡事故データベース」、統計は「事故分析ダッシュボード」で確認できます。";
 
 // /accident-newsの現在のSSR構造に対応するテスト専用HTML。外部データを改変しない。
 function fixture(message: string, count: number, content: string): string {
@@ -67,4 +67,10 @@ test("no-JS: 取得不能を事故なしと表示する不正な代替本文を�
 test("no-JS: 結果も代替表示もない状態を有限時間で拒否する", async ({ page }) => {
   await page.setContent(fixture(emptyMessage, 0, ""));
   await expect(assertNoJsAccidentNews(page, { timeoutMs: 200 })).rejects.toThrow(/Timeout 200ms exceeded/);
+});
+
+test("no-JS: 表示されない集計への案内は拒否する", async ({ page }) => {
+  await page.setContent(fixture("報道RSSを取得できませんでした。0件・事故なしとは判定せず、厚労省速報集計を表示します。",
+    0, `<div role="status">${safeFallback}</div>`));
+  await expect(assertNoJsAccidentNews(page, { timeoutMs: 200 })).rejects.toThrow();
 });

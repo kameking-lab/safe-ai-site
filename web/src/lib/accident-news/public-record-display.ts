@@ -1,3 +1,9 @@
+export const NO_NARRATIVE = "この収録データに発生状況の本文はありません。";
+
+export function hasNarrative(record: { description: string }): boolean {
+  return record.description !== NO_NARRATIVE && record.description.trim() !== "";
+}
+
 // Owner decision 2026-11-07: the site does not show 110/119 emergency numbers. Public
 // records (MHLW fatal accident narratives) are republished verbatim, so instead of editing
 // their wording, the sentence that contains such a number is left out of the display.

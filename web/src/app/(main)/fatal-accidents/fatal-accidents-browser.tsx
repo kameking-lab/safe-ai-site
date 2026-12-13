@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { Printer } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { FatalCaseActions } from "@/components/fatal-accidents/fatal-case-actions";
+import { hasNarrative } from "@/lib/accident-news/public-record-display";
+import { FatalCaseNarrative } from "./fatal-case-narrative";
 import type {
   SeriousCase,
   SeriousCaseFilters,
@@ -170,6 +172,16 @@ export function FatalAccidentsBrowser({
             {result.topTypes.map(({ value, count }) => <li key={value}>{value} {count}件</li>)}
           </ul>
         )}
+        {result.cases.some((item) => item.detailPath) && (
+          <p className="mt-2 text-xs leading-5 text-portal-muted">
+            本文のある事例を先に表示します。下線のある本文から詳細と出典を確認できます。
+          </p>
+        )}
+        {result.cases.some((item) => !hasNarrative(item)) && (
+          <p className="mt-2 text-xs leading-5 text-portal-muted">
+            「本文なし」の事例は発生状況の文章を掲載していません。業種・事故型・起因物で比較できます。
+          </p>
+        )}
       </section>
       {failed && <p role="alert" className="mt-2 text-sm">検索結果を更新できませんでした。もう一度検索してください。</p>}
       <ul
@@ -188,14 +200,14 @@ export function FatalAccidentsBrowser({
         ))}
       </ul>
 
-      <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex justify-end" data-fatal-accidents-js-only="">
         <button
           type="button"
           onClick={() => window.print()}
           className="inline-flex min-h-[44px] items-center text-xs font-bold text-sky-800 underline underline-offset-4"
         >
           <Printer className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />
-          この結果を印刷
+          このページを印刷
         </button>
       </div>
 
@@ -280,19 +292,18 @@ function FatalAccidentCard({ item, similarHref }: { item: SeriousCase; similarHr
           <span className="rounded-full bg-sky-100 px-2 py-0.5 font-bold text-sky-800">{item.industry}</span>
         )}
         <span className="text-slate-500">{item.year}年{item.month ? `${item.month}月` : ""}</span>
+        {!hasNarrative(item) && <span className="text-slate-600">本文なし</span>}
       </div>
-      <p className="mt-1 text-sm leading-snug text-slate-800">
-        {item.detailPath ? (
-          <Link href={item.detailPath} prefetch={false} className="underline underline-offset-4">
-            {item.description}
-          </Link>
-        ) : item.description}
-      </p>
+      {hasNarrative(item) && (
+        <p className="mt-1 text-sm leading-snug text-slate-800">
+          <FatalCaseNarrative item={item} />
+        </p>
+      )}
       <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
         {item.cause && <span>起因物分類: {item.cause}</span>}
         {item.workplaceSize && <span>規模: {workplaceSizeLabel(item.workplaceSize)}</span>}
         {item.type && item.sameTypeTotal > 0 && (
-          <span className="font-semibold text-rose-700">同種事故 収録{item.sameTypeTotal}件</span>
+          <span className="font-semibold text-rose-700">全収録年の同じ事故型 {item.sameTypeTotal}件</span>
         )}
       </div>
       <FatalCaseActions item={item}>

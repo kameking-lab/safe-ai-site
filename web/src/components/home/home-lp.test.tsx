@@ -77,3 +77,10 @@ describe("朝礼から始められるトップ", () => {
     expect(screen.getByText(/事故の有無は判断できません/)).toBeTruthy();
   });
 });
+
+it("条件に合う記事がないときはトップでも見出しの取得失敗と区別する", () => {
+  const { container } = render(<HomeLP latestNews={{ ...unavailable, emptyReason: "no-match" }} />);
+  const card = container.querySelector('[data-lp-news="accident"]');
+  expect(card?.textContent).toContain("掲載条件に合う記事を取得できませんでした。");
+  expect(card?.textContent).toContain("事故の有無は判断できません。");
+});
