@@ -2,10 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { summaryMockByRevisionId } from "@/data/mock/summaries";
 import { getLawRevisionById } from "@/data/mock/law-revisions";
 import type { SummaryApiRouteResponse } from "@/lib/types/api";
-import type { LawRevision, LawRevisionSummary } from "@/lib/types/domain";
 import { cdnCacheHeaders, noStoreHeaders } from "@/lib/api-cache";
 import { resolveDiagnosticDelay, resolveDiagnosticError } from "@/lib/server/diagnostic-controls";
-import { curatedRevisionSummary } from "@/lib/laws/curated-revision-summary";
+import { recordedRevisionSummary } from "@/lib/laws/recorded-revision-summary";
 
 // F-005: 唯一のGETルート。revisionIdごとに固定応答 → Vercel Edge Cache実効。
 // 法改正の追加は日次以下のペースなので1h保持+24h SWR。最大の削減効果が期待される。
@@ -69,15 +68,11 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Fallback: 事前要約が未作成の場合は、収録済みの原文要約だけから抜粋する。
-  // 探索は一覧表示と同じ統合リスト（sample＋e-Gov自動取込＋real＋extra）を使う。
-  // realLawRevisions 単独だと、e-Gov ETL が新しい改正を先頭に積んだ時点で
-  // 一覧の先頭カードの要約が 404 になる（2026-06-29〜のCI恒常failの真因）。
   const revision = getLawRevisionById(revisionId);
   if (!revision) {
     return errorResponse(404, "要約データが見つかりませんでした。", "NOT_FOUND", false);
   }
-  const generated = curatedRevisionSummary(revision) ?? buildSourceBoundFallback(revision);
+  const generated = recordedRevisionSummary(revision);
   return NextResponse.json<SummaryApiRouteResponse>(
     {
       ok: true,
@@ -85,19 +80,4 @@ export async function GET(request: NextRequest) {
     },
     { headers: SUCCESS_CACHE }
   );
-}
-
-function buildSourceBoundFallback(revision: LawRevision): LawRevisionSummary {
-  // 収録済み概要を分割するだけで、対象業種や現場措置を推測しない。
-  const sentences = (revision.summary ?? "")
-    .split(/[。\n]/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0)
-    .slice(0, 3);
-  while (sentences.length < 3) sentences.push(revision.title);
-  return {
-    threeLineSummary: [sentences[0], sentences[1], sentences[2]] as [string, string, string],
-    workplaceActions: [],
-    targetIndustries: [],
-  };
 }

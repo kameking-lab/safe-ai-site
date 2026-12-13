@@ -76,3 +76,15 @@ describe("mockSummaryService — lr-egov-* の汎用スタブ", () => {
     expect(result.ok).toBe(true);
   });
 });
+
+it("解説が未収録なら選択した改正の番号と日付だけを返し、開発用の表示も一致する", async () => {
+  const revision = lawRevisionCores.find((item) => !curatedRevisionSummary(item) && item.publication_date && item.enforcement_date)!;
+  const body = await (await GET(requestFor(revision.id))).json();
+  expect(body.data.summary.threeLineSummary).toEqual([
+    expect.stringContaining(revision.revisionNumber),
+    expect.stringContaining(revision.publication_date!),
+    expect.stringContaining(revision.enforcement_date!),
+  ]);
+  const local = await mockSummaryService.getSummaryByRevisionId({ revisionId: revision.id });
+  expect(local).toEqual(body);
+});

@@ -15,7 +15,7 @@ import { lawRevisionHeadline } from "@/lib/laws/revision-presentation";
 
 const _title = "労働安全衛生関係法令の改正情報";
 const _desc =
-  "法改正名、施行日、対象者、今やることを、公式原文へのリンクとともに確認できます。";
+  "法令名や法令番号、施行年・公布年で改正情報を絞り込み、詳細からe-Govの現行法令を確認できます。";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/laws" },
@@ -116,7 +116,7 @@ export default function LawsPage() {
         <ArticleComparisonLink href="/law-navi#accident-provisions" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 ui-press">事故の型から安衛則と死亡災害事例を探す</ArticleComparisonLink>
         <Link href="/chatbot" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 ui-press">法令について質問</Link>
         <Link href="/laws/glossary" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 ui-press">法令用語集</Link>
-        <a href="https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/anzen/index.html" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 ui-press">厚労省 安衛法 新旧対照表（公式）</a>
+        <a href="https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/anzen/index.html" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-primary underline underline-offset-4 ui-press">厚生労働省「安全・衛生」</a>
         <UsageNotesLink className="ui-press text-brand-primary" />
       </nav>
     </>

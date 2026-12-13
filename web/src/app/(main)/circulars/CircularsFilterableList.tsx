@@ -8,7 +8,7 @@ import type { MhlwNotice, MhlwNoticeDocType } from "@/data/mhlw-notices";
 import { FavoriteButton } from "@/components/favorites/favorite-button";
 import { CopyCitationButton } from "@/components/favorites/copy-citation-button";
 import { formatNoticeCitation } from "@/lib/favorites";
-import { normalizeNoticeSearch } from "@/lib/notice-search-normalize";
+import { matchesNoticeSearch, NOTICE_CATEGORY_LABELS } from "@/lib/notice-search-normalize";
 import { ConclusionCard } from "@/components/ui/conclusion-card";
 
 // 検索対象はページから渡される原文照合済みの文書のみ。
@@ -46,7 +46,6 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
   }, [all]);
 
   const filtered = useMemo(() => {
-    const needle = normalizeNoticeSearch(deferredQ);
     const yFrom = yearFrom ? Number.parseInt(yearFrom, 10) : null;
     const yTo = yearTo ? Number.parseInt(yearTo, 10) : null;
     return all.filter((n) => {
@@ -57,11 +56,7 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
         if (yFrom != null && year < yFrom) return false;
         if (yTo != null && year > yTo) return false;
       }
-      if (needle) {
-        const fields = [n.title, n.noticeNumber, n.issuer, n.category, n.lawRef];
-        return fields.some((field) => field && normalizeNoticeSearch(field).includes(needle));
-      }
-      return true;
+      return matchesNoticeSearch(n, deferredQ);
     });
   }, [all, deferredQ, docType, yearFrom, yearTo]);
 
@@ -85,6 +80,7 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
     setYearTo("");
   };
 
+  const reversedYears = !!yearFrom && !!yearTo && Number(yearFrom) > Number(yearTo);
   const hasFilter = !!q || docType !== "all" || !!yearFrom || !!yearTo;
 
   return (
@@ -131,6 +127,7 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
               >
                 <t.Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {t.label}
+                <span className="text-xs">{t.value === "all" ? all.length : all.filter((n) => n.docType === t.value).length}件</span>
               </button>
             ))}
           </div>
@@ -142,9 +139,8 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
                 type="number"
                 inputMode="numeric"
                 value={yearFrom}
-                onChange={(e) => setYearFrom(e.target.value.replace(/[^0-9]/g, ""))}
-                min={yearRange.min}
-                max={yearRange.max}
+                onChange={(e) => { if (/^\d{0,4}$/.test(e.target.value)) setYearFrom(e.target.value); }}
+                aria-invalid={reversedYears}
                 placeholder={String(yearRange.min)}
                 className="mt-1 min-h-11 w-24 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-200"
               />
@@ -156,9 +152,8 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
                 type="number"
                 inputMode="numeric"
                 value={yearTo}
-                onChange={(e) => setYearTo(e.target.value.replace(/[^0-9]/g, ""))}
-                min={yearRange.min}
-                max={yearRange.max}
+                onChange={(e) => { if (/^\d{0,4}$/.test(e.target.value)) setYearTo(e.target.value); }}
+                aria-invalid={reversedYears}
                 placeholder={String(yearRange.max)}
                 className="mt-1 min-h-11 w-24 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-200"
               />
@@ -191,8 +186,10 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
       ) : (
         <ConclusionCard
           tone="warning"
-          title={all.length ? "該当なし" : "掲載なし"}
-          description={all.length
+          title={reversedYears ? "発出年を確認" : all.length ? "該当なし" : "掲載なし"}
+          description={reversedYears
+            ? "開始年を終了年以前にしてください。年を指定しない欄は空欄にします。"
+            : all.length
             ? "「条件をクリア」で一覧に戻れます。未掲載の文書は厚生労働省のサイトで探せます。"
             : "原文を確認した文書はまだありません。"}
         />
@@ -209,8 +206,9 @@ export function CircularsFilterableList({ all, children }: { all: MhlwNotice[]; 
                 <span className="rounded bg-slate-100 px-1.5 py-0.5 font-bold text-slate-700">
                   {n.docType}
                 </span>
+                <span>{NOTICE_CATEGORY_LABELS[n.category] ?? n.category}</span>
                 {n.noticeNumber ? <span>{n.noticeNumber}</span> : null}
-                <span>{n.issuedDateRaw ?? n.issuedDate}</span>
+                <time dateTime={n.issuedDate ?? undefined}>{n.issuedDateRaw ?? n.issuedDate}</time>
                 {n.issuer ? <span>{n.issuer}</span> : null}
                 {/* P0-016 (usability-audit-day3): 通達の引用コピー + お気に入り */}
                 <span className="ml-auto flex items-center gap-1.5">

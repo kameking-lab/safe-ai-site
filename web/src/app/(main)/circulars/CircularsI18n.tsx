@@ -14,8 +14,8 @@ export function CircularsHeader({ count }: { count: number }) {
       </h1>
       <p className="mt-2 text-sm leading-6 text-slate-700">
         {isEn
-          ? `This list only includes documents checked against the original (${count}). Search by title or document number. For other documents, see the ministry database below.`
-          : `原文と照合した文書${count}件が検索対象です。件名や文書番号の一部を入力するか、種類や発出年で絞り込めます。`}
+          ? `This list only includes documents checked against the original (${count}). Search by title, topic, document number or issue date. Combine terms with spaces. For other documents, see the ministry database below.`
+          : `原文と照合した文書${count}件が検索対象です。件名・テーマ・文書番号・発出日を空白で区切って検索できます。発出年の範囲は西暦で指定します。`}
       </p>
     </header>
   );

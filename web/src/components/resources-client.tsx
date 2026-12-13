@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import type { MhlwNotice } from "@/data/mhlw-notices";
-import { normalizeNoticeSearch } from "@/lib/notice-search-normalize";
+import { matchesNoticeSearch, normalizeNoticeSearch, NOTICE_CATEGORY_LABELS } from "@/lib/notice-search-normalize";
 import type { MhlwLeaflet } from "@/data/mhlw-leaflets";
 import {
   BindingBadge,
@@ -45,28 +45,6 @@ const TABS: { id: Tab; icon: typeof FileText; activeCls: string }[] = [
     activeCls: "border-rose-600 bg-rose-50 text-rose-900",
   },
 ];
-
-const NOTICE_CATEGORY_LABELS: Record<string, string> = {
-  general: "一般",
-  chemicals: "化学物質",
-  "heat-stroke": "熱中症",
-  asbestos: "石綿",
-  "mental-health": "メンタルヘルス",
-  "health-checkup": "健康診断",
-  construction: "建設業",
-  forestry: "林業",
-  dust: "粉じん・じん肺",
-  radiation: "電離放射線",
-  "noise-vibration": "騒音・振動",
-  smoking: "受動喫煙",
-  "foreign-workers": "外国人労働者",
-  "aged-workers": "高年齢労働者",
-  freelance: "フリーランス・一人親方",
-  "infectious-disease": "感染症",
-  training: "教育",
-  "risk-assessment": "リスクアセスメント",
-  machinery: "機械災害",
-};
 
 const LEAFLET_CATEGORY_LABELS: Record<string, string> = {
   general: "安全衛生（横断）",
@@ -143,26 +121,13 @@ export function ResourcesClient({
   const filteredNotices = useMemo(() => {
     if (tab === "リーフレット") return [];
     const base = noticesByType[tab as "通達" | "告示" | "指針"];
-    const n = normalizeNoticeSearch(query);
     return base.filter((row) => {
       if (category && row.category !== category) return false;
       if (binding && row.bindingLevel !== binding) return false;
       if (year) {
         if (!row.issuedDate || !row.issuedDate.startsWith(year)) return false;
       }
-      if (n) {
-        const hay = [
-          row.title,
-          row.noticeNumber || "",
-          row.issuer || "",
-          row.lawRef || "",
-          row.era || "",
-        ]
-          .map(normalizeNoticeSearch)
-          .join(" ");
-        if (!hay.includes(n)) return false;
-      }
-      return true;
+      return matchesNoticeSearch(row, query);
     });
   }, [tab, noticesByType, query, category, binding, year]);
 
@@ -484,6 +449,17 @@ function NoticeList({ items }: { items: MhlwNotice[] }) {
                 <ExternalLink className="h-3.5 w-3.5" />
                 {n.detailUrl.startsWith("https://www.mhlw.go.jp/") ? "厚生労働省の掲載ページ" : "資料の掲載ページ"}
               </a>
+              {n.pdfUrl && n.pdfUrl !== n.detailUrl && n.pdfUrl !== n.sourceUrl && (
+                <a
+                  href={n.pdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  原文を開く（PDF）
+                </a>
+              )}
               {n.sourceUrl !== n.detailUrl && (
                 <a
                   href={n.sourceUrl}
