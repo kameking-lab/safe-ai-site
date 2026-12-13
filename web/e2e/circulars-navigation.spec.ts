@@ -44,3 +44,28 @@ test("厚労省の掲載ページとPDFの文書番号で一覧と資料索引�
     await expect(title).toBeVisible();
   }
 });
+
+test("通達の発出日とテーマを組み合わせて一覧と資料索引から原文をたどれる", async ({ page }) => {
+  const pdf = "https://www.mhlw.go.jp/content/11303000/001490911.pdf";
+  for (const path of ["/resources", "/circulars"]) {
+    await page.goto(path);
+    const main = page.getByRole("main");
+    const input = main.getByRole("searchbox", { name: /キーワード検索/ });
+    await input.fill("令和７年５月２０日　熱中症");
+    const row = main.getByRole("listitem").filter({ hasText: "基発0520第6号" });
+    await expect(row).toContainText("熱中症");
+    await input.fill("基発0520第６号 熱中症 該当しない語");
+    await expect(row).toHaveCount(0);
+    await input.fill("熱中症 基 発 0 5 2 0 第 6 号");
+    await expect(row).toHaveCount(1);
+    if (path === "/circulars") {
+      const link = row.locator('a[href^="/circulars/"]');
+      const title = await link.innerText();
+      await link.click();
+      await expect(main.getByRole("heading", { level: 1 })).toHaveText(title);
+      await expect(main.locator("header")).toContainText("熱中症");
+      await expect(main.locator("header")).toContainText("令和7年5月20日");
+    }
+    await expect(main.locator('a[href="' + pdf + '"]')).toHaveCount(1);
+  }
+});

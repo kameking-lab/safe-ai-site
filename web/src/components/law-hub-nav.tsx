@@ -26,7 +26,7 @@ const NAV_ITEMS: {
   description: string;
 }[] = [
   { id: "law-navi", href: "/law-navi", label: "法令ナビ", icon: Compass, description: "分野別・現場の言葉（爪のやつ／35条／別表第3）から条文の原文へ最短で着地" },
-  { id: "laws", href: "/laws", label: "法改正一覧", icon: CalendarClock, description: "施行日カウントダウン付きの改正カレンダー（時系列ビュー）" },
+  { id: "laws", href: "/laws", label: "法改正一覧", icon: CalendarClock, description: "法令名や施行年・公布年で改正を絞り込み、現行法令を確認" },
   { id: "law-search", href: "/law-search", label: "条文検索", icon: Search, description: "サイト収録条文を検索し、e-Gov正本へ移動" },
   { id: "law-hierarchy", href: "/law-hierarchy", label: "法令体系", icon: Network, description: "法→政令→省令→告示の階層構造を俯瞰" },
   { id: "circulars", href: "https://www.mhlw.go.jp/hourei/", label: "公式通達検索", icon: FileText, description: `個別原文確認済みは現在${SITE_STATS.mhlwNoticeCount}件。厚労省の正本検索を開く` },

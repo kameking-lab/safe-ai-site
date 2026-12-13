@@ -5,6 +5,7 @@ import { AlertTriangle, ChevronLeft, Share2 } from "lucide-react";
 import { RelatedContent, type RelatedContentGroup } from "@/components/RelatedContent";
 import { ArticleFeedback } from "@/components/ArticleFeedback";
 import { EvidenceCard } from "@/components/evidence/evidence-card";
+import { NOTICE_CATEGORY_LABELS } from "@/lib/notice-search-normalize";
 import type { MhlwNotice } from "@/data/mhlw-notices";
 import {
   isNoticeIndividuallyVerified,
@@ -315,7 +316,7 @@ export default async function CircularDetailPage({
           </div>
           <div>
             <dt className="inline font-bold text-slate-700">カテゴリ: </dt>
-            <dd className="inline">{notice.category}</dd>
+            <dd className="inline">{NOTICE_CATEGORY_LABELS[notice.category] ?? notice.category}</dd>
           </div>
           <div>
             <dt className="inline font-bold text-slate-700">個別監修状態: </dt>

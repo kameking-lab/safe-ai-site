@@ -144,7 +144,11 @@ test("JavaScript無効でも現場の道具・事故の確認状態・通常リ�
       await expect(accidentCard).toContainText("原因未確認");
       await expect(accidentCard.locator("time").first()).toHaveAttribute("datetime", /\d{4}-\d{2}-\d{2}/);
     } else {
-      await expect(accidentCard).toContainText("取得できません");
+      // Playwrightの既定のテキスト照合はnoscriptを除外するため、画面に表示された文を検査する。
+      await expect(accidentCard).toBeVisible();
+      await expect(accidentCard).toContainText("取得できません", { useInnerText: true });
+      await expect(accidentCard).toContainText("事故の有無は判断できません", { useInnerText: true });
+      await expect(accidentCard.getByRole("link", { name: "事故速報" })).toHaveAttribute("href", "/accident-news");
     }
     await expect(page.getByText(/産業医が辞任・解任・退任したとき/).first()).toBeVisible();
     const tools = page.locator("[data-home-lp]");

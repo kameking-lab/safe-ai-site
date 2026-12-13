@@ -84,5 +84,10 @@ test("安衛法AIの確認手順と構造化データに同じ使い分けを示
   expect(steps.join("")).toContain("「公式原文」");
   expect(steps.join("")).toMatch(/法令・条文を検索.*法改正.*通達/);
   expect(howTo.step.map((step: { text: string }) => step.text)).toEqual(steps);
+  const chatLink = page.locator('main section ol li').filter({ has: page.locator('a[href="/chatbot"]') });
+  await expect(chatLink).toHaveCount(1);
+  await expect(chatLink).toContainText("質問を日本語で入力");
+  expect(howTo.step.filter((step: { url?: string }) => step.url === "https://www.anzen-ai-portal.jp/chatbot"))
+    .toEqual([expect.objectContaining({ name: "質問を日本語で入力" })]);
   await expect(page.getByRole("main")).not.toContainText(/条文一覧|全文検索（条文・通達）/);
 });

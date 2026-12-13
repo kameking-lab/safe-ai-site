@@ -1,3 +1,4 @@
+import { hasCuratedSummary } from "./has-curated-summary";
 import type { LawRevision, LawRevisionSummary } from "@/lib/types/domain";
 
 const verification = {
@@ -14,11 +15,7 @@ const verification = {
 
 /** Only the exact amendment/date combinations actually compared with primary sources. */
 export function curatedRevisionSummary(revision: LawRevision): LawRevisionSummary | null {
-  const regulation = revision.id === "lr-egov-347M50002000032-20261001" &&
-    revision.revisionNumber === "令和八年厚生労働省令第百十六号";
-  const act = revision.id === "lr-egov-347AC0000000057-20261001" &&
-    revision.revisionNumber === "令和七年法律第三十三号";
-  if ((!regulation && !act) || revision.enforcement_date !== "2026-10-01") return null;
+  if (!hasCuratedSummary(revision)) return null;
   return {
     threeLineSummary: [
       "2026年10月1日から、個人ばく露測定を作業環境測定の一部として位置づけました。従来の安衛法65条の3の作業管理は65条の4へ移り、新65条の3が測定の根拠になっています。",

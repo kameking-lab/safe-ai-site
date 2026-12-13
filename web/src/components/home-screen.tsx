@@ -112,9 +112,8 @@ export function HomeScreen({
   const [selectedRevisionId, setSelectedRevisionId] = useState(
     () => initialRevisions?.[0]?.id ?? services.revision.getInitialRevisionId() ?? ""
   );
-  const [isSummaryLoading, setIsSummaryLoading] = useState(false);
+  const [summaryRequest, setSummaryRequest] = useState(0);
   const [isChatSending, setIsChatSending] = useState(false);
-  const [loadingRevisionId, setLoadingRevisionId] = useState<string | null>(null);
   const [summaryError, setSummaryError] = useState<ServiceError | null>(null);
   const [chatError, setChatError] = useState<ServiceError | null>(null);
   const [revisionError, setRevisionError] = useState<ServiceError | null>(null);
@@ -162,8 +161,8 @@ export function HomeScreen({
     } else if (variant === "laws") {
       const params = new URLSearchParams(window.location.search);
       const tab = params.get("tab");
-      if (tab === "chat" || tab === "summary") setActiveTab(tab);
-      if (tab === "chat") {
+      if (tab === "chat" || tab === "summary") {
+        setActiveTab(tab);
         const target = revisions.find((revision) => window.location.hash === `#rev-${revision.id}`);
         if (target) setSelectedRevisionId(target.id);
       }
@@ -265,47 +264,13 @@ export function HomeScreen({
     };
   }, [variant, services.revision, services.mode, initialRevisions]);
 
-  useEffect(() => {
-    if (!isSummaryLoading) return;
-
-    const timer = window.setTimeout(() => {
-      setIsSummaryLoading(false);
-      setLoadingRevisionId(null);
-    }, 700);
-
-    return () => window.clearTimeout(timer);
-  }, [isSummaryLoading]);
-
   const handleSelectSummary = (revisionId: string) => {
-    setSummaryError(null);
-    if (revisionId === selectedRevisionId) {
-      setActiveTab("summary");
-      setIsSummaryLoading(true);
-      setLoadingRevisionId(revisionId);
-      void services.summary
-        .getSummaryByRevisionId({ revisionId })
-        .then((response) => {
-          if (!response.ok) {
-            setSummaryStatus("error");
-            setSummaryError(response.error);
-            setSelectedSummary(null);
-          } else {
-            setSummaryStatus("success");
-            setSummaryError(null);
-            setSelectedSummary(response.data.summary);
-          }
-        })
-        .finally(() => {
-          setIsSummaryLoading(false);
-          setLoadingRevisionId(null);
-        });
-      return;
-    }
     setSelectedRevisionId(revisionId);
     setActiveTab("summary");
-    setIsSummaryLoading(true);
-    setLoadingRevisionId(revisionId);
+    setSummaryStatus("loading");
     setSelectedSummary(null);
+    setSummaryError(null);
+    setSummaryRequest((count) => count + 1);
   };
 
   const handleSelectForQuestion = (revisionId: string) => {
@@ -322,10 +287,15 @@ export function HomeScreen({
   const selectedRevisionTitle = selectedRevision?.title ?? "法改正が未選択です";
 
   useEffect(() => {
-    if (variant !== "laws" || !selectedRevisionId) return;
+    if (variant !== "laws" || activeTab !== "summary" || !selectedRevisionId) return;
+    // スマホでは要点が一覧の上に入る。固定タブの下に見出しを出し、次の操作も要点から始める。
+    const section = document.getElementById("section-laws");
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView({ block: "start", behavior: "instant" });
+
+    // 再試行も同じ経路にまとめ、選択を変えた後に前の改正の応答を表示しない。
     let active = true;
     async function loadSummary() {
-      setSummaryStatus("loading");
       const response = await services.summary.getSummaryByRevisionId({ revisionId: selectedRevisionId });
       if (!active) return;
       if (!response.ok) {
@@ -342,7 +312,7 @@ export function HomeScreen({
     return () => {
       active = false;
     };
-  }, [variant, selectedRevisionId, services.summary]);
+  }, [variant, activeTab, selectedRevisionId, summaryRequest, services.summary]);
 
   useEffect(() => {
     if (variant !== "laws") return;
@@ -561,38 +531,25 @@ export function HomeScreen({
             activeTab={activeTab}
             onTabChange={(tab) => {
               if (tab === "chat") handleSelectForQuestion(selectedRevisionId);
+              else if (tab === "summary") handleSelectSummary(selectedRevisionId);
               else setActiveTab(tab);
             }}
           />
           <section
             id="section-laws"
+            tabIndex={-1}
             className={
               activeTab === "laws"
                 ? "grid grid-cols-1 gap-4 px-4 py-4 lg:px-8"
-                : "grid grid-cols-1 gap-4 px-4 py-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:px-8"
+                : "grid scroll-mt-20 grid-cols-1 gap-4 px-4 py-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:px-8"
             }
           >
-            {activeTab === "laws" && LawsListComponent && (
-              <LawsListComponent
-                revisions={revisions}
-                consumedHashRef={consumedRevisionHashRef}
-                selectedRevisionId={selectedRevisionId}
-                loadingRevisionId={loadingRevisionId}
-                status={revisionStatus}
-                error={revisionError}
-                onRetry={retryRevisions}
-                retryLabel="一覧を再取得"
-                onSelectSummary={handleSelectSummary}
-                onSelectForQuestion={handleSelectForQuestion}
-              />
-            )}
-
             {activeTab === "summary" && (
               <SummaryPanel
                 selectedRevisionId={selectedRevisionId}
                 selectedRevisionTitle={selectedRevisionTitle}
                 summaryContent={selectedSummary}
-                isLoading={isSummaryLoading}
+                isLoading={summaryStatus === "loading" || (summaryStatus === "idle" && !!selectedRevisionId)}
                 status={summaryStatus}
                 error={summaryError}
                 onRetry={retrySummary}
@@ -616,12 +573,12 @@ export function HomeScreen({
               />
             )}
 
-            {activeTab !== "laws" && LawsListComponent && (
+            {LawsListComponent && (
               <LawsListComponent
                 revisions={revisions}
                 consumedHashRef={consumedRevisionHashRef}
                 selectedRevisionId={selectedRevisionId}
-                loadingRevisionId={loadingRevisionId}
+                loadingRevisionId={activeTab === "summary" && summaryStatus === "loading" ? selectedRevisionId : null}
                 status={revisionStatus}
                 error={revisionError}
                 onRetry={retryRevisions}
