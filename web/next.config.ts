@@ -83,10 +83,9 @@ const nextConfig: NextConfig = {
   // 直感URL（短い・単数形・別表記・日英両パターン）から正規ページへの恒久リダイレクト
   async redirects() {
     return [
-      // Apex → www canonical (301 for unambiguous SEO consolidation; Vercel's
-      // default apex alias responds with 307 Temporary which weakens the signal).
+      // Serve public/ads.txt directly on both hosts. Keep all other apex URLs canonical.
       {
-        source: "/:path*",
+        source: "/:path((?!ads\\.txt$).*)",
         has: [{ type: "host", value: "anzen-ai-portal.jp" }],
         destination: "https://www.anzen-ai-portal.jp/:path*",
         statusCode: 301,
