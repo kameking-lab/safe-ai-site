@@ -355,6 +355,33 @@ describe("buildSearchIndex — 機能ページ（feature）の収載", () => {
     expect(featureItems.every((i) => i.subtitle.length > 0)).toBe(true);
   });
 
+  it("機能の検索結果は一覧と同じ分野を保持し、分野が未設定の機能を残さない", async () => {
+    const { getSitePageSearchEntries } = await import("@/lib/site-pages-search-source");
+    const features = (await buildSearchIndex()).filter((item) => item.category === "feature");
+    expect(features.filter((item) => !item.searchGroup).map((item) => item.id)).toEqual([]);
+    const byUrl = new Map(features.map((item) => [item.url, item.searchGroup]));
+    for (const entry of getSitePageSearchEntries()) {
+      expect(byUrl.get(entry.url), entry.url).toBe(entry.searchGroup);
+    }
+    expect(byUrl.get("/guides/chemical-ra-create-simple")).toBe("chemical");
+    expect(byUrl.get("/training/safety-seminars")).toBe("education");
+    expect(byUrl.get("/training/ai-seminars")).toBe("education");
+    expect(features.filter((item) => item.url.startsWith("/education/"))).toEqual([]);
+  });
+
+  it.each([
+    ["天気", "/risk"],
+    ["KYを作る", "/ky/paper"],
+    ["法律をAIに聞く", "/chatbot"],
+    ["化学物質の危険を調べる", "/chemical-ra"],
+    ["事故の例をさがす", "/fatal-accidents"],
+    ["朝礼の準備", "/quick"],
+  ])("トップの表現「%s」で目的の機能が見つかる", async (query, href) => {
+    const results = searchItems(await buildSearchIndex(), query, "all", 300);
+    const destinations = results.filter((item) => item.category === "feature").slice(0, 5);
+    expect(destinations.map((item) => item.url)).toContain(href);
+  });
+
   it.each([
     ["ご意見・改善提案", "/contact"],
     ["講習会資料の作成を相談する", "/contact?category=training&theme=training-materials"],

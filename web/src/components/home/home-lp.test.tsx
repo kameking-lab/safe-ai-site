@@ -45,6 +45,8 @@ describe("朝礼から始められるトップ", () => {
     const search = screen.getByRole("search", { name: "調べる" });
     expect(search.getAttribute("action")).toBe("/search");
     expect(within(search).getByRole("searchbox").getAttribute("name")).toBe("q");
+    const note = within(search).getByRole("searchbox").getAttribute("aria-describedby");
+    expect(document.getElementById(note ?? "")?.textContent).toContain("検索語はURLに残ります");
     const mainLinks = within(screen.getByRole("navigation", { name: "主な機能" })).getAllByRole("link");
     expect(mainLinks.map((link) => link.getAttribute("href"))).toEqual(["/chatbot", "/chemical-ra", "/fatal-accidents"]);
     const articles = container.querySelectorAll("[data-lp-news]");

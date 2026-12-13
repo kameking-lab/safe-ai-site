@@ -83,6 +83,7 @@ const EMPTY_CATEGORY_QUERIES: Record<SearchMacroCategory, string> = {
 };
 
 function macroCategoryFor(item: SearchItem): SearchMacroCategory {
+  if (item.searchGroup) return item.searchGroup;
   const labels = item.keywords ?? [];
   if (labels.includes("自動化サンプル")) return "automation-sample";
   if (labels.includes("資格")) return "qualification";

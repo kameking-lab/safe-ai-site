@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import { FeaturesIndexClient } from "./features-index-client";
 import { withSiteOpenGraph } from "@/lib/seo-metadata";
-import { FEATURE_PORTFOLIO } from "@/config/feature-portfolio";
+import { getSearchablePortfolioFeatures } from "@/config/feature-portfolio";
+import { FEATURE_SHORTCUTS } from "@/config/feature-shortcuts";
 import { AutomationServicePromo } from "@/components/automation/automation-service-promo";
 import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
 import { PageJsonLd } from "@/components/page-json-ld";
 
-const VISIBLE_FEATURE_COUNT = FEATURE_PORTFOLIO.filter(
-  (feature) => feature.tier !== 4 && feature.searchable,
-).length;
+const VISIBLE_FEATURE_COUNT = getSearchablePortfolioFeatures().length + FEATURE_SHORTCUTS.length;
 const FEATURES_DESCRIPTION = `朝礼の準備、法令の確認、安全教育などに使える${VISIBLE_FEATURE_COUNT}件の機能と自動化の例を、目的やキーワードで探せます。`;
 
 export const metadata: Metadata = {

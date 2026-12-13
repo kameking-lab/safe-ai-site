@@ -92,6 +92,10 @@ describe("/features 機能一覧クライアント", () => {
     expect(screen.getByRole("status").textContent).toBe("0件を表示");
     fireEvent.click(screen.getByRole("button", { name: "絞り込みを解除" }));
     expect(document.activeElement).toBe(input);
-    expect(screen.getByRole("status").textContent).toBe(`${VISIBLE_FEATURES.length}件を表示`);
+    const list = within(screen.getByRole("region", { name: "機能一覧" }));
+    const shortcuts = within(list.getByRole("navigation", { name: "研修・実務ツール" }));
+    expect(shortcuts.getAllByRole("link")).toHaveLength(5);
+    expect(list.getAllByRole("listitem")).toHaveLength(VISIBLE_FEATURES.length);
+    expect(list.getByRole("status").textContent).toBe(`${VISIBLE_FEATURES.length + 5}件を表示`);
   });
 });

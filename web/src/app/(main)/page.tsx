@@ -55,7 +55,7 @@ export default function HomePage() {
           className="border-b border-amber-300 bg-amber-50 px-4 py-3 text-amber-950"
         >
           <p className="mx-auto max-w-7xl text-sm font-bold">
-            入力や地域の変更など、一部の操作にはJavaScriptが必要です。
+            事故速報と法改正速報はそのまま読めます。AIへの質問、化学物質のリスク判定、横断検索、地域の変更にはJavaScriptが必要です。
           </p>
           <ul className="mx-auto mt-2 flex max-w-7xl flex-wrap gap-x-4 gap-y-2 text-sm font-black underline underline-offset-4">
             <li>
