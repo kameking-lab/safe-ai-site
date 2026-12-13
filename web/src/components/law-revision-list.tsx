@@ -579,7 +579,7 @@ export function LawRevisionList({
         </div>
       )}
       <div className="mt-3 flex flex-wrap items-end gap-2 print:hidden">
-        <div className="min-w-0 flex-[2_1_20rem]">
+        <div className="min-w-[12rem] flex-1">
           <label className="text-xs font-semibold text-slate-700" htmlFor="law-search">
             キーワード
           </label>
@@ -591,7 +591,7 @@ export function LawRevisionList({
             value={search}
           />
         </div>
-        <div className="grid min-w-0 flex-[1_1_17rem] grid-cols-3 gap-2">
+        <div className="grid min-w-[12rem] flex-1 grid-cols-3 gap-2">
           <label className="text-xs font-semibold text-slate-700">
             年の基準
             <select

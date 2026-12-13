@@ -69,7 +69,7 @@ export function FeaturesIndexClient() {
               type="button"
               onClick={() => setActiveTier(tier)}
               aria-pressed={activeTier === tier}
-              className="ui-press portal-button-secondary min-h-11 items-center aria-pressed:underline underline-offset-4 decoration-2 aria-pressed:border-brand-primary! aria-pressed:bg-portal-surface-emphasis!"
+              className="ui-press portal-button-secondary min-h-11 items-center aria-pressed:underline underline-offset-4 decoration-2 aria-pressed:border-brand-primary aria-pressed:bg-portal-surface-emphasis"
             >
               {label}
             </button>

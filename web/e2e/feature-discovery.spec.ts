@@ -14,7 +14,11 @@ test("トップから全機能を開き、研修・実務ツールを名前と�
   const list = page.getByRole("region", { name: "機能一覧" });
   const input = page.getByRole("searchbox", { name: "機能名・目的で絞り込む" });
   const group = page.getByRole("group", { name: "機能区分" });
+  const all = group.getByRole("button", { name: "すべて" });
+  await expect(all).toHaveCSS("text-decoration-line", "underline");
   await group.getByRole("button", { name: "実務ツール" }).click();
+  await expect(all).toHaveCSS("text-decoration-line", "none");
+  await expect(group.getByRole("button", { name: "実務ツール" })).toHaveCSS("text-decoration-line", "underline");
   for (const [name, href] of shortcuts) {
     await input.fill(name);
     await expect(list.getByRole("status")).toHaveText("1件を表示");

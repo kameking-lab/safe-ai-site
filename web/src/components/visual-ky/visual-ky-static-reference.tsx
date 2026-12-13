@@ -47,7 +47,7 @@ export function VisualKyStaticReference({
             <article
               key={hazard.id}
               id={`hazard-${hazard.id}`}
-              className="scroll-mt-24 rounded-2xl border border-slate-200 bg-slate-50 p-5 target:border-sky-700 dark:border-slate-800 dark:bg-slate-900 dark:target:border-sky-300"
+              className="scroll-mt-24 rounded-2xl border border-slate-200 bg-slate-50 p-5 target:border-emerald-600 dark:border-slate-800 dark:bg-slate-900"
             >
             <h3 className="text-lg font-black text-slate-950 dark:text-white">
               危険{index + 1}：{hazard.title}
@@ -193,7 +193,7 @@ export function VisualKyStaticReference({
             <li
               key={source.id}
               id={`source-${source.id}`}
-              className="scroll-mt-24 rounded-xl border border-slate-300 p-4 target:border-sky-700 dark:border-slate-700 dark:target:border-sky-300"
+              className="scroll-mt-24 rounded-xl border border-slate-300 p-4 target:border-emerald-600 dark:border-slate-700"
             >
               <a
                 href={source.url}
