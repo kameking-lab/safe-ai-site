@@ -12,6 +12,7 @@ import {
   SAFETY_SEMINAR_CORE_20,
   SAFETY_SEMINAR_HUB_PATH,
 } from "@/data/safety-seminars/themes";
+import { FEATURE_SHORTCUTS } from "@/config/feature-shortcuts";
 import SafetySeminarLibraryPage, { generateMetadata } from "./page";
 
 const EXPECTED_TITLES = [
@@ -170,7 +171,6 @@ describe("/training/safety-seminars", () => {
     const sources = [
       "src/components/home/home-learning-overview.tsx",
       "src/app/(main)/safety-ai/page.tsx",
-      "src/app/(main)/features/features-index-client.tsx",
       "src/components/footer.tsx",
       "src/app/(main)/services/automation/AutomationServiceContent.tsx",
     ];
@@ -180,5 +180,11 @@ describe("/training/safety-seminars", () => {
         SAFETY_SEMINAR_HUB_PATH,
       );
     }
+
+    // 全機能ページは直接リンクを設定ファイルから描画する。
+    expect(FEATURE_SHORTCUTS.map(({ route }) => route)).toContain(SAFETY_SEMINAR_HUB_PATH);
+    expect(
+      readFileSync(join(process.cwd(), "src/app/(main)/features/features-index-client.tsx"), "utf8"),
+    ).toContain("FEATURE_SHORTCUTS");
   });
 });
