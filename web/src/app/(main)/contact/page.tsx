@@ -14,7 +14,7 @@ import InquiryForm from "./InquiryForm";
 
 const title = "お問い合わせ";
 const description = PUBLIC_COMMERCE_PAUSED
-  ? "AI導入、サイトへのご意見・訂正を受け付けます。"
+  ? "サイトへのご意見、不具合の報告、掲載内容の訂正などを受け付けます。"
   : "安全・AIの出張講習、業務自動化の外注・業務委託、AI導入、サイトへのご意見・訂正を受け付けます。";
 
 export const metadata: Metadata = {
@@ -34,7 +34,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
       <header className="space-y-3">
         <TranslatedPageHeader titleJa={title} titleEn="Contact"
           descriptionJa={description}
-          descriptionEn={PUBLIC_COMMERCE_PAUSED ? "Ask about AI adoption or send site feedback." : "Ask about on-site training, automation, or AI adoption, or send site feedback."}
+          descriptionEn={PUBLIC_COMMERCE_PAUSED ? "Send feedback, report a problem or request a correction." : "Ask about on-site training, automation, or AI adoption, or send site feedback."}
           iconName="MessageSquare" iconColor="emerald" />
         <nav aria-label="お問い合わせに関する情報" className="flex flex-wrap gap-x-5 text-sm font-bold text-emerald-800 dark:text-emerald-300">
           <Link href="#consult-form" className="inline-flex min-h-11 items-center underline">フォームへ進む</Link>

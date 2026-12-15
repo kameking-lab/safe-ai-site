@@ -42,7 +42,7 @@ const MOCK_GROUPS = [
 
 const COMING_SOON_BADGE = (
   <span className="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
-    2026年秋リリース予定
+    準備中
   </span>
 );
 
@@ -301,7 +301,7 @@ export function LmsPanel() {
         </p>
         <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           <Wrench className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />この機能は<strong>骨組み公開中</strong>です。
-          モック画面でUIとフローをプレビューできます。本番リリースは<strong>2026年秋</strong>を予定。
+          モック画面でUIとフローをプレビューできます。正式公開に向けて準備中です。
         </div>
       </div>
 

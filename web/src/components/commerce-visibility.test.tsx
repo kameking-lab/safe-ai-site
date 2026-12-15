@@ -21,8 +21,10 @@ it("共通フッター・運営者・安全看板・サンプル集の受託案�
 
 it("サイトマップには公開中の案内だけを掲載する", () => {
   const paths = new Set(sitemap().map(({ url }) => new URL(url).pathname));
-  for (const path of ["/services/training", "/services/automation", "/automation-examples"]) {
+  for (const path of ["/services/training", "/services/automation", "/automation-examples", "/bcp", "/insurance"]) {
     expect(paths.has(path), path).toBe(!PUBLIC_COMMERCE_PAUSED);
   }
+  expect(paths.has("/dpa")).toBe(false);
+  expect(paths.has("/security")).toBe(true);
   expect(paths.has("/training/safety-seminars")).toBe(true);
 });

@@ -63,8 +63,8 @@ it.each([null, "accepted", "revoked"])("保存済みの同意=%sでも送信操�
   vi.stubGlobal("fetch", send);
   const first = render(<ChatbotPanel initialQuestion="足場の手すりは？" />);
   expect(send).not.toHaveBeenCalled();
-  expect(screen.getByText(/文章はGoogle Geminiで処理します/)).toBeTruthy();
-  expect(screen.getByRole("link", { name: "プライバシー" }).getAttribute("href")).toBe("/privacy#external-services");
+  expect(screen.getByText(/AI利用時、文章はGoogle Geminiで処理します/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "プライバシーの詳細" }).getAttribute("href")).toBe("/privacy#external-services");
   fireEvent.click(screen.getByRole("button", { name: "送信" }));
   await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
   expect(JSON.parse(send.mock.calls[0][1].body).privacyConfirmed).toBe(true);

@@ -1,4 +1,6 @@
 // @vitest-environment node
+// 公開再開時の購入処理自体の安全対策も常に検証する。
+vi.mock("@/config/commerce-visibility", () => ({ PUBLIC_COMMERCE_PAUSED: false }));
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 const mock=vi.hoisted(()=>({paused:false,resume:vi.fn(),lock:vi.fn(),intent:{id:'fixture-intent',userId:'fixture-member',status:'pending',source:'stripe',providerRequest:null as unknown}}));
 vi.mock('@/auth',()=>({auth:async()=>({user:{id:'fixture-member'}})}));

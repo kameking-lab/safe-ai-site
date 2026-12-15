@@ -1,3 +1,4 @@
+import { AI_INPUTS, AI_RETENTION, AI_TRAINING } from "@/lib/ai-processing-copy";
 import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import { withSiteOpenGraph } from "@/lib/seo-metadata";
@@ -133,13 +134,15 @@ export default function SecurityPage() {
                 ：本番DBへのアクセスは運営者のみ。Vercel Dashboardは2FA必須。
               </span>
             </li>
-            <li className="flex items-start gap-2">
-              <Badge type="予定" />
-              <span>
-                <span className="font-semibold text-slate-700">SAML SSO / SCIM</span>
-                {!PUBLIC_COMMERCE_PAUSED && "：法人向けプランで提供予定（独立後12ヶ月以降）。"}
-              </span>
-            </li>
+            {!PUBLIC_COMMERCE_PAUSED && (
+              <li className="flex items-start gap-2">
+                <Badge type="予定" />
+                <span>
+                  <span className="font-semibold text-slate-700">SAML SSO / SCIM</span>
+                  ：法人向けプランで提供予定（独立後12ヶ月以降）。
+                </span>
+              </li>
+            )}
           </ul>
         </section>
 
@@ -153,13 +156,15 @@ export default function SecurityPage() {
                 ：ホスティング事業者のプラン・設定に従います。当方アプリは氏名・メールアドレス・質問本文を意図的にログ出力しない構成とし、保持期間を一律には保証しません。
               </span>
             </li>
-            <li className="flex items-start gap-2">
-              <Badge type="予定" />
-              <span>
-                <span className="font-semibold text-slate-700">ログ保管90日</span>
-                ：独立後のインフラ整備と合わせて90日保管に延長予定。
-              </span>
-            </li>
+            {!PUBLIC_COMMERCE_PAUSED && (
+              <li className="flex items-start gap-2">
+                <Badge type="予定" />
+                <span>
+                  <span className="font-semibold text-slate-700">ログ保管90日</span>
+                  ：独立後のインフラ整備と合わせて90日保管に延長予定。
+                </span>
+              </li>
+            )}
             <li className="flex items-start gap-2">
               <Badge type="未対応" />
               <span>
@@ -180,13 +185,15 @@ export default function SecurityPage() {
                 ：データベース事業者側の機能は環境設定に依存し、復旧テストを含む当方のバックアップ保証は未整備です。
               </span>
             </li>
-            <li className="flex items-start gap-2">
-              <Badge type="予定" />
-              <span>
-                <span className="font-semibold text-slate-700">オフサイトバックアップ</span>
-                ：週次のS3等への追加バックアップ（独立後3ヶ月以降）。
-              </span>
-            </li>
+            {!PUBLIC_COMMERCE_PAUSED && (
+              <li className="flex items-start gap-2">
+                <Badge type="予定" />
+                <span>
+                  <span className="font-semibold text-slate-700">オフサイトバックアップ</span>
+                  ：週次のS3等への追加バックアップ（独立後3ヶ月以降）。
+                </span>
+              </li>
+            )}
           </ul>
         </section>
 
@@ -207,13 +214,15 @@ export default function SecurityPage() {
                 ：CVSSスコア7.0以上の脆弱性は24時間以内の対応を目標。
               </span>
             </li>
-            <li className="flex items-start gap-2">
-              <Badge type="予定" />
-              <span>
-                <span className="font-semibold text-slate-700">ペネトレーションテスト</span>
-                ：独立後6〜12ヶ月で外部業者による実施を検討。
-              </span>
-            </li>
+            {!PUBLIC_COMMERCE_PAUSED && (
+              <li className="flex items-start gap-2">
+                <Badge type="予定" />
+                <span>
+                  <span className="font-semibold text-slate-700">ペネトレーションテスト</span>
+                  ：独立後6〜12ヶ月で外部業者による実施を検討。
+                </span>
+              </li>
+            )}
             <li className="flex items-start gap-2">
               <Badge type="未対応" />
               <span>
@@ -231,23 +240,21 @@ export default function SecurityPage() {
         <section className="space-y-4">
           <h2 className="text-base font-bold text-slate-900">7. AI基盤（Gemini API）</h2>
           <p className="text-sm leading-7 text-slate-600">
-            安全AIポータルの一部生成AI機能（法令チャット、KY支援、解説生成等）は、環境設定時に
-            Google LLC が提供する <strong>Gemini API（Google AI Studio）</strong>を利用します。
-            化学物質RAのリスクレベル判定は生成AIを使わず、厚生労働省 CREATE-SIMPLE の手法に基づくサイト内の計算で行います。
+            {AI_INPUTS}
           </p>
           <ul className="space-y-3 text-sm text-slate-600">
             <li className="flex items-start gap-2">
               <Badge type="現状" />
               <span>
                 <span className="font-semibold text-slate-700">モデル学習への利用条件</span>
-                ：契約・課金状態とGoogleの適用条件により扱いが異なるため、本サービスだけで入力がモデル学習に利用されないことを一律に保証しません。機密情報・個人情報は入力しないでください。
+                ：{AI_TRAINING}
               </span>
             </li>
             <li className="flex items-start gap-2">
               <Badge type="現状" />
               <span>
-                <span className="font-semibold text-slate-700">プロンプト・応答ログの保持期間</span>
-                ：本アプリケーションはプロンプト・応答本文を永続ログへ保存しません。同一質問の負荷軽減のため、一部応答をプロセス内で最大24時間キャッシュする場合があります。ホスティング事業者・Google側の処理ログは
+                <span className="font-semibold text-slate-700">AI応答の保存とログの保持期間</span>
+                ：{AI_RETENTION}ホスティング事業者のログはその事業者の設定に、Google側の処理ログは
                 <a
                   className="ml-0.5 underline hover:text-emerald-700"
                   href="https://ai.google.dev/gemini-api/terms"
@@ -272,14 +279,14 @@ export default function SecurityPage() {
               <span>
                 <span className="font-semibold text-slate-700">越境移転</span>
                 ：Gemini API の処理は米国およびその他の Google データセンターで行われます。
-                個人情報・健康情報・機密情報を含む入力は外部AIへ送信しない設計です。入力自体を行わないでください。
+                個人情報・健康情報・機密情報は入力しないでください。
               </span>
             </li>
             <li className="flex items-start gap-2">
               <Badge type="現状" />
               <span>
                 <span className="font-semibold text-slate-700">送信前の入力検査</span>
-                ：個人情報・健康情報・機密情報の疑いを検知した場合は自動で伏字化せず、外部送信を止めて入力の削除を求めます。
+                ：入力された文章に個人情報・健康情報・機密情報の疑いを検知した場合は自動で伏字化せず、外部送信を止めて入力の削除を求めます。
               </span>
             </li>
           </ul>
@@ -292,14 +299,14 @@ export default function SecurityPage() {
               <Badge type="未対応" />
               <span>
                 <span className="font-semibold text-slate-700">SOC2 Type2</span>
-                ：未取得。事業の規模に合わせて取得を検討。
+                ：未取得。{!PUBLIC_COMMERCE_PAUSED && "事業の規模に合わせて取得を検討。"}
               </span>
             </li>
             <li className="flex items-start gap-2">
               <Badge type="未対応" />
               <span>
                 <span className="font-semibold text-slate-700">ISO 27001</span>
-                ：未取得。SOC2と同様に法人化後に検討。
+                ：未取得。{!PUBLIC_COMMERCE_PAUSED && "SOC2と同様に法人化後に検討。"}
               </span>
             </li>
             <li className="flex items-start gap-2">

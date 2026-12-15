@@ -11,7 +11,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { PageJsonLd } from "@/components/page-json-ld";
 const _title = "組織管理ダッシュボード｜デモ版";
 const _desc =
-  "安全AIポータル 法人向けの組織管理ダッシュボード（モック）。拠点・部署・受講進捗・安全統括の一元管理。正式リリース前のデモ版です。";
+  `安全AIポータル ${PUBLIC_COMMERCE_PAUSED ? "" : "法人向けの"}組織管理ダッシュボード（モック）。拠点・部署・受講進捗・安全統括の一元管理。正式リリース前のデモ版です。`;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/organization" },
@@ -87,7 +87,7 @@ export default function OrganizationPage() {
       <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-800">
         <p className="font-semibold">デモ版 / モックデータ表示中</p>
         <p className="mt-1">
-          本画面は多拠点向け管理ダッシュボードのUIプレビューです。実データ連携・SSO・権限管理は正式リリース（2026年秋予定）で提供します。
+          本画面は多拠点向け管理ダッシュボードのUIプレビューです。実データ連携・SSO・権限管理は準備中です。
           リリース情報は <Link href="/features" className="underline hover:text-amber-900">/features</Link> を参照してください。
         </p>
       </div>
@@ -228,7 +228,7 @@ export default function OrganizationPage() {
       </section>
 
       <p className="mt-6 text-center text-[11px] text-slate-400">
-        ※ 本画面は構成例を示すモック表示です。実データは正式リリース後（2026年秋予定）に連携されます。
+        ※ 本画面は構成例を示すモック表示です。実データとの連携は準備中です。
       </p>
     </PageContainer>
   );

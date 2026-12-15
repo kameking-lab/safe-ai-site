@@ -216,7 +216,7 @@ export function VoiceMicButton({
   const retry = begin;
   const geminiNotice = (
     <>
-      Google Geminiで処理します。 <Link href="/privacy" className="underline">プライバシーポリシー</Link>
+      補正時は音声認識後の文章をGoogle Geminiで処理します。 <Link href="/privacy" className="underline">プライバシーポリシー</Link>
     </>
   );
 

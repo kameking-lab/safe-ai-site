@@ -30,6 +30,19 @@ describe("/contact page", () => {
     expect(getInquiryPrefill({ category: "training", theme: "hazard-fall" })).toMatchObject({ category: "training", theme: "墜落・転落の安全教育" });
   });
 
+  it.each(["demo", "business-plan", "custom", "lms-waitlist"])("旧リンク %s の営業テーマを停止中は引き継がない", (topic) => {
+    for (const query of [{ category: topic }, { category: "other", theme: topic }, { course: topic }]) {
+      const prefill = getInquiryPrefill(query);
+      if (PUBLIC_COMMERCE_PAUSED) expect(prefill).toEqual({ category: "feedback", theme: "" });
+      else expect(prefill).toMatchObject({ category: "other", topic });
+    }
+  });
+
+  it("AI導入の相談と保護具選定を区別する", () => {
+    expect(getInquiryPrefill({ theme: "ai-utilization" }).category).toBe(PUBLIC_COMMERCE_PAUSED ? "" : "ai");
+    expect(getInquiryPrefill({ theme: "ppe-selection" }).theme).toBe("保護具選定");
+  });
+
   it("renders a reachable no-script email fallback without publishing the private inbox", async () => {
     vi.stubEnv("INQUIRY_PUBLIC_EMAIL", "public@example.invalid");
     vi.stubEnv("INQUIRY_INBOX", "private@example.invalid");

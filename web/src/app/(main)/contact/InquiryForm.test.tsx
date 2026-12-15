@@ -61,11 +61,12 @@ describe("/contact form", () => {
 
   it("shows public reasons then asks only for fields relevant to the selected reason", async () => {
     render(<InquiryForm />);
-    expect(screen.getAllByRole("radio")).toHaveLength(PUBLIC_COMMERCE_PAUSED ? 3 : 5);
+    expect(screen.getAllByRole("radio")).toHaveLength(PUBLIC_COMMERCE_PAUSED ? 2 : 5);
     expect(screen.queryByLabelText("お名前")).toBeNull();
     if (PUBLIC_COMMERCE_PAUSED) {
       expect(screen.queryByRole("radio", { name: "出張講習" })).toBeNull();
       expect(screen.queryByRole("radio", { name: "自動化・業務委託" })).toBeNull();
+      expect(screen.queryByRole("radio", { name: "AI導入の相談" })).toBeNull();
     } else {
       await select("出張講習");
       expect(screen.getByLabelText(/参加人数/, { selector: "input" })).toBeDefined();
@@ -75,9 +76,9 @@ describe("/contact form", () => {
       await select("自動化・業務委託");
       expect(screen.getByLabelText(/予算感/, { selector: "input" })).toBeDefined();
       expect(screen.queryByLabelText(/参加人数/, { selector: "input" })).toBeNull();
+      await select("AI導入の相談");
+      expect(screen.getByLabelText(/会社名・団体名/, { selector: "input" })).toBeDefined();
     }
-    await select("AI導入の相談");
-    expect(screen.getByLabelText(/会社名・団体名/, { selector: "input" })).toBeDefined();
     await select("サイトへのご意見・訂正");
     expect(screen.queryByLabelText(/予算感/, { selector: "input" })).toBeNull();
     expect(screen.queryByLabelText(/電話番号/, { selector: "input" })).toBeNull();
@@ -112,7 +113,7 @@ describe("/contact form", () => {
     const mounted = render(<InquiryForm prefill={prefill} />);
     await waitFor(() => expect(screen.getByLabelText("内容").matches(":enabled")).toBe(true));
     fireEvent.change(screen.getByLabelText("内容"), { target: { value: "開示の依頼" } });
-    await select(PUBLIC_COMMERCE_PAUSED ? "AI導入の相談" : "出張講習");
+    await select(PUBLIC_COMMERCE_PAUSED ? "サイトへのご意見・訂正" : "出張講習");
     expect(screen.getByLabelText("内容")).toHaveProperty("value", "");
     fireEvent.change(screen.getByLabelText("内容"), { target: { value: "講習の相談" } });
     mounted.unmount();
@@ -120,7 +121,7 @@ describe("/contact form", () => {
     render(<InquiryForm prefill={prefill} />);
     await waitFor(() => expect(screen.getByLabelText("内容")).toHaveProperty("value", "開示の依頼"));
     expect(screen.getByRole("radio", { name: "その他", checked: true })).toBeDefined();
-    await select(PUBLIC_COMMERCE_PAUSED ? "AI導入の相談" : "出張講習");
+    await select(PUBLIC_COMMERCE_PAUSED ? "サイトへのご意見・訂正" : "出張講習");
     expect(screen.getByLabelText("内容")).toHaveProperty("value", "講習の相談");
     fireEvent.click(screen.getByRole("button", { name: "下書きを消去" }));
     await select("その他");
@@ -146,7 +147,7 @@ describe("/contact form", () => {
 
   it("uses a shared draft without a prefill and does not extend its lifetime when reading", async () => {
     const mounted = render(<InquiryForm />);
-    await select(PUBLIC_COMMERCE_PAUSED ? "AI導入の相談" : "出張講習");
+    await select(PUBLIC_COMMERCE_PAUSED ? "サイトへのご意見・訂正" : "出張講習");
     fireEvent.change(screen.getByLabelText("内容"), { target: { value: "相談の下書き" } });
     await select("その他");
     const key = draftStorageKey(getInquiryPrefill({}));
@@ -209,7 +210,7 @@ describe("/contact form", () => {
     fetchMock.mockResolvedValueOnce(Response.json({ ok: false }, { status: 503 }));
     fetchMock.mockResolvedValueOnce(Response.json({ ok: true, referenceId: "INQ-123", confirmationSent: false }));
     const prefill = PUBLIC_COMMERCE_PAUSED
-      ? { category: "ai", theme: "AI導入" } as const
+      ? { category: "feedback", theme: "掲載内容の訂正" } as const
       : { category: "automation", theme: "帳票の自動化" } as const;
     render(<InquiryForm prefill={prefill} />);
     await prepare();

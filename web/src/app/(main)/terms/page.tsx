@@ -60,7 +60,7 @@ export default function TermsPage() {
             および労働安全コンサルタント等の専門家の助言を確認してください。
           </p>
           <p className="text-sm leading-7 text-slate-600">
-            AI チャットボット、化学物質リスクアセスメント、KY 支援、Eラーニング解説、
+            AI チャットボット、KY 支援、
             事故事例分析などの AI 生成コンテンツは、出典条文・出典データに基づく参考情報です。
             回答の正確性・網羅性・最新性を保証するものではなく、個別の判断に用いる際は
             必ず原典および専門家の確認を行ってください。
@@ -91,7 +91,7 @@ export default function TermsPage() {
           <h2 className="text-base font-bold text-slate-900">第4条（禁止事項）</h2>
           <p className="text-sm leading-7 text-slate-600">利用者は以下の行為を行ってはなりません。</p>
           <ul className="ml-4 space-y-1 text-sm text-slate-600">
-            <li className="list-disc">本サービスのコンテンツの無断転載・複製・商業利用</li>
+            <li className="list-disc">本サービスのコンテンツを他のウェブサイト・出版物などへ無断で転載すること、再販売・有償で再配布すること</li>
             <li className="list-disc">本サービスのシステムへの不正アクセス・過負荷をかける行為</li>
             <li className="list-disc">虚偽の情報を送信する行為</li>
             <li className="list-disc">法令または公序良俗に違反する行為</li>
@@ -104,6 +104,7 @@ export default function TermsPage() {
           <p className="text-sm leading-7 text-slate-600">
             本サービスのコンテンツ（テキスト・デザイン・ロジック等）に関する知的財産権は、
             運営者または正当な権利者に帰属します。
+            研修資料・安全看板・KY用紙などは、自社やご自身の現場の安全衛生活動に利用できます。会社での業務としての印刷・掲示・社内配布も含みます。
             厚労省等の公的機関が公表した情報を引用・参照する場合は、
             各機関の利用規約に従います。
           </p>
@@ -119,27 +120,21 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <section className="space-y-3">
-          <h2 className="text-base font-bold text-slate-900">{PUBLIC_COMMERCE_PAUSED ? "第7条（解約・返金）" : "第7条（有料プラン・個別の業務委託）"}</h2>
-          <section className="space-y-2">
-            <h3 className="text-sm font-bold text-slate-900">有料プラン（Pro）</h3>
-            {!PUBLIC_COMMERCE_PAUSED && (
-              <>
-                <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.price}</p>
-                <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.payment}</p>
-              </>
-            )}
-            <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.cancellation}</p>
-            <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.refund}</p>
-            {!PUBLIC_COMMERCE_PAUSED && (
+        {!PUBLIC_COMMERCE_PAUSED && (
+          <section className="space-y-3">
+            <h2 className="text-base font-bold text-slate-900">第7条（有料プラン・個別の業務委託）</h2>
+            <section className="space-y-2">
+              <h3 className="text-sm font-bold text-slate-900">有料プラン（Pro）</h3>
+              <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.price}</p>
+              <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.payment}</p>
+              <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.cancellation}</p>
+              <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.refund}</p>
               <p className="text-sm leading-7 text-slate-600">
                 詳しい条件は
                 <Link href="/pricing/terms" className="underline">安全AI Pro の条件・特定商取引法に基づく表示</Link>
                 をご確認ください。
               </p>
-            )}
-          </section>
-          {!PUBLIC_COMMERCE_PAUSED && (
+            </section>
             <section className="space-y-2">
               <h3 className="text-sm font-bold text-slate-900">個別の業務委託（業務自動化・研修・資料作成など）</h3>
               <p className="text-sm leading-7 text-slate-600">
@@ -154,11 +149,11 @@ export default function TermsPage() {
                 具体的な解約・変更・返金条件は、契約成立前に個別の見積・契約へ明記します。
               </p>
             </section>
-          )}
-        </section>
+          </section>
+        )}
 
         <section className="space-y-3">
-          <h2 className="text-base font-bold text-slate-900">第8条（規約の変更）</h2>
+          <h2 className="text-base font-bold text-slate-900">第{PUBLIC_COMMERCE_PAUSED ? 7 : 8}条（規約の変更）</h2>
           <p className="text-sm leading-7 text-slate-600">
             運営者は、必要に応じて本規約を変更することがあります。
             変更後の規約は、本ページに掲載した時点で効力を生じます。
@@ -167,7 +162,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-base font-bold text-slate-900">第9条（反社会的勢力の排除）</h2>
+          <h2 className="text-base font-bold text-slate-900">第{PUBLIC_COMMERCE_PAUSED ? 8 : 9}条（反社会的勢力の排除）</h2>
           <p className="text-sm leading-7 text-slate-600">
             利用者は、現在および将来にわたり、暴力団、暴力団員、暴力団員でなくなった時から5年を経過しない者、
             暴力団準構成員、暴力団関係企業、総会屋、社会運動等標榜ゴロ、特殊知能暴力集団、その他これらに準ずる者
@@ -195,7 +190,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-base font-bold text-slate-900">第10条（準拠法・管轄）</h2>
+          <h2 className="text-base font-bold text-slate-900">第{PUBLIC_COMMERCE_PAUSED ? 9 : 10}条（準拠法・管轄）</h2>
           <p className="text-sm leading-7 text-slate-600">
             本規約の解釈・適用は日本法に準拠します。
             本サービスに関して紛争が生じた場合は、運営者の所在地を管轄する裁判所を

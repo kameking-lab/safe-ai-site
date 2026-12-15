@@ -85,7 +85,7 @@ test.describe("live mode", () => {
     await page.getByRole("button", { name: "質問チャット" }).click();
     const processingNote = page.locator("[data-ai-processing-note]");
     await expect(processingNote).toBeVisible();
-    await expect(processingNote).toContainText("文章はGoogle Geminiで処理します");
+    await expect(processingNote).toContainText("回答は外部AIを使わず、サイト内の法令を検索して作成します");
     await expect(processingNote.getByRole("link", { name: "プライバシー" })).toHaveAttribute("href", "/privacy#external-services");
     await page.getByRole("textbox", { name: "質問入力", exact: true }).fill("施行日はいつですか");
     const chatbotResponsePromise = page.waitForResponse(

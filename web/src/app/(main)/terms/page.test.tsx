@@ -9,18 +9,16 @@ describe("安全AIポータルの利用規約", () => {
   it("第7条のPro条件が特定商取引法に基づく表示と一致する", () => {
     const { container: details } = render(<ProTermsPage />);
     const { container: terms } = render(<TermsPage />);
+    if (PUBLIC_COMMERCE_PAUSED) {
+      expect(details.innerHTML).toBe("");
+      expect(terms.textContent).not.toMatch(/有料プラン|Pro|月額|解約|返金/);
+      expect(terms.querySelector('a[href="/pricing/terms"]')).toBeNull();
+      return;
+    }
     const pro = within(terms).getByRole("heading", { name: "有料プラン（Pro）" }).parentElement;
     assert(pro);
     const clauses = within(pro);
 
-    if (PUBLIC_COMMERCE_PAUSED) {
-      expect(details.innerHTML).toBe("");
-      expect(pro.textContent).not.toContain("月額");
-      expect(clauses.queryByRole("link")).toBeNull();
-      expect(clauses.getByText(/いつでも解約できます/)).toBeDefined();
-      expect(clauses.getByText(/日割りの返金/)).toBeDefined();
-      return;
-    }
     for (const heading of ["販売価格", "支払方法・時期", "解約", "返金"]) {
       const detail = within(details).getByText(heading, { selector: "dt" }).nextElementSibling;
       assert(detail?.textContent);
@@ -29,6 +27,16 @@ describe("安全AIポータルの利用規約", () => {
 
     expect(clauses.getByText(new RegExp(`月額${PRO_MONTHLY_PRICE_YEN.toLocaleString("ja-JP")}円（税込）`))).toBeDefined();
     expect(clauses.getByRole("link", { name: /特定商取引法/ }).getAttribute("href")).toBe("/pricing/terms");
+  });
+
+  it("条番号が連続し、社内利用と再販売の扱いを区別する", () => {
+    const { container } = render(<TermsPage />);
+    const headings = within(container).getAllByRole("heading", { level: 2 });
+    expect(headings).toHaveLength(PUBLIC_COMMERCE_PAUSED ? 9 : 10);
+    headings.forEach((heading, index) => expect(heading.textContent).toMatch(new RegExp("^第" + (index + 1) + "条（")));
+    expect(container.textContent).toContain("自社やご自身の現場の安全衛生活動に利用できます");
+    expect(container.textContent).toContain("無断で転載すること、再販売・有償で再配布すること");
+    expect(container.textContent).not.toContain("商業利用");
   });
 
   it("改定日と、個別の業務委託の相談・契約条件を表示する", () => {

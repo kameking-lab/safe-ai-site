@@ -17,7 +17,10 @@ describe("公開中の販売・受託案内", () => {
     expect(isCommercePausedPath(href)).toBe(false);
   });
 
-  it("有料記事と出品先だけを識別する", () => {
+  it("有料記事・プロフィールと出品先を識別する", () => {
+    for (const suffix of ["", "/", "?utm_source=portal", "/#about"]) {
+      expect(isPaidExternalLink("https://note.com/anzen_ai_jp" + suffix)).toBe(true);
+    }
     for (const key of ["n838317f8153d", "nbd15c4e43c98", "n8fa962d280cd", "n45654cd0b84d", "n1f60da5385ea"]) {
       expect(isPaidExternalLink(`https://note.com/anzen_ai_jp/n/${key}/?utm_source=portal`)).toBe(true);
     }

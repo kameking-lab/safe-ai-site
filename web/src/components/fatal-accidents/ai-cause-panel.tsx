@@ -82,7 +82,7 @@ export function AiCausePanel({ caseId, accidentType }: { caseId: string; acciden
             原因と対策3つを出す
           </button>
           <p className="mt-1 text-xs">
-            Google Geminiで処理します。 <Link href="/privacy" className="underline">プライバシーポリシー</Link>
+            公表事例をGoogle Geminiで分析し、結果を事例ごとに保存します。 <Link href="/privacy" className="underline">プライバシーポリシー</Link>
           </p>
         </>
       )}

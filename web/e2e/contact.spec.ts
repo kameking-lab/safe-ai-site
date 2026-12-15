@@ -16,7 +16,7 @@ test.describe("お問い合わせ", () => {
   test("必須入力フィールドが存在する", async ({ page }) => {
     await page.goto("/contact");
     await expect(page.locator('input[value="training"], input[value="automation"]')).toHaveCount(PUBLIC_COMMERCE_PAUSED ? 0 : 2);
-    const category = page.getByRole("radio", { name: PUBLIC_COMMERCE_PAUSED ? "AI導入の相談" : "出張講習", exact: true });
+    const category = page.getByRole("radio", { name: PUBLIC_COMMERCE_PAUSED ? "サイトへのご意見・訂正" : "出張講習", exact: true });
     await expect(category).not.toBeChecked();
     await expect(page.getByLabel("お名前")).toHaveCount(0);
     await category.check();
@@ -29,6 +29,19 @@ test.describe("お問い合わせ", () => {
     await expect(nameMic).toBeVisible();
     await expect(nameMic).toHaveAccessibleDescription("お名前");
   });
+
+  for (const [url, label] of [["/feedback", "デモの相談"], ["/contact?category=business-plan", "法人プラン"]]) {
+    test(url + " の自動入力", async ({ page }) => {
+      await page.goto(url);
+      if (PUBLIC_COMMERCE_PAUSED) {
+        await expect(page.getByRole("radio", { name: "サイトへのご意見・訂正" })).toBeChecked();
+        await expect(page.getByRole("radio", { name: /AI導入/ })).toHaveCount(0);
+        await expect(page.locator("#inquiry-theme, #inquiry-company, #inquiry-timing, #inquiry-budget")).toHaveCount(0);
+      } else {
+        await expect(page.locator("#inquiry-theme")).toHaveValue(label);
+      }
+    });
+  }
 
   test("?plan=standard でプランバナーが反映される", async ({ page }) => {
     await page.goto("/contact?plan=standard");

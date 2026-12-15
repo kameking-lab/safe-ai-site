@@ -1,5 +1,5 @@
 // Next.js 16 Proxy: request-scoped CSP nonce and Preview deny-by-default.
-import { isCommercePausedPath } from "@/config/commerce-visibility";
+import { PUBLIC_COMMERCE_PAUSED, isCommercePausedPath } from "@/config/commerce-visibility";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   isPreviewSafetyMode,
@@ -138,6 +138,17 @@ export function proxy(request: NextRequest) {
     secureTransport,
   });
   const noScriptChatbot = request.nextUrl.pathname === "/api/chatbot/no-script";
+  // プレビュー環境の一律503より先に、新規購入の入口だけを閉じる。
+  if (PUBLIC_COMMERCE_PAUSED && request.nextUrl.pathname === "/api/stripe/checkout") {
+    return addCspResponseHeaders(
+      NextResponse.json({ error: "Not Found" }, { status: 404, headers: { "Cache-Control": "private, no-store" } }),
+      strictPolicy,
+      preview,
+      development,
+      secureTransport,
+      noScriptChatbot,
+    );
+  }
   if (isCommercePausedPath(request.nextUrl.pathname)) {
     return addCspResponseHeaders(
       NextResponse.redirect(new URL("/", request.url), 307),
