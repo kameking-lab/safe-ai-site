@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { PUBLIC_COMMERCE_PAUSED } from "../src/config/commerce-visibility";
 
 const today = {
   areaId: "kanagawa-yokohama",
@@ -36,7 +37,13 @@ test("トップからKY、横断検索、今日の安全へ進める @smoke", as
 test("旧KY URLとログイン不要の作業・確認・PDF・再訪", async ({ page }) => {
   await page.goto("/ky/photo");
   await expect(page).toHaveURL(/\/ky\?mode=photo$/);
-  await expect(page.getByRole("link", { name: "写真を撮る" })).toBeVisible();
+  if (PUBLIC_COMMERCE_PAUSED) {
+    const camera = page.getByLabel("写真を撮る", { exact: true });
+    await expect(camera).toBeVisible();
+    await expect(camera).toHaveAttribute("capture", "environment");
+  } else {
+    await expect(page.getByRole("link", { name: "写真を撮る" })).toBeVisible();
+  }
   await page.goto("/ky/paper");
   await expect(page).toHaveURL(/\/ky$/);
   await page.getByRole("textbox", { name: "作業の内容" }).fill("足場の組立と外壁の塗装");

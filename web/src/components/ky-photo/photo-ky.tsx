@@ -1004,7 +1004,13 @@ export function PhotoKy({
                   </>
                 )}
                 {PUBLIC_COMMERCE_PAUSED || scope || sample ? (
-                  <PhotoEditor sample={sample} initial={photo} onReady={onPhoto} onBusy={setBusy} />
+                  <PhotoEditor
+                    key={sample ? "sample" : "work"}
+                    sample={sample}
+                    initial={photo}
+                    onReady={onPhoto}
+                    onBusy={setBusy}
+                  />
                 ) : (
                   <div className="pk-row pk-pickers" data-primary-focus={initialMode === "text" || initialMode === "voice" ? undefined : true}>
                     <Link className="pk-primary ui-press" href="/auth/signin?callbackUrl=%2Fky%3Fmode%3Dphoto"><Camera size={20} />写真を撮る</Link>
