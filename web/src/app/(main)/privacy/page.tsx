@@ -1,3 +1,4 @@
+import { AI_INPUTS, AI_RETENTION, AI_TRAINING } from "@/lib/ai-processing-copy";
 import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { OPERATOR_INFO_PATH } from "@/lib/public-operator";
 import type { Metadata } from "next";
@@ -45,7 +46,7 @@ export default function PrivacyPage() {
             <li className="list-disc">通信は暗号化（HTTPS）して送受信します。</li>
             <li className="list-disc">ログインは Google などの外部アカウントで行い、パスワードを当サイトに保存しません。</li>
             <li id="oauth" className="list-disc scroll-mt-24">
-              Google・Apple のログインで受け取るのは、氏名、メールアドレス、プロフィール画像（標準のログイン範囲）だけです。本人確認と、会員のデータ・購入の持ち主の識別に使います。Google Drive、連絡先、カレンダーの権限は要求しません。ログインしなくても資料の閲覧・検索は使えます。登録情報の削除は<a className="underline hover:text-emerald-700" href="/contact?category=other">お問い合わせ</a>（アプリでは「会員・Pro」のアカウント削除）から依頼できます。
+              Google・Apple のログインで受け取るのは、氏名、メールアドレス、プロフィール画像（標準のログイン範囲）だけです。本人確認と、会員のデータ・購入の持ち主の識別に使います。Google Drive、連絡先、カレンダーの権限は要求しません。ログインしなくても資料の閲覧・検索は使えます。登録情報の削除は<a className="underline hover:text-emerald-700" href="/contact?category=other">お問い合わせ</a>（アプリでは{!PUBLIC_COMMERCE_PAUSED && "「会員・Pro」の"}アカウント削除）から依頼できます。
             </li>
             <li className="list-disc">お問い合わせ・ご相談・メール登録の内容は、第3項の目的以外に使いません。問い合わせ受信・フィードバック・メルマガ登録のサーバーログには、氏名・メールアドレス・相談内容を記録しません。</li>
             <li className="list-disc">AIへの質問は、名前や住所などを書かなくても使えます。個人情報らしい入力を検知した場合は外部へ送信しません。</li>
@@ -75,7 +76,7 @@ export default function PrivacyPage() {
           <ul className="ml-4 space-y-1 text-sm text-slate-600">
             <li className="list-disc">
               <span className="font-semibold text-slate-700">お問い合わせフォーム（/contact）</span>
-              から取得する情報は、ご用件、お名前、メールアドレス、本文、任意で入力した会社名・電話番号・希望時期・人数・地域・実施方法・予算感・テーマです。送信確定後、メール配信サービスを経由して運営者へ通知します。受付メールの配信が有効な場合は入力されたメールアドレスへ送信し、受付メールが送信されなかった場合は完了画面に控えを表示します。
+              から取得する情報は、ご用件、お名前、メールアドレス、本文、任意で入力した{!PUBLIC_COMMERCE_PAUSED && "会社名・電話番号・希望時期・人数・地域・実施方法・予算感・"}テーマです。送信確定後、メール配信サービスを経由して運営者へ通知します。受付メールの配信が有効な場合は入力されたメールアドレスへ送信し、受付メールが送信されなかった場合は完了画面に控えを表示します。
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">アクセスログ</span>
@@ -92,7 +93,7 @@ export default function PrivacyPage() {
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">AI 機能の入力内容</span>
-              ：AIチャットボット・化学物質リスクアセスメント・KY支援等に入力された質問文・作業内容は、当該リクエスト処理のためAI事業者（後述）に送信されます
+              ：{AI_INPUTS}
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">メール通知の購読情報</span>
@@ -107,9 +108,11 @@ export default function PrivacyPage() {
         <section id="purpose" className="scroll-mt-24 space-y-3">
           <h2 className="text-base font-bold text-slate-900">3. 利用目的</h2>
           <ul className="ml-4 space-y-1 text-sm text-slate-600">
-            <li className="list-disc">お問い合わせ・導入相談への返信、見積り、打合せ調整</li>
-            <li className="list-disc">業務自動化、AI活用、講習・研修、講習会資料、マニュアル・手順書作成の相談受付、返信、見積り、打合せ調整</li>
-            <li className="list-disc">AI機能（法令チャットボット、化学物質リスクアセスメント、KY支援、業種別Eラーニング要約、事故事例分析）の提供</li>
+            <li className="list-disc">{PUBLIC_COMMERCE_PAUSED ? "お問い合わせへの返信、掲載内容の訂正、不具合や個人情報に関するご請求への対応" : "お問い合わせ・導入相談への返信、見積り、打合せ調整"}</li>
+            {!PUBLIC_COMMERCE_PAUSED && (
+              <li className="list-disc">業務自動化、AI活用、講習・研修、講習会資料、マニュアル・手順書作成の相談受付、返信、見積り、打合せ調整</li>
+            )}
+            <li className="list-disc">AI機能（法令チャット、KY支援、音声入力の補正、建設計算ツールの検索支援、事故事例分析）の提供</li>
             <li className="list-disc">気象警報・安全情報のメール通知配信（購読者のみ）</li>
             <li className="list-disc">月次メールダイジェスト（法改正・労災速報のまとめ）の配信（購読者のみ）。解除時は配信停止状態に変更します。コンタクト情報自体の削除は、お問い合わせ窓口から別途請求できます</li>
             <li className="list-disc">サービスの安定運用・障害調査・不正アクセス防止・セキュリティ確保</li>
@@ -132,7 +135,7 @@ export default function PrivacyPage() {
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">生成AI</span>
-              ：Google LLC（米国・Gemini API）— 法令チャットボット、化学物質RA、KY支援、Eラーニング解説等の生成に利用。入力内容は Google のポリシーに従い処理されます
+              ：Google LLC（米国・Gemini API）— 第2項に記載したAI機能に利用。入力内容は Google のポリシーに従い処理されます
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">気象データ</span>
@@ -140,7 +143,7 @@ export default function PrivacyPage() {
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">決済</span>
-              ：ウェブのPro購読はStripe、iOSアプリの購読はApple（App Store）とRevenueCatで処理します。会員対応ID、商品・取引識別子、購読期間・購入環境・購読イベントを購入処理、復元、権利確認、二重購入防止のために扱います。カード情報は決済事業者が処理します
+              ：{!PUBLIC_COMMERCE_PAUSED && "ウェブのPro購読はStripe、"}iOSアプリの購読はApple（App Store）とRevenueCatで処理します。会員対応ID、商品・取引識別子、購読期間・購入環境・購読イベントを購入処理、復元、権利確認、二重購入防止のために扱います。カード情報は決済事業者が処理します
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">メール送信</span>
@@ -174,12 +177,12 @@ export default function PrivacyPage() {
           </p>
           <ul className="ml-4 space-y-1 text-sm text-slate-600">
             <li className="list-disc">
-              <span className="font-semibold text-slate-700">モデル学習への非利用</span>
-              ：Google の有料サービスとして構成された Gemini API は、Google の当該サービス条件に従って処理されます。契約・課金状態により条件が異なるため、本サービスだけで学習利用の有無を一律に保証するものではありません。
+              <span className="font-semibold text-slate-700">モデル学習への利用条件</span>
+              ：{AI_TRAINING}
             </li>
             <li className="list-disc">
-              <span className="font-semibold text-slate-700">ログ保持期間</span>
-              ：会員向けAIでは、操作の重複実行防止・結果再取得・利用枠管理のため、AI応答をデータベースへ保存します。30日経過後の保守処理で削除対象となり、保守処理の実行時まで残る場合があります。一部チャット応答にはプロセス内の最大24時間キャッシュもあります。ホスティング事業者・Google 側の処理ログは
+              <span className="font-semibold text-slate-700">AI応答の保存とログの保持期間</span>
+              ：{AI_RETENTION}ホスティング事業者のログはその事業者の設定に、Google側の処理ログは
               <a
                 className="ml-0.5 underline hover:text-emerald-700"
                 href="https://ai.google.dev/gemini-api/terms"
@@ -193,7 +196,7 @@ export default function PrivacyPage() {
             <li className="list-disc">
               <span className="font-semibold text-slate-700">個人情報・機密情報の入力禁止</span>
               ：氏名・住所・電話番号・メールアドレス・社員番号・健康情報、および顧客先・現場の機密情報は入力しないでください。
-              AI機能では疑いを検知した場合に外部送信を止めますが、検知をすり抜ける可能性があるため、利用者による入力回避が前提です。
+              入力された文章にこれらの情報が含まれる疑いを検知した場合に外部送信を止めますが、検知をすり抜ける可能性があるため、利用者による入力回避が前提です。
             </li>
             <li className="list-disc">
               <span className="font-semibold text-slate-700">越境移転</span>
@@ -215,10 +218,12 @@ export default function PrivacyPage() {
           <h2 className="text-base font-bold text-slate-900">5. 保有期間</h2>
           <ul className="ml-4 space-y-1 text-sm text-slate-600">
             <li className="list-disc">購入監査情報：退会後も取引所有者を監査用の仮名IDへ置き換え、不正利用・重複購入の確認のため7年間保持します。完全に匿名化された情報という意味ではありません。</li>
-            <li className="list-disc">会員のAI応答：30日経過後の保守処理で削除対象。退会処理では会員に紐付く利用操作と応答を削除します。</li>
+            <li className="list-disc">会員の利用記録に含まれるAI応答は、記録作成から30日経過後の保守処理で削除対象になります。退会時の削除やキャッシュについては第4-2項をご覧ください。</li>
             <li className="list-disc">お問い合わせ情報：対応終了後 3 年間</li>
-            <li className="list-disc">{PUBLIC_COMMERCE_PAUSED ? "業務自動化に関する相談情報" : "業務自動化相談情報"}：受付が完了した場合、対応・契約管理のため対応終了後3年間。受付未完了またはdry-runでは本サイトの相談DBへ保存せず、正式受付として扱いません</li>
-            <li className="list-disc">アクセスログ：Vercel の保持設定に準じて最大 30 日（セキュリティ調査中は延長）</li>
+            {!PUBLIC_COMMERCE_PAUSED && (
+              <li className="list-disc">業務自動化相談情報：受付が完了した場合、対応・契約管理のため対応終了後3年間。受付未完了またはdry-runでは本サイトの相談DBへ保存せず、正式受付として扱いません</li>
+            )}
+            <li className="list-disc">アクセスログ：Vercel のプラン・保持設定に従います。</li>
             <li className="list-disc">Cookie・ローカルストレージ：利用者の端末に保存。ブラウザ設定より削除可能</li>
             <li className="list-disc">メール通知の購読情報：解除後は配信停止状態として保持される場合があります。情報自体の削除はお問い合わせ窓口から請求できます</li>
           </ul>
@@ -354,12 +359,18 @@ export default function PrivacyPage() {
         </section>
         <section id="ky-photo" className="space-y-3">
           <h2 className="text-base font-bold text-slate-900">写真からKYの記録</h2>
-          <p className="text-sm leading-7 text-slate-600">危険と対策の候補を作るため、「危険を探す」を押すと、入力した説明と天気をGoogleのGeminiに送ります。写真を使う場合は、端末で顔を自動で探してぼかし、ぼかしを確かめてもらってから送ります（自動では見落とすことがあるため、指でなぞってぼかせます）。位置情報は消してから送ります。写真はAIでの解析のあと、サーバーには残しません。参加者の名前・顔写真・サインは参加確認用で、AIには送りません。</p>
-          <p className="text-sm leading-7 text-slate-600">記録は端末に、Proのクラウド保存（初回に同意を得ます）では本人だけが開ける非公開領域に保存します。保存期間は3年です。Proの解約後90日間は保存済みPDFを取り出せ、90日を過ぎたクラウドの記録は消します。退会したときは、クラウドの記録をすべて消します。「保存した記録」の「削除」で、写真とサインを含む記録を、料金プランに関係なくいつでも消せます。端末には、記録と、入力を楽にするため最近の参加者の名前（30人まで）を残します。共有端末では端末を使う人がこれらを見られます。</p>
+          <p className="text-sm leading-7 text-slate-600">危険と対策の候補を作るため、「危険を探す」を押すと、入力した説明と天気をGoogleのGeminiに送ります。写真を使う場合は、端末で顔を自動で探してぼかし、ぼかしを確かめてもらってから送ります（自動では見落とすことがあるため、指でなぞってぼかせます）。位置情報は消してから送ります。解析処理では写真を当サイトのサーバーに保存しません。参加者の名前・顔写真・サインは参加確認用で、AIには送りません。</p>
+          <p className="text-sm leading-7 text-slate-600">作成中の下書きは写真や参加者情報を含めて端末に保存します。最後の保存から24時間を過ぎた下書きは、次の読み込み時に削除します。
+            完成した記録は端末に保存するか、初回の同意を得て{!PUBLIC_COMMERCE_PAUSED && "Proの"}クラウドの非公開領域に保存します。
+            記録の保存期間は作成から3年です。期限切れの記録は、端末では記録や一覧の読み込み時に、クラウドでは保守処理で削除します。
+            {PUBLIC_COMMERCE_PAUSED
+              ? "アプリの購読期間が終了した場合、終了時までにクラウドに保存した記録は、終了から90日経過後の保守処理でも削除対象になります。"
+              : "Proの購読期間終了後90日間は期限内の保存済みPDFを取り出せます。90日経過後の保守処理でクラウドの記録を削除します。"}
+            退会したときは、クラウドの記録をすべて消します。「保存した記録」の「削除」で、写真とサインを含む記録を{!PUBLIC_COMMERCE_PAUSED && "、料金プランに関係なく"}いつでも消せます。次の入力に使うため、端末には前回の作業内容や参加者・確認者の名前も残ります。共有端末では端末を使う人がこれらを見られます。</p>
         </section>
         <section id="ios-app" className="scroll-mt-24 space-y-3">
           <h2 className="text-base font-bold text-slate-900">iOSアプリのデータ処理</h2>
-          <p className="text-sm leading-7 text-slate-600">ログイン資格情報は端末のKeychain、表示設定等は端末ストレージに保存します。Apple・GoogleのログインとRevenueCatの購入処理に会員対応IDを使用します。退会時、ウェブ購読は現在の支払い期間の終了日に解約します。App Storeの購読は先にApp Storeで解約してください。Apple、Stripe、RevenueCat側に残る購入記録は各社の方針に従い、本サービスの退会だけで同時に削除されるものではありません。外部事業者側のデータ削除についてはお問い合わせ窓口で受け付けます。</p>
+          <p className="text-sm leading-7 text-slate-600">ログイン資格情報は端末のKeychain、表示設定等は端末ストレージに保存します。Apple・GoogleのログインとRevenueCatの購入処理に会員対応IDを使用します。{!PUBLIC_COMMERCE_PAUSED && "退会時、ウェブ購読は現在の支払い期間の終了日に解約します。"}App Storeの購読は先にApp Storeで解約してください。Apple、{!PUBLIC_COMMERCE_PAUSED && "Stripe、"}RevenueCat側に残る購入記録は各社の方針に従い、本サービスの退会だけで同時に削除されるものではありません。外部事業者側のデータ削除についてはお問い合わせ窓口で受け付けます。</p>
         </section>
     </PageContainer>
   );

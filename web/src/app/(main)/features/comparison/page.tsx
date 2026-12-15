@@ -51,7 +51,7 @@ const COMPARISON_ROWS: Row[] = [
     category: "機能",
     item: "AIアシスタント",
     values: {
-      anzen: "△ 検証済み収録資料の根拠候補を表示。生成法令回答は停止中",
+      anzen: "△ 検証済み収録資料の根拠候補を表示。設定に応じて質問と直近の会話をGoogle Geminiに送信",
       legacy: "△ 製品により搭載／非搭載",
       paper: "× 人手のみ",
     },
@@ -155,7 +155,7 @@ const COMPARISON_ROWS: Row[] = [
       paper: "顧問契約・スポット相談を別途",
     },
   },
-].filter(({ item }) => !PUBLIC_COMMERCE_PAUSED || !["初期導入コスト", "ランニングコスト"].includes(item));
+].filter(({ item }) => !PUBLIC_COMMERCE_PAUSED || !["初期導入コスト", "ランニングコスト", "コンサル相談"].includes(item));
 
 const METHOD_META: Record<Method, { label: string; sub: string; accent: string }> = {
   anzen: {

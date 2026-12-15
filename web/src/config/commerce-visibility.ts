@@ -1,7 +1,10 @@
-// false に戻すと再公開。決済処理や既存会員の権利には影響しない。
+// false に戻すと再公開。ウェブの新規購入も停止。アプリの購入処理や既存会員の権利は維持する。
 export const PUBLIC_COMMERCE_PAUSED = true;
 
 export const COMMERCE_PATHS = [
+  "/bcp",
+  "/insurance",
+  "/dpa",
   "/pricing",
   "/services/automation",
   "/services/training",
@@ -31,6 +34,7 @@ export function isPaidExternalLink(href: string): boolean {
     return false;
   }
   if (url.hostname === "coconala.com" || url.hostname.endsWith(".coconala.com")) return true;
+  if (url.hostname === "note.com" && /^\/anzen_ai_jp\/*$/.test(url.pathname)) return true;
   const article = /^\/anzen_ai_jp\/n\/([^/]+)\/*$/.exec(url.pathname);
   return url.hostname === "note.com" && !!article && PAID_NOTE_ARTICLES.has(article[1]);
 }

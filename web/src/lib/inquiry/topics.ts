@@ -83,11 +83,15 @@ export function legacyAutomationHref(type: string | undefined) {
 }
 
 export function isPublicInquiryCategory(category: InquiryCategory | ""): boolean {
-  return !PUBLIC_COMMERCE_PAUSED || (category !== "training" && category !== "automation");
+  return !PUBLIC_COMMERCE_PAUSED || category === "" || category === "feedback" || category === "other";
 }
 
 export function getInquiryPrefill(query: InquiryQuery): InquiryPrefill {
   const prefill = resolveInquiryPrefill(query);
+  // /feedback の既存リダイレクト先も category=demo。旧リンク・テーマ・講座IDを同様に扱う。
+  if (PUBLIC_COMMERCE_PAUSED && prefill.category === "other" && prefill.topic && prefill.topic !== "ppe-selection") {
+    return { category: "feedback", theme: "" };
+  }
   return isPublicInquiryCategory(prefill.category) ? prefill : { category: "", theme: "" };
 }
 

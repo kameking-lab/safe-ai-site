@@ -577,7 +577,7 @@ export const FEATURE_PORTFOLIO = [
     reason: "現場頻度は高いが、Visual KYTや今日の安全から使う実務帳票だから。",
     userValue: "現場条件と確認状態を残したKY用紙を作成・印刷できる。",
     dataSource: "利用者入力、端末内保存、確認済みの入力支援候補。",
-    aiApiIntegration: "ブラウザ内入力支援・印刷。外部AIへの現場情報送信なし。",
+    aiApiIntegration: "ブラウザ内入力支援・印刷。AI提案を実行すると、設定に応じて作業内容・作業条件をGoogle Geminiに送信します。",
     operationalStatus: "operational",
     operationalReadiness: "公開運用中。未確認版と提出・承認状態を区別。",
     seoValue: "KY用紙・KYシートの継続検索需要がある。",

@@ -387,7 +387,14 @@ describe("販売・受託ページの一時停止", () => {
     expect(response.headers.get("location")).toBe(PUBLIC_COMMERCE_PAUSED ? "https://example.test/" : null);
   });
 
-  it.each(["/api/stripe/webhook", "/api/mobile/v1/billing/config", "/account", "/contact?category=training"])("%s を転送しない", (path) => {
+  it("ウェブの購入開始はプレビューでも停止中は404を返す", () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const response = proxy(new NextRequest("https://example.test/api/stripe/checkout", { method: "POST" }));
+    expect(response.status).toBe(PUBLIC_COMMERCE_PAUSED ? 404 : 503);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+  });
+
+  it.each(["/api/webhooks/stripe", "/api/stripe/webhook", "/api/mobile/v1/billing/config", "/account", "/contact?category=training"])("%s を転送しない", (path) => {
     const response = proxy(new NextRequest("https://example.test" + path));
     expect(response.headers.get("location")).toBeNull();
   });

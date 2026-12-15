@@ -6,6 +6,7 @@
 //   NEXT_PUBLIC_SITE_URL - サイトのベースURL
 //   DATABASE_URL         - 必須。未設定時は決済をfail-closed
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Stripe from "stripe";
 import { createHash } from "node:crypto";
 import { auth } from "@/auth";
@@ -25,6 +26,7 @@ function getStripe(): Stripe | null {
 }
 
 export async function POST(req: Request) {
+  if (PUBLIC_COMMERCE_PAUSED) return privateJson({ error: "Not Found" }, 404);
   if (!isPaidModeReady() || !prisma) {
     return privateJson({ error: "決済機能は現在ご利用いただけません。" }, 503);
   }

@@ -186,7 +186,7 @@ export function ChatPanel({
           {isSending ? "送信中..." : "送信"}
         </button>
       </div>
-      <AiProcessingNote />
+      <AiProcessingNote siteSearchOnly />
       {status === "success" && !error && (
         <p className="mt-2 text-xs leading-5 text-emerald-700">
           応答を受信しました。

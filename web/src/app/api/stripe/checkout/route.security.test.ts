@@ -1,4 +1,6 @@
 // @vitest-environment node
+// 公開再開時の購入処理自体の安全対策も常に検証する。
+vi.mock("@/config/commerce-visibility", () => ({ PUBLIC_COMMERCE_PAUSED: false }));
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock('@/lib/mobile/pro-sales-gate',()=>({assertProSalesOpen:vi.fn(async()=>{}),PRO_SALES_PAUSED_MESSAGE:'今月のPro新規受付は終了しました。来月1日に再開します。'}));
 import { assertProSalesOpen } from '@/lib/mobile/pro-sales-gate';

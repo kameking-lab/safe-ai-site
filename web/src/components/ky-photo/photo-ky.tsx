@@ -1046,7 +1046,7 @@ export function PhotoKy({
                       {faces === null ? faceFailMessage : faces ? `顔 ${faces}つをぼかしました` : "顔は見つかりませんでした"}
                     </small>
                   )}
-                  <small>写真はGoogle Geminiで処理します（<Link href="/privacy" className="underline">プライバシー</Link>）</small>
+                  <small>説明・天気と確認した写真はGoogle Geminiで処理します（<Link href="/privacy" className="underline">プライバシー</Link>）</small>
                 </>}
                 {next(busy ? "準備中…" : "危険と対策の候補を出す", () => void analyze(), !photo && !description.trim() && !sample)}
                 {photo && !sample && description.trim() && (
