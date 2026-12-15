@@ -8,7 +8,7 @@ describe("安全AI編集部のnote導線", () => {
     render(<Footer />);
 
     const freeGuide = screen.getByRole("link", {
-      name: /無料：2m高所作業の確認順/,
+      name: PUBLIC_COMMERCE_PAUSED ? /^2m高所作業の確認順/ : /無料：2m高所作業の確認順/,
     });
     const paidTemplate = screen.queryByRole("link", {
       name: /有料：作業計画・KY・点検の5点テンプレート/,

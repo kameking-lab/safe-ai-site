@@ -1,5 +1,6 @@
 "use client";
 
+import { MANAGEMENT_LABEL } from "@/lib/pro-terms-copy";
 import { useState } from "react";
 
 export function ManagePlanButton() {
@@ -33,7 +34,7 @@ export function ManagePlanButton() {
         aria-busy={loading}
         className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {loading ? "Stripeへ移動中..." : "プラン管理"}
+        {loading ? "Stripeへ移動中..." : MANAGEMENT_LABEL}
       </button>
       {error && (
         <div className="mt-2 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2">

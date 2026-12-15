@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { useState } from "react";
 import { Mail } from "lucide-react";
 import type { Industry } from "@/lib/newsletter";
@@ -138,7 +139,7 @@ export function NewsletterForm({ compact = false, onSuccess }: Props) {
       </button>
 
       <p className="text-center text-xs text-slate-400 leading-5">
-        週1回（月曜9時）配信。いつでも配信停止できます。無料。
+        週1回（月曜9時）配信。いつでも配信停止できます。{!PUBLIC_COMMERCE_PAUSED && "無料。"}
       </p>
       <PrivacyNote variant="message" />
     </form>

@@ -6,7 +6,7 @@ import { RelatedSafetyNoteGuides } from "./related-note-guides";
 describe("安全資格とnote記事の対応", () => {
   it("第一種衛生管理者だけに公表問題の有料プレビューを表示する", () => {
     const { unmount } = render(<RelatedSafetyNoteGuides courseId="first-class-health-officer" />);
-    expect(screen.getByRole("link", { name: /noteで無料記事を読む/ }).getAttribute("href")).toContain("/n/n286d5c187239?");
+    expect(screen.getByRole("link", { name: PUBLIC_COMMERCE_PAUSED ? /noteで記事を読む/ : /noteで無料記事を読む/ }).getAttribute("href")).toContain("/n/n286d5c187239?");
     if (PUBLIC_COMMERCE_PAUSED) {
       expect(screen.queryByText(/有料記事/)).toBeNull();
       expect(screen.getAllByRole("link")).toHaveLength(1);
@@ -24,7 +24,7 @@ describe("安全資格とnote記事の対応", () => {
 
   it("第二種衛生管理者には共通の無料試験当日ガイドだけを表示する", () => {
     render(<RelatedSafetyNoteGuides courseId="second-class-health-officer" />);
-    expect(screen.getByRole("link", { name: /noteで無料記事を読む/ }).getAttribute("href")).toContain("/n/n286d5c187239?");
+    expect(screen.getByRole("link", { name: PUBLIC_COMMERCE_PAUSED ? /noteで記事を読む/ : /noteで無料記事を読む/ }).getAttribute("href")).toContain("/n/n286d5c187239?");
     expect(screen.queryByText("有料記事・無料部分あり")).toBeNull();
   });
 

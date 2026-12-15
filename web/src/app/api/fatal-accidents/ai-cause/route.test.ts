@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const store = new Map<string, { caseId: string; cause: string; measures: string[] }>();
@@ -67,20 +68,22 @@ describe("事故事例のAI「原因と対策3つ」", () => {
     expect(store.size).toBe(0);
   });
 
-  it("未ログインは401、無料は403", async () => {
+  it("公開中は未ログイン・一般会員とも利用でき、販売再開時は401・403", async () => {
+    generateContent.mockResolvedValue({ text: JSON.stringify(good) });
     member.id = null;
-    expect((await post(SAMPLE)).status).toBe(401);
+    expect((await post(SAMPLE)).status).toBe(PUBLIC_COMMERCE_PAUSED ? 200 : 401);
+    store.clear();
     member.id = "user-1";
     member.plan = "free";
-    expect((await post(SAMPLE)).status).toBe(403);
-    expect(generateContent).not.toHaveBeenCalled();
+    expect((await post(SAMPLE)).status).toBe(PUBLIC_COMMERCE_PAUSED ? 200 : 403);
+    expect(generateContent).toHaveBeenCalledTimes(PUBLIC_COMMERCE_PAUSED ? 2 : 0);
   });
 
   it("無料の人は見本の事例の保存済みの答えだけ見られる", async () => {
     store.set(SAMPLE, { caseId: SAMPLE, ...good });
     member.plan = "free";
     expect(await (await get(SAMPLE)).json()).toEqual({ state: "ready", analysis: good });
-    expect((await (await get("2023-D-000001")).json()).state).toMatch(/locked|NOT_FOUND/);
+    expect((await (await get("2023-D-000001")).json()).state).toBe(PUBLIC_COMMERCE_PAUSED ? "empty" : "locked");
   });
 
   it("利用者の文字はAIに送らない（事例IDだけを数えて、本文はサーバーで読む）", async () => {

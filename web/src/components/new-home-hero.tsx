@@ -102,7 +102,7 @@ export function NewHomeHero() {
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
             {isEn
               ? "A research project on AI and DX for occupational safety and health. One-stop support for field operations in construction, manufacturing, transportation, healthcare, and forestry."
-              : "職長・一人親方・安全衛生担当者・作業者が、気象確認、KY、法令・資格調査を一連の業務として進めるための実務ポータルです。主要機能は無料で利用できます。"}
+              : "職長・一人親方・安全衛生担当者・作業者が、気象確認、KY、法令・資格調査を一連の業務として進めるための実務ポータルです。" + (PUBLIC_COMMERCE_PAUSED ? "" : "主要機能は無料で利用できます。")}
           </p>
           <div className="mx-auto mt-3 max-w-3xl rounded-xl border border-sky-200 bg-sky-50/95 px-4 py-3 text-left text-xs leading-5 text-slate-700 dark:border-sky-700 dark:bg-sky-950/70 dark:text-slate-200">
             <p>

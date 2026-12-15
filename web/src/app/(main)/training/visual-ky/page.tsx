@@ -21,7 +21,7 @@ import {
 const HUB_PATH = "/training/visual-ky";
 const TITLE = "5分でできる ビジュアルKYT｜危険予知訓練イラスト・問題";
 const DESCRIPTION =
-  "現場イラストから危険箇所を探し、事故につながる理由、優先対策、作業中止条件を5分で学ぶ無料KYT。個人学習、朝礼、講師進行、KY用紙連携に対応します。";
+  `現場イラストから危険箇所を探し、事故につながる理由、優先対策、作業中止条件を5分で学ぶ${PUBLIC_COMMERCE_PAUSED ? "" : "無料"}KYT。個人学習、朝礼、講師進行、KY用紙連携に対応します。`;
 
 // 日替わり問題をJST 0:00境界で前日キャッシュなしに切り替える。
 export const dynamic = "force-dynamic";
@@ -43,7 +43,7 @@ export async function generateMetadata({
       "危険予知訓練",
       "危険予知訓練 イラスト",
       "KY 問題",
-      "KYT 無料",
+      PUBLIC_COMMERCE_PAUSED ? "KYT" : "KYT 無料",
       "朝礼 KY",
       "安全教育 イラスト",
       "建設業 KYT",

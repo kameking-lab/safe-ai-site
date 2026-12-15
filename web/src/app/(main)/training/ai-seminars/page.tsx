@@ -21,7 +21,7 @@ import { FeatureMascotCompanion } from "@/components/feature-mascot-companion";
 
 const TITLE = "AI実務研修｜生成AIを仕事で安全に使う社内研修";
 const DESCRIPTION =
-  "メール、報告書、一次資料調査、文章レビュー、安全な依頼への書換えを具体例で学ぶAI実務研修。第一弾「AIチャット仕事術」を音声、PowerPoint、PDF付きで無料公開しています。";
+  `メール、報告書、一次資料調査、文章レビュー、安全な依頼への書換えを具体例で学ぶAI実務研修。第一弾「AIチャット仕事術」を音声、PowerPoint、PDF付きで${PUBLIC_COMMERCE_PAUSED ? "" : "無料"}公開しています。`;
 
 export async function generateMetadata({
   searchParams,

@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 /**
  * 横断検索（/search・⌘K）へ「機能・ツールの目的地ページ」を収載するためのブラウザ安全な射影源。
  *
@@ -338,7 +339,7 @@ export const EXTRA_DESTINATION_PAGES: SitePageSearchSeed[] = [
     // ＝法改正レコード(revision)・通達(notice)の権威クエリを汚さない（ペルソナ/機能ページと同方針）。
     id: 'page-/whats-new',
     title: '新着情報ハブ',
-    subtitle: '法改正・労災速報・通達・報道を新着順に一元表示（出典リンク付き・無料・RSS対応）',
+    subtitle: '法改正・労災速報・通達・報道を新着順に一元表示（出典リンク付き・' + (PUBLIC_COMMERCE_PAUSED ? '' : '無料・') + 'RSS対応）',
     url: '/whats-new',
     keywords: ['新着情報', '新着', '更新情報', '最新情報', '速報', '一元表示', 'RSS'],
   },

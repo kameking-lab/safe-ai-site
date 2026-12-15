@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 /* eslint-disable @typescript-eslint/no-explicit-any -- loose test doubles for the Prisma delegate surface */
 import { beforeEach,afterEach,it,expect,vi } from 'vitest';
 vi.mock('./pro-sales-gate',()=>({assertProSalesOpen:vi.fn(async()=>{}),lockProSalesOpen:vi.fn(async()=>{})}));
@@ -79,7 +80,7 @@ it('reads display rights after the member lock, like chat reservation, when a re
 });
 it.each(['revoked','expired','stale','other-environment'])('does not use %s ledger evidence as Pro in a snapshot',async condition=>{
  state.grants=[{userId:'member',provider:'app_store',environment:condition==='other-environment'?'SANDBOX':'PRODUCTION',expiresAt:new Date(Date.now()+(condition==='expired'?-1:86400000)),checkedAt:new Date(Date.now()-(condition==='stale'?86400001:0)),revoked:condition==='revoked'}];
- const rights=await getEntitlement('member',{snapshot:true});expect(rights.plan).toBe('free');expect(rights.limits.law_chat).toBe(3);expect(state.fetches).toBe(0);
+ const rights=await getEntitlement('member',{snapshot:true});expect(rights.plan).toBe('free');expect(rights.limits.law_chat).toBe(PUBLIC_COMMERCE_PAUSED ? 50 : 3);expect(state.fetches).toBe(0);
 });
 it('does not sell while the first purchase awaits server verification in a snapshot',async()=>{
  state.intent={id:'fixture-intent',source:'app_store',status:'pending',stage:'store_started'};

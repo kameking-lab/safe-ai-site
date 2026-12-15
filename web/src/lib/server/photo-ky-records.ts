@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { getServiceSupabase } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { cloudOwnerFor } from "@/lib/server/cloud-owner-key";
@@ -66,16 +67,19 @@ export async function purgePhotoRecords() {
 export async function eraseAllPhotoRecordsFor(owner: string) {
   const db = getServiceSupabase();
   if (!db) return;
+  await eraseOwnerRecords(db, owner);
+}
+
+async function eraseOwnerRecords(db: SupabaseClient, owner: string, insertedThrough?: string) {
   for (let round = 0; round < 1000; round++) {
-    const { data, error } = await db
-      .from(table)
-      .select("id,owner,photo_path,pdf_pages,participants")
-      .eq("owner", owner)
-      .limit(20);
+    const query = db.from(table).select("id,owner,photo_path,pdf_pages,participants").eq("owner", owner);
+    if (insertedThrough) query.lte("inserted_at", insertedThrough);
+    const { data, error } = await query.limit(20);
     if (error) throw new Error("storage_unavailable");
     if (!data.length) break;
     await Promise.all(data.map((row) => erasePhotoRecord(db, row)));
   }
+  if (insertedThrough) return; // 登録地点は引き続き使用する。
   const areas = await db.from("ky_photo_areas").delete().eq("owner", owner);
   if (areas.error) throw new Error("storage_unavailable");
 }
@@ -102,10 +106,14 @@ export async function purgeLapsedPhotoRecords(now = new Date()) {
   for (const [userId, end] of lastPaid) {
     if (end > cutoff.getTime()) continue;
     const owner = cloudOwnerFor(userId);
-    const { count } = await db.from(table).select("id", { count: "exact", head: true }).eq("owner", owner);
+    // 新たに保存できる記録は過去の解約で消さない。端末の作業日ではなくサーバーの保存日時を使う。
+    const insertedThrough = PUBLIC_COMMERCE_PAUSED ? new Date(end).toISOString() : undefined;
+    const query = db.from(table).select("id", { count: "exact", head: true }).eq("owner", owner);
+    if (insertedThrough) query.lte("inserted_at", insertedThrough);
+    const { count } = await query;
     if (!count) continue;
     try {
-      await eraseAllPhotoRecordsFor(owner);
+      await eraseOwnerRecords(db, owner, insertedThrough);
       erased += 1;
     } catch {
       // 1人の失敗で止めない。翌日にもう一度試す。

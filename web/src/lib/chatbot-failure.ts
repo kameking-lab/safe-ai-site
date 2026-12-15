@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 /**
  * /api/chatbot/stream の失敗応答を、画面に出せる1文と「再試行で直るか」に読み替える。
  *
@@ -42,13 +43,15 @@ export function readChatbotFailure(body: unknown): ChatbotFailure {
       ? (record.error as Record<string, unknown>)
       : null;
   const code = text(nested?.code) ?? text(record.code);
-  const message = text(nested?.message) ?? text(record.message) ?? text(record.error);
+  const message = PUBLIC_COMMERCE_PAUSED && code === "DAILY_LIMIT_REACHED" && (nested?.upgrade || /無料|有料|Pro|購入/.test(String(nested?.message ?? "")))
+    ? "今日の利用上限に達しました。"
+    : text(nested?.message) ?? text(record.message) ?? text(record.error);
   const retryable =
     record.retryable === false || nested?.retryable === false
       ? false
       : code
         ? !NOT_RETRYABLE.has(code)
         : true;
-  const upgrade = code === "DAILY_LIMIT_REACHED" && nested?.upgrade === true;
+  const upgrade = !PUBLIC_COMMERCE_PAUSED && code === "DAILY_LIMIT_REACHED" && nested?.upgrade === true;
   return { message, code, retryable, upgrade };
 }

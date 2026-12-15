@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import { withSiteOpenGraph } from "@/lib/seo-metadata";
 import { PageContainer } from "@/components/layout";
@@ -136,7 +137,7 @@ export default function SecurityPage() {
               <Badge type="予定" />
               <span>
                 <span className="font-semibold text-slate-700">SAML SSO / SCIM</span>
-                ：法人向けプランで提供予定（独立後12ヶ月以降）。
+                {!PUBLIC_COMMERCE_PAUSED && "：法人向けプランで提供予定（独立後12ヶ月以降）。"}
               </span>
             </li>
           </ul>

@@ -1,11 +1,13 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { useEffect, useState } from "react";
 
 let pending: Promise<boolean> | null = null;
 
-/** ログイン中の人が Pro かどうか（1ページで1回だけ問い合わせる）。未ログイン・取得失敗は false。 */
+/** 機能の利用可否専用。契約状態は変更しない。 */
 export function readProPlan(): Promise<boolean> {
+  if (PUBLIC_COMMERCE_PAUSED) return Promise.resolve(true);
   pending ??= fetch("/api/me/entitlements", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
     .then((body: { plan?: string } | null) => body?.plan === "pro")
@@ -14,8 +16,9 @@ export function readProPlan(): Promise<boolean> {
 }
 
 export function useProPlan(): boolean {
-  const [pro, setPro] = useState(false);
+  const [pro, setPro] = useState<boolean>(PUBLIC_COMMERCE_PAUSED);
   useEffect(() => {
+    if (PUBLIC_COMMERCE_PAUSED) return;
     let alive = true;
     void readProPlan().then((value) => alive && setPro(value));
     const refresh = () => {

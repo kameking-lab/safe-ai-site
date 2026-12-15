@@ -24,8 +24,8 @@ export function AboutResearchDeclaration() {
       </h2>
       <p className="mt-3 text-sm leading-6 text-slate-700">
         {isEn
-          ? "Operating costs are covered personally by the maintainer. Notices, accident cases, and chemical-substance information are published free of charge with primary sources, and we welcome feedback from field practitioners, researchers, and regulators."
-          : "安全AIポータル編集部が、通達・事故事例・化学物質情報を一次ソース付きで無料公開し、現場担当者・研究者・行政の皆さまから広くフィードバックを募っています。"}
+          ? PUBLIC_COMMERCE_PAUSED ? "We publish notices, accident cases, and chemical information with primary sources and welcome feedback from field practitioners, researchers, and regulators." : "Operating costs are covered personally by the maintainer. Notices, accident cases, and chemical-substance information are published free of charge with primary sources, and we welcome feedback from field practitioners, researchers, and regulators."
+          : `安全AIポータル編集部が、通達・事故事例・化学物質情報を一次ソース付きで${PUBLIC_COMMERCE_PAUSED ? "" : "無料"}公開し、現場担当者・研究者・行政の皆さまから広くフィードバックを募っています。`}
       </p>
       {!PUBLIC_COMMERCE_PAUSED && (
         <p className="mt-2 text-sm leading-6 text-slate-700">

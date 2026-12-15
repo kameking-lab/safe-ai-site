@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 // Kept as TypeScript (not JSON) so it does not count toward the deployment
 // storage guard's non-runtime JSON budget.
 const productPolicy = {
@@ -12,5 +13,10 @@ const productPolicy = {
   proBurstPerMinute: 10,
   monthlyBudgetYen: 50000,
 };
+
+/** Feature access only. Never use this to infer a subscription or purchase status. */
+export function effectiveLimits(plan: keyof typeof productPolicy.limits) {
+  return productPolicy.limits[PUBLIC_COMMERCE_PAUSED ? "pro" : plan];
+}
 
 export default productPolicy;

@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, IdCard, Languages, ShieldCheck } from "lucide-react";
@@ -115,7 +116,7 @@ export default function ForeignWorkersHubPage() {
             <StatusBadge tone="info">在留{RESIDENCE_STATUS_INDEX.all.length}資格</StatusBadge>
             <StatusBadge tone="info">教材{totalMaterials}本</StatusBadge>
             <StatusBadge tone="info">{MATERIAL_LANGUAGES.length}言語対応</StatusBadge>
-            <StatusBadge tone="safe">無料</StatusBadge>
+            {!PUBLIC_COMMERCE_PAUSED && <StatusBadge tone="safe">無料</StatusBadge>}
           </ConclusionCard>
 
           {/* 柱0: 最上部はアイコンファーストの2大動線 — 読まなくても行き先が分かる */}

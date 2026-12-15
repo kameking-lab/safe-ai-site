@@ -17,7 +17,7 @@ export async function ProMembership({ userId }: { userId: string }) {
     return (
       <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-700">
         <p className="font-semibold">会員の権利を確認できませんでした。</p>
-        <p className="mt-1">二重請求を避けるため購入は止めています。時間をおいて再読み込みしてください。</p>
+        <p className="mt-1">{!PUBLIC_COMMERCE_PAUSED && "二重請求を避けるため購入は止めています。"}時間をおいて再読み込みしてください。</p>
         {management}
       </section>
     );
@@ -26,7 +26,7 @@ export async function ProMembership({ userId }: { userId: string }) {
     const until = rights.expiresAt ? new Date(rights.expiresAt).toLocaleDateString("ja-JP") : null;
     return (
       <section className="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-sm text-slate-800">
-        <p className="text-lg font-bold">安全AI Pro</p>
+        <p className="text-lg font-bold">{PUBLIC_COMMERCE_PAUSED ? "契約情報" : "安全AI Pro"}</p>
         {until ? <p className="mt-1">次回更新・有効期限：{until}</p> : null}
         {management}
         {rights.source === "app_store" ? (
@@ -37,7 +37,7 @@ export async function ProMembership({ userId }: { userId: string }) {
   }
   return (
     <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-800">
-      <p className="text-lg font-bold">無料会員</p>
+      <p className="text-lg font-bold">{PUBLIC_COMMERCE_PAUSED ? "会員" : "無料会員"}</p>
       {management}
       {!PUBLIC_COMMERCE_PAUSED && (
         <>
@@ -53,7 +53,7 @@ export async function ProMembership({ userId }: { userId: string }) {
           </p>
         </>
       )}
-      <p className="mt-1 text-[11px] leading-4 text-slate-500">購入済みの方は、購入したときと同じ方法（Google / Apple）でログインしてください。</p>
+      {!PUBLIC_COMMERCE_PAUSED && <p className="mt-1 text-[11px] leading-4 text-slate-500">購入済みの方は、購入したときと同じ方法（Google / Apple）でログインしてください。</p>}
     </section>
   );
 }

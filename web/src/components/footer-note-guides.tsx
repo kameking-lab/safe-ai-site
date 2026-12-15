@@ -5,7 +5,7 @@ const NOTE_GUIDES = [
   {
     id: "free",
     href: "https://note.com/anzen_ai_jp/n/nbe0fafcf0f34?utm_source=anzen_ai_portal&utm_medium=referral&utm_campaign=height_2m_note_funnel&utm_content=free_guide",
-    label: "無料：2m高所作業の確認順",
+    label: PUBLIC_COMMERCE_PAUSED ? "2m高所作業の確認順" : "無料：2m高所作業の確認順",
   },
   {
     id: "paid",

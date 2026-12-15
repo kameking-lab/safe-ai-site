@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -64,7 +65,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!category) return {};
   const path = `${SAFETY_IMAGE_LIBRARY_PATH}/category/${category.id}`;
   const count = SAFETY_IMAGE_THEMES.filter((theme) => theme.category === category.id).length;
-  const title = `${category.label}｜現場安全看板を無料編集`;
+  const title = PUBLIC_COMMERCE_PAUSED ? `${category.label}｜現場安全看板を編集` : `${category.label}｜現場安全看板を無料編集`;
   const description = `${category.description} オリジナル${count}点を、文字編集・5言語・JPEG・PNG・PDF・市場サイズで利用できます。`;
   const first = SAFETY_IMAGE_THEMES.find((theme) => theme.category === category.id);
   return {

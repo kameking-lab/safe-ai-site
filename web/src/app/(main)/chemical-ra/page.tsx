@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CreateSimplePanel } from "@/components/chemical-ra/create-simple-panel";
@@ -9,7 +10,7 @@ import { inspectChemicalNavigationQuery } from "@/lib/chemical/query-safety";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { JsonLd } from "@/components/json-ld";
 import { ChemicalRaNoScriptFallback } from "./chemical-ra-noscript";
-const _title = "化学物質リスクアセスメント｜その場でリスクレベル判定（無料）";
+const _title = PUBLIC_COMMERCE_PAUSED ? "化学物質リスクアセスメント｜その場でリスクレベル判定" : "化学物質リスクアセスメント｜その場でリスクレベル判定（無料）";
 const _desc =
   "物質名かCAS番号を入れて作業条件を選ぶだけで、吸入・経皮吸収・爆発火災のリスクレベル（Ⅰ〜Ⅳ）をその場で判定。換気や手袋などレベルを下げる対策も同じ計算で再評価し、保存・印刷・CSVで記録できます。厚生労働省 CREATE-SIMPLE の手法に基づく計算。";
 

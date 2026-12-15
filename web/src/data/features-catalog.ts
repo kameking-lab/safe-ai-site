@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 /**
  * 機能紹介ページ群で使う機能カタログ
  * - /features （トップ）
@@ -663,13 +664,13 @@ const ALL_FEATURES: FeatureItem[] = [
   },
   {
     slug: "edu-pack",
-    title: "法定教育スライドパック（無償）",
+    title: PUBLIC_COMMERCE_PAUSED ? "法定教育スライドパック" : "法定教育スライドパック（無償）",
     summary: "法定科目との照合をやり直すため公開停止中",
     description:
       "旧教材は法定科目、講師要件、対象時点、外部レビューの再確認中です。検証済みの一般公開教材は現在0件です。",
     href: "/education/pack",
     category: "education",
-    tags: ["特別教育", "無償教材", "スライド", "熱中症", "フルハーネス"],
+    tags: ["特別教育", PUBLIC_COMMERCE_PAUSED ? "教材" : "無償教材", "スライド", "熱中症", "フルハーネス"],
   },
   // 管理ツール
   {

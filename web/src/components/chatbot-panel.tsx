@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { AiProcessingNote } from "@/components/ai-processing-note";
 import { ChatThinking, useChatMascot } from "@/components/chat-thinking";
 
@@ -454,7 +455,7 @@ export function ChatbotPanel({
             setInput(text);
             return;
           }
-          if (failure.code === "UNAUTHORIZED") setInput(text);
+          if (failure.code === "UNAUTHORIZED" || (PUBLIC_COMMERCE_PAUSED && failure.code === "DAILY_LIMIT_REACHED")) setInput(text);
           setError(failure.message);
           if (failure.retryable) setRetryableQuestion(text);
           return;

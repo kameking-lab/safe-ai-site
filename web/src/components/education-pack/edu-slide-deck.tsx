@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -74,7 +75,7 @@ function CoverSlide({ deck, meta, stats }: { deck: EduDeck; meta: EduDeckMeta; s
         <div>
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">
             <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
-            無償・申請不要・編集可
+            {!PUBLIC_COMMERCE_PAUSED && "無償・"}申請不要・編集可
           </span>
           {deck.titleEn && <p className="mt-3 text-xs font-semibold tracking-widest text-slate-400">{deck.titleEn}</p>}
           <h2 className="mt-1 text-2xl font-bold leading-tight text-slate-900 sm:text-4xl">{deck.title}</h2>

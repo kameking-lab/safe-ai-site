@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { Suspense, use } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -77,7 +78,7 @@ export function HomeLP({ latestNews }: HomeProps) {
                   </Link>
                 ))}
               </nav>
-              <p className={styles.free}>写真の利用にはログインが必要です。</p>
+              <p className={styles.free}>{PUBLIC_COMMERCE_PAUSED ? "クラウド保存にはログインが必要です。" : "写真の利用にはログインが必要です。"}</p>
             </div>
             <Link href="/risk" prefetch={false} className={styles.risk}>
               <Sun aria-hidden="true" />

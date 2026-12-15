@@ -74,9 +74,9 @@ export function RelatedSafetyNoteGuides({ courseId }: { courseId: string }) {
       <ul className="mt-4 space-y-3">
         {guides.map((guide) => (
           <li key={guide.key} className="rounded-2xl border border-slate-300 bg-white p-4 dark:border-slate-600 dark:bg-slate-950">
-            <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+            {!PUBLIC_COMMERCE_PAUSED && <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
               {guide.access === "free" ? "無料記事" : "有料記事・無料部分あり"}
-            </p>
+            </p>}
             <h3 className="mt-1 font-black text-slate-950 dark:text-white">{guide.title}</h3>
             <p className="mt-1 text-sm leading-6 text-slate-700 dark:text-slate-200">{guide.purpose}</p>
             {guide.purchase ? (
@@ -99,7 +99,7 @@ export function RelatedSafetyNoteGuides({ courseId }: { courseId: string }) {
               rel="sponsored noopener noreferrer"
               className="mt-3 inline-flex min-h-11 items-center font-black text-sky-900 underline decoration-2 underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 dark:text-sky-200"
             >
-              {guide.access === "free" ? "noteで無料記事を読む" : "noteで無料部分を読む"} ↗
+              {PUBLIC_COMMERCE_PAUSED ? "noteで記事を読む" : guide.access === "free" ? "noteで無料記事を読む" : "noteで無料部分を読む"} ↗
               <span className="sr-only">（新しいタブで開きます）</span>
             </a>
             )}

@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -28,7 +29,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const theme = getSafetyImageTheme((await params).slug);
   if (!theme) return {};
-  const title = `${theme.title}｜安全看板を無料編集・ダウンロード`;
+  const title = PUBLIC_COMMERCE_PAUSED ? `${theme.title}｜安全看板を編集・ダウンロード` : `${theme.title}｜安全看板を無料編集・ダウンロード`;
   const description = `${theme.title}のオリジナル安全看板。文字なし・推奨文字入り・自由編集を5言語、JPEG・PNG・PDF、A4・A3・市場サイズで利用できます。`;
   return {
     title,

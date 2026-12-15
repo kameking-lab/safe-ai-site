@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { useState, type ReactNode } from "react";
 import { Mail, MailCheck } from "lucide-react";
 import { ConclusionCard } from "@/components/ui/conclusion-card";
@@ -32,7 +33,7 @@ export function NewsletterPanel({ children }: Props) {
           tone="info"
           icon={Mail}
           title="未登録"
-          description="週1回・無料。毎週月曜 9:00 に通達・事故事例・法改正・安全活動をまとめてお届け。"
+          description={PUBLIC_COMMERCE_PAUSED ? "週1回。毎週月曜 9:00 に通達・事故事例・法改正・安全活動をまとめてお届け。" : "週1回・無料。毎週月曜 9:00 に通達・事故事例・法改正・安全活動をまとめてお届け。"}
           action={{ href: "#newsletter-form", label: "登録する" }}
         />
       )}
@@ -45,7 +46,7 @@ export function NewsletterPanel({ children }: Props) {
         className="scroll-mt-20 rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm sm:p-8"
       >
         <div className="mb-6">
-          <h2 className="text-lg font-bold text-slate-900">無料で登録する</h2>
+          <h2 className="text-lg font-bold text-slate-900">{!PUBLIC_COMMERCE_PAUSED && "無料で"}登録する</h2>
           <p className="mt-1 text-xs text-slate-500">
             毎週月曜日 9:00 配信。スパムなし。いつでも配信停止できます。
           </p>

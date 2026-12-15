@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { IndustryContent } from "@/types/industry-content";
 
 export const healthcareContent: IndustryContent = {
@@ -419,7 +420,7 @@ export const healthcareContent: IndustryContent = {
     "介護 第14次労働災害防止計画",
     "医療 BCP 感染症",
     "医療 災害ゼロ",
-    "医療福祉 安全衛生計画書 テンプレート 無料",
+    PUBLIC_COMMERCE_PAUSED ? "医療福祉 安全衛生計画書 テンプレート" : "医療福祉 安全衛生計画書 テンプレート 無料",
     "医療福祉 KY 例 PDF",
     "医療福祉 年次安全衛生計画 サンプル",
   ],

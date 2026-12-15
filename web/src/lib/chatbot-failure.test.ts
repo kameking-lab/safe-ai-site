@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { describe, expect, it } from "vitest";
 import { readChatbotFailure } from "./chatbot-failure";
 
@@ -32,7 +33,7 @@ describe("readChatbotFailure（チャット失敗応答の読み替え）", () =
   });
 
   it("無料枠の上限で購入できる経路なら upgrade を立てる（Pro の上限には立てない）", () => {
-    expect(readChatbotFailure({ error: { code: "DAILY_LIMIT_REACHED", message: "今日の無料3回はここまでです。", plan: "free", upgrade: true } }).upgrade).toBe(true);
+    expect(readChatbotFailure({ error: { code: "DAILY_LIMIT_REACHED", message: "今日の無料3回はここまでです。", plan: "free", upgrade: true } }).upgrade).toBe(!PUBLIC_COMMERCE_PAUSED);
     expect(readChatbotFailure({ error: { code: "DAILY_LIMIT_REACHED", message: "本日の上限", plan: "pro", upgrade: false } }).upgrade).toBe(false);
     expect(readChatbotFailure({ error: { code: "BURST_LIMITED", upgrade: true } }).upgrade).toBe(false);
   });

@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -44,9 +45,9 @@ import {
   COPILOT_FEATURE_PEERS,
 } from "@/components/json-ld";
 
-const title = "労働災害 業種別 分析レポート｜5業種5,000件超の自動集計（無料）";
+const title = PUBLIC_COMMERCE_PAUSED ? "労働災害 業種別 分析レポート｜5業種5,000件超の自動集計" : "労働災害 業種別 分析レポート｜5業種5,000件超の自動集計（無料）";
 const description =
-  "労働災害 業種別 分析レポート — 建設業・製造業・運輸業・医療福祉・サービス業の5業種について、厚労省データと curated 事例を統合した5,000件超の労働災害を自動分析。事故型・原因・推奨対策・関連法令を業種別に無料で確認。解説は /guides/industry-accident-reports を参照。";
+  `労働災害 業種別 分析レポート — 建設業・製造業・運輸業・医療福祉・サービス業の5業種について、厚労省データと curated 事例を統合した5,000件超の労働災害を自動分析。事故型・原因・推奨対策・関連法令を業種別に${PUBLIC_COMMERCE_PAUSED ? "" : "無料で"}確認。解説は /guides/industry-accident-reports を参照。`;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/accidents-reports" },

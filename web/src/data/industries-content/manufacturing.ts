@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { IndustryContent } from "@/types/industry-content";
 
 export const manufacturingContent: IndustryContent = {
@@ -442,7 +443,7 @@ export const manufacturingContent: IndustryContent = {
     "製造業 第14次労働災害防止計画",
     "製造業 化学物質規制 2026",
     "製造業 ISO45001 認証",
-    "製造業 安全衛生計画書 テンプレート 無料",
+    PUBLIC_COMMERCE_PAUSED ? "製造業 安全衛生計画書 テンプレート" : "製造業 安全衛生計画書 テンプレート 無料",
     "製造業 KY 例 PDF",
     "製造業 はさまれ 巻き込まれ リスクアセスメント",
     "じん肺 予防 対策 製造業",

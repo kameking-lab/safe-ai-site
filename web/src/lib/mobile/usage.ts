@@ -1,3 +1,5 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
+import { effectiveLimits } from './product-policy';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash,randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
@@ -16,32 +18,52 @@ const context=new AsyncLocalStorage<{plan:Plan;operationId?:string;sandbox?:true
 export function productionAiAllowed(){return !context.getStore()?.sandbox;}
 /** The free daily limit carries the member's plan so the client can offer Pro (never to a Pro member). */
 class DailyLimitError extends Error{constructor(readonly plan:Plan){super('DAILY_LIMIT_REACHED');}}
+const burstMessage='短時間の利用が集中しています。60秒後に再度お試しください。';
+function dailyMessage(feature:AiFeature,plan:Plan|null){
+  if(!PUBLIC_COMMERCE_PAUSED && plan==='free'){
+    return `今日の無料${product.limits.free[feature]}回はここまでです。日本時間の0時にまた使えます。`;
+  }
+  return '本日の上限に達しました。日本時間の次の0時に回復します。';
+}
 /** Pro can be bought from where the request came from: App Store in the app, Stripe on the web. */
-export async function upgradeAvailable(request:Request,plan:Plan|null){return plan!=='pro' && (isNativeRequest(request)?appStoreSalesReady():webProSalesReady()) && !(await proSalesStatus().catch(()=>({paused:true}))).paused;}
+export async function upgradeAvailable(request:Request,plan:Plan|null){return !PUBLIC_COMMERCE_PAUSED && plan!=='pro' && (isNativeRequest(request)?appStoreSalesReady():webProSalesReady()) && !(await proSalesStatus().catch(()=>({paused:true}))).paused;}
 /**
- * Anonymous web and app visitors share the free daily allowance once web Pro is on sale,
- * counted per visitor (IP-derived, HMAC'd) for the JST day. Before sales open this is a no-op, so
- * the site keeps its free-to-browse behaviour with only the abuse limits.
+ * Anonymous web and app visitors share a daily allowance while commerce is paused or web Pro is on sale,
+ * counted per visitor (IP-derived, HMAC'd) for the JST day.
  * 送信前は上限の確認だけ（増やさない）。数えるのは回答（生成または根拠なしの助言）が返った時だけ
  * ＝入力不備・同意なし・文字コード違反などで断った送信は数えない（recordAnonymousAnswer）。
  */
-function freeDailyPolicy(feature:AiFeature){const {day}=jstKeys();return {routeKey:`free-${feature}-${day}`,limit:product.limits.free[feature],windowMs:86400000};}
+function trackVisitors(){return PUBLIC_COMMERCE_PAUSED || webProSalesReady();}
+function visitorDailyPolicy(feature:AiFeature){const {day}=jstKeys();return {routeKey:`free-${feature}-${day}`,limit:effectiveLimits('free')[feature],windowMs:86400000};}
 /** Display only: execution rechecks this same server-side counter in withUsage. */
 export async function anonymousQuota(request:Request,feature:AiFeature){
-  const policy=freeDailyPolicy(feature);const {resetAt}=jstKeys();
-  const remaining=webProSalesReady()?(await peekSharedRateLimit({policy,rawSubject:getRateLimitSubject(request)})).remaining:policy.limit;
+  const policy=visitorDailyPolicy(feature);const {resetAt}=jstKeys();
+  const remaining=trackVisitors()?(await peekSharedRateLimit({policy,rawSubject:getRateLimitSubject(request)})).remaining:policy.limit;
   return {limit:policy.limit,used:policy.limit-remaining,reserved:0,remaining,resetAt};
 }
 export async function anonymousFreeAllowance(request:Request,feature:AiFeature){
-  if(!webProSalesReady())return null;
-  const {resetAt}=jstKeys();const policy=freeDailyPolicy(feature);
+  if(!trackVisitors())return null;
+  const {resetAt}=jstKeys();const policy=visitorDailyPolicy(feature);
   const result=await peekSharedRateLimit({policy,rawSubject:getRateLimitSubject(request)});
-  if(result.allowed)return null;
-  return json({error:{code:'DAILY_LIMIT_REACHED',message:`今日の無料${policy.limit}回はここまでです。日本時間の0時にまた使えます。`,resetAt,plan:'free',upgrade:await upgradeAvailable(request,'free')}},429);
+  if(result.allowed){
+    if(PUBLIC_COMMERCE_PAUSED){
+      const burst=await consumeSharedRateLimit({
+        policy:{routeKey:`visitor-burst-${feature}`,limit:product.proBurstPerMinute,windowMs:60000},
+        rawSubject:getRateLimitSubject(request),
+      });
+      if(!burst.allowed){
+        const response=json({error:{code:'BURST_LIMITED',message:burstMessage}},429);
+        response.headers.set('Retry-After','60');
+        return response;
+      }
+    }
+    return null;
+  }
+  return json({error:{code:'DAILY_LIMIT_REACHED',message:dailyMessage(feature,'free'),resetAt,plan:'free',upgrade:await upgradeAvailable(request,'free')}},429);
 }
 async function recordAnonymousAnswer(request:Request,feature:AiFeature){
-  if(!webProSalesReady())return;
-  await consumeSharedRateLimit({policy:freeDailyPolicy(feature),rawSubject:getRateLimitSubject(request)});
+  if(!trackVisitors())return;
+  await consumeSharedRateLimit({policy:visitorDailyPolicy(feature),rawSubject:getRateLimitSubject(request)});
 }
 /** 回答が返った応答だけ onAnswered を待ってから返す（SSE は最後の meta を見て判定）。 */
 async function afterAnswer(response:Response,feature:AiFeature,onAnswered:()=>Promise<void>):Promise<Response>{
@@ -65,7 +87,7 @@ export function jstKeys(now=new Date()){
 }
 export function checkBudget(committed:number,reserved:number,next:number,plan:Plan){
   if(![committed,reserved,next].every(n=>Number.isSafeInteger(n)&&n>=0) || next<=0 || committed+reserved+next>product.monthlyBudgetYen)throw new Error('AI_BUDGET_STOPPED');
-  if(plan==='free' && committed+reserved+next>=45000)throw new Error('AI_BUDGET_FREE_PAUSED');
+  if(!PUBLIC_COMMERCE_PAUSED && plan==='free' && committed+reserved+next>=45000)throw new Error('AI_BUDGET_FREE_PAUSED');
 }
 /** Every paid provider call, including web KY and internal retries, shares this ledger. */
 export type ProviderBound={model:string;inputBytes:number;imageTokens?:1100;maxOutputTokens:number};
@@ -210,18 +232,19 @@ export async function withUsage(request:Request,feature:AiFeature,run:(request:R
     if(isNativeRequest(request) || feature==='ky_photo' || feature==='voice_fix' || new URL(request.url).pathname==='/api/fatal-accidents/ai-cause')return json({error:{code:'ENTITLEMENT_SYNC_PENDING',message:'サーバーの共通利用枠を確認できません。'}},503);
     return run(request);
   }
-  // Anonymous web and native visitors share the route's anonymous
-  // rate limits and counts). Per-member quotas do not apply to them, but every
-  // provider call still reserves against the shared monthly budget as plan 'free'.
+  // Browser and native guests share visitor counts and the same monthly budget.
   let authenticatedWebMember:string|null=null;
   if(!isNativeRequest(request) || isNativeGuestRequest(request)){
     let signedIn:string|null=null;
     if(!isNativeGuestRequest(request)){try{signedIn=await webMemberId();}catch{signedIn=null;}}
     authenticatedWebMember=signedIn;
     if(!signedIn){
-      if(feature==='ky_photo' || feature==='voice_fix')return json({error:{code:'UNAUTHORIZED'}},401);
+      if(PUBLIC_COMMERCE_PAUSED && !isNativeGuestRequest(request) &&
+        (feature==='ky_photo' || feature==='voice_fix' || new URL(request.url).pathname==='/api/fatal-accidents/ai-cause') &&
+        request.headers.get('origin')!==new URL(request.url).origin)return json({error:{code:'FORBIDDEN'}},403);
+      if(!PUBLIC_COMMERCE_PAUSED && (feature==='ky_photo' || feature==='voice_fix'))return json({error:{code:'UNAUTHORIZED'}},401);
       let limited:Response|null;
-      try{limited=await anonymousFreeAllowance(request,feature);}catch{return json({error:{code:'ENTITLEMENT_SYNC_PENDING',message:'無料枠を確認できないため、いまはAIを止めています。時間をおいてお試しください。'}},503);}
+      try{limited=await anonymousFreeAllowance(request,feature);}catch{return json({error:{code:'ENTITLEMENT_SYNC_PENDING',message:PUBLIC_COMMERCE_PAUSED?'利用状況を確認できません。時間をおいてお試しください。':'無料枠を確認できないため、いまはAIを止めています。時間をおいてお試しください。'}},503);}
       if(limited)return limited;
       return context.run({plan:'free'},async()=>afterAnswer(await run(request),feature,()=>recordAnonymousAnswer(request,feature)));
     }
@@ -249,7 +272,7 @@ export async function withUsage(request:Request,feature:AiFeature,run:(request:R
   try{
     if(authenticatedWebMember && !['GET','HEAD'].includes(request.method) && request.headers.get('origin')!==new URL(request.url).origin)throw new Error('FORBIDDEN');
     const userId=authenticatedWebMember??await member(request);
-    if(feature==='ky_photo' && isNativeRequest(request) && await isGuestUser(userId))throw new Error('UNAUTHORIZED');
+    if(!PUBLIC_COMMERCE_PAUSED && feature==='ky_photo' && isNativeRequest(request) && await isGuestUser(userId))throw new Error('UNAUTHORIZED');
     stage='quota_reservation';operation=await reserve(request,userId,feature,entitlementSurface(request));
     // An app guest (bought or restored without registering) is anonymous: creating another
     // guest must not reset the visitor's free allowance, so a free guest also uses the shared one.
@@ -277,7 +300,12 @@ export async function withUsage(request:Request,feature:AiFeature,run:(request:R
     const known=['UNAUTHORIZED','FORBIDDEN','INVALID_REQUEST','OPERATION_PENDING','OPERATION_RELEASED','DAILY_LIMIT_REACHED','BURST_LIMITED','ENTITLEMENT_SYNC_PENDING','AI_BUDGET_STOPPED','AI_BUDGET_FREE_PAUSED'];const code=e instanceof Error&&known.includes(e.message)?e.message:'ENTITLEMENT_SYNC_PENDING';
     const limitPlan=e instanceof DailyLimitError?e.plan:null;
     console.warn('[ai-request]',JSON.stringify({feature,stage,code,plan:operation?.plan??limitPlan??'unknown'}));
-    const message=code==='DAILY_LIMIT_REACHED'?(limitPlan==='free'?`今日の無料${product.limits.free[feature]}回はここまでです。日本時間の0時にまた使えます。`:'本日の上限に達しました。日本時間の次の0時に回復します。'):code==='UNAUTHORIZED'?'AIを利用するには会員ログインが必要です。':code==='BURST_LIMITED'?'短時間の利用が集中しています。60秒後に再度お試しください。':code==='OPERATION_PENDING'?'同じ操作を処理中です。再送せず、処理の完了をお待ちください。':'サーバーの安全な実行条件を確認できません。権利の再確認をお試しください。';
+    const message=code==='DAILY_LIMIT_REACHED' ? dailyMessage(feature,limitPlan)
+      : code==='UNAUTHORIZED' ? 'AIを利用するには会員ログインが必要です。'
+      : code==='BURST_LIMITED' ? burstMessage
+      : code==='OPERATION_PENDING' ? '同じ操作を処理中です。再送せず、処理の完了をお待ちください。'
+      : PUBLIC_COMMERCE_PAUSED && code==='AI_BUDGET_STOPPED' ? '現在の利用上限に達しました。'
+      : 'サーバーの安全な実行条件を確認できません。権利の再確認をお試しください。';
     const result=json({error:{code,message,resetAt:jstKeys().resetAt,...(limitPlan?{plan:limitPlan,upgrade:await upgradeAvailable(request,limitPlan)}:{})}},code==='UNAUTHORIZED'?401:code==='FORBIDDEN'?403:code.includes('LIMIT')?429:503);
     if(code==='BURST_LIMITED')result.headers.set('Retry-After','60');return result;
   }

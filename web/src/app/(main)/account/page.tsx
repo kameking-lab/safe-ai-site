@@ -14,9 +14,10 @@ import { ProMembership } from "./pro-membership";
 import { MembershipRefreshButton } from "@/components/membership-refresh-button";
 
 import { PageJsonLd } from "@/components/page-json-ld";
+const description = PUBLIC_COMMERCE_PAUSED ? "会員情報と保存された検索履歴" : "無料のサイト機能と保存された検索履歴";
 export const metadata: Metadata = {
   title: "マイページ",
-  description: "無料のサイト機能と保存された検索履歴",
+  description,
   robots: { index: false, follow: false },
 };
 
@@ -101,7 +102,7 @@ export default async function AccountPage({ searchParams }: Props) {
   return (
     <PageContainer width="narrow" paddingY="none" className="py-8">
       {/* SEO: WebPage + BreadcrumbList */}
-      <PageJsonLd name="マイページ" description="無料のサイト機能と保存された検索履歴" path="/account" />
+      <PageJsonLd name="マイページ" description={description} path="/account" />
       <h1 className="text-2xl font-bold text-slate-900">マイページ</h1>
       <p className="mt-2 text-sm text-slate-500">{session.user.email}</p>
 
@@ -112,9 +113,9 @@ export default async function AccountPage({ searchParams }: Props) {
         </div>
       )}
 
-      {webProSalesReady() && userId ? <ProMembership userId={userId} /> : <ConclusionCard
+      {(webProSalesReady() || (PUBLIC_COMMERCE_PAUSED && process.env.MOBILE_LEDGER_ENABLED === "true")) && userId ? <ProMembership userId={userId} /> : <ConclusionCard
         tone={conclusion.tone}
-        value={PAID_MODE ? planLabel : "無料"}
+        value={PUBLIC_COMMERCE_PAUSED ? "会員" : PAID_MODE ? planLabel : "無料"}
         title={conclusion.title}
         description={conclusion.description}
         action={

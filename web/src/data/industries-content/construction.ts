@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { IndustryContent } from "@/types/industry-content";
 
 export const constructionContent: IndustryContent = {
@@ -434,7 +435,7 @@ export const constructionContent: IndustryContent = {
     "建設業 朝礼 司会 進行",
     "建設業 新規入場者教育 様式",
     "建設業 安全衛生委員会 議事録",
-    "建設業 安全衛生計画書 テンプレート 無料",
+    PUBLIC_COMMERCE_PAUSED ? "建設業 安全衛生計画書 テンプレート" : "建設業 安全衛生計画書 テンプレート 無料",
     "建設業 KY 例 PDF",
     "建設業 年次安全衛生計画 サンプル",
     "石綿 事前調査 2022年 電子届出 義務",

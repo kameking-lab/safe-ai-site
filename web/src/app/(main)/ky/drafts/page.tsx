@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import { JsonLd, howToSchema } from "@/components/json-ld";
 import { KyZeroFrictionBuilder } from "@/components/ky-paper/ky-zero-friction-builder";
@@ -7,7 +8,7 @@ import { withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
 
 const TITLE = "KYを作る｜危険・対策候補とKY用紙PDF";
 const DESC =
-  "作業内容から検証済みの危険・対策候補を提示。地域の気象・WBGT、メンバー、端末内31日保存、A4 PDFに対応した無料KY作成ツールです。";
+  `作業内容から検証済みの危険・対策候補を提示。地域の気象・WBGT、メンバー、端末内31日保存、A4 PDFに対応した${PUBLIC_COMMERCE_PAUSED ? "" : "無料"}KY作成ツールです。`;
 
 export const metadata: Metadata = {
   title: TITLE,

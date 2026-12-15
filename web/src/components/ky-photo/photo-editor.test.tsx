@@ -63,6 +63,9 @@ it("keeps the photo and turns manual blur on when automatic face blur fails", as
   render(
     <PhotoEditor initial="" sample={false} onReady={ready} onBusy={vi.fn()} />,
   );
+  // ページを開いただけでは先読みせず、写真を選ぼうとした時点で読む。
+  expect(images.prefetchFaceModel).not.toHaveBeenCalled();
+  fireEvent.pointerDown(screen.getByText("写真を選ぶ"));
   expect(images.prefetchFaceModel).toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText("写真を選ぶ"), {
     target: { files: [new File(["photo"], "site.jpg")] },

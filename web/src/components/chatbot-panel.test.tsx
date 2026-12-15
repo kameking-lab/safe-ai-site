@@ -1801,7 +1801,7 @@ it("認証失敗で質問を入力欄に戻す", async () => {
 it("サーバー検証済みProのときだけ購入カードを消し、質問は自動送信しない", async () => {
   const send=vi.fn().mockResolvedValue(new Response(JSON.stringify({error:{code:"DAILY_LIMIT_REACHED",message:"上限です",upgrade:true}}),{status:429}));
   vi.stubGlobal("fetch",send);render(<ChatbotPanel />);submitExample("足場の手すりは？");
-  await screen.findByText("上限です");
+  await screen.findByText(PUBLIC_COMMERCE_PAUSED ? "今日の利用上限に達しました。" : "上限です");
   if (!PUBLIC_COMMERCE_PAUSED) await screen.findByRole("link",{name:"月額980円で続ける"});
   fireEvent(window,new CustomEvent("anzen-entitlement-changed",{detail:{plan:"pro",syncState:"pending"}}));
   expect(screen.queryByRole("link",{name:"月額980円で続ける"}) !== null).toBe(!PUBLIC_COMMERCE_PAUSED);

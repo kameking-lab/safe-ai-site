@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getSnapshot, recordFailure, resetAll } from "@/lib/external/circuit-breaker";
 import { __resetDevelopmentSharedStateForTests } from "@/lib/security/shared-state";
@@ -12,7 +13,8 @@ const ledger = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => {
   const tx = {
     $executeRaw: vi.fn(),
-    mobileBudgetMonth: { upsert: ledger.month, update: ledger.update },
+    mobileOperationsAlert: { upsert: vi.fn() },
+    mobileBudgetMonth: { upsert: ledger.month, updateMany: vi.fn(), update: ledger.update },
     mobileProviderReservation: { create: ledger.reserve, updateMany: ledger.settle },
   };
   return { prisma: { $transaction: (work: (db: typeof tx) => unknown) => work(tx) } };
@@ -113,7 +115,7 @@ describe("/api/construction-calc deterministic explanation", () => {
   it.each(["budget denied", "ledger unavailable", "ledger disabled"])(
     "keeps keyword routing with zero provider calls when the %s",
     async (condition) => {
-      if (condition === "budget denied") ledger.month.mockResolvedValue({ committedYen: 45_000, reservedYen: 0 });
+      if (condition === "budget denied") ledger.month.mockResolvedValue({ committedYen: PUBLIC_COMMERCE_PAUSED ? 50_000 : 45_000, reservedYen: 0 });
       if (condition === "ledger unavailable") ledger.month.mockRejectedValue(new Error("fixture ledger unavailable"));
       if (condition === "ledger disabled") vi.stubEnv("MOBILE_LEDGER_ENABLED", "false");
       const fetchSpy = vi.fn();

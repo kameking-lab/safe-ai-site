@@ -1,4 +1,4 @@
-import product from './product-policy';
+import product, { effectiveLimits } from './product-policy';
 export { product };
 export type Plan = 'free' | 'pro';
 export type EntitlementSurface = 'web' | 'app';
@@ -29,7 +29,7 @@ export function projectEntitlement(appUserId: string, legacy: LegacySubscription
   const plan = stripe || apple ? 'pro' : 'free';
   return { plan, source:stripe ? 'stripe' : apple ? 'app_store' : null, syncState:(uncertainLegacy || activeApple.length>0) && !stripe && !apple ? 'pending' : 'verified',
     expiresAt:stripe ? legacy.currentPeriodEnd!.toISOString() : apple?.expiresAt.toISOString() ?? null,
-    appUserId, verifiedAt:now.toISOString(), limits:product.limits[plan],canManageStripe:!!legacy?.stripeCustomerId };
+    appUserId, verifiedAt:now.toISOString(), limits:effectiveLimits(plan),canManageStripe:!!legacy?.stripeCustomerId };
 }
 export function assertPurchasable(snapshot: EntitlementSnapshot) {
   if (snapshot.syncState !== 'verified') throw new Error('ENTITLEMENT_SYNC_PENDING');

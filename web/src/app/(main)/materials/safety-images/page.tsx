@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
@@ -11,7 +12,7 @@ import {
 } from "@/data/safety-image-library";
 import { withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
 
-const TITLE = "現場安全看板ライブラリ｜文字編集・多言語・無料ダウンロード";
+const TITLE = PUBLIC_COMMERCE_PAUSED ? "現場安全看板ライブラリ｜文字編集・多言語ダウンロード" : "現場安全看板ライブラリ｜文字編集・多言語・無料ダウンロード";
 const DESCRIPTION =
   "建設現場で実際に使われるテーマを調査して制作した安全看板100点。縦横を選び、日本語を先頭に最大5言語を1枚へ表示。JPEG・PNG・PDFで利用できます。";
 

@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { officialAreaCandidateById } from "@/lib/area/official-area-resolver";
 import {
   expiresAt,
@@ -21,8 +22,8 @@ async function access(request: Request) {
   const userId = await member(request);
   const owner = await getCloudOwnerId();
   if (!owner) throw new Error("UNAUTHORIZED");
-  const rights = await getEntitlement(userId, { snapshot: true });
-  const pro = rights.plan === "pro" && rights.syncState === "verified";
+  const rights = PUBLIC_COMMERCE_PAUSED ? null : await getEntitlement(userId, { snapshot: true });
+  const pro = PUBLIC_COMMERCE_PAUSED || (rights?.plan === "pro" && rights.syncState === "verified");
   // 消すのは、料金プランに関係なく本人ならいつでもできる（解約した人・写っている人の求めに応える）。
   if (!pro && request.method !== "DELETE") {
     if (request.method !== "GET") throw new Error("FORBIDDEN");

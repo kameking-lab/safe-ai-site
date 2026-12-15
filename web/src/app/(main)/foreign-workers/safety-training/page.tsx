@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { WorkedExample } from "../../_components/worked-example";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -101,7 +102,7 @@ export default async function SafetyTrainingPage({ searchParams }: PageProps) {
           className="mb-4"
         >
           <StatusBadge tone="info" size="sm">{MATERIAL_LANGUAGES.length}言語対訳</StatusBadge>
-          <StatusBadge tone="safe" size="sm">無料</StatusBadge>
+          {!PUBLIC_COMMERCE_PAUSED && <StatusBadge tone="safe" size="sm">無料</StatusBadge>}
         </ConclusionCard>
 
         <p className="mb-6 text-xs text-slate-500">

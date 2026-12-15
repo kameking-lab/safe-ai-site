@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { StandaloneFooter } from "@/components/footer";
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
@@ -58,7 +59,7 @@ const metadataDefinition: Metadata = {
     ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
     : {}),
   description:
-    "労働安全衛生分野のAI・DX活用研究プロジェクト。通達・事故事例・化学物質情報を一次ソース付きで無料公開。",
+    `労働安全衛生分野のAI・DX活用研究プロジェクト。通達・事故事例・化学物質情報を一次ソース付きで${PUBLIC_COMMERCE_PAUSED ? "" : "無料"}公開。`,
   ...(PREVIEW_SAFETY_MODE
     ? {
         robots: PREVIEW_ROBOTS,

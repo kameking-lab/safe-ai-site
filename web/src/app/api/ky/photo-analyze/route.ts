@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { createHash } from "node:crypto";
 import { GoogleGenAI } from "@google/genai";
 import { inspectAiOutbound } from "@/lib/ai-outbound-safety";
@@ -10,7 +11,7 @@ import {
   PHOTO_KY_SCHEMA as schema,
   PHOTO_KY_THINKING_CONFIG,
 } from "@/lib/ky/photo-prompt";
-import { failure, json, member } from "@/lib/mobile/http";
+import { failure, isNativeGuestRequest, json, member } from "@/lib/mobile/http";
 import {
   rebuildRequest,
   withProviderBudget,
@@ -24,7 +25,10 @@ const unavailable = () => json({ error: { message: "いまは使えません" } 
 
 export async function POST(request: Request) {
   try {
-    await member(request);
+    // Guests still pass the input checks, visitor quota and provider budget below.
+    const guestAllowed = PUBLIC_COMMERCE_PAUSED && !request.headers.has("authorization") &&
+      (isNativeGuestRequest(request) || request.headers.get("origin") === new URL(request.url).origin);
+    if (!guestAllowed) await member(request);
   } catch (error) {
     return failure(error);
   }

@@ -34,7 +34,7 @@ import {
 } from "@/lib/seo-metadata";
 
 const PATH = "/training/safety-seminars/fall-prevention";
-const TITLE = "墜落・転落防止とフルハーネスの実務｜無料安全研修";
+const TITLE = PUBLIC_COMMERCE_PAUSED ? "墜落・転落防止とフルハーネスの実務｜安全研修" : "墜落・転落防止とフルハーネスの実務｜無料安全研修";
 const DESCRIPTION =
   "2025年全国確定統計、e-Gov現行条文、厚労省リーフレットに基づき、本質安全から個人用保護具までの順序と、作業床・手すり、器具選定・取付け・点検を20枚で学ぶ社内安全研修。";
 const training = fallPreventionJson as FallPreventionTraining;
@@ -128,7 +128,7 @@ export default function FallPreventionSeminarPage() {
           }}
         />
         <div className="relative max-w-3xl lg:max-w-[58%]">
-          <p className="text-sm font-black tracking-[0.16em] text-teal-300">公開中・無料教材</p>
+          <p className="text-sm font-black tracking-[0.16em] text-teal-300">公開中{!PUBLIC_COMMERCE_PAUSED && "・無料教材"}</p>
           <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl lg:text-6xl">
             墜落・転落防止と
             <span className="block text-orange-300">フルハーネスの実務</span>
@@ -181,7 +181,7 @@ export default function FallPreventionSeminarPage() {
       >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-sm font-black text-teal-800 dark:text-teal-300">無料ダウンロード</p>
+            <p className="text-sm font-black text-teal-800 dark:text-teal-300">{!PUBLIC_COMMERCE_PAUSED && "無料"}ダウンロード</p>
             <h2 id="downloads-title" className="mt-1 text-3xl font-black text-slate-950 dark:text-white">研修で使う一式</h2>
           </div>
           <p className="text-sm text-slate-600 dark:text-slate-300">PPTXは編集可能・PDFは印刷用</p>
@@ -228,7 +228,7 @@ export default function FallPreventionSeminarPage() {
           </div>
         </details>
         <p className="mt-4 text-sm leading-6 text-slate-600 dark:text-slate-300">
-          社内安全研修、朝礼、協力会社教育、現場教育、自社資料への組込みに無料で利用・編集・社内配布できます。根拠脚注は原則として残してください。詳細は
+          社内安全研修、朝礼、協力会社教育、現場教育、自社資料への組込みに{!PUBLIC_COMMERCE_PAUSED && "無料で"}利用・編集・社内配布できます。根拠脚注は原則として残してください。詳細は
           <Link href="/training/safety-seminars/terms" className="font-bold text-teal-800 underline underline-offset-4 dark:text-teal-300">利用条件・注意事項</Link>
           を確認してください。
         </p>
