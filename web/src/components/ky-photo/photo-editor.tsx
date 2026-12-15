@@ -84,7 +84,6 @@ export function PhotoEditor({
   useEffect(() => {
     const current = run.current;
     if (sample || initialRef.current) void prepare();
-    if (!sample) prefetchFaceModel();
     return () => {
       ++current.generation;
       // Never leave the page locked when the step changes mid-preparation.
@@ -127,6 +126,9 @@ export function PhotoEditor({
             <label
               key={label}
               className={`ui-press pk-picker ${index === 0 ? "pk-primary" : ""}`}
+              // 顔ぼかしのモデルは写真を選ぼうとした時点で先読みする（ページを開いただけでは読まない）。
+              onPointerDown={prefetchFaceModel}
+              onFocus={prefetchFaceModel}
             >
               {index === 0 ? <Camera size={22} /> : <ImagePlus size={16} />}
               {label}
