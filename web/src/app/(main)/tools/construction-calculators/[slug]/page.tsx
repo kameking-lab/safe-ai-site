@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { workedExamples } from "@/data/construction-calculators/worked-examples";
 import { CALCULATOR_TASKS } from "@/data/construction-calculators/input-guide-copy";
 import type { Metadata } from "next";
@@ -31,7 +32,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const calculator = getConstructionCalculatorFormula(slug);
   if (!calculator) return {};
   const path = `${CONSTRUCTION_CALCULATOR_HUB_PATH}/${calculator.slug}`;
-  const title = `${calculator.title}｜無料の建設計算ツール`;
+  const title = PUBLIC_COMMERCE_PAUSED ? `${calculator.title}｜建設計算ツール` : `${calculator.title}｜無料の建設計算ツール`;
   const description = `${calculator.purpose} 結果、使用した入力値、式、単位、丸め方法と前提を表示し、PDF・CSVへ出力できます。`;
   return {
     title,

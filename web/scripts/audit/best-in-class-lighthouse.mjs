@@ -25,6 +25,7 @@ import {
   lighthouseRunMustFail,
   validateLighthouseReport,
 } from "./performance-budget-core.mjs";
+import { isPausedAuditPath } from "./commerce-paused-audit-routes.mjs";
 
 const LIGHTHOUSE_VERSION = "12.8.2";
 const DEFAULT_EVIDENCE_ROOT =
@@ -138,10 +139,11 @@ const requestedPageIds = new Set(
     .map((value) => value.trim())
     .filter(Boolean),
 );
+const activePages = allPages.filter((page) => !isPausedAuditPath(page.path));
 const pages =
   requestedPageIds.size === 0
-    ? allPages
-    : allPages.filter((page) => requestedPageIds.has(page.id));
+    ? activePages
+    : activePages.filter((page) => requestedPageIds.has(page.id));
 if (pages.length === 0 || pages.length !== (requestedPageIds.size || pages.length)) {
   throw new Error("LIGHTHOUSE_PAGE_IDS に不明なページIDがあります。");
 }

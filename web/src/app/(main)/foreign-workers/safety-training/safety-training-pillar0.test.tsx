@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
@@ -47,7 +48,7 @@ describe("/foreign-workers/safety-training 柱0 結論カード（無読）", ()
     expect(
       within(card).getByText(`${MATERIAL_LANGUAGES.length}言語対訳`),
     ).toBeTruthy();
-    expect(within(card).getByText("無料")).toBeTruthy();
+    expect(within(card).queryByText("無料") !== null).toBe(!PUBLIC_COMMERCE_PAUSED);
   });
 
   it("誘導先アンカー #material-builder がページ内に存在する", async () => {

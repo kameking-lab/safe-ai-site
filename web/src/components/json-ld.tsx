@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { SITE_NAME, SITE_URL } from "@/lib/seo-metadata";
 import { JsonLdClient } from "@/components/json-ld-client";
 
@@ -23,7 +24,11 @@ export const WEBSITE_ID = `${SITE_URL}/#website`;
 
 /** JSON-LD内の文字列でscript要素を閉じられないようHTML-significant文字をUnicode escapeする。 */
 export function serializeJsonLd(schema: unknown): string {
-  return JSON.stringify(schema)
+  // Page-specific schemas and nested graphs all pass through this serializer.
+  const omitPricing = (key: string, value: unknown) =>
+    ["offers", "isAccessibleForFree", "price", "priceCurrency", "priceSpecification"].includes(key)
+      ? undefined : value;
+  return JSON.stringify(schema, PUBLIC_COMMERCE_PAUSED ? omitPricing : undefined)
     .replace(/</g, "\\u003c")
     .replace(/>/g, "\\u003e")
     .replace(/&/g, "\\u0026")
@@ -241,7 +246,7 @@ export function serviceSchema(input: {
 }): Schema {
   const { name, description, url, serviceType, priceFrom, priceCurrency = "JPY" } = input;
   const provider = ORG_REF;
-  const offers = priceFrom
+  const offers = !PUBLIC_COMMERCE_PAUSED && priceFrom
     ? {
         offers: {
           "@type": "Offer",
@@ -619,12 +624,10 @@ export function webApplicationSchema(input: {
     inLanguage: "ja",
     applicationCategory: input.applicationCategory ?? "BusinessApplication",
     operatingSystem: "Any (Web Browser)",
-    isAccessibleForFree: true,
-    offers: {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "JPY",
-    },
+    ...(PUBLIC_COMMERCE_PAUSED ? {} : {
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "JPY" },
+    }),
     provider: PUBLISHER_REF,
   };
   if (input.mentions && input.mentions.length > 0) {

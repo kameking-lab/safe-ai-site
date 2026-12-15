@@ -89,7 +89,7 @@ export function LeafletPrintView() {
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-700">
                 労働安全衛生分野における AI・DX 活用を、安全AIポータル編集部が研究・実証する公開ポータル。
-                通達・事故事例・化学物質情報・KY 用紙・Eラーニングを一次ソース付きで無料公開しています。
+                通達・事故事例・化学物質情報・KY 用紙・Eラーニングを一次ソース付きで{!PUBLIC_COMMERCE_PAUSED && "無料"}公開しています。
               </p>
             </div>
             <div className="shrink-0 text-right">
@@ -180,7 +180,7 @@ export function LeafletPrintView() {
               </p>
               <p className="mt-1 break-all text-base font-bold text-emerald-800">{SITE_URL}</p>
               <p className="mt-3 text-[11px] leading-5 text-slate-700">
-                ブラウザだけで全機能をご利用いただけます。アカウント登録は不要、もちろん無料です。
+                {PUBLIC_COMMERCE_PAUSED ? "ブラウザからご利用いただけます。" : "ブラウザだけで全機能をご利用いただけます。アカウント登録は不要、もちろん無料です。"}
                 スマホ・PC・現場の掲示画面のいずれにも対応しています。
               </p>
             </div>

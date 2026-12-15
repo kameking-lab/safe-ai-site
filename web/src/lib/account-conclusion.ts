@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { SafetyTone } from "@/lib/design/safety-tone";
 import { PAID_MODE } from "@/lib/paid-mode";
 
@@ -33,7 +34,7 @@ export function computeAccountConclusion({
   if (!paidMode) {
     return {
       tone: "info",
-      title: "資料の閲覧・検索は無料です",
+      title: PUBLIC_COMMERCE_PAUSED ? "会員情報" : "資料の閲覧・検索は無料です",
     };
   }
   if (lookupFailed) {

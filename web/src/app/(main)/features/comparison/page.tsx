@@ -24,7 +24,7 @@ const COMPARISON_ROWS: Row[] = [
     category: "導入",
     item: "初期導入コスト",
     values: {
-      anzen: PUBLIC_COMMERCE_PAUSED ? "資料の閲覧・検索は無料。" : "資料の閲覧・検索は無料。業務委託は個別見積",
+      anzen: "資料の閲覧・検索は無料。業務委託は個別見積",
       legacy: "サーバ・ライセンス費用がかかる",
       paper: "用紙・ファイル等の物品費のみ",
     },
@@ -132,13 +132,13 @@ const COMPARISON_ROWS: Row[] = [
     category: "コスト",
     item: "ランニングコスト",
     values: {
-      anzen: PUBLIC_COMMERCE_PAUSED ? "資料の閲覧・検索は無料。" : "資料の閲覧・検索は無料。安全AI Pro は月額制。業務自動化・研修等の料金目安は業務自動化相談ページに掲載",
+      anzen: "資料の閲覧・検索は無料。安全AI Pro は月額制。業務自動化・研修等の料金目安は業務自動化相談ページに掲載",
       legacy: "保守料 + バージョンアップ費",
       paper: "用紙・印刷・保管スペース",
     },
   },
   {
-    category: "コスト",
+    category: PUBLIC_COMMERCE_PAUSED ? "運用" : "コスト",
     item: "運用工数",
     values: {
       anzen: "入力整理を支援。工数削減は保証せず、人手確認が必要",
@@ -155,7 +155,7 @@ const COMPARISON_ROWS: Row[] = [
       paper: "顧問契約・スポット相談を別途",
     },
   },
-];
+].filter(({ item }) => !PUBLIC_COMMERCE_PAUSED || !["初期導入コスト", "ランニングコスト"].includes(item));
 
 const METHOD_META: Record<Method, { label: string; sub: string; accent: string }> = {
   anzen: {
@@ -198,11 +198,11 @@ export default function ComparisonPage() {
           他の方法との比較
         </h1>
         <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-          安全AIポータルと従来の安全管理ソフト・紙ベース運用を、機能とコストの観点で並べました。
+          安全AIポータルと従来の安全管理ソフト・紙ベース運用を、{PUBLIC_COMMERCE_PAUSED ? "機能と運用" : "機能とコスト"}の観点で並べました。
           特定製品名は出さず、現在確認できた提供状態を限定的に整理しています。
         </p>
         <p className="mx-auto mt-2 max-w-2xl text-xs text-slate-500">
-          ※ 各製品・運用形態の仕様や料金は個別に確認が必要です。本ページだけで選定・法令判断・費用対効果の判断をしないでください。
+          ※ 各製品・運用形態の仕様{!PUBLIC_COMMERCE_PAUSED && "や料金"}は個別に確認が必要です。本ページだけで選定・法令判断・費用対効果の判断をしないでください。
         </p>
       </header>
 

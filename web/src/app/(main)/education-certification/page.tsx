@@ -23,7 +23,7 @@ const qualificationGuides = [
   },
   {
     title: "クレーンと移動式クレーン、どちらを先に取る？",
-    detail: "現場の機械と免許の範囲から考える無料ガイドです。",
+    detail: "現場の機械と免許の範囲から考える" + (PUBLIC_COMMERCE_PAUSED ? "" : "無料") + "ガイドです。",
     href: "https://note.com/anzen_ai_jp/n/n3e686a691eb7",
     access: "無料",
   },
@@ -244,7 +244,7 @@ export default function EducationCertificationPage() {
               <div className="my-4 grid gap-3 sm:grid-cols-2">
                 {qualificationGuides.filter(({ href }) => !PUBLIC_COMMERCE_PAUSED || !isPaidExternalLink(href)).map((guide) => (
                   <a key={guide.href} href={guide.href} target="_blank" rel="noopener noreferrer" className="block rounded-xl border border-slate-300 p-4 text-slate-950 hover:border-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 dark:border-slate-600 dark:text-white">
-                    <span className="text-xs font-bold text-blue-700 dark:text-blue-300">{guide.access} · note</span>
+                    <span className="text-xs font-bold text-blue-700 dark:text-blue-300">{!PUBLIC_COMMERCE_PAUSED && `${guide.access} · `}note</span>
                     <span className="mt-1 block font-black underline underline-offset-4">{guide.title}</span>
                     <span className="mt-2 block text-sm leading-6 text-slate-700 dark:text-slate-200">{guide.detail}</span>
                   </a>

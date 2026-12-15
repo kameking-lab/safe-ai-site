@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 /**
  * 旧プラン情報との互換性を保ちつつ、サイト機能に月次上限を設けない。
  * 月次カウントは利用履歴であり、機能の利用可否には使わない。
@@ -22,7 +23,7 @@ export function planFromSession(planName: string | null | undefined): PlanName {
 }
 
 export function sdsMonthlyLimit(plan: PlanName): number | null {
-  if (!PAID_MODE) return null;
+  if (PUBLIC_COMMERCE_PAUSED || !PAID_MODE) return null;
   if (plan === "pro") return null;
   if (plan === "standard") return 30;
   return 3;
@@ -60,7 +61,7 @@ export async function getSdsSearchLimit(
 }
 
 export function isOverLimit(limit: SdsSearchLimit): boolean {
-  if (!PAID_MODE) return false;
+  if (PUBLIC_COMMERCE_PAUSED || !PAID_MODE) return false;
   if (limit.monthlyLimit === null) return false;
   return limit.used >= limit.monthlyLimit;
 }

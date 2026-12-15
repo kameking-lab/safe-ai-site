@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { describe, expect, it } from "vitest";
 import { computeAccountConclusion } from "./account-conclusion";
 
@@ -78,6 +79,6 @@ describe("computeAccountConclusion", () => {
 
   it.each(["active", "past_due", "unpaid", "canceled"])("公開中の無料方針では旧契約状態 %s から課金を案内しない", (status) => {
     const c = computeAccountConclusion({ planName: "pro", status, periodEndLabel: null, lookupFailed: true });
-    expect(c).toEqual({ tone: "info", title: "資料の閲覧・検索は無料です" });
+    expect(c).toEqual({ tone: "info", title: PUBLIC_COMMERCE_PAUSED ? "会員情報" : "資料の閲覧・検索は無料です" });
   });
 });

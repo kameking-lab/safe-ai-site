@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { InquiryTopicLink } from "@/components/inquiry-topic-link";
@@ -14,8 +15,8 @@ import type { TrainingClaim, TrainingCourse, TrainingQuiz, TrainingSource } from
 import { SITE_URL, withSiteAlternates, withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
 
 const PATH = "/training/safety-seminars/chemicals-sds-risk-assessment";
-const TITLE = "化学物質・SDS・リスクアセスメント入門｜無料安全研修";
-const DESCRIPTION = "洗浄剤の作業変更を例に、SDS、作業条件、リスクアセスメント、対策、記録・周知を12枚で学ぶ無料研修。";
+const TITLE = PUBLIC_COMMERCE_PAUSED ? "化学物質・SDS・リスクアセスメント入門｜安全研修" : "化学物質・SDS・リスクアセスメント入門｜無料安全研修";
+const DESCRIPTION = `洗浄剤の作業変更を例に、SDS、作業条件、リスクアセスメント、対策、記録・周知を12枚で学ぶ${PUBLIC_COMMERCE_PAUSED ? "" : "無料"}研修。`;
 const training = trainingJson as TrainingCourse;
 const claims = claimsJson as TrainingClaim[];
 const quiz = quizJson as TrainingQuiz;
@@ -45,7 +46,7 @@ export default function ChemicalsSdsRiskAssessmentPage() {
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />安全研修ライブラリへ戻る
       </Link>
       <header className="mt-5 max-w-5xl">
-        <p className="text-sm font-black text-teal-800 dark:text-teal-300">無料・12枚・確認クイズ5問</p>
+        <p className="text-sm font-black text-teal-800 dark:text-teal-300">{!PUBLIC_COMMERCE_PAUSED && "無料・"}12枚・確認クイズ5問</p>
         <h1 className="mt-2 text-4xl font-black leading-tight text-slate-950 sm:text-5xl dark:text-white">{training.title}</h1>
         <InquiryTopicLink topic="chemicals-sds-risk-assessment" />
         <p className="mt-4 max-w-4xl text-lg leading-8 text-slate-700 dark:text-slate-200">{training.subtitle}</p>

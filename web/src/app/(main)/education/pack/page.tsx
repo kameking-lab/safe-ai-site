@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck, FileDown, Monitor, Printer } from "lucide-react";
@@ -9,9 +10,9 @@ import { ogImageUrl } from "@/lib/og-url";
 import { withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
 import { Mascot } from "@/components/mascot";
 
-const TITLE = "無償・編集可の法定教育スライドパック";
+const TITLE = PUBLIC_COMMERCE_PAUSED ? "編集可の法定教育スライドパック" : "無償・編集可の法定教育スライドパック";
 const DESCRIPTION =
-  "特別教育の学科・雇入れ時教育・労働衛生教育に使える無償教材（申請不要・編集可）。法定対応表つき。最新の災害統計に自動追従。投影（16:9）・A4横印刷対応。教材の提供は教育の実施ではありません。";
+  `特別教育の学科・雇入れ時教育・労働衛生教育に使える${PUBLIC_COMMERCE_PAUSED ? "" : "無償"}教材（申請不要・編集可）。法定対応表つき。最新の災害統計に自動追従。投影（16:9）・A4横印刷対応。教材の提供は教育の実施ではありません。`;
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -20,25 +21,25 @@ export const metadata: Metadata = {
   openGraph: withSiteOpenGraph("/education/pack", {
     title: TITLE,
     description: DESCRIPTION,
-    images: [{ url: ogImageUrl(TITLE, "無償・申請不要・編集可・法定対応表つき"), width: 1200, height: 630 }],
+    images: [{ url: ogImageUrl(TITLE, PUBLIC_COMMERCE_PAUSED ? "申請不要・編集可・法定対応表つき" : "無償・申請不要・編集可・法定対応表つき"), width: 1200, height: 630 }],
   }),
-  twitter: withSiteTwitter({ title: TITLE, description: DESCRIPTION, images: [ogImageUrl(TITLE, "無償教材")] }),
+  twitter: withSiteTwitter({ title: TITLE, description: DESCRIPTION, images: [ogImageUrl(TITLE, PUBLIC_COMMERCE_PAUSED ? "教材" : "無償教材")] }),
 };
 
 export default function EduPackIndexPage() {
   return (
     <>
       <PageJsonLd name={TITLE} description={DESCRIPTION} path="/education/pack" />
-      <Breadcrumb items={[{ name: "教育", href: "/education" }, { name: "無償教材パック" }]} />
+      <Breadcrumb items={[{ name: "教育", href: "/education" }, { name: PUBLIC_COMMERCE_PAUSED ? "教材パック" : "無償教材パック" }]} />
       <header className="mb-5 flex items-start justify-between gap-4 rounded-2xl bg-gradient-to-br from-emerald-50/80 via-white to-transparent p-4 dark:from-emerald-950/25 dark:via-slate-900 sm:p-5">
         <div>
         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">
           <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
-          無償・申請不要・編集可
+          {!PUBLIC_COMMERCE_PAUSED && "無償・"}申請不要・編集可
         </span>
         <h1 className="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">法定教育スライドパック</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-          特別教育の学科・雇入れ時教育・労働衛生教育に使える無償の教育スライドです。ダウンロードに申請・登録・パスワードは不要。
+          特別教育の学科・雇入れ時教育・労働衛生教育に使える{!PUBLIC_COMMERCE_PAUSED && "無償の"}教育スライドです。ダウンロードに申請・登録・パスワードは不要。
           各教材には科目・範囲・時間を確認できる<strong>法定対応表</strong>を同梱します。統計は最新の災害データに自動追従します。
         </p>
         </div>

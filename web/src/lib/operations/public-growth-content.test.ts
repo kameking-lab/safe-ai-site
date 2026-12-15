@@ -120,13 +120,13 @@ describe("five canonical SEO clusters", () => {
     expect(guide.dateModified).toBe("2026-12-12");
   });
 
-  it("covers free KY creation, examples, printing, solo work, and construction", () => {
+  it("covers KY creation, examples, printing, solo work, and construction", () => {
     const tool = source("src/app/(main)/ky/paper/page.tsx");
     const guide = landing("ky-sheet");
     const text = `${tool}\n${JSON.stringify(guide)}`;
 
+    expect(text.includes("無料")).toBe(!PUBLIC_COMMERCE_PAUSED);
     for (const required of [
-      "無料",
       "記入例",
       "印刷",
       "一人KY",

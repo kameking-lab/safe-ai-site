@@ -104,3 +104,17 @@ test("公開ページのHTMLには停止中の販売・相談先を含めず、�
     }
   }
 });
+
+test("機能紹介と構造化データの料金表示は同じ設定に従う", async ({ request }) => {
+  for (const path of ["/", "/chatbot", "/ky", "/features", "/about", "/chemical-ra", "/site-records/procedure", "/guides/ky-sheet", "/training/visual-ky", "/subsidies"]) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    const html = await response.text();
+    if (PUBLIC_COMMERCE_PAUSED) {
+      expect(html, path).not.toMatch(/無料|有料|安全AI Pro|Proで使えます|料金プラン|アップグレード|月額|円\/月|自動化料金|priceCurrency|isAccessibleForFree/);
+    } else if (path === "/chemical-ra" || path === "/site-records/procedure") {
+      expect(html, path).toContain("無料");
+      expect(html, path).toContain("priceCurrency");
+    }
+  }
+});

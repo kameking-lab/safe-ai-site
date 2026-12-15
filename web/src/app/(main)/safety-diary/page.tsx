@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { ogImageUrl } from "@/lib/og-url";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const _title = "安全工程打合せ書・安全衛生指示書｜各社の作業と指示を整理";
 const _desc =
-  "各社の作業・使用機械・必要資格・予想災害・リスク評価・指示事項を1枚に整理する作成補助。点検項目8カテゴリ・使用機械集計・印刷に対応。特定機関の公式様式との互換は独立検証していません。無料・登録不要。";
+  `各社の作業・使用機械・必要資格・予想災害・リスク評価・指示事項を1枚に整理する作成補助。点検項目8カテゴリ・使用機械集計・印刷に対応。特定機関の公式様式との互換は独立検証していません。${PUBLIC_COMMERCE_PAUSED ? "" : "無料・"}登録不要。`;
 
 export const metadata: Metadata = {
   title: _title,

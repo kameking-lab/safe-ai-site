@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { describe, expect, it } from "vitest";
 import {
   organizationSchema,
@@ -8,6 +9,7 @@ import {
   newsArticleSchema,
   newsArticleListSchema,
   serviceSchema,
+  serializeJsonLd,
   howToSchema,
   breadcrumbSchema,
   legalDocumentSchema,
@@ -246,7 +248,8 @@ describe("serviceSchema", () => {
 
   it("priceFrom 有りなら税抜き offer を付ける", () => {
     const s = serviceSchema({ ...base, priceFrom: 1980 });
-    expect(s.offers).toMatchObject({
+    if (PUBLIC_COMMERCE_PAUSED) expect(s.offers).toBeUndefined();
+    else expect(s.offers).toMatchObject({
       "@type": "Offer",
       price: 1980,
       priceCurrency: "JPY",
@@ -254,6 +257,11 @@ describe("serviceSchema", () => {
       priceSpecification: { valueAddedTaxIncluded: false },
     });
   });
+});
+
+it("ページ固有の入れ子のJSON-LDでも価格の表示設定を守る", () => {
+  const page = [{ name: "KY", isAccessibleForFree: true, offers: { price: 0, priceCurrency: "JPY" } }];
+  expect(JSON.parse(serializeJsonLd(page))).toEqual(PUBLIC_COMMERCE_PAUSED ? [{ name: "KY" }] : page);
 });
 
 describe("howToSchema", () => {
@@ -560,8 +568,9 @@ describe("webApplicationSchema", () => {
     const s = webApplicationSchema(base);
     expect(s["@type"]).toBe("WebApplication");
     expect(s.applicationCategory).toBe("BusinessApplication");
-    expect(s.isAccessibleForFree).toBe(true);
-    expect(s.offers).toMatchObject({ price: "0", priceCurrency: "JPY" });
+    expect(s.isAccessibleForFree).toBe(PUBLIC_COMMERCE_PAUSED ? undefined : true);
+    if (PUBLIC_COMMERCE_PAUSED) expect(s.offers).toBeUndefined();
+    else expect(s.offers).toMatchObject({ price: "0", priceCurrency: "JPY" });
     expect(s.mentions).toBeUndefined();
     expect(s.potentialAction).toBeUndefined();
   });

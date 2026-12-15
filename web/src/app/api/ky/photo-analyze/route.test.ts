@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import sharp from "sharp";
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import { sampleHazards } from "@/lib/ky/photo-sample";
@@ -55,7 +56,14 @@ beforeEach(() => {
   m.budget.mockImplementation(async (fn) => fn());
 });
 afterEach(() => vi.unstubAllEnvs());
-it("requires membership before inspecting a photograph", async () => {
+it("allows same-origin guest photos only during the pause, with input checks", async () => {
+  m.member.mockRejectedValue(new Error("UNAUTHORIZED"));
+  const photo = await request({ consent: false });
+  photo.headers.set("origin", "https://example.test");
+  expect((await POST(photo)).status).toBe(PUBLIC_COMMERCE_PAUSED ? 428 : 401);
+  expect(m.generate).not.toHaveBeenCalled();
+});
+it("requires membership before inspecting a photograph without a trusted origin", async () => {
   m.member.mockRejectedValue(new Error("UNAUTHORIZED"));
   expect((await POST(await request())).status).toBe(401);
   expect(m.generate).not.toHaveBeenCalled();

@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -15,9 +16,9 @@ import type { TrainingClaim, TrainingCourse, TrainingQuiz, TrainingSource } from
 import { SITE_URL, withSiteAlternates, withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
 
 const PATH = "/training/safety-seminars/safety-management-basics-osh-law";
-const TITLE = "安全管理の基本と安衛法｜無料安全研修";
+const TITLE = PUBLIC_COMMERCE_PAUSED ? "安全管理の基本と安衛法｜安全研修" : "安全管理の基本と安衛法｜無料安全研修";
 const DESCRIPTION =
-  "安衛法の目的、役割分担、OSHMS、リスクアセスメント、対策の優先順位、変更時の停止判断を12枚で学ぶ無料の安全研修。";
+  `安衛法の目的、役割分担、OSHMS、リスクアセスメント、対策の優先順位、変更時の停止判断を12枚で学ぶ${PUBLIC_COMMERCE_PAUSED ? "" : "無料の"}安全研修。`;
 const training = trainingJson as TrainingCourse;
 const claims = claimsJson as TrainingClaim[];
 const sources = sourcesJson as TrainingSource[];
@@ -87,7 +88,7 @@ export default function SafetyManagementBasicsOshLawPage() {
 
       <header className="grid overflow-hidden rounded-[2rem] bg-emerald-950 text-white shadow-2xl lg:grid-cols-2">
         <div className="px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
-          <p className="text-sm font-black tracking-[0.16em] text-emerald-200">第1章・公開中・無料教材</p>
+          <p className="text-sm font-black tracking-[0.16em] text-emerald-200">第1章・公開中{!PUBLIC_COMMERCE_PAUSED && "・無料教材"}</p>
           <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl lg:text-6xl">
             安全管理の基本と
             <span className="block text-amber-200">安衛法</span>
@@ -142,7 +143,7 @@ export default function SafetyManagementBasicsOshLawPage() {
       </noscript>
 
       <section aria-labelledby="downloads-title" className="mt-12">
-        <p className="text-sm font-black text-teal-800 dark:text-teal-300">無料ダウンロード</p>
+        <p className="text-sm font-black text-teal-800 dark:text-teal-300">{!PUBLIC_COMMERCE_PAUSED && "無料"}ダウンロード</p>
         <h2 id="downloads-title" className="mt-1 text-3xl font-black text-slate-950 dark:text-white">研修で使う2形式</h2>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           {[
@@ -156,7 +157,7 @@ export default function SafetyManagementBasicsOshLawPage() {
           ))}
         </div>
         <p className="mt-4 text-sm leading-6 text-slate-600 dark:text-slate-300">
-          社内安全研修、朝礼、協力会社教育で無料利用できます。根拠脚注は残してください。詳細は
+          社内安全研修、朝礼、協力会社教育で{!PUBLIC_COMMERCE_PAUSED && "無料"}利用できます。根拠脚注は残してください。詳細は
           <Link href="/training/safety-seminars/terms" className="font-bold text-teal-800 underline underline-offset-4 dark:text-teal-300">利用条件・注意事項</Link>
           を確認してください。
         </p>

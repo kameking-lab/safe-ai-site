@@ -7,7 +7,7 @@ import { ogImageUrl } from "@/lib/og-url";
 
 const title = "企業向け補助金・助成金｜AI研修・安全教育・業務自動化";
 const description =
-  "AI研修、安全教育、業務自動化の目的別に、対象企業・費用・率・上限・事前手続き・期限を公式情報から確認。申請準備の相談にもつなげます。";
+  "AI研修、安全教育、業務自動化の目的別に、対象企業・費用・率・上限・事前手続き・期限を公式情報から確認。" + (PUBLIC_COMMERCE_PAUSED ? "" : "申請準備の相談にもつなげます。");
 export const metadata: Metadata = {
   title,
   description,
@@ -26,7 +26,7 @@ export default function SubsidiesPage() {
       <p className="mt-3 text-sm leading-6 text-slate-700">
         研修と設備導入は、対象費用も手続きも異なります。目的に合う制度から確認しましょう。
       </p>
-      <BusinessFundingGuide availability={getAutomationConsultAvailability()} standalone />
+      <BusinessFundingGuide availability={PUBLIC_COMMERCE_PAUSED ? undefined : getAutomationConsultAvailability()} standalone />
       <div className="mt-6 flex flex-wrap gap-x-5">
         <Link
           href="/subsidies/calculator"

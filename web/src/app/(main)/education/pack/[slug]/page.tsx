@@ -34,8 +34,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const deck = getDeck(slug);
   if (!deck) return {};
-  const title = `${deck.title}｜無償・編集可の法定教育スライド`;
-  const description = `${deck.title}の無償教材（申請不要・編集可）。${deck.basisDisplay}。法定対応表つき。投影（16:9）・A4横印刷対応。教材の提供は教育の実施ではありません。`;
+  const title = `${deck.title}｜${PUBLIC_COMMERCE_PAUSED ? "" : "無償・"}編集可の法定教育スライド`;
+  const description = `${deck.title}の${PUBLIC_COMMERCE_PAUSED ? "" : "無償"}教材（申請不要・編集可）。${deck.basisDisplay}。法定対応表つき。投影（16:9）・A4横印刷対応。教材の提供は教育の実施ではありません。`;
   return {
     title,
     description,
@@ -67,15 +67,15 @@ export default async function EduPackDeckPage({ params }: { params: Params }) {
   return (
     <>
       <PageJsonLd
-        name={`${deck.title}（無償教材）`}
-        description={`${deck.basisDisplay}。無償・申請不要・編集可の法定教育スライド。`}
+        name={`${deck.title}（${PUBLIC_COMMERCE_PAUSED ? "" : "無償"}教材）`}
+        description={`${deck.basisDisplay}。${PUBLIC_COMMERCE_PAUSED ? "" : "無償・"}申請不要・編集可の法定教育スライド。`}
         path={`/education/pack/${deck.slug}`}
       />
       <div className="no-print">
         <Breadcrumb
           items={[
             { name: "教育", href: "/education" },
-            { name: "無償教材パック", href: "/education/pack" },
+            { name: PUBLIC_COMMERCE_PAUSED ? "教材パック" : "無償教材パック", href: "/education/pack" },
             { name: deck.title },
           ]}
         />
@@ -84,7 +84,7 @@ export default async function EduPackDeckPage({ params }: { params: Params }) {
           <p className="mt-1 text-sm text-slate-600">{deck.audience}</p>
         </header>
         <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-          <p className="text-sm font-bold text-emerald-900">ご自由にお使いください（無償・申請不要・編集可）</p>
+          <p className="text-sm font-bold text-emerald-900">ご自由にお使いください（{!PUBLIC_COMMERCE_PAUSED && "無償・"}申請不要・編集可）</p>
           <ul className="mt-1.5 space-y-1">
             {LICENSE_SUMMARY_3.map((t) => (
               <li key={t} className="flex items-start gap-1.5 text-xs text-emerald-900">

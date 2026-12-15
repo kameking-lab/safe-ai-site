@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { IndustryContent } from "@/types/industry-content";
 
 export const transportContent: IndustryContent = {
@@ -412,6 +413,6 @@ export const transportContent: IndustryContent = {
     "運輸業 年次安全衛生計画 サンプル",
     "運輸業 KY 例 PDF",
     "腰痛 予防 運輸業 ドライバー",
-    "運輸業 安全衛生計画書 テンプレート 無料",
+    PUBLIC_COMMERCE_PAUSED ? "運輸業 安全衛生計画書 テンプレート" : "運輸業 安全衛生計画書 テンプレート 無料",
   ],
 };

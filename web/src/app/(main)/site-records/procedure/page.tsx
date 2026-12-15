@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import { ListOrdered } from "lucide-react";
 import { PageContainer } from "@/components/layout";
@@ -7,7 +8,7 @@ import { JsonLd } from "@/components/json-ld";
 import { ogImageUrl } from "@/lib/og-url";
 import { ProcedureClient } from "./procedure-client";
 
-const _title = "作業手順書 作成｜手順×危険（急所）×対策を1枚に・印刷・CSV（無料）";
+const _title = PUBLIC_COMMERCE_PAUSED ? "作業手順書 作成｜手順×危険（急所）×対策を1枚に・印刷・CSV" : "作業手順書 作成｜手順×危険（急所）×対策を1枚に・印刷・CSV（無料）";
 const _desc =
   "作業を安全に進めるための作業手順書を、手順・危険（急所）・対策の3列で作成。使用する機械・工具、必要な資格・特別教育も記載し、印刷・CSV出力できます。雇入れ時教育・新規入場者教育・KYの土台となる現場の基本文書を、登録不要・この端末に保存して作れます。";
 

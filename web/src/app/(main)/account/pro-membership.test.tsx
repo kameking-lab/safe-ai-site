@@ -23,7 +23,8 @@ it('does not offer Stripe management without a customer',async()=>{
  state.customer=false;
  const html=renderToStaticMarkup(await ProMembership({userId:'member'}));
  expect(html).not.toContain('契約を管理');
- expect(html).toContain('無料会員');
+ expect(html).toContain(PUBLIC_COMMERCE_PAUSED ? '>会員<' : '無料会員');
+ if (PUBLIC_COMMERCE_PAUSED) expect(html).not.toMatch(/無料|購入|月額|Pro/);
  expect(html.includes('/pricing/start')).toBe(!PUBLIC_COMMERCE_PAUSED);
  expect(html.includes('/pricing/terms')).toBe(!PUBLIC_COMMERCE_PAUSED);
 });

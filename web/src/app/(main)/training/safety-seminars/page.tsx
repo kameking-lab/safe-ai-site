@@ -18,7 +18,7 @@ import {
 
 const TITLE = "安全研修ライブラリ｜現場で使える社内安全研修";
 const DESCRIPTION =
-  "統計と一次資料に基づく社内安全研修を、スライド、PowerPoint、PDFで利用できます。安全管理の基本から個別災害の防止まで、公開教材を無料で活用できます。";
+  PUBLIC_COMMERCE_PAUSED ? "統計と一次資料に基づく社内安全研修で、安全管理の基本から個別災害の防止まで学べます。スライド、PowerPoint、PDFを利用できます。" : "統計と一次資料に基づく社内安全研修を、スライド、PowerPoint、PDFで利用できます。安全管理の基本から個別災害の防止まで、公開教材を無料で活用できます。";
 
 type SearchParams = Promise<
   Record<string, string | string[] | undefined>

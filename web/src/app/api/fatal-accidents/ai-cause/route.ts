@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { GoogleGenAI } from "@google/genai";
 import { GEMINI_FAST_THINKING_CONFIG, GEMINI_FLASH_MODEL } from "@/lib/gemini-model";
 import { withCircuitBreaker } from "@/lib/external/circuit-breaker";
@@ -25,8 +26,9 @@ const json = (body: unknown, status = 200) =>
 const CASE_ID = /^\d{4}-D-\d{6}$/u;
 const MAX_OUTPUT_TOKENS = 512;
 
-async function isPro(): Promise<{ signedIn: boolean; pro: boolean }> {
+async function analysisAccess(): Promise<{ signedIn: boolean; pro: boolean }> {
   const userId = await webMemberId().catch(() => null);
+  if (PUBLIC_COMMERCE_PAUSED) return { signedIn: !!userId, pro: true };
   if (!userId) return { signedIn: false, pro: false };
   try {
     return { signedIn: true, pro: (await getEntitlement(userId)).plan === "pro" };
@@ -52,29 +54,29 @@ function caseFrom(id: string | null) {
   return record?.description?.trim() ? record : null;
 }
 
-/** 保存済みの答えを返す。見本の事例は誰でも、それ以外は Pro だけ。 */
+/** 保存済みの答えを返す。販売中は見本以外に契約が必要。 */
 export async function GET(request: Request) {
   const record = caseFrom(new URL(request.url).searchParams.get("id"));
   if (!record) return json({ error: { code: "NOT_FOUND", message: "この事例では使えません。" } }, 404);
-  const { signedIn, pro } = await isPro();
+  const { signedIn, pro } = await analysisAccess();
   if (record.id !== AI_CAUSE_SAMPLE_CASE_ID && !pro) return json({ state: "locked", signedIn });
   const saved = await readSaved(record.id);
   return json(saved ? { state: "ready", analysis: saved } : { state: "empty", canGenerate: pro });
 }
 
-/** Pro が押したとき、まだ保存が無ければ AI に考えさせ、検査を通ったものだけ保存する。 */
+/** ボタンを押したとき、まだ保存が無ければ AI に考えさせ、検査を通ったものだけ保存する。 */
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { id?: unknown } | null;
   const record = caseFrom(typeof body?.id === "string" ? body.id : null);
   if (!record) return json({ error: { code: "NOT_FOUND", message: "この事例では使えません。" } }, 404);
-  const { signedIn, pro } = await isPro();
-  if (!signedIn) return json({ error: { code: "UNAUTHORIZED", message: "ログインしてください。" } }, 401);
+  const { signedIn, pro } = await analysisAccess();
+  if (!PUBLIC_COMMERCE_PAUSED && !signedIn) return json({ error: { code: "UNAUTHORIZED", message: "ログインしてください。" } }, 401);
   if (!pro) return json({ error: { code: "PRO_REQUIRED", message: "Proで使えます。" } }, 403);
   const saved = await readSaved(record.id);
   if (saved) return json({ state: "ready", analysis: saved });
 
   // 新しく考えさせるときだけ、法令AIの1日の回数（Pro 50回）に数える。保存済みの答えは数えない。
-  // アプリ用の認証ヘッダーは外し、Pro と判定したこのブラウザの会員として数える（匿名の枠への回り道を作らない）。
+  // アプリ用の認証ヘッダーは外し、このブラウザの会員または匿名の利用として数える。
   const headers = Array.from(request.headers.entries()).filter(([name]) => !["content-length", "authorization", "x-anzen-native"].includes(name.toLowerCase()));
   const counted = new Request(request.url, { method: "POST", headers, body: JSON.stringify({ id: record.id }) });
   return withUsage(counted, "law_chat", async () => generate(record));

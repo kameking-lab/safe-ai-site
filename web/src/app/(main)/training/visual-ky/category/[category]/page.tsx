@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -50,7 +51,7 @@ export async function generateMetadata({
   if (!definition) return {};
   return {
     title: `${definition.label}のKYTイラスト・危険予知問題`,
-    description: `${definition.description}無料のビジュアルKYT問題を選び、危険の理由と優先対策を学べます。`,
+    description: `${definition.description}${PUBLIC_COMMERCE_PAUSED ? "" : "無料の"}ビジュアルKYT問題を選び、危険の理由と優先対策を学べます。`,
     alternates: { canonical: HUB_PATH },
     robots: { index: false, follow: true },
   };

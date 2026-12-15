@@ -17,7 +17,7 @@ export function BusinessFundingGuide({
   availability,
   standalone = false,
 }: {
-  availability: AutomationConsultAvailability;
+  availability?: AutomationConsultAvailability;
   standalone?: boolean;
 }) {
   const [purpose, setPurpose] = useState<FundingPurpose>("ai-training");
@@ -30,7 +30,7 @@ export function BusinessFundingGuide({
   }, []);
 
   const consultHref =
-    availability.contactMode === "mail_client"
+    availability?.contactMode === "mail_client"
       ? "/contact/automation-email"
       : standalone
         ? "/services/automation#consult-form"
@@ -195,7 +195,7 @@ export function BusinessFundingGuide({
         >
           東京労働局：申請代行の注意（別タブ）
         </a>
-        {!PUBLIC_COMMERCE_PAUSED && (availability.accepting ? (
+        {!PUBLIC_COMMERCE_PAUSED && availability && (availability.accepting ? (
           <Link
             href={consultHref}
             prefetch={false}
@@ -228,7 +228,7 @@ export function BusinessFundingGuide({
             同一経費の国費による重複助成、申請履歴、賃上げ・雇用保険・受講記録等を確認。上限額がそのまま支給されるわけではありません。
           </li>
           <li>
-            無料教材の閲覧に受講料の助成はありません。{!PUBLIC_COMMERCE_PAUSED && "掲載中の有料講習や開発も、制度・企業・内容ごとの確認が必要です。"}
+            {PUBLIC_COMMERCE_PAUSED ? "公開教材" : "無料教材"}の閲覧に受講料の助成はありません。{!PUBLIC_COMMERCE_PAUSED && "掲載中の有料講習や開発も、制度・企業・内容ごとの確認が必要です。"}
           </li>
         </ul>
       </details>

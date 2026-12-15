@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArticleComparison, ArticleComparisonLink } from "@/components/fatal-accidents/article-comparison";
@@ -21,7 +22,7 @@ import { FatalAccidentsResultsFallback } from "./fatal-accidents-results-fallbac
 import { VERIFIED_FATAL_RECORD_YEARS } from "@/lib/seo/fatal-records";
 
 export const metadata: Metadata = {
-  title: "死亡事故データベース｜業種・起因物・事故型で検索（無料）",
+  title: PUBLIC_COMMERCE_PAUSED ? "死亡事故データベース｜業種・起因物・事故型で検索" : "死亡事故データベース｜業種・起因物・事故型で検索（無料）",
   description:
     "厚生労働省の死亡災害DBと死傷病報告オープンデータ（死亡分）の2019〜2024年分を、業種・事故型・起因物分類・年で検索。出典範囲を表示し、直接原因等は推測しません。",
   alternates: { canonical: "/fatal-accidents" },

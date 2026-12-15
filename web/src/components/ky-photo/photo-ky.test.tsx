@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import {
   act,
   fireEvent,
@@ -75,7 +76,8 @@ it("文章だけで候補を出し、サインなしで端末に記録する", a
   const fetch = vi.fn(async () => Response.json({}, { status: 503 }));
   vi.stubGlobal("fetch", fetch);
   render(<PhotoKy scope={null} pro={false} cloud={false} />);
-  expect(screen.getByRole("link", { name: "写真を撮る" }).getAttribute("href")).toContain("/auth/signin");
+  if (PUBLIC_COMMERCE_PAUSED) expect(screen.getByRole("button", { name: "写真を用意" })).toBeTruthy();
+  else expect(screen.getByRole("link", { name: "写真を撮る" }).getAttribute("href")).toContain("/auth/signin");
   enterWork("足場で外壁を塗装する");
   click(goToCandidates);
   await screen.findByRole("heading", { name: "危険と対策を選ぶ" });

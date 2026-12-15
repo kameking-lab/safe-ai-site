@@ -26,7 +26,7 @@ const PATH = "/safety-ai";
 const URL = `${SITE_URL}${PATH}`;
 const TITLE = "安全AIポータルとは｜現場で使える労働安全ツール";
 const DESCRIPTION =
-  "職長、一人親方、安全衛生担当者が、WBGT、法令、化学物質、労災事故、教育、Visual KYTを無料で使える入口です。" +
+  `職長、一人親方、安全衛生担当者が、WBGT、法令、化学物質、労災事故、教育、Visual KYTを${PUBLIC_COMMERCE_PAUSED ? "" : "無料で"}使える入口です。` +
   (PUBLIC_COMMERCE_PAUSED ? "" : "会社独自の帳票や通知、自動化の相談にも対応します。");
 const PUBLISHED_AT = "2026-07-31";
 const MODIFIED_AT = "2026-08-01";
@@ -269,13 +269,13 @@ export default function SafetyAiLandingPage() {
           <div className="mx-auto max-w-6xl">
             <Workflow className="h-8 w-8 text-cyan-300" aria-hidden="true" />
             <h2 id="customize-title" className="mt-3 max-w-4xl text-3xl font-black tracking-tight sm:text-4xl">
-              {PUBLIC_COMMERCE_PAUSED ? "無料で使える機能" : "そのまま使う。合わない部分は、現場に合わせてつくる。"}
+              {PUBLIC_COMMERCE_PAUSED ? "現場で使える機能" : "そのまま使う。合わない部分は、現場に合わせてつくる。"}
             </h2>
             <div className={`mt-7 grid overflow-hidden rounded-2xl border border-white/30${PUBLIC_COMMERCE_PAUSED ? "" : " md:grid-cols-2"}`}>
               <div className="bg-white p-5 text-slate-950 sm:p-6">
                 <h3 className="text-xl font-black">標準で使えること</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-700">
-                  公開中の共通機能は、そのまま無料で試せます。公式情報の確認や日々の安全活動の入口として利用してください。
+                  {!PUBLIC_COMMERCE_PAUSED && "公開中の共通機能は、そのまま無料で試せます。"}公式情報の確認や日々の安全活動の入口として利用してください。
                 </p>
                 <ul className="mt-4 list-disc space-y-2 pl-5 text-sm font-semibold leading-6">
                   {STANDARD_FEATURES.map((item) => <li key={item}>{item}</li>)}

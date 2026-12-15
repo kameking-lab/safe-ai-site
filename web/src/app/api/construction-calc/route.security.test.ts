@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GEMINI_FLASH_MODEL } from "@/lib/gemini-model";
 import { POST, PUT } from "./route";
@@ -17,7 +18,8 @@ const ledger = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => {
   const tx = {
     $executeRaw: vi.fn(),
-    mobileBudgetMonth: { upsert: ledger.month, update: vi.fn() },
+    mobileOperationsAlert: { upsert: vi.fn() },
+    mobileBudgetMonth: { upsert: ledger.month, updateMany: vi.fn(), update: vi.fn() },
     mobileProviderReservation: { create: ledger.reserve, updateMany: ledger.settle },
   };
   return {
@@ -96,7 +98,7 @@ describe("SEC3-H1 construction AI cost boundary", () => {
   });
 
   it("falls back with zero provider calls when the shared monthly budget denies a reservation", async () => {
-    ledger.month.mockResolvedValue({ committedYen: 45_000, reservedYen: 0 });
+    ledger.month.mockResolvedValue({ committedYen: PUBLIC_COMMERCE_PAUSED ? 50_000 : 45_000, reservedYen: 0 });
 
     const response = await POST(request());
     expect(response.status).toBe(200);

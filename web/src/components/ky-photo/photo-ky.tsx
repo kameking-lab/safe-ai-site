@@ -1,4 +1,5 @@
 "use client";
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -608,7 +609,7 @@ export function PhotoKy({
         return;
       }
       if (!sample) {
-        if (!scope) throw new Error("写真から候補を出すにはログインしてください。");
+        if (!PUBLIC_COMMERCE_PAUSED && !scope) throw new Error("写真から候補を出すにはログインしてください。");
         // A retry of the same photo and text keeps its request id and weather,
         // so a reply lost on the way back is not charged twice.
         if (pendingAnalysis.current?.key !== analysisKey)
@@ -1002,7 +1003,7 @@ export function PhotoKy({
                     )}
                   </>
                 )}
-                {scope || sample ? (
+                {PUBLIC_COMMERCE_PAUSED || scope || sample ? (
                   <PhotoEditor sample={sample} initial={photo} onReady={onPhoto} onBusy={setBusy} />
                 ) : (
                   <div className="pk-row pk-pickers" data-primary-focus={initialMode === "text" || initialMode === "voice" ? undefined : true}>
@@ -1010,7 +1011,7 @@ export function PhotoKy({
                     <Link className="ui-press pk-picker" href="/auth/signin?callbackUrl=%2Fky%3Fmode%3Dphoto"><ImagePlus size={18} />写真を選ぶ</Link>
                   </div>
                 )}
-                {!sample && <small>写真は無料で1日1回（ログイン）。顔は自動でぼかせます。</small>}
+                {!sample && <small>{!PUBLIC_COMMERCE_PAUSED && "写真は無料で1日1回（ログイン）。"}顔は自動でぼかせます。</small>}
                 <div ref={workInput} className="pk-description min-w-0" data-input-mode={initialMode ?? undefined}>
                   <label htmlFor="ky-work-description">作業の内容</label>
                   <TextareaWithVoice

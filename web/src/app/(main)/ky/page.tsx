@@ -38,7 +38,7 @@ export default async function KyPage({
   const session = await auth({ identityOnly: true });
   const id = session?.user?.id;
   const [scope, rights] = id
-    ? await Promise.all([getCloudOwnerId(), getEntitlement(id, { snapshot: true }).catch(() => null)])
+    ? await Promise.all([getCloudOwnerId(), PUBLIC_COMMERCE_PAUSED ? null : getEntitlement(id, { snapshot: true }).catch(() => null)])
     : [null, null];
   return (
     <>
@@ -57,7 +57,7 @@ export default async function KyPage({
       })} />
       <PhotoKy key={scope ?? "local"} scope={scope} initialMode={mode} initialAreaId={areaId}
         initialHistory={params.view === "records"}
-        pro={rights?.plan === "pro" && rights.syncState === "verified"} cloud={isKyCloudConfigured()} />
+        pro={PUBLIC_COMMERCE_PAUSED || (rights?.plan === "pro" && rights.syncState === "verified")} cloud={!!scope && isKyCloudConfigured()} />
       <section className="mx-auto my-6 max-w-3xl space-y-3 px-4 text-base leading-7 print:hidden">
         <h2 className="text-xl font-bold">写真に写らない危険を補う</h2>
         <p>撮影した場所で、作業が始まると何が動くかを参加者に聞きます。時間帯、隣の班の作業、写真の外から入る人や車を文章や声で補ってください。</p>

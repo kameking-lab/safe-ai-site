@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Scale, Gavel, Landmark, ShieldAlert, ClipboardList, ArrowRight } from "lucide-react";
@@ -113,7 +114,7 @@ export default function EmployerLiabilityPage() {
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
             責任を問われないために最も重要なのは、日々の予防活動と、それを実施した<strong>記録</strong>です。
-            当ポータルの無料ツールで、予防と記録をその場で完結できます。
+            当ポータルの{!PUBLIC_COMMERCE_PAUSED && "無料"}ツールで、予防と記録をその場で完結できます。
           </p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <Link href="/ky/paper" className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 text-sm font-semibold text-slate-800 hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">

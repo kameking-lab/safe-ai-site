@@ -29,6 +29,7 @@ import {
   median,
   validateLighthouseReport,
 } from "./performance-budget-core.mjs";
+import { withoutPausedAuditRoutes } from "./commerce-paused-audit-routes.mjs";
 
 globalThis.AsyncLocalStorage ??= AsyncLocalStorage;
 const require = createRequire(import.meta.url);
@@ -62,7 +63,9 @@ const configPath = resolve(
 );
 const { evidenceRoot, outputPath, baseUrl } =
   resolvePerformanceBudgetRuntimePaths();
-const budget = JSON.parse(readFileSync(configPath, "utf8"));
+const budget = withoutPausedAuditRoutes(
+  JSON.parse(readFileSync(configPath, "utf8")),
+);
 
 function sha256File(path) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");

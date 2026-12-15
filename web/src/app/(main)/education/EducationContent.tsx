@@ -143,7 +143,7 @@ export function EducationContent() {
         <h1 className="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">
           {isEn
             ? "12 program designs. Curricula, slides, and reference notes published openly."
-            : "12種の教育プログラム設計を公開。カリキュラム・スライド・参考資料を無料で閲覧できます。"}
+            : PUBLIC_COMMERCE_PAUSED ? "12種の教育プログラム設計を公開。カリキュラム・スライド・参考資料を閲覧できます。" : "12種の教育プログラム設計を公開。カリキュラム・スライド・参考資料を無料で閲覧できます。"}
         </h1>
         <p className="mt-3 text-sm font-semibold text-slate-700 sm:text-base">
           {isEn
@@ -168,15 +168,15 @@ export function EducationContent() {
         title={isEn ? "Programs published" : "教育プログラム公開中"}
         description={
           isEn
-            ? `${breakdown}. All free to browse, with a downloadable PPTX sample for each.`
-            : `${breakdown}。すべて無料で閲覧でき、各教育のPPTXサンプルも配布中。`
+            ? PUBLIC_COMMERCE_PAUSED ? `${breakdown}. Download a PPTX sample for each program.` : `${breakdown}. All free to browse, with a downloadable PPTX sample for each.`
+            : PUBLIC_COMMERCE_PAUSED ? `${breakdown}。各教育のPPTXサンプルを配布中。` : `${breakdown}。すべて無料で閲覧でき、各教育のPPTXサンプルも配布中。`
         }
         action={{ href: "#programs", label: isEn ? "Browse programs" : "教育を選ぶ" }}
         className="mb-8"
       >
-        <StatusBadge tone="safe" size="sm">
+        {!PUBLIC_COMMERCE_PAUSED && <StatusBadge tone="safe" size="sm">
           {isEn ? "Free to browse" : "無料で閲覧"}
-        </StatusBadge>
+        </StatusBadge>}
         <StatusBadge tone="info" size="sm">
           {isEn ? "PPTX samples" : "PPTXサンプルあり"}
         </StatusBadge>

@@ -15,7 +15,7 @@ import { SITE_URL, withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata
 
 const TITLE = "建設計算ツール｜数量・勾配・座標をスマホで計算";
 const DESCRIPTION =
-  "コンクリート、土量、砕石、アスファルト、鉄筋、型枠、勾配、排水、縮尺・座標を計算する無料の建設実務ツール。入力値は端末内だけで扱います。";
+  `コンクリート、土量、砕石、アスファルト、鉄筋、型枠、勾配、排水、縮尺・座標を計算する${PUBLIC_COMMERCE_PAUSED ? "" : "無料の"}建設実務ツール。入力値は端末内だけで扱います。`;
 
 export async function generateMetadata({
   searchParams,

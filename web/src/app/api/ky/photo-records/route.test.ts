@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import sharp from "sharp";
 import { beforeEach, expect, it, vi } from "vitest";
 import { sampleHazards } from "@/lib/ky/photo-sample";
@@ -72,8 +73,9 @@ beforeEach(() => {
 });
 it("requires Pro for saving, but lets the verified owner delete at any plan", async () => {
   m.rights.mockResolvedValue({ plan: "free", syncState: "verified" });
-  expect((await POST(request("POST", {}))).status).toBe(403);
-  expect(m.client).not.toHaveBeenCalled();
+  m.client.mockReturnValue(null);
+  expect((await POST(request("POST", {}))).status).toBe(PUBLIC_COMMERCE_PAUSED ? 503 : 403);
+  expect(m.client.mock.calls.length).toBe(PUBLIC_COMMERCE_PAUSED ? 1 : 0);
   // 解約した人も、自分の記録（顔写真・サイン入り）はいつでも消せる
   m.client.mockReturnValue(null);
   expect((await DELETE(request("DELETE"))).status).toBe(503);
@@ -130,6 +132,11 @@ it("returns a PDF alone during the 90-day export period and rejects expired acce
   m.rights.mockResolvedValue({ plan: "free", syncState: "verified" });
   m.ended.mockResolvedValue({ expiresAt: new Date() });
   const res = await GET(request("GET"));
+  if (PUBLIC_COMMERCE_PAUSED) {
+    expect(await res.json()).toMatchObject({ record: { photo: "site-url" } });
+    expect(m.ended).not.toHaveBeenCalled();
+    return;
+  }
   expect(res.headers.get("content-type")).toBe("application/pdf");
   expect((await res.text()).startsWith("%PDF-")).toBe(true);
   expect(storage.createSignedUrls).not.toHaveBeenCalled();
@@ -307,5 +314,5 @@ it("lists record ids of a period for Pro, oldest work day first", async () => {
     expect((await get(bad)).status).toBe(400);
   m.rights.mockResolvedValue({ plan: "free", syncState: "verified" });
   m.ended.mockResolvedValue({ id: "grant" });
-  expect((await get("from=2026-12-01&to=2026-12-31")).status).toBe(403);
+  expect((await get("from=2026-12-01&to=2026-12-31")).status).toBe(PUBLIC_COMMERCE_PAUSED ? 200 : 403);
 });

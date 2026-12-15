@@ -31,7 +31,7 @@ import type {
 import { SITE_URL, withSiteOpenGraph, withSiteTwitter } from "@/lib/seo-metadata";
 
 const PATH = "/training/ai-seminars/ai-chat-work";
-const TITLE = "AIチャット仕事術｜無料のAI実務研修";
+const TITLE = PUBLIC_COMMERCE_PAUSED ? "AIチャット仕事術｜AI実務研修" : "AIチャット仕事術｜無料のAI実務研修";
 const DESCRIPTION =
   "メール、報告書、一次資料調査、文章レビュー、機密を含まない依頼への書換えを20枚の具体例で実践する60分の社内AI研修。音声、PowerPoint、PDF、依頼テンプレート付き。";
 const DOWNLOAD_BASE = `${PATH}/downloads`;
@@ -125,7 +125,7 @@ export default function AiChatWorkSeminarPage() {
           }}
         />
         <div className="relative max-w-3xl lg:max-w-[58%]">
-          <p className="text-sm font-black tracking-[.16em] text-sky-300">公開中・無料教材</p>
+          <p className="text-sm font-black tracking-[.16em] text-sky-300">公開中{!PUBLIC_COMMERCE_PAUSED && "・無料教材"}</p>
           <h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl">AIチャット仕事術</h1>
           <p className="mt-4 max-w-3xl text-base leading-7 text-slate-200 sm:text-lg">{course.subtitle}</p>
           <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold sm:text-sm">
@@ -211,7 +211,7 @@ export default function AiChatWorkSeminarPage() {
       <section aria-labelledby="downloads-title" className="mt-12" style={{ contentVisibility: "auto", containIntrinsicSize: "auto 500px" }}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-sm font-black text-sky-800 dark:text-sky-300">無料ダウンロード</p>
+            <p className="text-sm font-black text-sky-800 dark:text-sky-300">{!PUBLIC_COMMERCE_PAUSED && "無料"}ダウンロード</p>
             <h2 id="downloads-title" className="mt-1 text-3xl font-black">研修で使う一式</h2>
           </div>
           <p className="text-sm text-slate-600 dark:text-slate-300">PPTXは編集可能・PDFは印刷用</p>
@@ -233,7 +233,7 @@ export default function AiChatWorkSeminarPage() {
           ))}
         </div>
         <details className="mt-5 rounded-2xl border-2 border-slate-300 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-          <summary className="min-h-11 cursor-pointer font-black">無料利用条件</summary>
+          <summary className="min-h-11 cursor-pointer font-black">{!PUBLIC_COMMERCE_PAUSED && "無料"}利用条件</summary>
           <div className="mt-3 grid gap-4 text-sm leading-6 md:grid-cols-2">
             <div><h3 className="font-black">利用・編集・社内配布できます</h3><p>社内AI研修、部署内勉強会、管理職研修、新入社員研修、自社資料への組込み。</p></div>
             <div><h3 className="font-black">禁止または条件付き</h3><p>教材そのものの販売、教材集としての再配布、公式認定教材との表示、出典削除後の第三者制作物としての配布。</p></div>

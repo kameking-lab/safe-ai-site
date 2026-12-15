@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -20,9 +21,9 @@ import { AutomationServicePromo } from "@/components/automation/automation-servi
 import { getAutomationConsultAvailability } from "@/lib/automation-consult/availability";
 import { Mascot } from "@/components/mascot";
 
-const _title = "年次安全衛生計画 業種別 ジェネレーター｜13業種×3規模・無料・PDF";
+const _title = `年次安全衛生計画 業種別 ジェネレーター｜13業種×3規模${PUBLIC_COMMERCE_PAUSED ? "" : "・無料"}・PDF`;
 const _desc =
-  "年次安全衛生計画 業種別 テンプレートを無料で自動生成 — 建設業・製造業・運輸業・医療福祉ほか13業種×規模3段階の39テンプレートから、基本方針・重点目標・実施事項・月別スケジュール・関連法令を含む安全衛生計画書を作成。PDF出力可。使い方ガイドは /guides/annual-safety-plan-generator を参照。";
+  `年次安全衛生計画 業種別 テンプレートを${PUBLIC_COMMERCE_PAUSED ? "" : "無料で"}自動生成 — 建設業・製造業・運輸業・医療福祉ほか13業種×規模3段階の39テンプレートから、基本方針・重点目標・実施事項・月別スケジュール・関連法令を含む安全衛生計画書を作成。PDF出力可。使い方ガイドは /guides/annual-safety-plan-generator を参照。`;
 
 export const metadata: Metadata = {
   title: _title,

@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import { ChevronDown, Rss } from "lucide-react";
 import { PageContainer } from "@/components/layout";
@@ -14,13 +15,13 @@ const feeds = [
 ] as const;
 
 export const metadata: Metadata = {
-  title: "新着情報ハブ｜法改正・事故速報・通達を一元表示（無料・登録不要）",
+  title: PUBLIC_COMMERCE_PAUSED ? "新着情報ハブ｜法改正・事故速報・通達を一元表示（登録不要）" : "新着情報ハブ｜法改正・事故速報・通達を一元表示（無料・登録不要）",
   description:
     "労働安全衛生の「いま」を1画面で。法改正（施行前/施行済）・労災の月次速報・厚労省通達・関連報道を新着順に一元表示。すべて出典リンク付き、登録不要で閲覧可。RSS購読にも対応。",
   alternates: { canonical: "/whats-new" },
   openGraph: {
     title: "新着情報ハブ｜法改正・事故速報・通達を一元表示",
-    description: "法改正・労災速報・通達・報道を新着順に一元表示。出典リンク付き・無料・登録不要。RSS対応。",
+    description: `法改正・労災速報・通達・報道を新着順に一元表示。出典リンク付き${PUBLIC_COMMERCE_PAUSED ? "" : "・無料"}・登録不要。RSS対応。`,
     images: [{ url: ogImageUrl("新着情報ハブ｜法改正・事故速報・通達"), width: 1200, height: 630 }],
   },
 };
@@ -36,7 +37,7 @@ export default function WhatsNewPage() {
     <PageContainer width="wide">
       <PageJsonLd
         name="新着情報ハブ｜法改正・事故速報・通達"
-        description="労働安全衛生の法改正・労災速報・通達・報道を新着順に一元表示。出典リンク付き・無料・登録不要。"
+        description={`労働安全衛生の法改正・労災速報・通達・報道を新着順に一元表示。出典リンク付き${PUBLIC_COMMERCE_PAUSED ? "" : "・無料"}・登録不要。`}
         path="/whats-new"
       />
       <h1 className="mb-3 text-2xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl">新着を確認</h1>

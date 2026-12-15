@@ -17,7 +17,7 @@ describe("建設用リフトの資格案内", () => {
     render(<EducationCertificationPage />);
     expect(screen.queryByText(/有料記事の試し読み/) !== null).toBe(!PUBLIC_COMMERCE_PAUSED);
     const link = screen.getByRole("link", {
-      name: /無料.*建設用リフトの特別教育はいつ必要/u,
+      name: PUBLIC_COMMERCE_PAUSED ? /^note.*建設用リフトの特別教育はいつ必要/u : /無料.*建設用リフトの特別教育はいつ必要/u,
     });
     expect(link.getAttribute("href")).toBe(
       "https://note.com/anzen_ai_jp/n/n995c64038dd7",
