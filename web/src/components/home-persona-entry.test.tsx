@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { HomePersonaEntry } from "./home-persona-entry";
@@ -12,9 +13,9 @@ describe("HomePersonaEntry (トップのペルソナ選択バンド)", () => {
     expect(hrefs).toContain("/ky/paper");
     expect(hrefs).toContain("/safety-diary");
     expect(hrefs).toContain("/law-search");
-    expect(hrefs).toContain("/services/automation");
+    expect(hrefs.includes("/services/automation")).toBe(!PUBLIC_COMMERCE_PAUSED);
     expect(hrefs).toContain("/education-certification/finder");
-    expect(hrefs).toHaveLength(6);
+    expect(hrefs).toHaveLength(PUBLIC_COMMERCE_PAUSED ? 5 : 6);
     expect(hrefs.some((href) => href?.startsWith("/for/"))).toBe(false);
   });
 
@@ -24,7 +25,7 @@ describe("HomePersonaEntry (トップのペルソナ選択バンド)", () => {
     expect(screen.getByText("一人親方")).toBeDefined();
     expect(screen.getByText("安全衛生担当")).toBeDefined();
     expect(screen.getByText("専門家")).toBeDefined();
-    expect(screen.getByText("経営者")).toBeDefined();
+    expect(screen.queryByText("経営者") !== null).toBe(!PUBLIC_COMMERCE_PAUSED);
     expect(screen.getByText("作業員・新入社員")).toBeDefined();
   });
 

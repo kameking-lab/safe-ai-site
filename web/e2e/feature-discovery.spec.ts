@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "../src/config/commerce-visibility";
 import { expect, test } from "@playwright/test";
 
 const shortcuts = [
@@ -23,7 +24,7 @@ test("トップから全機能を開き、研修・実務ツールを名前と�
   }
   await input.fill("ＡＩ　研修");
   await expect(list.getByRole("link", { name: "AI実務研修" })).toBeVisible();
-  await group.getByRole("button", { name: "自動化の例" }).click();
+  await group.getByRole("button", { name: PUBLIC_COMMERCE_PAUSED ? "サンプル" : "自動化の例" }).click();
   await expect(list.getByRole("link")).toHaveCount(0);
   await list.getByRole("button", { name: "絞り込みを解除" }).click();
   await expect(input).toBeFocused();

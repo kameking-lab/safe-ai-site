@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { HeatAreaStatus } from "./heat-area-status";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -200,42 +201,46 @@ export default function HeatIllnessPreventionPage() {
         </details>
       </section>
 
-      <section aria-labelledby="heat-consult-title" className="mt-8">
-        <h2 id="heat-consult-title" className="text-2xl font-black text-slate-950">
-          講習・資料作成
-        </h2>
-        <AutomationConsultCta
-          position="heat_hub"
-          consultationType="heat-illness-training"
-          href="/services/training#pricing"
-          className="mt-3 border-2 border-slate-700 bg-white text-slate-950"
-        >
-          熱中症講習の料金を見る
-        </AutomationConsultCta>
-        <details className="mt-3 rounded-xl border border-slate-300 px-4">
-          <summary className="flex min-h-11 cursor-pointer items-center font-bold text-slate-900">
-            その他の相談種別
-          </summary>
-          <nav className="grid gap-1 pb-4 sm:grid-cols-2" aria-label="熱中症関連の相談種別">
-            {HEAT_AUTOMATION_CONSULTATIONS.slice(1).map(([label, type]) => (
-              <AutomationConsultCta
-                key={type}
-                position="heat_hub"
-                consultationType={type}
-                href={`/services/automation?consultationType=${type}#consult-form`}
-                className="justify-start px-0 text-left text-sky-900 underline underline-offset-4"
-              >
-                {label}
-              </AutomationConsultCta>
-            ))}
-          </nav>
-        </details>
-      </section>
+      {!PUBLIC_COMMERCE_PAUSED && (
+        <section aria-labelledby="heat-consult-title" className="mt-8">
+          <h2 id="heat-consult-title" className="text-2xl font-black text-slate-950">
+            講習・資料作成
+          </h2>
+          <AutomationConsultCta
+            position="heat_hub"
+            consultationType="heat-illness-training"
+            href="/services/training#pricing"
+            className="mt-3 border-2 border-slate-700 bg-white text-slate-950"
+          >
+            熱中症講習の料金を見る
+          </AutomationConsultCta>
+          <details className="mt-3 rounded-xl border border-slate-300 px-4">
+            <summary className="flex min-h-11 cursor-pointer items-center font-bold text-slate-900">
+              その他の相談種別
+            </summary>
+            <nav className="grid gap-1 pb-4 sm:grid-cols-2" aria-label="熱中症関連の相談種別">
+              {HEAT_AUTOMATION_CONSULTATIONS.slice(1).map(([label, type]) => (
+                <AutomationConsultCta
+                  key={type}
+                  position="heat_hub"
+                  consultationType={type}
+                  href={`/services/automation?consultationType=${type}#consult-form`}
+                  className="justify-start px-0 text-left text-sky-900 underline underline-offset-4"
+                >
+                  {label}
+                </AutomationConsultCta>
+              ))}
+            </nav>
+          </details>
+        </section>
+      )}
 
       <footer className="mt-10 flex flex-wrap gap-x-5 gap-y-1 border-t border-slate-200 pt-5">
-        <Link href="/services/automation" prefetch={false} className={textLink}>
-          WBGT・気象通知の自動化支援を見る
-        </Link>
+        {!PUBLIC_COMMERCE_PAUSED && (
+          <Link href="/services/automation" prefetch={false} className={textLink}>
+            WBGT・気象通知の自動化支援を見る
+          </Link>
+        )}
         <UsageNotesLink className="text-sky-900" />
         <Link href="/about/data-sources" className={textLink}>
           データの出典

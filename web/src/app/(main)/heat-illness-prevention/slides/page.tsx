@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageContainer } from "@/components/layout";
@@ -102,15 +103,17 @@ export default function HeatIllnessSlidesPage() {
           ]}
         />
       </div>
-      <div className="mt-6 rounded-xl border border-slate-200 p-4 print:hidden dark:border-slate-700">
-        <h2 className="font-bold">熱中症予防の出張講習・教材カスタマイズ</h2>
-        <div className="flex flex-wrap gap-x-5">
-          <InquiryTopicLink topic="heat-illness-training" />
-          <Link href="/services/training" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4">
-            出張講習の内容と料金を見る
-          </Link>
+      {!PUBLIC_COMMERCE_PAUSED && (
+        <div className="mt-6 rounded-xl border border-slate-200 p-4 print:hidden dark:border-slate-700">
+          <h2 className="font-bold">熱中症予防の出張講習・教材カスタマイズ</h2>
+          <div className="flex flex-wrap gap-x-5">
+            <InquiryTopicLink topic="heat-illness-training" />
+            <Link href="/services/training" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4">
+              出張講習の内容と料金を見る
+            </Link>
+          </div>
         </div>
-      </div>
+      )}
     </PageContainer>
   );
 }

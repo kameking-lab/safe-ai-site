@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import { JsonLd, organizationSchema } from "@/components/json-ld";
 import { PageJsonLd } from "@/components/page-json-ld";
@@ -11,7 +12,7 @@ const path = "/services/training";
 const title = "安全教育・生成AIの出張講習";
 const description = "労働安全コンサルタントによる企業・団体向けの出張講習。安全大会、KY、熱中症、生成AIなどを、自社の仕事を題材に学べます。訪問・オンライン対応はご相談ください。";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = PUBLIC_COMMERCE_PAUSED ? {} : {
   title,
   description,
   alternates: { canonical: path },
@@ -44,6 +45,7 @@ const questions = [
 ];
 
 export default function TrainingServicePage() {
+  if (PUBLIC_COMMERCE_PAUSED) return null;
   return (
     <>
       <PageJsonLd name={title} description={description} path={path} />

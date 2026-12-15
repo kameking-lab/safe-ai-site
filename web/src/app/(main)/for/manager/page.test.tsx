@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import ForManagerPage, { metadata } from "./page";
@@ -56,12 +57,12 @@ describe("/for/manager 正規機能ランチャー", () => {
 
   it("共通の今日の安全・横断検索・品質・相談導線を持つ", () => {
     render(<ForManagerPage />);
+    expect(renderedHrefs().includes("/services/automation#consult-form")).toBe(!PUBLIC_COMMERCE_PAUSED);
     expect(renderedHrefs()).toEqual(
       expect.arrayContaining([
         "/risk",
         "/search",
         "/about/quality",
-        "/services/automation#consult-form",
       ]),
     );
   });
@@ -114,11 +115,7 @@ describe("/for/manager 正規機能ランチャー", () => {
 
   it("相談情報をanalyticsへ送らず、受信設定不完全時は停止すると明示する", () => {
     render(<ForManagerPage />);
-    expect(
-      screen.getByText(/相談本文や連絡先をanalyticsへ送信せず/),
-    ).toBeTruthy();
-    expect(
-      screen.getByText(/受信設定が不完全な場合は送信を停止します/),
-    ).toBeTruthy();
+    expect(screen.queryByText(/相談本文や連絡先をanalyticsへ送信せず/) !== null).toBe(!PUBLIC_COMMERCE_PAUSED);
+    expect(screen.queryByText(/受信設定が不完全な場合は送信を停止します/) !== null).toBe(!PUBLIC_COMMERCE_PAUSED);
   });
 });

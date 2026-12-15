@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { WorkedExample } from "../../_components/worked-example";
 import { ConstructionCalculatorDirectory } from "@/components/construction-calculators/construction-calculator-directory";
 import { CALCULATOR_TASKS } from "@/data/construction-calculators/input-guide-copy";
@@ -101,23 +102,25 @@ export default function ConstructionCalculatorsPage() {
           answer="単位の換算、端数処理の順番、式の前提を順に比較します。差の理由が説明できるまでは数値を施工判断に使わず、図面の版と入力値を添えて担当者に確認します。"
         />
 
-        <section aria-labelledby="calculator-customize" className="mt-14 rounded-[2rem] border-2 border-emerald-700 bg-emerald-50 p-5 sm:p-8 dark:bg-emerald-950/30">
-          <h2 id="calculator-customize" className="text-3xl font-black text-slate-950 dark:text-white">御社の計算式・帳票に合わせて作ります</h2>
-          <p className="mt-3 max-w-4xl leading-7 text-slate-700 dark:text-slate-200">
-            独自の計算式、社内係数、Excel計算書のWeb化、数量計算書、PDF・CSV、承認フロー、施工計画書・KY・API連携へ調整します。
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            {[
-              ["計算ツールをカスタマイズ", "safety-efficiency"],
-              ["Excel計算書をWeb化", "automation"],
-              ["業務自動化を相談", "ai-utilization"],
-            ].map(([label, type]) => (
-              <Link key={label} href={`/services/automation?consultationType=${type}#consult-form`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-950 px-4 py-3 font-black text-white hover:bg-slate-800 dark:bg-emerald-300 dark:text-slate-950">
-                {label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            ))}
-          </div>
-        </section>
+        {!PUBLIC_COMMERCE_PAUSED && (
+          <section aria-labelledby="calculator-customize" className="mt-14 rounded-[2rem] border-2 border-emerald-700 bg-emerald-50 p-5 sm:p-8 dark:bg-emerald-950/30">
+            <h2 id="calculator-customize" className="text-3xl font-black text-slate-950 dark:text-white">御社の計算式・帳票に合わせて作ります</h2>
+            <p className="mt-3 max-w-4xl leading-7 text-slate-700 dark:text-slate-200">
+              独自の計算式、社内係数、Excel計算書のWeb化、数量計算書、PDF・CSV、承認フロー、施工計画書・KY・API連携へ調整します。
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              {[
+                ["計算ツールをカスタマイズ", "safety-efficiency"],
+                ["Excel計算書をWeb化", "automation"],
+                ["業務自動化を相談", "ai-utilization"],
+              ].map(([label, type]) => (
+                <Link key={label} href={`/services/automation?consultationType=${type}#consult-form`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-950 px-4 py-3 font-black text-white hover:bg-slate-800 dark:bg-emerald-300 dark:text-slate-950">
+                  {label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </PageContainer>
   );

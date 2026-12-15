@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED, isCommercePausedPath } from "@/config/commerce-visibility";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -21,9 +22,10 @@ function smokeCompactNavigationPaths(): string[] {
   )?.[1];
   expect(literal, "production smokeのcompact nav契約が見つからない").toBeDefined();
   expect(literal).toContain('...(hasArticles ? ["/articles"] : [])');
+  expect(literal).toContain('...(PUBLIC_COMMERCE_PAUSED ? [] : ["/contact/automation-email"])');
   return [...(literal ?? "").matchAll(/"([^"\n]+)"/g)].map(
     (match) => match[1],
-  ).filter((path) => path !== "/articles" || hasArticles);
+  ).filter((path) => !isCommercePausedPath(path) && (path !== "/articles" || hasArticles));
 }
 
 describe("japan-leading production smoke IA contract", () => {
@@ -33,8 +35,9 @@ describe("japan-leading production smoke IA contract", () => {
       (category) => category.items.map((item) => item.href),
     );
 
-    expect(smokePaths).toHaveLength(hasArticles ? 23 : 22);
-    expect(new Set(smokePaths).size).toBe(hasArticles ? 23 : 22);
+    const expectedCount = (hasArticles ? 23 : 22) - Number(PUBLIC_COMMERCE_PAUSED);
+    expect(smokePaths).toHaveLength(expectedCount);
+    expect(new Set(smokePaths).size).toBe(expectedCount);
     expect(smokePaths).toEqual(currentCompactPaths);
     expect(smokePaths).not.toContain("/resources");
     expect(SMOKE_SOURCE).not.toContain("flagshipPaths");

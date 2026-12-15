@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { trackAffiliateClick } from "@/lib/track-events";
 
 export function SafetyNotePurchaseLink({ noteKey, title, courseId }: {
@@ -7,6 +8,7 @@ export function SafetyNotePurchaseLink({ noteKey, title, courseId }: {
   title: string;
   courseId: string;
 }) {
+  if (PUBLIC_COMMERCE_PAUSED) return null;
   const href = `https://note.com/anzen_ai_jp/n/${noteKey}?utm_source=anzen_ai_portal&utm_medium=referral&utm_campaign=safety_learning&utm_content=${noteKey}`;
 
   return (

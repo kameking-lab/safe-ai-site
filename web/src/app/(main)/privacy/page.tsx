@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { OPERATOR_INFO_PATH } from "@/lib/public-operator";
 import type { Metadata } from "next";
 import { withSiteOpenGraph } from "@/lib/seo-metadata";
@@ -216,7 +217,7 @@ export default function PrivacyPage() {
             <li className="list-disc">購入監査情報：退会後も取引所有者を監査用の仮名IDへ置き換え、不正利用・重複購入の確認のため7年間保持します。完全に匿名化された情報という意味ではありません。</li>
             <li className="list-disc">会員のAI応答：30日経過後の保守処理で削除対象。退会処理では会員に紐付く利用操作と応答を削除します。</li>
             <li className="list-disc">お問い合わせ情報：対応終了後 3 年間</li>
-            <li className="list-disc">業務自動化相談情報：受付が完了した場合、対応・契約管理のため対応終了後3年間。受付未完了またはdry-runでは本サイトの相談DBへ保存せず、正式受付として扱いません</li>
+            <li className="list-disc">{PUBLIC_COMMERCE_PAUSED ? "業務自動化に関する相談情報" : "業務自動化相談情報"}：受付が完了した場合、対応・契約管理のため対応終了後3年間。受付未完了またはdry-runでは本サイトの相談DBへ保存せず、正式受付として扱いません</li>
             <li className="list-disc">アクセスログ：Vercel の保持設定に準じて最大 30 日（セキュリティ調査中は延長）</li>
             <li className="list-disc">Cookie・ローカルストレージ：利用者の端末に保存。ブラウザ設定より削除可能</li>
             <li className="list-disc">メール通知の購読情報：解除後は配信停止状態として保持される場合があります。情報自体の削除はお問い合わせ窓口から請求できます</li>

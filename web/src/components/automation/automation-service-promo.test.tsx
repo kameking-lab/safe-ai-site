@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AutomationServicePromo } from "./automation-service-promo";
@@ -15,6 +16,10 @@ describe("consultation promotion", () => {
     [{ ...paused, status: "available", accepting: true, webFormEnabled: true, contactMode: "web_form" }, "/services/automation#consult-form"],
   ] as const)("shows consistent terms and the actual intake route", (availability, href) => {
     const { container } = render(<AutomationServicePromo position="education" availability={availability} />);
+    if (PUBLIC_COMMERCE_PAUSED) {
+      expect(container.innerHTML).toBe("");
+      return;
+    }
     expect(container.textContent).toContain("初回30分相談無料");
     expect(container.textContent).toContain("税込33,000円から");
     expect(screen.getByRole("link", { name: availability.accepting ? "現場業務の効率化を相談する" : "料金・受付状況を見る" }).getAttribute("href")).toBe(href);

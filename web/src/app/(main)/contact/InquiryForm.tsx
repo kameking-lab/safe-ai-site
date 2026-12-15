@@ -1,6 +1,7 @@
 
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle, Mail } from "lucide-react";
@@ -8,7 +9,7 @@ import { useLanguage } from "@/contexts/language-context";
 import { InputWithVoice, TextareaWithVoice } from "@/components/voice-input-field";
 import { inquiryFieldLimits, inquirySchema } from "@/lib/inquiry/schema";
 import { queueInquiryEvent } from "@/lib/inquiry/analytics";
-import { inquiryCategories, inquiryLabels, type InquiryCategory, type InquiryPrefill } from "@/lib/inquiry/topics";
+import { isPublicInquiryCategory, inquiryCategories, inquiryLabels, type InquiryCategory, type InquiryPrefill } from "@/lib/inquiry/topics";
 import {
   clearDraft, draftStorageKey, freshDraft, readDraft, writeDraft,
   type DraftField, type InquiryDraft,
@@ -23,6 +24,7 @@ function draftContext(prefill: InquiryPrefill, category: InquiryDraft["category"
 
 function restoreDraft(context: InquiryPrefill) {
   const saved = readDraft(draftStorageKey(context));
+  if (saved && !isPublicInquiryCategory(saved.draft.category)) return null;
   // 旧版では用件を変更してもリンク元の保存先に書き込んでいた。
   if (context.category && saved?.draft.category !== context.category) return null;
   return saved;
@@ -73,7 +75,7 @@ type Receipt = {
 type SendError = "delivery" | "rate" | "pending" | "validation";
 
 export default function InquiryForm({
-  prefill = NO_PREFILL,
+  prefill: requested = NO_PREFILL,
   fallbackEmail = null,
   deliveryAvailable = true,
 }: {
@@ -81,6 +83,7 @@ export default function InquiryForm({
   fallbackEmail?: string | null;
   deliveryAvailable?: boolean;
 }) {
+  const prefill = isPublicInquiryCategory(requested.category) ? requested : NO_PREFILL;
   const { language } = useLanguage();
   const lang = language === "en" ? "en" : "ja";
   const l = (ja: string, en: string) => lang === "en" ? en : ja;
@@ -296,7 +299,7 @@ export default function InquiryForm({
 
   if (receipt) {
     const referenceLabel = l("受付番号", "Reference");
-    const returnHref = receipt.category === "training" ? "/services/training"
+    const returnHref = PUBLIC_COMMERCE_PAUSED ? "/" : receipt.category === "training" ? "/services/training"
       : receipt.category === "automation" || receipt.category === "ai" ? "/services/automation" : "/";
     const receiptText = [
       referenceLabel + " " + receipt.referenceId,
@@ -388,7 +391,7 @@ export default function InquiryForm({
       <fieldset disabled={!ready} className={card}>
         <legend className="px-2 text-lg font-black">{l("ご用件", "Reason for contacting us")}</legend>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {inquiryCategories.map((category) => (
+          {inquiryCategories.filter(isPublicInquiryCategory).map((category) => (
             <label key={category} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-slate-300 p-3 font-bold leading-5 has-checked:border-emerald-700 has-checked:bg-emerald-50 has-checked:text-emerald-950 has-focus-visible:outline-2 has-focus-visible:outline-emerald-700 dark:border-slate-600">
               <input type="radio" name="category" value={category} checked={draft.category === category}
                 className="size-5 shrink-0 accent-emerald-700"

@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "../src/config/commerce-visibility";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
@@ -57,7 +58,7 @@ const COPY_ROUTES = [
   "/training/visual-ky",
   "/education-certification",
   "/signage",
-  "/services/automation",
+  ...(PUBLIC_COMMERCE_PAUSED ? [] : ["/services/automation"]),
   "/safety-ai",
   "/guides/anzeneho-ai-chatbot",
   "/about/usage-notes",
@@ -71,7 +72,7 @@ const RESPONSIVE_ROUTES = [
   "/risk",
   "/ky",
   "/signage",
-  "/services/automation",
+  ...(PUBLIC_COMMERCE_PAUSED ? [] : ["/services/automation"]),
   "/safety-ai",
   "/about/usage-notes",
 ] as const;
@@ -776,7 +777,7 @@ async function auditWithoutJavaScript(browser: Browser): Promise<void> {
       "/accidents",
       "/accident-news",
       "/signage",
-      "/services/automation",
+      ...(PUBLIC_COMMERCE_PAUSED ? [] : ["/services/automation"]),
       "/safety-ai",
       "/about/usage-notes",
     ] as const) {

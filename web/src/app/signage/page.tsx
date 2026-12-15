@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -754,12 +755,14 @@ export default function SignagePage() {
           >
             <Mic className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />朝礼スクリプト
           </button>
-          <AutomationConsultCta
-            position="signage"
-            className="min-h-[44px] rounded border border-emerald-400 bg-emerald-800 px-2.5 py-1 text-[11px] text-white hover:bg-emerald-700"
-          >
-            現場の掲示画面の導入を相談する
-          </AutomationConsultCta>
+          {!PUBLIC_COMMERCE_PAUSED && (
+            <AutomationConsultCta
+              position="signage"
+              className="min-h-[44px] rounded border border-emerald-400 bg-emerald-800 px-2.5 py-1 text-[11px] text-white hover:bg-emerald-700"
+            >
+              現場の掲示画面の導入を相談する
+            </AutomationConsultCta>
+          )}
           <button
             type="button"
             onClick={toggleOrientation}

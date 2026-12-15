@@ -1,5 +1,6 @@
 
 // @vitest-environment jsdom
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import TrainingServicePage, { metadata } from "./page";
@@ -10,6 +11,11 @@ afterEach(cleanup);
 describe("training service", () => {
   it("links all six programs to the correct inquiry theme and presents individual estimates", () => {
     const { container } = render(<TrainingServicePage />);
+    if (PUBLIC_COMMERCE_PAUSED) {
+      expect(metadata).toEqual({});
+      expect(container.innerHTML).toBe("");
+      return;
+    }
     expect(metadata.alternates?.canonical).toBe("/services/training");
     const links = screen.getAllByRole("link", { name: /このテーマで相談/ });
     expect(links).toHaveLength(6);

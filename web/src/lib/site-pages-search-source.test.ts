@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { describe, it, expect } from 'vitest';
 import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -139,6 +140,11 @@ describe('site-pages-search-source（機能ページ射影の drift ガード）
       role: 'flagship',
       searchGroup: 'kyt',
     });
+    if (PUBLIC_COMMERCE_PAUSED) {
+      expect(byUrl.has('/automation-examples')).toBe(false);
+      expect(byUrl.has('/services/automation')).toBe(false);
+      return;
+    }
     expect(byUrl.get('/automation-examples')).toMatchObject({
       tier: 3,
       role: 'automation-sample',

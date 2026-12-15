@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { InquiryTopicLink } from "@/components/inquiry-topic-link";
 import { ServiceLanding } from "@/components/service-landing";
 import { inquiryTopics, type InquiryTopic } from "@/lib/inquiry/topics";
@@ -20,6 +21,7 @@ const questions = [
 ];
 
 export default function AutomationServiceContent() {
+  if (PUBLIC_COMMERCE_PAUSED) return null;
   return (
     <div data-automation-service>
       <LegacyConsultAnchor />

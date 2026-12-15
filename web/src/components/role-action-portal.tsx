@@ -1,3 +1,4 @@
+import { isCommercePausedPath, PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import { ArrowRight, ExternalLink, ShieldCheck } from "lucide-react";
 
@@ -21,8 +22,9 @@ export function RoleActionPortal({
   roleLabel,
   heading,
   introduction,
-  actions,
+  actions: allActions,
 }: RoleActionPortalProps) {
+  const actions = allActions.filter(({ href }) => !isCommercePausedPath(href));
   const primary = actions.find((action) => action.priority === "primary");
   return (
     <div className="mx-auto w-full max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
@@ -123,21 +125,23 @@ export function RoleActionPortal({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-sky-300 bg-sky-50 p-5">
-        <h2 className="text-lg font-bold text-sky-950">
-          安全衛生業務の整理・自動化を相談
-        </h2>
-        <p className="mt-2 text-sm leading-6 text-sky-950">
-          Excel集計、帳票、教育資料、通知手順などの対応範囲、料金、現在の受付状況を確認できます。
-          相談本文や連絡先をanalyticsへ送信せず、受信設定が不完全な場合は送信を停止します。
-        </p>
-        <Link
-          href="/services/automation#consult-form"
-          className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-sky-800 px-4 py-2 text-sm font-bold text-white hover:bg-sky-900"
-        >
-          業務自動化を相談する
-        </Link>
-      </section>
+      {!PUBLIC_COMMERCE_PAUSED && (
+        <section className="rounded-2xl border border-sky-300 bg-sky-50 p-5">
+          <h2 className="text-lg font-bold text-sky-950">
+            安全衛生業務の整理・自動化を相談
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-sky-950">
+            Excel集計、帳票、教育資料、通知手順などの対応範囲、料金、現在の受付状況を確認できます。
+            相談本文や連絡先をanalyticsへ送信せず、受信設定が不完全な場合は送信を停止します。
+          </p>
+          <Link
+            href="/services/automation#consult-form"
+            className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-sky-800 px-4 py-2 text-sm font-bold text-white hover:bg-sky-900"
+          >
+            業務自動化を相談する
+          </Link>
+        </section>
+      )}
     </div>
   );
 }

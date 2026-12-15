@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED, isPaidExternalLink } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
@@ -241,7 +242,7 @@ export default function EducationCertificationPage() {
               <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">資格別の解説記事を開く</summary>
               <p className="border-t border-slate-200 pt-3 text-sm leading-6 text-slate-700 dark:text-slate-200">資格候補を絞ったあと、クレーン免許・産業用ロボット・ずい道工事・建設用リフトの教育と資格をもう少し詳しく知りたい方へ。特別教育を社内で行う際の準備も確認できます。安全AI編集部のnote記事です。</p>
               <div className="my-4 grid gap-3 sm:grid-cols-2">
-                {qualificationGuides.map((guide) => (
+                {qualificationGuides.filter(({ href }) => !PUBLIC_COMMERCE_PAUSED || !isPaidExternalLink(href)).map((guide) => (
                   <a key={guide.href} href={guide.href} target="_blank" rel="noopener noreferrer" className="block rounded-xl border border-slate-300 p-4 text-slate-950 hover:border-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 dark:border-slate-600 dark:text-white">
                     <span className="text-xs font-bold text-blue-700 dark:text-blue-300">{guide.access} · note</span>
                     <span className="mt-1 block font-black underline underline-offset-4">{guide.title}</span>

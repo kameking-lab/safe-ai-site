@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -204,12 +205,14 @@ export default function QuickTourPage() {
           >
             機能一覧で詳しく見る →
           </Link>
-          <Link
-            href="/contact"
-            className="inline-flex min-h-[44px] items-center rounded-lg border border-emerald-300 bg-white px-5 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50"
-          >
-            導入相談を申し込む
-          </Link>
+          {!PUBLIC_COMMERCE_PAUSED && (
+            <Link
+              href="/contact"
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-emerald-300 bg-white px-5 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50"
+            >
+              導入相談を申し込む
+            </Link>
+          )}
         </div>
       </section>
     </div>

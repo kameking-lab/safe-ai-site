@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -238,13 +239,15 @@ export default function VisualKyHubPage() {
         </section>
 
         <nav aria-label="ビジュアルKYTの関連情報" className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          <Link
-            href="/services/automation"
-            prefetch={false}
-            className="min-h-11 py-3 font-bold text-brand-primary underline underline-offset-4"
-          >
-            オリジナル教材を相談する
-          </Link>
+          {!PUBLIC_COMMERCE_PAUSED && (
+            <Link
+              href="/services/automation"
+              prefetch={false}
+              className="min-h-11 py-3 font-bold text-brand-primary underline underline-offset-4"
+            >
+              オリジナル教材を相談する
+            </Link>
+          )}
           <UsageNotesLink className="min-h-11 py-3 text-brand-primary" />
         </nav>
       </div>

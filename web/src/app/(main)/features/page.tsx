@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import { FeaturesIndexClient } from "./features-index-client";
 import { withSiteOpenGraph } from "@/lib/seo-metadata";
@@ -8,7 +9,7 @@ import { getAutomationConsultAvailability } from "@/lib/automation-consult/avail
 import { PageJsonLd } from "@/components/page-json-ld";
 
 const VISIBLE_FEATURE_COUNT = getSearchablePortfolioFeatures().length + FEATURE_SHORTCUTS.length;
-const FEATURES_DESCRIPTION = `朝礼の準備、法令の確認、安全教育などに使える${VISIBLE_FEATURE_COUNT}件の機能と自動化の例を、目的やキーワードで探せます。`;
+const FEATURES_DESCRIPTION = `朝礼の準備、法令の確認、安全教育などに使える${VISIBLE_FEATURE_COUNT}件の機能${PUBLIC_COMMERCE_PAUSED ? "" : "と自動化の例"}を、目的やキーワードで探せます。`;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/features" },

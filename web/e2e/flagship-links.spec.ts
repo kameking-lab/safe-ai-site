@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "../src/config/commerce-visibility";
 import { expect, test } from "@playwright/test";
 import { FLAGSHIP_FEATURES } from "../src/config/flagship-nav";
 
@@ -25,6 +26,11 @@ for (const [label, href] of [
     await search.fill(label);
     await search.press("Enter");
     const result = page.locator("[data-search-result-section]").getByRole("link", { name: new RegExp(label) });
+    if (PUBLIC_COMMERCE_PAUSED) {
+      await expect(page.getByRole("searchbox", { name: "サイト内を横断検索" })).toHaveValue(label);
+      await expect(result).toHaveCount(0);
+      return;
+    }
     await expect(result).toHaveAttribute("href", href, { timeout: 15000 });
     await result.click();
     await expect(page).toHaveURL(href);
@@ -38,6 +44,11 @@ for (const [label, href] of [
 
 test("安全看板の相談は専用テーマを選択する", async ({ page }) => {
   await page.goto("/materials/safety-images");
+  if (PUBLIC_COMMERCE_PAUSED) {
+    await expect(page.locator("#safety-sign-custom-heading")).toHaveCount(0);
+    await expect(page.locator('a[href*="category=automation"]')).toHaveCount(0);
+    return;
+  }
   await page.getByRole("link", { name: "安全看板のカスタマイズを相談する" }).click();
   await expect(page.locator("#inquiry-theme")).toHaveValue("安全看板のカスタマイズ");
 });

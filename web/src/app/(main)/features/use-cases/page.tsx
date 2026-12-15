@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -434,17 +435,23 @@ export default function UseCasesPage() {
 
       {/* CTA */}
       <section className="mx-auto mt-12 max-w-5xl rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-6 text-center sm:p-8">
-        <h2 className="text-xl font-bold text-emerald-900 sm:text-2xl">あなたの業種は載っていましたか？</h2>
-        <p className="mt-2 text-sm text-emerald-800">
-          料金、モデルケース、相談受付の現在状態は業務自動化サービスページで確認できます。
-        </p>
+        {!PUBLIC_COMMERCE_PAUSED && (
+          <>
+            <h2 className="text-xl font-bold text-emerald-900 sm:text-2xl">あなたの業種は載っていましたか？</h2>
+            <p className="mt-2 text-sm text-emerald-800">
+              料金、モデルケース、相談受付の現在状態は業務自動化サービスページで確認できます。
+            </p>
+          </>
+        )}
         <div className="mt-4 flex flex-col items-center justify-center gap-2 sm:flex-row">
-          <Link
-            href="/services/automation"
-            className="inline-flex min-h-[44px] items-center rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-emerald-700"
-          >
-            相談受付の準備状況を見る →
-          </Link>
+          {!PUBLIC_COMMERCE_PAUSED && (
+            <Link
+              href="/services/automation"
+              className="inline-flex min-h-[44px] items-center rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-emerald-700"
+            >
+              相談受付の準備状況を見る →
+            </Link>
+          )}
           <Link
             href="/features"
             className="inline-flex min-h-[44px] items-center rounded-lg border border-emerald-300 bg-white px-5 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50"

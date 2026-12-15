@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -876,29 +877,31 @@ export default async function IndustryLandingPage({ params }: { params: Params }
         </Section>
 
         {/* 柱C-10: コンサル相談CVパス。専門ページ(業種別ポータル)下部に相談カードを設置 */}
-        <Section spacing="tight" className="mt-8">
-          <Link
-            href="/services/automation#consult-form"
-            className="group block rounded-xl border border-emerald-300 bg-emerald-50 p-4 transition hover:-translate-y-0.5 hover:shadow-md dark:border-emerald-800 dark:bg-emerald-950/30"
-          >
-            <Cluster gap="sm">
-              <MessageSquare className="h-6 w-6 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
-                  {content.label}の業務改善の提供範囲を確認する
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-emerald-800 dark:text-emerald-300">
-                  このページは安全AIポータル編集部が、公開一次資料とページに示す確認状態を基に編集しています。
-                  相談の受付状態はリンク先で確認できます。
-                </p>
-              </div>
-              <ArrowUpRight
-                className="h-5 w-5 shrink-0 text-emerald-600 group-hover:translate-x-0.5 dark:text-emerald-400"
-                aria-hidden="true"
-              />
-            </Cluster>
-          </Link>
-        </Section>
+        {!PUBLIC_COMMERCE_PAUSED && (
+          <Section spacing="tight" className="mt-8">
+            <Link
+              href="/services/automation#consult-form"
+              className="group block rounded-xl border border-emerald-300 bg-emerald-50 p-4 transition hover:-translate-y-0.5 hover:shadow-md dark:border-emerald-800 dark:bg-emerald-950/30"
+            >
+              <Cluster gap="sm">
+                <MessageSquare className="h-6 w-6 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
+                    {content.label}の業務改善の提供範囲を確認する
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-emerald-800 dark:text-emerald-300">
+                    このページは安全AIポータル編集部が、公開一次資料とページに示す確認状態を基に編集しています。
+                    相談の受付状態はリンク先で確認できます。
+                  </p>
+                </div>
+                <ArrowUpRight
+                  className="h-5 w-5 shrink-0 text-emerald-600 group-hover:translate-x-0.5 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
+              </Cluster>
+            </Link>
+          </Section>
+        )}
 
         {/* Other industries */}
         <Section

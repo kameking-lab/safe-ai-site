@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
@@ -30,7 +31,7 @@ describe("/tools/construction-calculators", () => {
     expect(container.textContent).toContain("構造設計、強度判定、安全可否判定、法令適合判定は行いません");
     const customize = container.querySelector("#calculator-customize")?.closest("section");
     const links = [...(customize?.querySelectorAll("a") ?? [])];
-    expect(links).toHaveLength(3);
+    expect(links).toHaveLength(PUBLIC_COMMERCE_PAUSED ? 0 : 3);
     for (const link of links) {
       const url = new URL(link.getAttribute("href") ?? "", "https://www.anzen-ai-portal.jp");
       expect(parseAutomationConsultationTypePrefill(url.search)).not.toBeNull();

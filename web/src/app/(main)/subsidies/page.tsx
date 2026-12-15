@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BusinessFundingGuide } from "@/components/automation/business-funding-guide";
@@ -33,12 +34,14 @@ export default function SubsidiesPage() {
         >
           研修の経費助成を参考試算する
         </Link>
-        <Link
-          href="/services/automation"
-          className="inline-flex min-h-[44px] items-center font-bold text-emerald-900 underline"
-        >
-          自動化・講習の料金と相談を見る
-        </Link>
+        {!PUBLIC_COMMERCE_PAUSED && (
+          <Link
+            href="/services/automation"
+            className="inline-flex min-h-[44px] items-center font-bold text-emerald-900 underline"
+          >
+            自動化・講習の料金と相談を見る
+          </Link>
+        )}
       </div>
     </div>
   );

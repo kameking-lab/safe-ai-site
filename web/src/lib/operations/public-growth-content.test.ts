@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { KEYWORD_LANDINGS } from "@/data/seo/keyword-landing";
@@ -149,10 +150,10 @@ describe("five canonical SEO clusters", () => {
       "stale",
       "offline",
       "出力例",
-      "/services/automation",
     ]) {
       expect(text).toContain(required);
     }
+    expect(text.includes("/services/automation")).toBe(!PUBLIC_COMMERCE_PAUSED);
     expect(guide.dateModified).toBe("2026-07-29");
   });
 

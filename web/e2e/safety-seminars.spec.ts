@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "../src/config/commerce-visibility";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -287,6 +288,11 @@ test.describe("安全研修ライブラリ", () => {
   test("相談CTAは共通フォームへ用件とテーマを渡す", async ({ page }) => {
     await page.goto(DETAIL);
     const links = page.locator("#customize-title ~ p + div a");
+    if (PUBLIC_COMMERCE_PAUSED) {
+      await expect(links).toHaveCount(0);
+      await expect(page.locator("#customize-title")).toHaveCount(0);
+      return;
+    }
     await expect(links).toHaveCount(2);
     const hrefs = await links.evaluateAll((anchors) =>
       anchors.map((anchor) => anchor.getAttribute("href") ?? ""),

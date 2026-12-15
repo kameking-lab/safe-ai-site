@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { ExternalLink, FileText, Sparkles } from "lucide-react";
 import {
   getPublishedMarketplaceUrl,
@@ -5,6 +6,7 @@ import {
 } from "@/config/work-support";
 
 export function WorkSupportSection() {
+  if (PUBLIC_COMMERCE_PAUSED) return null;
   return (
     <section
       id="work-support"

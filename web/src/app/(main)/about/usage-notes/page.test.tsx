@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
@@ -28,10 +29,11 @@ describe("/about/usage-notes", () => {
       "KY・帳票",
       "教育・資格",
       "データ更新",
-      "自動化相談",
+      ...(PUBLIC_COMMERCE_PAUSED ? [] : ["自動化相談"]),
     ]) {
       expect(screen.getByRole("heading", { name: heading })).toBeTruthy();
     }
+    expect(container.textContent?.includes("自動化相談")).toBe(!PUBLIC_COMMERCE_PAUSED);
     expect(container.textContent).not.toMatch(
       /\b(?:RAG|hash|eval|synthetic|corpus|provenance|retrieval)\b/iu,
     );

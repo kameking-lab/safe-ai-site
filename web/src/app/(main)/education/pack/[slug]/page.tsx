@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -99,7 +100,7 @@ export default async function EduPackDeckPage({ params }: { params: Params }) {
       </div>
 
       <EduSlideDeck
-        deck={deck}
+        deck={PUBLIC_COMMERCE_PAUSED ? { ...deck, slides: deck.slides.filter((slide) => slide.kind !== "cta") } : deck}
         stats={stats}
         meta={{
           educationClass: curriculum.educationClass,
@@ -107,7 +108,7 @@ export default async function EduPackDeckPage({ params }: { params: Params }) {
           sourceUrl: curriculum.basis.sourceUrl,
           retrievedOn: curriculum.basis.retrievedOn,
         }}
-        contactHref={contactHref}
+        contactHref={PUBLIC_COMMERCE_PAUSED ? "" : contactHref}
         pageUrl={pageUrl}
       />
 
@@ -134,18 +135,20 @@ export default async function EduPackDeckPage({ params }: { params: Params }) {
         );
       })()}
 
-      <div className="no-print mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-        <p className="text-sm font-bold text-amber-900">貴社向けカスタマイズ・出張講習</p>
-        <p className="mt-1 text-xs text-amber-800">
-          個別カスタマイズ・出張講習・講師派遣の受付は準備中です。受付状態と利用条件を確認してください。
-        </p>
-        <Link
-          href={contactHref}
-          className="mt-3 inline-flex min-h-[44px] items-center rounded-xl bg-amber-600 px-4 text-sm font-bold text-white hover:bg-amber-700"
-        >
-          このテーマで相談
-        </Link>
-      </div>
+      {!PUBLIC_COMMERCE_PAUSED && (
+        <div className="no-print mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <p className="text-sm font-bold text-amber-900">貴社向けカスタマイズ・出張講習</p>
+          <p className="mt-1 text-xs text-amber-800">
+            個別カスタマイズ・出張講習・講師派遣の受付は準備中です。受付状態と利用条件を確認してください。
+          </p>
+          <Link
+            href={contactHref}
+            className="mt-3 inline-flex min-h-[44px] items-center rounded-xl bg-amber-600 px-4 text-sm font-bold text-white hover:bg-amber-700"
+          >
+            このテーマで相談
+          </Link>
+        </div>
+      )}
     </>
   );
 }

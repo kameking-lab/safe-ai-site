@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { render as rtlRender, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -33,6 +34,8 @@ const noNews: HomeLatestAccidentNews = {
   message: "取得不可",
 };
 
+const serviceCount = PUBLIC_COMMERCE_PAUSED ? 8 : 9;
+
 describe("HomeRelaunch", () => {
   it("見出し階層と主要な1クリック導線をサーバー描画する", () => {
     render(<HomeRelaunch mascotContent={<HomeMascotToolbox latestNews={noNews} />} />);
@@ -46,7 +49,7 @@ describe("HomeRelaunch", () => {
     expect(
       screen.getByRole("heading", {
         level: 2,
-        name: "仕事から選ぶ、9つの主機能",
+        name: `仕事から選ぶ、${serviceCount}つの主機能`,
       }),
     ).toBeDefined();
 
@@ -85,9 +88,9 @@ describe("HomeRelaunch", () => {
     expect(componentCss).toContain("@media(prefers-reduced-motion:reduce)");
     expect(
       within(
-        screen.getByRole("navigation", { name: "9つの主機能へすぐ移動" }),
+        screen.getByRole("navigation", { name: `${serviceCount}つの主機能へすぐ移動` }),
       ).getAllByRole("link"),
-    ).toHaveLength(9);
+    ).toHaveLength(serviceCount);
   });
 
   it("優先機能を主機能一覧より前に配置できる", () => {
@@ -99,7 +102,7 @@ describe("HomeRelaunch", () => {
 
     const priority = screen.getByTestId("priority-content");
     const directory = screen.getByRole("heading", {
-      name: "仕事から選ぶ、9つの主機能",
+      name: `仕事から選ぶ、${serviceCount}つの主機能`,
     });
     expect(
       priority.compareDocumentPosition(directory) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -113,10 +116,10 @@ describe("HomeRelaunch", () => {
     expect(document.querySelectorAll("[data-home-mascot-five-tools]")).toHaveLength(1);
 
     const cards = screen
-      .getByRole("heading", { level: 2, name: "仕事から選ぶ、9つの主機能" })
+      .getByRole("heading", { level: 2, name: `仕事から選ぶ、${serviceCount}つの主機能` })
       .closest("section")
       ?.querySelectorAll(":scope ul > li > a");
-    expect(cards).toHaveLength(9);
+    expect(cards).toHaveLength(serviceCount);
 
     const chat = document.getElementById("mascot-chat")!;
     expect(chat.id).toBe("mascot-chat");

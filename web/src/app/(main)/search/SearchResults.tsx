@@ -1,5 +1,6 @@
 'use client';
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -66,7 +67,7 @@ const MACRO_META: Record<
   kyt: { label: "KYT", className: "text-brand-primary" },
   tool: { label: "ツール", className: "text-semantic-info" },
   "automation-sample": {
-    label: "自動化サンプル",
+    label: PUBLIC_COMMERCE_PAUSED ? "サンプル" : "自動化サンプル",
     className: "text-semantic-ai",
   },
 };
@@ -684,7 +685,7 @@ function SearchResultRow({ item, query }: { item: SearchItem; query: string }) {
             <span className="sr-only">{trust.description}</span>
             <span className="portal-status border-portal-border text-portal-muted">{documentType}</span>
             {isFlagship ? <span className="portal-status border-brand-primary text-brand-primary">主力機能</span> : null}
-            {isSample ? <span className="portal-status portal-status-sample">自動化サンプル</span> : null}
+            {isSample ? <span className="portal-status portal-status-sample">{MACRO_META["automation-sample"].label}</span> : null}
           </span>
           {showSafetyWarning ? (
             <span className="mt-1 block text-xs font-medium text-amber-900 dark:text-amber-200">

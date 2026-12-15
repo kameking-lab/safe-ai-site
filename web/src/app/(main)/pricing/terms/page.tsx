@@ -1,15 +1,17 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageContainer } from "@/components/layout";
 import { PRO_TERMS_COPY } from "@/lib/pro-terms-copy";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = PUBLIC_COMMERCE_PAUSED ? {} : {
   title: "安全AI Pro の条件・特定商取引法に基づく表示",
   robots: { index: false, follow: true },
   alternates: { canonical: "/pricing/terms" },
 };
 
 export default function ProTermsPage() {
+  if (PUBLIC_COMMERCE_PAUSED) return null;
   return (
     <PageContainer width="narrow" className="py-10">
       <h1 className="text-2xl font-bold text-slate-900">安全AI Pro の条件・特定商取引法に基づく表示</h1>

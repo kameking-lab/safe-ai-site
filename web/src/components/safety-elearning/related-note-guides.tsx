@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { SafetyNotePurchaseLink } from "./note-purchase-link";
 
 interface NoteGuide {
@@ -61,14 +62,14 @@ const NOTE_GUIDES: readonly NoteGuide[] = [
 ];
 
 export function RelatedSafetyNoteGuides({ courseId }: { courseId: string }) {
-  const guides = NOTE_GUIDES.filter((guide) => guide.courseIds.includes(courseId));
+  const guides = NOTE_GUIDES.filter((guide) => guide.courseIds.includes(courseId) && (!PUBLIC_COMMERCE_PAUSED || guide.access === "free"));
   if (guides.length === 0) return null;
 
   return (
     <section className="mt-10 rounded-3xl border-2 border-slate-300 bg-slate-50 p-5 dark:border-slate-600 dark:bg-slate-900 sm:p-7" aria-labelledby="related-safety-note-title">
       <h2 id="related-safety-note-title" className="text-2xl font-black text-slate-950 dark:text-white">運営者のnote記事（PR）</h2>
       <p className="mt-2 text-sm leading-6 text-slate-700 dark:text-slate-200">
-        問題演習の後に、試験準備や復習の進め方を確認できます。有料記事は無料部分で対象と内容を確かめてから判断してください。
+        問題演習の後に、試験準備や復習の進め方を確認できます。{!PUBLIC_COMMERCE_PAUSED && "有料記事は無料部分で対象と内容を確かめてから判断してください。"}
       </p>
       <ul className="mt-4 space-y-3">
         {guides.map((guide) => (
@@ -105,7 +106,7 @@ export function RelatedSafetyNoteGuides({ courseId }: { courseId: string }) {
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs leading-5 text-slate-600 dark:text-slate-300">価格と公開範囲はnoteの表示を確認してください。</p>
+      {!PUBLIC_COMMERCE_PAUSED && <p className="mt-3 text-xs leading-5 text-slate-600 dark:text-slate-300">価格と公開範囲はnoteの表示を確認してください。</p>}
     </section>
   );
 }

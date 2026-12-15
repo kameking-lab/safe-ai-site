@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { GraduationCap, Mail, Clock, BookOpen, Users, Building2, MessageSquare, Download, HardHat, HeartPulse } from "lucide-react";
@@ -124,14 +125,16 @@ export function EducationContent() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
-      <JsonLd
-        schema={serviceSchema({
-          name: "安全AIポータル 特別教育・安全衛生教育",
-          description: DESCRIPTION,
-          url: "https://www.anzen-ai-portal.jp/education",
-          serviceType: "EducationalService",
-        })}
-      />
+      {!PUBLIC_COMMERCE_PAUSED && (
+        <JsonLd
+          schema={serviceSchema({
+            name: "安全AIポータル 特別教育・安全衛生教育",
+            description: DESCRIPTION,
+            url: "https://www.anzen-ai-portal.jp/education",
+            serviceType: "EducationalService",
+          })}
+        />
+      )}
       <header className="mb-8">
         <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
           <GraduationCap className="h-3.5 w-3.5" />
@@ -180,42 +183,44 @@ export function EducationContent() {
       </ConclusionCard>
 
       {/* Delivery formats */}
-      <section className="mb-10">
-        <h2 className="mb-4 text-lg font-bold text-slate-900">
-          {isEn ? "Delivery Formats" : "受講形式"}
-        </h2>
-        <div className="grid gap-4 md:grid-cols-3">
-          {formats.map((f) => {
-            const Icon = f.icon;
-            return (
-              <div key={f.title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
-                  <Icon className="h-5 w-5" />
+      {!PUBLIC_COMMERCE_PAUSED && (
+        <section className="mb-10">
+          <h2 className="mb-4 text-lg font-bold text-slate-900">
+            {isEn ? "Delivery Formats" : "受講形式"}
+          </h2>
+          <div className="grid gap-4 md:grid-cols-3">
+            {formats.map((f) => {
+              const Icon = f.icon;
+              return (
+                <div key={f.title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <h3 className="text-base font-bold text-slate-900">{f.title}</h3>
+                    {"badge" in f && f.badge && (
+                      <span className="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                        {f.badge}
+                      </span>
+                    )}
+                    {"preorder" in f && f.preorder && (
+                      <span className="inline-flex items-center rounded-full border border-emerald-300 bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+                        {f.preorder}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-2 text-xs leading-5 text-slate-600">{f.desc}</p>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <h3 className="text-base font-bold text-slate-900">{f.title}</h3>
-                  {"badge" in f && f.badge && (
-                    <span className="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
-                      {f.badge}
-                    </span>
-                  )}
-                  {"preorder" in f && f.preorder && (
-                    <span className="inline-flex items-center rounded-full border border-emerald-300 bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white">
-                      {f.preorder}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-2 text-xs leading-5 text-slate-600">{f.desc}</p>
-              </div>
-            );
-          })}
-        </div>
-        <p className="mt-3 text-xs text-slate-500">
-          {isEn
-            ? "* Pricing fields are part of a future paid mode design (M6 phase) — they are not currently active offers from this research project."
-            : "※ 各形式に表示している料金は、将来の課金モード（M6期）の設計上の数値です。本研究プロジェクトとして現時点で提供しているサービスではありません。"}
-        </p>
-      </section>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-xs text-slate-500">
+            {isEn
+              ? "* Pricing fields are part of a future paid mode design (M6 phase) — they are not currently active offers from this research project."
+              : "※ 各形式に表示している料金は、将来の課金モード（M6期）の設計上の数値です。本研究プロジェクトとして現時点で提供しているサービスではありません。"}
+          </p>
+        </section>
+      )}
 
       {/* 12 program listing */}
       <section id="programs" className="mb-10 scroll-mt-20">
@@ -296,36 +301,38 @@ export function EducationContent() {
       </section>
 
       {/* Other programs */}
-      <section className="mb-10 rounded-2xl border border-slate-200 bg-slate-50 p-6">
-        <div className="flex items-center gap-2 mb-3">
-          <MessageSquare className="h-5 w-5 text-slate-600" />
-          <h2 className="text-base font-bold text-slate-900">
-            {isEn ? "Other Programs (inquire)" : "その他の教育（要相談）"}
-          </h2>
-        </div>
-        <p className="text-sm text-slate-600 mb-4">
-          {isEn
-            ? "Beyond the listed programs, we are continually expanding curricula based on field feedback. Suggestions for additional themes are welcome."
-            : "下記以外のテーマについても、現場からのフィードバックに応じて教材を順次拡充しています。追加してほしい教育テーマがあればお知らせください。"}
-        </p>
-        <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
-          {others.map((item) => (
-            <li key={item} className="flex items-start gap-1.5 text-xs text-slate-700">
-              <span className="mt-0.5 text-slate-400">•</span>
-              {item}
-            </li>
-          ))}
-        </ul>
-        <Link
-          href="/contact?category=education&course=その他"
-          className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-900 hover:underline"
-        >
-          <Mail className="h-4 w-4" />
-          {isEn
-            ? "Inquire about programs not listed →"
-            : "掲載外の教育についてお問い合わせ →"}
-        </Link>
-      </section>
+      {!PUBLIC_COMMERCE_PAUSED && (
+        <section className="mb-10 rounded-2xl border border-slate-200 bg-slate-50 p-6">
+          <div className="flex items-center gap-2 mb-3">
+            <MessageSquare className="h-5 w-5 text-slate-600" />
+            <h2 className="text-base font-bold text-slate-900">
+              {isEn ? "Other Programs (inquire)" : "その他の教育（要相談）"}
+            </h2>
+          </div>
+          <p className="text-sm text-slate-600 mb-4">
+            {isEn
+              ? "Beyond the listed programs, we are continually expanding curricula based on field feedback. Suggestions for additional themes are welcome."
+              : "下記以外のテーマについても、現場からのフィードバックに応じて教材を順次拡充しています。追加してほしい教育テーマがあればお知らせください。"}
+          </p>
+          <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+            {others.map((item) => (
+              <li key={item} className="flex items-start gap-1.5 text-xs text-slate-700">
+                <span className="mt-0.5 text-slate-400">•</span>
+                {item}
+              </li>
+            ))}
+          </ul>
+          <Link
+            href="/contact?category=education&course=その他"
+            className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-900 hover:underline"
+          >
+            <Mail className="h-4 w-4" />
+            {isEn
+              ? "Inquire about programs not listed →"
+              : "掲載外の教育についてお問い合わせ →"}
+          </Link>
+        </section>
+      )}
 
       {/* CTA */}
       <section className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-6 text-center">

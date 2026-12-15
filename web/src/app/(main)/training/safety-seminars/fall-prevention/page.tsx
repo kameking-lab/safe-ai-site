@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -233,20 +234,22 @@ export default function FallPreventionSeminarPage() {
         </p>
       </section>
 
-      <section
-        aria-labelledby="customize-title"
-        className="mt-12 rounded-[2rem] border border-teal-300 bg-teal-50 p-5 sm:p-8 dark:border-teal-800 dark:bg-teal-950/30"
-        style={{ contentVisibility: "auto", containIntrinsicSize: "auto 360px" }}
-      >
-        <h2 id="customize-title" className="text-3xl font-black text-slate-950 dark:text-white">御社の現場に合わせて作り直します</h2>
-        <p className="mt-3 max-w-4xl leading-7 text-slate-700 dark:text-slate-200">
-          会社ルール・帳票、現場写真・事故事例を反映し、60・90・120分、多言語、オンライン・出張講師、安全パトロール、写真付き報告書、施工計画書・作業手順書の安全チェックへ調整します。
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <InquiryTopicLink topic="fall-prevention" />
-          <ConsultLink href={inquiryTopicHref("manuals")}>施工計画書・手順書を相談</ConsultLink>
-        </div>
-      </section>
+      {!PUBLIC_COMMERCE_PAUSED && (
+        <section
+          aria-labelledby="customize-title"
+          className="mt-12 rounded-[2rem] border border-teal-300 bg-teal-50 p-5 sm:p-8 dark:border-teal-800 dark:bg-teal-950/30"
+          style={{ contentVisibility: "auto", containIntrinsicSize: "auto 360px" }}
+        >
+          <h2 id="customize-title" className="text-3xl font-black text-slate-950 dark:text-white">御社の現場に合わせて作り直します</h2>
+          <p className="mt-3 max-w-4xl leading-7 text-slate-700 dark:text-slate-200">
+            会社ルール・帳票、現場写真・事故事例を反映し、60・90・120分、多言語、オンライン・出張講師、安全パトロール、写真付き報告書、施工計画書・作業手順書の安全チェックへ調整します。
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <InquiryTopicLink topic="fall-prevention" />
+            <ConsultLink href={inquiryTopicHref("manuals")}>施工計画書・手順書を相談</ConsultLink>
+          </div>
+        </section>
+      )}
 
       <section
         aria-labelledby="outline-title"

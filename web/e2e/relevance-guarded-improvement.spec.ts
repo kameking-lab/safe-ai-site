@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "../src/config/commerce-visibility";
 import { expect, test, type Page } from "@playwright/test";
 
 const FOCUS_TARGETS = [
@@ -22,7 +23,7 @@ const TARGET_ROUTES = [
   "/training/visual-ky",
   "/education-certification/finder",
   "/signage",
-  "/services/automation",
+  ...(PUBLIC_COMMERCE_PAUSED ? [] : ["/services/automation"]),
   "/safety-ai",
 ] as const;
 
@@ -427,6 +428,13 @@ test.describe("relevance-guarded task completion", () => {
   test("自動化相談は1024幅でも主操作とメール連絡先を確認できる", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto("/services/automation", { waitUntil: "domcontentloaded" });
+    if (PUBLIC_COMMERCE_PAUSED) {
+      await expect(page).toHaveURL("/");
+      await page.goto("/contact?category=automation");
+      await expect(page.getByRole("radio", { name: "自動化・業務委託" })).toHaveCount(0);
+      await expect(page.getByRole("radio", { name: "その他" })).toBeVisible();
+      return;
+    }
     await waitForClientReady(page);
     const h1 = page.locator("h1").first();
     const cta = page.locator("[data-primary-action]").first();
@@ -495,7 +503,7 @@ test.describe("relevance-guarded task completion", () => {
 
     for (const width of [390, 768] as const) {
       await page.setViewportSize({ width, height: 844 });
-      for (const route of ["/risk", "/search?cat=law", "/services/automation"] as const) {
+      for (const route of ["/risk", "/search?cat=law", PUBLIC_COMMERCE_PAUSED ? "/contact" : "/services/automation"] as const) {
         await page.goto(route, { waitUntil: "domcontentloaded" });
         const overflow = await horizontalOverflow(page);
         expect(overflow.scrollWidth, `${route} at ${width}`).toBeLessThanOrEqual(
@@ -519,7 +527,7 @@ test.describe("relevance-guarded task completion", () => {
       "/chemical-ra",
       "/law-search",
       "/risk",
-      "/services/automation",
+      ...(PUBLIC_COMMERCE_PAUSED ? [] : ["/services/automation"]),
     ] as const) {
       const response = await page.goto(route, { waitUntil: "domcontentloaded" });
       expect(response?.status(), route).toBeLessThan(400);

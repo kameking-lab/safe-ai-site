@@ -1,4 +1,5 @@
 "use client";
+import { PUBLIC_COMMERCE_PAUSED, isPaidExternalLink } from "@/config/commerce-visibility";
 
 const NOTE_GUIDES = [
   {
@@ -27,7 +28,7 @@ export function FooterNoteGuides() {
         aria-label="安全AI編集部のnote記事"
         className="footer-guide-links"
       >
-        {NOTE_GUIDES.map((item) => (
+        {NOTE_GUIDES.filter(({ href }) => !PUBLIC_COMMERCE_PAUSED || !isPaidExternalLink(href)).map((item) => (
           <a
             key={item.id}
             href={item.href}

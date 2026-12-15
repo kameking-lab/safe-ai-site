@@ -1,3 +1,4 @@
+import { isCommercePausedPath, PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { LanguageProvider } from "@/contexts/language-context";
@@ -5,7 +6,7 @@ import { FeaturesIndexClient } from "./features-index-client";
 import { FEATURE_PORTFOLIO } from "@/config/feature-portfolio";
 
 const VISIBLE_FEATURES = FEATURE_PORTFOLIO.filter(
-  (feature) => feature.tier !== 4 && feature.searchable,
+  (feature) => feature.tier !== 4 && feature.searchable && !isCommercePausedPath(feature.route),
 );
 
 function renderClient() {
@@ -64,9 +65,9 @@ describe("/features 機能一覧クライアント", () => {
     expect(screen.queryByText("サンプルを確認")).toBeNull();
     expect(
       screen
-        .getByRole("link", { name: "自動化の例" })
-        .getAttribute("href"),
-    ).toBe("/automation-examples");
+        .queryByRole("link", { name: "自動化の例" })
+        ?.getAttribute("href"),
+    ).toBe(PUBLIC_COMMERCE_PAUSED ? undefined : "/automation-examples");
   });
 
   it("安全研修・AI実務研修・低リスク建設計算へ直接移動できる", () => {
@@ -88,7 +89,7 @@ describe("/features 機能一覧クライアント", () => {
     const input = screen.getByRole("searchbox", { name: "機能名・目的で絞り込む" });
     fireEvent.change(input, { target: { value: " 安衛法ａｉ　条文 " } });
     expect(screen.getByRole("link", { name: /安衛法.*機能を開く/ }).getAttribute("href")).toBe("/chatbot");
-    fireEvent.click(screen.getByRole("button", { name: "自動化の例" }));
+    fireEvent.click(screen.getByRole("button", { name: PUBLIC_COMMERCE_PAUSED ? "サンプル" : "自動化の例" }));
     expect(screen.getByRole("status").textContent).toBe("0件を表示");
     fireEvent.click(screen.getByRole("button", { name: "絞り込みを解除" }));
     expect(document.activeElement).toBe(input);

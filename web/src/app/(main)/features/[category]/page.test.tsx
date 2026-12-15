@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { FEATURE_CATEGORIES } from "@/data/features-catalog";
@@ -35,7 +36,8 @@ describe("/features/[category] 柱0 44pxタップ標的", () => {
     expect(screen.getByRole("link", { name: "機能一覧へ戻る" }).className).toContain(
       "min-h-11",
     );
-    expect(screen.getByRole("link", { name: "料金・受付状況を見る" }).className).toContain(
+    if (PUBLIC_COMMERCE_PAUSED) expect(screen.queryByRole("link", { name: "料金・受付状況を見る" })).toBeNull();
+    else expect(screen.getByRole("link", { name: "料金・受付状況を見る" }).className).toContain(
       "min-h-11",
     );
   });

@@ -1,9 +1,11 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 const TITLE = "免責事項・ご利用上の注意";
-const DESCRIPTION =
-  "安全AIポータルの免責事項と、法令、気象、化学物質、KY、教育、自動化相談を利用する際の注意事項です。";
+const DESCRIPTION = PUBLIC_COMMERCE_PAUSED
+  ? "安全AIポータルの免責事項と、法令、気象、化学物質、KY、教育を利用する際の注意事項です。"
+  : "安全AIポータルの免責事項と、法令、気象、化学物質、KY、教育、自動化相談を利用する際の注意事項です。";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -54,6 +56,7 @@ const NOTES = [
     body: "画面の対象日と取得時刻を確認してください。事故の編集事例や学習例は出典区分を確認してください。情報を取得できない場合は、警報や該当事例がないと判断しないでください。",
   },
   {
+    commerce: true,
     title: "自動化相談",
     body: "受付方法と現在の受付状態は自動化相談ページに表示します。受付停止中は送信できません。",
   },
@@ -84,7 +87,7 @@ export default function UsageNotesPage() {
       </header>
 
       <div className="mt-7 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white px-5 sm:px-7">
-        {NOTES.map((note) => (
+        {NOTES.filter((note) => !PUBLIC_COMMERCE_PAUSED || !("commerce" in note)).map((note) => (
           <section key={note.title} className="py-5" aria-labelledby={`note-${note.title}`}>
             <h2 id={`note-${note.title}`} className="text-lg font-black text-slate-950">
               {note.title}

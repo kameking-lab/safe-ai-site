@@ -8,6 +8,7 @@
  * Keep dependencies limited to other pure policy modules so navigation,
  * search, sitemap and feature catalogs can apply the same fail-closed rule.
  */
+import { isCommercePausedPath } from "@/config/commerce-visibility";
 import { isArticleQuarantined } from "@/lib/article-quarantine";
 import { isUnfinishedPublicReadingPath } from "@/lib/public-reading-status";
 import {
@@ -56,6 +57,7 @@ function isPublishedSafetyLearningPath(path: string): boolean {
 export function isQuarantinedPublicPath(href: string): boolean {
   const path = pathOnly(href);
 
+  if (isCommercePausedPath(path)) return true;
   if (isUnfinishedPublicReadingPath(path)) return true;
 
   if (

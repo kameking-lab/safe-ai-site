@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { HomeAutomationService } from "./home-automation-service";
@@ -17,7 +18,8 @@ describe("HomeAutomationService", () => {
       label: "Webフォーム受付中",
       message: "受付中です。",
     };
-    render(<HomeAutomationService availability={availability} />);
+    const { container } = render(<HomeAutomationService availability={availability} />);
+    if (PUBLIC_COMMERCE_PAUSED) return expect(container.innerHTML).toBe("");
     expect(
       screen.getByRole("heading", {
         name: "安全管理や定型業務の自動化をご相談ください",
@@ -53,7 +55,7 @@ describe("HomeAutomationService", () => {
   });
 
   it("provider未設定時はメール相談を実際に利用できる導線へ案内する", () => {
-    render(
+    const { container } = render(
       <HomeAutomationService
         availability={{
           status: "mail_available",
@@ -67,6 +69,7 @@ describe("HomeAutomationService", () => {
         }}
       />,
     );
+    if (PUBLIC_COMMERCE_PAUSED) return expect(container.innerHTML).toBe("");
     expect(screen.getByRole("status").textContent).toContain(
       "メール相談受付中",
     );

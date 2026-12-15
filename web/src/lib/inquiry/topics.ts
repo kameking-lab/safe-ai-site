@@ -1,4 +1,5 @@
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { CANONICAL_HAZARD_TYPES, type HazardTypeSlug } from "@/lib/accidents/type-normalization";
 
 export const inquiryCategories = ["training", "automation", "ai", "feedback", "other"] as const;
@@ -81,7 +82,16 @@ export function legacyAutomationHref(type: string | undefined) {
   return isInquiryTopic(type) ? inquiryTopicHref(type) : inquiryHref("automation");
 }
 
+export function isPublicInquiryCategory(category: InquiryCategory | ""): boolean {
+  return !PUBLIC_COMMERCE_PAUSED || (category !== "training" && category !== "automation");
+}
+
 export function getInquiryPrefill(query: InquiryQuery): InquiryPrefill {
+  const prefill = resolveInquiryPrefill(query);
+  return isPublicInquiryCategory(prefill.category) ? prefill : { category: "", theme: "" };
+}
+
+function resolveInquiryPrefill(query: InquiryQuery): InquiryPrefill {
   const requestedCategory = queryValue(query, "category");
   const requestedTheme = queryValue(query, "theme");
   if (requestedCategory === "training" && requestedTheme?.startsWith("hazard-")) {

@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { inquiryTopicHref } from "@/lib/inquiry/topics";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -28,9 +29,10 @@ const CORRECTIONS = [
   },
   {
     date: "2026-07-29",
-    area: "運用計測と相談導線",
-    change:
-      "明示同意後のCore Web Vitalsと自動化相談ファネルを、固定ページ分類・端末区分・粗い選択肢だけで集計する運用へ移行しました。",
+    area: PUBLIC_COMMERCE_PAUSED ? "運用計測" : "運用計測と相談導線",
+    change: PUBLIC_COMMERCE_PAUSED
+      ? "明示同意後のCore Web Vitalsを集計します。"
+      : "明示同意後のCore Web Vitalsと自動化相談ファネルを、固定ページ分類・端末区分・粗い選択肢だけで集計する運用へ移行しました。",
     impact:
       "完全URL、検索語、氏名、メール、会社名、相談本文、受付番号、IP、正確なブラウザ情報は計測データへ保存しません。少数データから機能変更を決めません。",
   },
@@ -170,11 +172,13 @@ export default function QualityPage() {
               </p>
             </div>
             <div className="rounded-xl border border-amber-700 bg-amber-50 p-4">
-              <h3 className="font-bold text-amber-950">受付方法・外部確認待ち</h3>
+              <h3 className="font-bold text-amber-950">{PUBLIC_COMMERCE_PAUSED ? "外部確認待ち" : "受付方法・外部確認待ち"}</h3>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-amber-950">
-                <li>
-                  自動化相談は「{automationAvailability.label}」です。Webフォームから相談本文を送信する方式とは区別しています。
-                </li>
+                {!PUBLIC_COMMERCE_PAUSED && (
+                  <li>
+                    自動化相談は「{automationAvailability.label}」です。Webフォームから相談本文を送信する方式とは区別しています。
+                  </li>
+                )}
                 <li>
                   熱中症特集の中核3ページは、法務・医学・編集レビューと最終公開承認が完了するまで検索対象外です。
                 </li>

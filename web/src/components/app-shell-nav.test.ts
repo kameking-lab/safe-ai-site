@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { describe, it, expect } from "vitest";
 import {
   getAppShellNavigationCategories,
@@ -57,7 +58,7 @@ describe("サイドバーナビ(NAV_CATEGORIES)のIA不変条件", () => {
       "/signage",
       "/materials/safety-images",
       "/tools/construction-calculators",
-      "/contact/automation-email",
+      ...(PUBLIC_COMMERCE_PAUSED ? [] : ["/contact/automation-email"]),
       "/training/safety-seminars",
       "/goods",
       "/accidents-analytics",
@@ -78,7 +79,8 @@ describe("サイドバーナビ(NAV_CATEGORIES)のIA不変条件", () => {
         category.items.map((item) => item.href),
       );
     const desktop = hrefs("desktop");
-    expect(desktop).toHaveLength(22 + articleLinks.length);
+    expect(desktop.includes("/contact/automation-email")).toBe(!PUBLIC_COMMERCE_PAUSED);
+    expect(desktop).toHaveLength((PUBLIC_COMMERCE_PAUSED ? 21 : 22) + articleLinks.length);
     expect(new Set(desktop).size).toBe(desktop.length);
     expect(desktop).toEqual(expect.arrayContaining(requiredDesktop));
     expect(
@@ -118,7 +120,7 @@ describe("サイドバーナビ(NAV_CATEGORIES)のIA不変条件", () => {
         "/training/visual-ky",
         "/education-certification",
         "/tools/construction-calculators",
-        "/contact/automation-email",
+        ...(PUBLIC_COMMERCE_PAUSED ? [] : ["/contact/automation-email"]),
         "/training/safety-seminars",
         "/materials/safety-images",
         "/goods",

@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED, isCommercePausedPath } from "@/config/commerce-visibility";
 import NextLink from "next/link";
 import { FooterNoteGuides } from "./footer-note-guides";
 import type { ComponentProps } from "react";
@@ -57,15 +58,17 @@ export function Footer() {
       <FooterStyles />
       <footer data-site-footer className="footer-shell">
         <div data-home-compact-footer className="hidden">
-          <div className="flex flex-wrap gap-x-5">
-            <Link href="/services/training" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">安全・AIの出張講習</Link>
-            <Link href="/services/automation" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">業務自動化の外注・業務委託</Link>
-          </div>
+          {!PUBLIC_COMMERCE_PAUSED && (
+            <div className="flex flex-wrap gap-x-5">
+              <Link href="/services/training" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">安全・AIの出張講習</Link>
+              <Link href="/services/automation" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">業務自動化の外注・業務委託</Link>
+            </div>
+          )}
           <nav aria-label="運営・規約" className="flex flex-wrap gap-x-5">
             <TrustLinks />
             <Link href="/site-map" className="footer-legal-link">サイトマップ</Link>
             <Link href="/terms" className="footer-legal-link">利用規約</Link>
-            <Link href="/pricing/terms" className="footer-legal-link">Pro の条件</Link>
+            {!PUBLIC_COMMERCE_PAUSED && <Link href="/pricing/terms" className="footer-legal-link">Pro の条件</Link>}
           </nav>
         </div>
         <div className="footer-inner">
@@ -74,7 +77,7 @@ export function Footer() {
             className="mb-3 flex flex-wrap gap-x-5 gap-y-1"
           >
             <TrustLinks />
-            {OTHER_LINKS.map((item) => (
+            {OTHER_LINKS.filter(({ href }) => !isCommercePausedPath(href)).map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -85,22 +88,24 @@ export function Footer() {
             ))}
           </nav>
 
-          <section
-            aria-labelledby="footer-automation-title"
-            className="footer-consult"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 id="footer-automation-title" className="text-base font-bold">業務自動化・業務委託</h2>
-            </div>
-            <Link
-              href="/services/automation"
-              data-automation-cta-position="footer"
-              className="ui-press footer-consult-link"
+          {!PUBLIC_COMMERCE_PAUSED && (
+            <section
+              aria-labelledby="footer-automation-title"
+              className="footer-consult"
             >
-              対応業務・お見積り
-              <span aria-hidden="true">↗</span>
-            </Link>
-          </section>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 id="footer-automation-title" className="text-base font-bold">業務自動化・業務委託</h2>
+              </div>
+              <Link
+                href="/services/automation"
+                data-automation-cta-position="footer"
+                className="ui-press footer-consult-link"
+              >
+                対応業務・お見積り
+                <span aria-hidden="true">↗</span>
+              </Link>
+            </section>
+          )}
 
           <FooterNoteGuides />
 

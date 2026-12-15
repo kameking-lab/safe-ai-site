@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import QuickTourPage from "./page";
@@ -32,13 +33,17 @@ describe("/features/quick-tour 柱0 44pxタップ標的", () => {
     }
   });
 
-  it("下部CTAの2リンクが min-h-[44px] を満たす", () => {
+  it("下部CTAの公開中のリンクが min-h-[44px] を満たす", () => {
     render(<QuickTourPage />);
     expect(screen.getByRole("link", { name: /機能一覧で詳しく見る/ }).className).toContain(
       "min-h-[44px]",
     );
-    expect(screen.getByRole("link", { name: "導入相談を申し込む" }).className).toContain(
-      "min-h-[44px]",
-    );
+    const consultation = screen.queryByRole("link", { name: "導入相談を申し込む" });
+    if (PUBLIC_COMMERCE_PAUSED) {
+      expect(consultation).toBeNull();
+    } else {
+      expect(consultation?.getAttribute("href")).toBe("/contact");
+      expect(consultation?.className).toContain("min-h-[44px]");
+    }
   });
 });

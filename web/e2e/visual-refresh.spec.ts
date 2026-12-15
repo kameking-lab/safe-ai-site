@@ -1,14 +1,16 @@
+import { PUBLIC_COMMERCE_PAUSED } from "../src/config/commerce-visibility";
 import { expect, test, type Page } from "@playwright/test";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
+const contactRoute = PUBLIC_COMMERCE_PAUSED ? "/contact?category=other" : "/contact?category=automation";
 const VISUAL_ROUTES = [
   "/",
   "/chatbot",
   "/chemical-ra",
   "/accident-news",
   "/laws",
-  "/contact?category=automation",
+  contactRoute,
   "/goods",
   "/training/safety-seminars",
   "/materials/safety-images",
@@ -23,7 +25,7 @@ function routePrimaryAction(page: Page, route: string) {
       .locator("[data-home-lp]")
       .locator('[data-home-strength="law-chat"][href="/chatbot"]');
   }
-  if (route === "/contact?category=automation") {
+  if (route === contactRoute) {
     return page.getByRole("button", { name: "内容を確認する" });
   }
   return page.locator("main [data-primary-action], main a[href], main button").first();
@@ -127,6 +129,11 @@ test("追加画像には代替テキストがあり、主要画像の表示領�
     '[data-automation-service] [data-feature-mascot-companion="calendar-plan"] img',
   );
   await expect(automationMascot).toHaveCount(0);
+  if (PUBLIC_COMMERCE_PAUSED) {
+    await expect(page).toHaveURL("/");
+    await expect(page.locator("#pricing")).toHaveCount(0);
+    return;
+  }
   await expect(page.locator("#pricing li")).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "料金の目安" })).toBeVisible();
@@ -147,7 +154,7 @@ test("forced colorsでも見出しと主操作が残る", async ({
 
   for (const route of [
     "/",
-    "/contact?category=automation",
+    contactRoute,
     "/materials/safety-images",
   ]) {
     await page.goto(route, { waitUntil: "domcontentloaded" });

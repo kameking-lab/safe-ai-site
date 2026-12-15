@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import FallPreventionSeminarPage, { generateMetadata } from "./page";
@@ -18,7 +19,7 @@ describe("/training/safety-seminars/fall-prevention", () => {
     expect(screen.getByRole("link", { name: "参加者配布用1枚資料" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "5問クイズ・解答解説" })).toBeTruthy();
     const custom = container.querySelector("#customize-title")?.closest("section");
-    expect([...custom!.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual([
+    expect(custom && [...custom.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual(PUBLIC_COMMERCE_PAUSED ? undefined : [
       "/contact?category=training&theme=fall-prevention",
       "/contact?category=automation&theme=manuals",
     ]);

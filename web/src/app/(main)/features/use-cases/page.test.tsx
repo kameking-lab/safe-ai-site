@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import UseCasesPage, { metadata } from "./page";
@@ -36,8 +37,9 @@ describe("/features/use-cases 関連機能ピル（柱0 44px）", () => {
   });
 
   it("下部CTAの2リンクが min-h-[44px] を持つ", () => {
-    const { getByRole } = render(<UseCasesPage />);
-    expect(getByRole("link", { name: /相談受付の準備状況を見る/ }).className).toContain("min-h-[44px]");
+    const { getByRole, queryByRole } = render(<UseCasesPage />);
+    if (PUBLIC_COMMERCE_PAUSED) expect(queryByRole("link", { name: /相談受付/ })).toBeNull();
+    else expect(getByRole("link", { name: /相談受付の準備状況を見る/ }).className).toContain("min-h-[44px]");
     expect(getByRole("link", { name: "機能一覧に戻る" }).className).toContain("min-h-[44px]");
   });
 });

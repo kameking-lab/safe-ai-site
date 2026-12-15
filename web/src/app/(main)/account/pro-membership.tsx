@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import { getEntitlement } from "@/lib/mobile/billing-service";
 import { PRO_MONTHLY_PRICE_YEN, proStartHref } from "@/lib/pro-start";
@@ -38,16 +39,20 @@ export async function ProMembership({ userId }: { userId: string }) {
     <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-800">
       <p className="text-lg font-bold">無料会員</p>
       {management}
-      <Link
-        href={proStartHref("/account")}
-        data-pro-start=""
-        className="mt-4 flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-600 px-4 text-base font-bold text-white hover:bg-emerald-700"
-      >
-        月額{PRO_MONTHLY_PRICE_YEN.toLocaleString("ja-JP")}円で続ける
-      </Link>
-      <p className="mt-2 text-[11px] leading-4 text-slate-500">
-        写真からKY・記録3年保管・法令AI・自動更新・いつでも解約。<Link href="/pricing/terms" className="underline">条件・特商法表示</Link>
-      </p>
+      {!PUBLIC_COMMERCE_PAUSED && (
+        <>
+          <Link
+            href={proStartHref("/account")}
+            data-pro-start=""
+            className="mt-4 flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-600 px-4 text-base font-bold text-white hover:bg-emerald-700"
+          >
+            月額{PRO_MONTHLY_PRICE_YEN.toLocaleString("ja-JP")}円で続ける
+          </Link>
+          <p className="mt-2 text-[11px] leading-4 text-slate-500">
+            写真からKY・記録3年保管・法令AI・自動更新・いつでも解約。<Link href="/pricing/terms" className="underline">条件・特商法表示</Link>
+          </p>
+        </>
+      )}
       <p className="mt-1 text-[11px] leading-4 text-slate-500">購入済みの方は、購入したときと同じ方法（Google / Apple）でログインしてください。</p>
     </section>
   );

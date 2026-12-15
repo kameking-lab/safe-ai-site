@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import { User, LogOut } from "lucide-react";
 import {
@@ -169,7 +170,7 @@ export function UserMenu({ user }: Props) {
             >
               マイページ
             </Link>
-            {PAID_MODE ? (
+            {!PUBLIC_COMMERCE_PAUSED && PAID_MODE ? (
               <Link
                 href="/pricing"
                 role="menuitem"

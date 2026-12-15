@@ -1,3 +1,4 @@
+import { isCommercePausedPath } from "@/config/commerce-visibility";
 import Link from "next/link";
 
 const SEARCH_FALLBACK_CATEGORIES = [
@@ -31,7 +32,7 @@ export function SearchFallback() {
         aria-label="検索カテゴリへの代替導線"
         className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4"
       >
-        {SEARCH_FALLBACK_CATEGORIES.map((category) => (
+        {SEARCH_FALLBACK_CATEGORIES.filter(({ href }) => !isCommercePausedPath(href)).map((category) => (
           <Link
             key={category.label}
             href={category.href}

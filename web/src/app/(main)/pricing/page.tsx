@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ogImageUrl } from "@/lib/og-url";
@@ -12,7 +13,7 @@ const _title = "料金プラン｜無料・月額・受託までの5プラン";
 const _desc =
   "安全AIポータル の料金プラン。無料¥0／スタンダード¥980／プロ¥2,980／ビジネス¥29,800／受託（個別見積）の5層。個人から500名規模まで、段階的に導入できます。";
 
-export const metadata: Metadata = webProSalesReady()
+export const metadata: Metadata = PUBLIC_COMMERCE_PAUSED ? {} : webProSalesReady()
   ? {
       title: "安全AI Pro｜月額980円",
       description: "写真からKY（記録を3年保管）、法令AIチャット、事故の原因と対策のAI、AIで整える音声入力。ウェブとアプリで共通の安全AI Pro。",
@@ -40,6 +41,7 @@ export const metadata: Metadata = webProSalesReady()
     };
 
 export default function PricingPage() {
+  if (PUBLIC_COMMERCE_PAUSED) return null;
   if (webProSalesReady()) return <ProOffer />;
   if (!PAID_MODE) {
     return (

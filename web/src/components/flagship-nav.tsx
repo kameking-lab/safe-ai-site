@@ -1,3 +1,4 @@
+import { isCommercePausedPath } from "@/config/commerce-visibility";
 import {
   AlertTriangle,
   FlaskConical,
@@ -19,7 +20,7 @@ type PrimaryNavItem = {
   prefetch: false;
 };
 
-export const PRIMARY_NAV: readonly PrimaryNavItem[] = [
+const ALL_PRIMARY_NAV: readonly PrimaryNavItem[] = [
   {
     label: "今日の安全",
     href: "/risk",
@@ -64,6 +65,8 @@ export const PRIMARY_NAV: readonly PrimaryNavItem[] = [
     prefetch: false,
   },
 ];
+
+export const PRIMARY_NAV = ALL_PRIMARY_NAV.filter(({ href }) => !isCommercePausedPath(href));
 
 export function FlagshipNav() {
   const summer = isHeatIllnessCampaignSeason(new Date());

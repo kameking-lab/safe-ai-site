@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -117,7 +118,7 @@ export default async function AccountPage({ searchParams }: Props) {
         title={conclusion.title}
         description={conclusion.description}
         action={
-          PAID_MODE && !subscriptionLookupFailed && !hasStripeCustomer
+          !PUBLIC_COMMERCE_PAUSED && PAID_MODE && !subscriptionLookupFailed && !hasStripeCustomer
             ? { href: "/pricing", label: "プランをアップグレード" }
             : undefined
         }
@@ -127,7 +128,7 @@ export default async function AccountPage({ searchParams }: Props) {
           <>
             <ManagePlanButton />
             {/* フリープランまたは解約済みでStripe顧客あり → アップグレード誘導 */}
-            {(isFree || isCanceled) && (
+            {!PUBLIC_COMMERCE_PAUSED && (isFree || isCanceled) && (
               <Link
                 href="/pricing"
                 className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"

@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -25,7 +26,8 @@ const PATH = "/safety-ai";
 const URL = `${SITE_URL}${PATH}`;
 const TITLE = "安全AIポータルとは｜現場で使える労働安全ツール";
 const DESCRIPTION =
-  "職長、一人親方、安全衛生担当者が、WBGT、法令、化学物質、労災事故、教育、Visual KYTを無料で使える入口です。会社独自の帳票や通知、自動化の相談にも対応します。";
+  "職長、一人親方、安全衛生担当者が、WBGT、法令、化学物質、労災事故、教育、Visual KYTを無料で使える入口です。" +
+  (PUBLIC_COMMERCE_PAUSED ? "" : "会社独自の帳票や通知、自動化の相談にも対応します。");
 const PUBLISHED_AT = "2026-07-31";
 const MODIFIED_AT = "2026-08-01";
 
@@ -267,9 +269,9 @@ export default function SafetyAiLandingPage() {
           <div className="mx-auto max-w-6xl">
             <Workflow className="h-8 w-8 text-cyan-300" aria-hidden="true" />
             <h2 id="customize-title" className="mt-3 max-w-4xl text-3xl font-black tracking-tight sm:text-4xl">
-              そのまま使う。合わない部分は、現場に合わせてつくる。
+              {PUBLIC_COMMERCE_PAUSED ? "無料で使える機能" : "そのまま使う。合わない部分は、現場に合わせてつくる。"}
             </h2>
-            <div className="mt-7 grid overflow-hidden rounded-2xl border border-white/30 md:grid-cols-2">
+            <div className={`mt-7 grid overflow-hidden rounded-2xl border border-white/30${PUBLIC_COMMERCE_PAUSED ? "" : " md:grid-cols-2"}`}>
               <div className="bg-white p-5 text-slate-950 sm:p-6">
                 <h3 className="text-xl font-black">標準で使えること</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-700">
@@ -279,23 +281,29 @@ export default function SafetyAiLandingPage() {
                   {STANDARD_FEATURES.map((item) => <li key={item}>{item}</li>)}
                 </ul>
               </div>
-              <div className="bg-sky-950 p-5 sm:p-6">
-                <h3 className="text-xl font-black text-cyan-200">会社・現場に合わせてつくること</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-200">
-                  既存の書式、責任分担、確認手順を聞き、必要な部分だけを調整します。最初から大きな仕組みにせず、一つの業務で試せます。
-                </p>
-                <ul className="mt-4 grid list-disc gap-x-5 gap-y-2 pl-5 text-sm font-semibold leading-6 sm:grid-cols-2">
-                  {CUSTOM_FEATURES.map((item) => <li key={item}>{item}</li>)}
-                </ul>
-              </div>
+              {!PUBLIC_COMMERCE_PAUSED && (
+                <div className="bg-sky-950 p-5 sm:p-6">
+                  <h3 className="text-xl font-black text-cyan-200">会社・現場に合わせてつくること</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-200">
+                    既存の書式、責任分担、確認手順を聞き、必要な部分だけを調整します。最初から大きな仕組みにせず、一つの業務で試せます。
+                  </p>
+                  <ul className="mt-4 grid list-disc gap-x-5 gap-y-2 pl-5 text-sm font-semibold leading-6 sm:grid-cols-2">
+                    {CUSTOM_FEATURES.map((item) => <li key={item}>{item}</li>)}
+                  </ul>
+                </div>
+              )}
             </div>
-            <p className="mt-5 max-w-3xl text-sm font-semibold leading-7 text-slate-200">
-              書式や運用が違う業務は、現場の話を聞きながら個別に調整します。標準機能を試してから、必要な範囲だけ相談できます。
-             </p>
+            {!PUBLIC_COMMERCE_PAUSED && (
+              <p className="mt-5 max-w-3xl text-sm font-semibold leading-7 text-slate-200">
+                書式や運用が違う業務は、現場の話を聞きながら個別に調整します。標準機能を試してから、必要な範囲だけ相談できます。
+               </p>
+            )}
              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-               <Link href="/services/automation" className="ui-press inline-flex min-h-11 items-center font-bold text-cyan-200 underline underline-offset-4">
-                 自動化・業務委託の案内
-               </Link>
+               {!PUBLIC_COMMERCE_PAUSED && (
+                 <Link href="/services/automation" className="ui-press inline-flex min-h-11 items-center font-bold text-cyan-200 underline underline-offset-4">
+                   自動化・業務委託の案内
+                 </Link>
+               )}
                <UsageNotesLink className="text-cyan-200" />
                <Link
                  href="/about/project-story"

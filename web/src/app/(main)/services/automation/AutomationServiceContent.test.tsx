@@ -1,5 +1,6 @@
 
 // @vitest-environment jsdom
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import AutomationServiceContent from "./AutomationServiceContent";
@@ -15,6 +16,10 @@ afterEach(() => {
 describe("/services/automation", () => {
   it("provides estimates and theme-specific links to the single form", () => {
     const { container } = render(<AutomationServiceContent />);
+    if (PUBLIC_COMMERCE_PAUSED) {
+      expect(container.innerHTML).toBe("");
+      return;
+    }
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("業務自動化の外注・業務委託");
     expect(screen.getByRole("heading", { name: "ご依頼の流れ" })).toBeDefined();
     expect(container.querySelector("form")).toBeNull();
@@ -30,6 +35,11 @@ describe("/services/automation", () => {
   it("forwards the old consultation hash and offers a regular link as a fallback", () => {
     window.history.replaceState(null, "", "/services/automation#consult-form");
     render(<AutomationServiceContent />);
+    if (PUBLIC_COMMERCE_PAUSED) {
+      expect(replace).not.toHaveBeenCalled();
+      expect(document.getElementById("consult-form")).toBeNull();
+      return;
+    }
     expect(replace).toHaveBeenCalledWith("/contact?category=automation");
     expect(document.getElementById("consult-form")?.getAttribute("href")).toBe("/contact?category=automation");
   });
