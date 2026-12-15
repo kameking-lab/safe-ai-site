@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import { Presentation, Workflow } from "lucide-react";
 import {
@@ -22,6 +23,7 @@ export function AutomationServicePromo({
   cta = "現場業務の効率化を相談する",
   href,
 }: AutomationServicePromoProps) {
+  if (PUBLIC_COMMERCE_PAUSED) return null;
   const effectiveDescription = availability.accepting
     ? description
     : `${availability.label}。個人情報は入力せず、料金・モデルケース・必要資料をご確認ください。`;

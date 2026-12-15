@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import { inquiryTopicHref } from "@/lib/inquiry/topics";
 import { ArrowRight, FileSpreadsheet, Settings2 } from "lucide-react";
@@ -11,6 +12,7 @@ const SERVICES = [
 ] as const;
 
 export function SafetySignCustomization() {
+  if (PUBLIC_COMMERCE_PAUSED) return null;
   return (
     <section className="rounded-3xl border border-sky-200 bg-sky-50 p-5 sm:p-7 dark:border-sky-900 dark:bg-sky-950" aria-labelledby="safety-sign-custom-heading">
       <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">

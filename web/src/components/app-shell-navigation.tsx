@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { LucideIcon } from "lucide-react";
 import {
   Home,
@@ -460,7 +461,7 @@ export const NAV_CATEGORIES: AppShellNavCategory[] = [
       },
     ],
   },
-  ...(PAID_MODE
+  ...(!PUBLIC_COMMERCE_PAUSED && PAID_MODE
     ? [
         {
           label: "有料サービス",
@@ -479,7 +480,7 @@ export const NAV_CATEGORIES: AppShellNavCategory[] = [
         },
       ]
     : []),
-  {
+  ...(PUBLIC_COMMERCE_PAUSED ? [] : [{
     label: "相談・制作",
     description: "自動化、講習、資料作成を小さな業務から相談",
     items: [
@@ -492,7 +493,7 @@ export const NAV_CATEGORIES: AppShellNavCategory[] = [
           "Excel・定型業務の自動化、AI活用、講習・研修、資料・手順書作成",
       },
     ],
-  },
+  }]),
   {
     label: "プロジェクト",
     description: "編集方針・お問い合わせ",

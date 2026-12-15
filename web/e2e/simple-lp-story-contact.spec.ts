@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "../src/config/commerce-visibility";
 import { expect, test } from "@playwright/test";
 
 const VIEWPORTS = [
@@ -78,6 +79,11 @@ test.describe("simple LP, story, and mail contact", () => {
   test("automation first view shows the scope and a consultation action", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto("/services/automation", { waitUntil: "domcontentloaded" });
+    if (PUBLIC_COMMERCE_PAUSED) {
+      await expect(page).toHaveURL("/");
+      await expect(page.locator("[data-automation-service]")).toHaveCount(0);
+      return;
+    }
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "業務自動化の外注・業務委託",
     );
@@ -92,6 +98,13 @@ test.describe("simple LP, story, and mail contact", () => {
 
   test("legacy contact drafts redirect without forwarding query text", async ({ page, request }) => {
     const response = await request.get("/contact/automation-email/draft?message=must-not-be-read", { maxRedirects: 0 });
+    if (PUBLIC_COMMERCE_PAUSED) {
+      expect(response.status()).toBe(307);
+      expect(new URL(response.headers().location, response.url()).href).toBe(new URL("/", response.url()).href);
+      await page.goto("/contact/automation-email");
+      await expect(page).toHaveURL("/");
+      return;
+    }
     expect(response.status()).toBe(303);
     expect(response.headers()["cache-control"]).toContain("no-store");
     expect(response.headers().location).toMatch(/\/contact\?category=automation$/);
@@ -108,7 +121,7 @@ test.describe("simple LP, story, and mail contact", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("link", { name: "WBGTを見る" }).first()).toBeVisible();
 
-    await page.goto(new URL("/contact/automation-email", baseURL).toString(), {
+    await page.goto(new URL(PUBLIC_COMMERCE_PAUSED ? "/contact" : "/contact/automation-email", baseURL).toString(), {
       waitUntil: "domcontentloaded",
     });
     await expect(page.getByText(/フォームを利用するにはJavaScriptを有効に/)).toBeVisible();

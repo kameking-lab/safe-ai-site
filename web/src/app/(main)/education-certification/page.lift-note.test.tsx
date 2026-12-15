@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import EducationCertificationPage from "./page";
@@ -14,6 +15,7 @@ describe("建設用リフトの資格案内", () => {
 
   it("無料の現場向け記事へ安全な外部リンクを表示する", () => {
     render(<EducationCertificationPage />);
+    expect(screen.queryByText(/有料記事の試し読み/) !== null).toBe(!PUBLIC_COMMERCE_PAUSED);
     const link = screen.getByRole("link", {
       name: /無料.*建設用リフトの特別教育はいつ必要/u,
     });

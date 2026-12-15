@@ -1,3 +1,4 @@
+import { isCommercePausedPath } from "../src/config/commerce-visibility";
 import { expect, test, type Page } from "@playwright/test";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
@@ -64,8 +65,15 @@ test("PCでは朝礼・検索・最新の安全情報の順で表示し、相談
   await expect(page.locator('[data-lp-news="accident"]').getByRole("link", { name: "事故速報" })).toHaveAttribute("href", "/accident-news");
   await expect(page.locator('[data-lp-news="law"]').getByRole("link", { name: "注目の法改正" })).toHaveAttribute("href", "/laws");
   const footer = page.locator("[data-home-compact-footer]");
-  await expect(footer.getByRole("link", { name: "安全・AIの出張講習", exact: true })).toHaveAttribute("href", "/services/training");
-  await expect(footer.getByRole("link", { name: "業務自動化の外注・業務委託", exact: true })).toHaveAttribute("href", "/services/automation");
+  for (const [name, href] of [
+    ["安全・AIの出張講習", "/services/training"],
+    ["業務自動化の外注・業務委託", "/services/automation"],
+    ["Pro の条件", "/pricing/terms"],
+  ]) {
+    const link = footer.getByRole("link", { name, exact: true });
+    if (isCommercePausedPath(href)) await expect(link).toHaveCount(0);
+    else await expect(link).toHaveAttribute("href", href);
+  }
   await expect(footer.getByRole("link", { name: "お問い合わせ", exact: true })).toBeVisible();
 });
 
@@ -113,7 +121,7 @@ test("モバイルは現場の道具と最新情報を区別し、重複のな�
   // Header search has its own mobile entrypoint.
   const expectedMenuHrefs = [
     ...DESKTOP_NAV.map(([, href]) => href).filter((href) =>
-      !mobilePrimaryHrefs.includes(href) && href !== "/search" && (href !== "/articles" || hasArticles),
+      !isCommercePausedPath(href) && !mobilePrimaryHrefs.includes(href) && href !== "/search" && (href !== "/articles" || hasArticles),
     ),
     "/notifications",
     "/account",

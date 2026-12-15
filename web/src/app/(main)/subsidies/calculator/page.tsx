@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import { useState } from "react";
 import { FUNDING_SCHEMES } from "@/data/business-funding";
@@ -178,12 +179,14 @@ export default function SubsidiesCalculatorPage() {
             {source.label}（別タブ）
           </a>
         ))}
-        <Link
-          href="/services/automation#funding"
-          className="inline-flex min-h-[44px] items-center text-sm font-bold text-emerald-900 underline"
-        >
-          研修・申請準備の相談を見る
-        </Link>
+        {!PUBLIC_COMMERCE_PAUSED && (
+          <Link
+            href="/services/automation#funding"
+            className="inline-flex min-h-[44px] items-center text-sm font-bold text-emerald-900 underline"
+          >
+            研修・申請準備の相談を見る
+          </Link>
+        )}
       </div>
     </div>
   );

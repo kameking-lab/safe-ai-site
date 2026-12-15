@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -23,7 +24,7 @@ const COMPARISON_ROWS: Row[] = [
     category: "導入",
     item: "初期導入コスト",
     values: {
-      anzen: "資料の閲覧・検索は無料。業務委託は個別見積",
+      anzen: PUBLIC_COMMERCE_PAUSED ? "資料の閲覧・検索は無料。" : "資料の閲覧・検索は無料。業務委託は個別見積",
       legacy: "サーバ・ライセンス費用がかかる",
       paper: "用紙・ファイル等の物品費のみ",
     },
@@ -131,7 +132,7 @@ const COMPARISON_ROWS: Row[] = [
     category: "コスト",
     item: "ランニングコスト",
     values: {
-      anzen: "資料の閲覧・検索は無料。安全AI Pro は月額制。業務自動化・研修等の料金目安は業務自動化相談ページに掲載",
+      anzen: PUBLIC_COMMERCE_PAUSED ? "資料の閲覧・検索は無料。" : "資料の閲覧・検索は無料。安全AI Pro は月額制。業務自動化・研修等の料金目安は業務自動化相談ページに掲載",
       legacy: "保守料 + バージョンアップ費",
       paper: "用紙・印刷・保管スペース",
     },

@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
@@ -51,6 +52,7 @@ export function AiCausePanel({ caseId, accidentType }: { caseId: string; acciden
     else setState({ kind: "error", message: body?.error?.message ?? "いまは使えません。時間をおいてお試しください。" });
   };
 
+  if (PUBLIC_COMMERCE_PAUSED && state.kind === "locked") return null;
   if (state.kind === "loading" || (state.kind === "empty" && !state.canGenerate)) return null;
 
   return (

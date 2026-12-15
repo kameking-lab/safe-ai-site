@@ -11,6 +11,7 @@
  * writes application data, or calls an external generative model. Pass
  * `--get-only` when rechecking read-only production state after a harness change.
  */
+import { PUBLIC_COMMERCE_PAUSED, isCommercePausedPath } from "../../src/config/commerce-visibility.ts";
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -450,7 +451,7 @@ const publicRoutes = [
   "/ky",
   "/signage",
   "/materials/safety-images",
-  "/services/automation",
+  ...(PUBLIC_COMMERCE_PAUSED ? [] : ["/services/automation"]),
   "/about/quality",
   "/search?q=%E5%A2%9C%E8%90%BD",
 ];
@@ -613,7 +614,7 @@ record(
 // part of the compact one-click navigation contract.
 const articleSitemap = await request("/sitemap-articles.xml");
 const hasArticles = articleSitemap.body.includes("<loc>");
-const expectedNavigationCount = hasArticles ? 23 : 22;
+const expectedNavigationCount = (hasArticles ? 23 : 22) - Number(PUBLIC_COMMERCE_PAUSED);
 const compactNavigationPaths = [
   "/risk",
   "/heat-illness-prevention",
@@ -632,7 +633,7 @@ const compactNavigationPaths = [
   ...(hasArticles ? ["/articles"] : []),
   "/training/visual-ky",
   "/education-certification",
-  "/contact/automation-email",
+  ...(PUBLIC_COMMERCE_PAUSED ? [] : ["/contact/automation-email"]),
   "/training/safety-seminars",
   "/goods",
   "/safety-ai",
@@ -651,6 +652,9 @@ record(
     resourcesIncluded: compactNavigationPaths.includes("/resources"),
   },
 );
+if (PUBLIC_COMMERCE_PAUSED) {
+  record("home:commerce-hidden", !/href="\/(?:services\/(?:automation|training)|contact\/automation-email|pricing|automation-examples)/.test(home.body), {});
+}
 for (const href of compactNavigationPaths) {
   record(`home:one-click:${href}`, home.body.includes(`href="${href}`), {
     href,
@@ -1094,6 +1098,7 @@ const browserTargets = [
 ];
 
 for (const target of browserTargets) {
+  if (isCommercePausedPath(target.route)) continue;
   await page.setViewportSize({
     width: target.width,
     height: target.height,

@@ -1,3 +1,4 @@
+import { isCommercePausedPath, PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 /**
  * 機能ポートフォリオの正本。
  *
@@ -58,7 +59,7 @@ export const FEATURE_TIER_LABELS: Record<FeatureTier, string> = {
 export const FEATURE_ROLE_LABELS: Record<FeaturePortfolioRole, string> = {
   flagship: "主力機能",
   "practical-support": "実務支援",
-  "automation-sample": "自動化サンプル",
+  "automation-sample": PUBLIC_COMMERCE_PAUSED ? "サンプル" : "自動化サンプル",
   "integrated-or-hidden": "統合・非表示",
 };
 
@@ -85,7 +86,7 @@ export const FEATURE_SEARCH_GROUP_LABELS: Record<
   education: "教育",
   kyt: "KYT",
   tool: "ツール",
-  "automation-sample": "自動化サンプル",
+  "automation-sample": PUBLIC_COMMERCE_PAUSED ? "サンプル" : "自動化サンプル",
 };
 
 export interface AutomationSampleProfile {
@@ -1695,7 +1696,7 @@ export function getPortfolioFeatureByRoute(
 
 export function getSearchablePortfolioFeatures(): FeaturePortfolioEntry[] {
   return PORTFOLIO_ENTRIES.filter(
-    (feature) => feature.searchable && feature.tier !== 4,
+    (feature) => feature.searchable && feature.tier !== 4 && !isCommercePausedPath(feature.route),
   );
 }
 

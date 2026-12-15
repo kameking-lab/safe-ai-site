@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { HEAT_ILLNESS_KNOWLEDGE_CHECK } from "@/data/heat-illness-learning/questions";
@@ -171,8 +172,8 @@ describe("HeatIllnessElearningPage", () => {
     expect(official.getAttribute("target")).toBe("_blank");
     expect(
       screen
-        .getByRole("link", { name: "料金・受付状況を見る" })
-        .getAttribute("href"),
-    ).toBe("/services/automation");
+        .queryByRole("link", { name: "料金・受付状況を見る" })
+        ?.getAttribute("href"),
+    ).toBe(PUBLIC_COMMERCE_PAUSED ? undefined : "/services/automation");
   });
 });

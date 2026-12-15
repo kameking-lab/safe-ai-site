@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import {
   ClipboardList,
   FileType,
@@ -121,7 +122,7 @@ export function LeafletPrintView() {
           <footer className="border-t border-slate-200 pt-3">
             <div className="flex items-center justify-between">
               <p className="text-[10px] text-slate-500">
-                安全AIポータル編集部が運用する研究プロジェクトです。公開機能と有料の受託サービスは明確に区別します。
+                安全AIポータル編集部が運用する研究プロジェクトです。{!PUBLIC_COMMERCE_PAUSED && "公開機能と有料の受託サービスは明確に区別します。"}
               </p>
               <p className="text-[10px] font-bold text-emerald-700">{SITE_URL}</p>
             </div>
@@ -195,7 +196,7 @@ export function LeafletPrintView() {
             </p>
             <p className="mt-1 text-[11px] leading-5 text-slate-700">
               {SITE_URL}/contact から匿名でも投稿できます。データの誤り、追加してほしい機能、
-              現場で使いにくい点など、お気軽にお書きください。業務に関するご相談もこちらから。
+              現場で使いにくい点など、お気軽にお書きください。{!PUBLIC_COMMERCE_PAUSED && "業務に関するご相談もこちらから。"}
             </p>
           </section>
 

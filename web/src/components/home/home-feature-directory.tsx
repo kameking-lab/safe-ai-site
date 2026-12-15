@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -111,7 +112,7 @@ const CATEGORIES: FeatureCategory[] = [
     ],
   },
   {
-    title: "AI・自動化",
+    title: PUBLIC_COMMERCE_PAUSED ? "AI" : "AI・自動化",
     icon: Bot,
     visible: [
       { href: "/services/automation", label: "業務自動化相談" },

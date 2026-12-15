@@ -1,5 +1,6 @@
 
 // @vitest-environment jsdom
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getInquiryPrefill } from "@/lib/inquiry/topics";
@@ -58,18 +59,23 @@ describe("/contact form", () => {
     expect(screen.getByRole("link", { name: "fallback@example.invalid" }).getAttribute("href")).toBe("mailto:fallback@example.invalid");
   });
 
-  it("shows five reasons then asks only for fields relevant to the selected reason", async () => {
+  it("shows public reasons then asks only for fields relevant to the selected reason", async () => {
     render(<InquiryForm />);
-    expect(screen.getAllByRole("radio")).toHaveLength(5);
+    expect(screen.getAllByRole("radio")).toHaveLength(PUBLIC_COMMERCE_PAUSED ? 3 : 5);
     expect(screen.queryByLabelText("お名前")).toBeNull();
-    await select("出張講習");
-    expect(screen.getByLabelText(/参加人数/, { selector: "input" })).toBeDefined();
-    expect(screen.getByLabelText(/開催地域/, { selector: "input" })).toBeDefined();
-    expect(screen.getByLabelText(/電話番号/, { selector: "input" }).getAttribute("type")).toBe("tel");
-    expect(screen.getByLabelText("メールアドレス").getAttribute("type")).toBe("email");
-    await select("自動化・業務委託");
-    expect(screen.getByLabelText(/予算感/, { selector: "input" })).toBeDefined();
-    expect(screen.queryByLabelText(/参加人数/, { selector: "input" })).toBeNull();
+    if (PUBLIC_COMMERCE_PAUSED) {
+      expect(screen.queryByRole("radio", { name: "出張講習" })).toBeNull();
+      expect(screen.queryByRole("radio", { name: "自動化・業務委託" })).toBeNull();
+    } else {
+      await select("出張講習");
+      expect(screen.getByLabelText(/参加人数/, { selector: "input" })).toBeDefined();
+      expect(screen.getByLabelText(/開催地域/, { selector: "input" })).toBeDefined();
+      expect(screen.getByLabelText(/電話番号/, { selector: "input" }).getAttribute("type")).toBe("tel");
+      expect(screen.getByLabelText("メールアドレス").getAttribute("type")).toBe("email");
+      await select("自動化・業務委託");
+      expect(screen.getByLabelText(/予算感/, { selector: "input" })).toBeDefined();
+      expect(screen.queryByLabelText(/参加人数/, { selector: "input" })).toBeNull();
+    }
     await select("AI導入の相談");
     expect(screen.getByLabelText(/会社名・団体名/, { selector: "input" })).toBeDefined();
     await select("サイトへのご意見・訂正");
@@ -83,6 +89,11 @@ describe("/contact form", () => {
   it("prefills a known theme from a slide link and restores an editable draft", async () => {
     const prefill = getInquiryPrefill({ category: "training", theme: "heat-illness-training" });
     const mounted = render(<InquiryForm prefill={prefill} />);
+    if (PUBLIC_COMMERCE_PAUSED) {
+      expect(screen.queryByRole("radio", { name: "出張講習" })).toBeNull();
+      expect(screen.queryByLabelText("お名前")).toBeNull();
+      return;
+    }
     await waitFor(() => expect(screen.getByLabelText("お名前").matches(":enabled")).toBe(true));
     expect(screen.getByRole("radio", { name: "出張講習", checked: true })).toBeDefined();
     expect(screen.getByLabelText(/テーマ/, { selector: "input" })).toHaveProperty("value", "熱中症予防");
@@ -101,7 +112,7 @@ describe("/contact form", () => {
     const mounted = render(<InquiryForm prefill={prefill} />);
     await waitFor(() => expect(screen.getByLabelText("内容").matches(":enabled")).toBe(true));
     fireEvent.change(screen.getByLabelText("内容"), { target: { value: "開示の依頼" } });
-    await select("出張講習");
+    await select(PUBLIC_COMMERCE_PAUSED ? "AI導入の相談" : "出張講習");
     expect(screen.getByLabelText("内容")).toHaveProperty("value", "");
     fireEvent.change(screen.getByLabelText("内容"), { target: { value: "講習の相談" } });
     mounted.unmount();
@@ -109,11 +120,19 @@ describe("/contact form", () => {
     render(<InquiryForm prefill={prefill} />);
     await waitFor(() => expect(screen.getByLabelText("内容")).toHaveProperty("value", "開示の依頼"));
     expect(screen.getByRole("radio", { name: "その他", checked: true })).toBeDefined();
-    await select("出張講習");
+    await select(PUBLIC_COMMERCE_PAUSED ? "AI導入の相談" : "出張講習");
     expect(screen.getByLabelText("内容")).toHaveProperty("value", "講習の相談");
     fireEvent.click(screen.getByRole("button", { name: "下書きを消去" }));
     await select("その他");
     expect(screen.getByLabelText("内容")).toHaveProperty("value", "開示の依頼");
+  });
+
+  it("respects visibility when restoring a shared draft", async () => {
+    const prefill = getInquiryPrefill({});
+    writeDraft(draftStorageKey(prefill), { ...freshDraft(prefill), category: "automation", message: "保存した下書き" }, null);
+    render(<InquiryForm />);
+    await waitFor(() => expect(screen.getByRole("radio", { name: "その他" }).matches(":enabled")).toBe(true));
+    expect(screen.queryByDisplayValue("保存した下書き") !== null).toBe(!PUBLIC_COMMERCE_PAUSED);
   });
 
   it("ignores a legacy draft saved for a different category at the privacy entry point", async () => {
@@ -127,7 +146,7 @@ describe("/contact form", () => {
 
   it("uses a shared draft without a prefill and does not extend its lifetime when reading", async () => {
     const mounted = render(<InquiryForm />);
-    await select("出張講習");
+    await select(PUBLIC_COMMERCE_PAUSED ? "AI導入の相談" : "出張講習");
     fireEvent.change(screen.getByLabelText("内容"), { target: { value: "相談の下書き" } });
     await select("その他");
     const key = draftStorageKey(getInquiryPrefill({}));
@@ -147,6 +166,11 @@ describe("/contact form", () => {
   it("distinguishes a topic from a category with the same name", () => {
     const category = getInquiryPrefill({ category: "automation" });
     const topic = getInquiryPrefill({ category: "automation", theme: "automation" });
+    if (PUBLIC_COMMERCE_PAUSED) {
+      expect(category.category).toBe("");
+      expect(topic.category).toBe("");
+      return;
+    }
     expect(draftStorageKey(topic)).not.toBe(draftStorageKey(category));
   });
 
@@ -154,6 +178,11 @@ describe("/contact form", () => {
     "メールの件名は定義済みの相談テーマだけを引き継ぐ（%s）", async (theme) => {
       const prefill = getInquiryPrefill({ theme });
       render(<InquiryForm prefill={prefill} deliveryAvailable={false} fallbackEmail="fallback@example.invalid" />);
+      if (PUBLIC_COMMERCE_PAUSED) {
+        expect(screen.queryByLabelText(/テーマ/)).toBeNull();
+        expect(screen.getByRole("link", { name: "fallback@example.invalid" }).getAttribute("href")).toBe("mailto:fallback@example.invalid");
+        return;
+      }
       const input = screen.getByLabelText(/テーマ/, { selector: "input" });
       await waitFor(() => expect(input.matches(":enabled")).toBe(true));
       const link = screen.getByRole("link", { name: "fallback@example.invalid" });
@@ -164,7 +193,7 @@ describe("/contact form", () => {
   );
 
   it("shows a working email fallback and preserves input when delivery is unconfigured", async () => {
-    render(<InquiryForm prefill={{ category: "training", theme: "" }} deliveryAvailable={false} fallbackEmail="fallback@example.invalid" />);
+    render(<InquiryForm prefill={{ category: PUBLIC_COMMERCE_PAUSED ? "other" : "training", theme: "" }} deliveryAvailable={false} fallbackEmail="fallback@example.invalid" />);
     await prepare();
     expect(screen.getByRole("status").textContent).toContain("フォーム送信を利用できない");
     expect(screen.queryByText(/運営者に届きます/)).toBeNull();
@@ -179,7 +208,10 @@ describe("/contact form", () => {
   it("sends only after review, keeps the key after failure, and clears the draft on a real receipt", async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ ok: false }, { status: 503 }));
     fetchMock.mockResolvedValueOnce(Response.json({ ok: true, referenceId: "INQ-123", confirmationSent: false }));
-    render(<InquiryForm prefill={{ category: "automation", theme: "帳票の自動化" }} />);
+    const prefill = PUBLIC_COMMERCE_PAUSED
+      ? { category: "ai", theme: "AI導入" } as const
+      : { category: "automation", theme: "帳票の自動化" } as const;
+    render(<InquiryForm prefill={prefill} />);
     await prepare();
     expect(screen.getByRole("heading", { name: "送信内容の確認" })).toBeDefined();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -191,7 +223,7 @@ describe("/contact form", () => {
     expect(screen.getByRole("heading", { name: "送信内容の控え" })).toBeDefined();
     expect(screen.getByText("visitor@example.invalid")).toBeDefined();
     expect(fetchMock.mock.calls[0][1].headers["Idempotency-Key"]).toBe(fetchMock.mock.calls[1][1].headers["Idempotency-Key"]);
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ category: "automation", theme: "帳票の自動化" });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject(prefill);
     expect(localStorage.length).toBe(0);
     expect(takeInquiryEvents()).toEqual([]);
   });
@@ -205,7 +237,8 @@ describe("/contact form", () => {
     const print = vi.spyOn(window, "print").mockImplementation(() => {});
     try {
       fetchMock.mockResolvedValueOnce(Response.json({ ok: true, referenceId: "INQ-123", confirmationSent: false }));
-      render(<InquiryForm prefill={{ category: "training", theme: "熱中症予防" }} />);
+      const category = PUBLIC_COMMERCE_PAUSED ? "other" : "training";
+      render(<InquiryForm prefill={{ category, theme: "熱中症予防" }} />);
       await prepare();
       fireEvent.click(screen.getByRole("button", { name: "送信する" }));
       await screen.findByRole("heading", { name: "送信内容の控え" });
@@ -217,7 +250,7 @@ describe("/contact form", () => {
       expect(print).toHaveBeenCalledOnce();
       const events = takeInquiryEvents();
       expect(events.map(({ event, service }) => [event, service])).toEqual([
-        ["inquiry_submit_click", "training"], ["generate_lead", "training"],
+        ["inquiry_submit_click", category], ["generate_lead", category],
       ]);
       expect(JSON.stringify(events)).not.toMatch(/INQ-123|visitor@|熱中症予防|研修 担当/);
       expect(takeInquiryEvents()).toEqual([]);

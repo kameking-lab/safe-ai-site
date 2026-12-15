@@ -1,9 +1,14 @@
 
+import { COMMERCE_PATHS, PUBLIC_COMMERCE_PAUSED } from "../src/config/commerce-visibility";
 import { expect, test } from "@playwright/test";
 
 test.describe("出張講習と業務自動化の窓口", () => {
   test("ホームから二つのサービスに到達できる", async ({ page }) => {
     await page.goto("/");
+    if (PUBLIC_COMMERCE_PAUSED) {
+      await expect(page.locator('a[href^="/services/"], a[href^="/pricing"], a[href^="/automation-examples"]')).toHaveCount(0);
+      return;
+    }
     const footer = page.locator("[data-home-compact-footer]");
     await expect(footer.getByRole("link", { name: "安全・AIの出張講習" })).toHaveAttribute("href", "/services/training");
     await expect(footer.getByRole("link", { name: "業務自動化の外注・業務委託" })).toHaveAttribute("href", "/services/automation");
@@ -16,6 +21,14 @@ test.describe("出張講習と業務自動化の窓口", () => {
   test("講習テーマを引き継ぎ、送信できないときも入力を保持する", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/services/training");
+    if (PUBLIC_COMMERCE_PAUSED) {
+      await expect(page).toHaveURL("/");
+      await page.goto("/contact?category=training&theme=heat-illness-training");
+      await expect(page.getByRole("radio")).toHaveCount(3);
+      await expect(page.locator('input[name="category"]:checked')).toHaveCount(0);
+      await expect(page.locator("#inquiry-theme")).toHaveCount(0);
+      return;
+    }
     await expect(page.getByRole("heading", { level: 1, name: "安全教育・生成AIの出張講習" })).toBeVisible();
     await page.locator('a[href="/contact?category=training&theme=heat-illness-training"]').click();
     await expect(page.getByRole("radio", { name: "出張講習" })).toBeChecked();
@@ -41,6 +54,17 @@ test.describe("出張講習と業務自動化の窓口", () => {
   });
 
   test("旧アンカー・メールページ・講習リンクは単一フォームにつながる", async ({ page }) => {
+    if (PUBLIC_COMMERCE_PAUSED) {
+      for (const path of [...COMMERCE_PATHS, "/pricing/start", "/pricing/terms", "/pricing/success"]) {
+        const response = await page.request.get(path, { maxRedirects: 0 });
+        expect(response.status(), path).toBe(307);
+        expect(new URL(response.headers().location, response.url()).href).toBe(new URL("/", response.url()).href);
+        // 末尾 / 付きは Next の正規化（308）を経てトップへ着く。
+        const followed = await page.request.get(path + "/?returnTo=private");
+        expect(new URL(followed.url()).pathname, path + "/").toBe("/");
+      }
+      return;
+    }
     await page.goto("/services/automation#consult-form");
     await expect(page).toHaveURL(/\/contact\?category=automation$/);
     await page.goto("/contact/automation-email");
@@ -49,4 +73,34 @@ test.describe("出張講習と業務自動化の窓口", () => {
     await expect(page).toHaveURL(/\/contact\?category=automation&theme=wbgt-weather-notifications(?:#consult-form)?$/);
     await expect(page.getByRole("textbox", { name: /^テーマ/ })).toHaveValue("WBGT・気象通知");
   });
+});
+
+test("公開ページのHTMLには停止中の販売・相談先を含めず、無料リンクを残す", async ({ request }) => {
+  test.setTimeout(120_000);
+  // Next.js はリクエストのクエリも埋め込むので、旧分類についてはリンク先を検査する。
+  const blocked = /\/pricing|\/services\/(?:training|automation)|\/automation-examples|\/contact\/automation-email|href=[^>]*?category=(?:training|automation)|coconala\.com|n838317f8153d|nbd15c4e43c98|n8fa962d280cd|n45654cd0b84d|n1f60da5385ea|自動化相談|出張講習|Pro の条件|月額980円|有料の受託サービス|初回30分相談無料|導入相談を申し込む|導入相談も案内|システムの導入相談|掲示画面の導入を相談|業務自動化について相談|有料記事|Proで続ける/;
+  for (const path of [
+    "/", "/about", "/about/operator", "/about/quality", "/about/usage-notes",
+    "/features", "/site-map", "/search", "/safety-ai", "/contact", "/contact?category=automation", "/contact?category=training",
+    "/signage", "/guides/safety-signage", "/privacy", "/terms", "/for/consultant", "/for/solo", "/chatbot", "/ky", "/safety-diary",
+    "/training/visual-ky", "/training/safety-seminars", "/training/safety-seminars/fall-prevention",
+    "/training/ai-seminars", "/training/ai-seminars/ai-chat-work", "/education-certification",
+    "/heat-illness-prevention", "/heat-illness-prevention/slides", "/heat-illness-prevention/elearning",
+    "/materials/safety-images", "/subsidies", "/subsidies/calculator", "/tools/construction-calculators",
+    "/e-learning/safety/first-class-health-officer", "/e-learning/safety/occupational-safety-consultant",
+    "/e-learning/safety/occupational-health-consultant",
+  ]) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    const html = await response.text();
+    if (PUBLIC_COMMERCE_PAUSED) expect(html.match(blocked)?.[0], path).toBeUndefined();
+    if (path === "/about") {
+      expect(html.includes("coconala.com")).toBe(!PUBLIC_COMMERCE_PAUSED);
+      expect(html).toContain("nbe0fafcf0f34");
+    }
+    if (path === "/education-certification") {
+      expect(html.includes("nbd15c4e43c98")).toBe(!PUBLIC_COMMERCE_PAUSED);
+      expect(html).toContain("n995c64038dd7");
+    }
+  }
 });

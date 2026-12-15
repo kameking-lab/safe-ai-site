@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "../src/config/commerce-visibility";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 async function expectNoHorizontalOverflow(page: Page) {
@@ -131,6 +132,10 @@ test.describe("PPE consultation without JavaScript", () => {
 
   test("063 no-JSでも旧URLから統合窓口へ移動し、メール連絡先を確認できる", async ({ page }, testInfo) => {
     await page.goto("/contact/automation-email?subject=ppe-selection");
+    if (PUBLIC_COMMERCE_PAUSED) {
+      await expect(page).toHaveURL("/");
+      await page.goto("/contact?category=other&theme=ppe-selection");
+    }
     await expect(page).toHaveURL(/\/contact\?category=other&theme=ppe-selection$/u);
     await expect(page.getByRole("heading", { level: 1, name: "お問い合わせ", exact: true })).toBeVisible();
     await expect(page.locator("#inquiry-form")).toBeHidden();

@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -706,7 +707,7 @@ export function CertFinderClient({
               { href: "/law-search", label: "関連法令を確認する" },
               { href: "/ky/paper", label: "資格確認をKYへ反映する" },
               { href: "/education-certification", label: "教育制度一覧を見る" },
-              { href: "/services/automation", label: "資格管理を相談する" },
+              ...(PUBLIC_COMMERCE_PAUSED ? [] : [{ href: "/services/automation", label: "資格管理を相談する" }]),
             ]}
           />
         </div>

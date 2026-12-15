@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -175,10 +176,14 @@ export function BusinessFundingGuide({
         </div>
       ))}
       <div className="mt-5 rounded-2xl border border-emerald-800 bg-emerald-50 p-4 sm:p-5">
-        <h3 className="font-black text-slate-950">研修・自動化と、申請準備を一緒に整理</h3>
-        <p className="mt-2 text-sm leading-6 text-slate-800">
-          制度情報の整理、研修内容の検討、工数・効果の見積もり、受講記録などの準備を支援します。
-        </p>
+        {!PUBLIC_COMMERCE_PAUSED && (
+          <>
+            <h3 className="font-black text-slate-950">研修・自動化と、申請準備を一緒に整理</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-800">
+              制度情報の整理、研修内容の検討、工数・効果の見積もり、受講記録などの準備を支援します。
+            </p>
+          </>
+        )}
         <p className="mt-2 text-sm leading-6 text-slate-800">
           助成金の有償の申請書作成・提出代行は、社会保険労務士等の法令上対応可能な専門家へご相談ください。提携専門家や当サービスの認定・登録、採択・支給は保証していません。
         </p>
@@ -190,7 +195,7 @@ export function BusinessFundingGuide({
         >
           東京労働局：申請代行の注意（別タブ）
         </a>
-        {availability.accepting ? (
+        {!PUBLIC_COMMERCE_PAUSED && (availability.accepting ? (
           <Link
             href={consultHref}
             prefetch={false}
@@ -202,7 +207,7 @@ export function BusinessFundingGuide({
           <p className="mt-2 text-sm font-bold text-slate-800">
             {availability.label}。公式窓口へご相談ください。
           </p>
-        )}
+        ))}
       </div>
       <details className="group mt-3 rounded-xl border border-slate-300 px-4">
         <summary className="flex min-h-[44px] cursor-pointer items-center py-2 text-sm font-bold text-slate-900">
@@ -223,7 +228,7 @@ export function BusinessFundingGuide({
             同一経費の国費による重複助成、申請履歴、賃上げ・雇用保険・受講記録等を確認。上限額がそのまま支給されるわけではありません。
           </li>
           <li>
-            無料教材の閲覧に受講料の助成はありません。掲載中の有料講習や開発も、制度・企業・内容ごとの確認が必要です。
+            無料教材の閲覧に受講料の助成はありません。{!PUBLIC_COMMERCE_PAUSED && "掲載中の有料講習や開発も、制度・企業・内容ごとの確認が必要です。"}
           </li>
         </ul>
       </details>

@@ -1,4 +1,5 @@
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { JsonLd, breadcrumbSchema, organizationSchema, webPageSchema } from "@/components/json-ld";
@@ -16,6 +17,7 @@ import {
 } from "./automation-service-schema";
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<InquiryQuery> }): Promise<Metadata> {
+  if (PUBLIC_COMMERCE_PAUSED) return {};
   const query = await searchParams;
   const image = ogImageUrl(title, "対応範囲を確認してお見積り");
   return {
@@ -32,6 +34,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 
 export default async function AutomationServicePage({ searchParams }: { searchParams: Promise<InquiryQuery> }) {
   const query = await searchParams;
+  if (PUBLIC_COMMERCE_PAUSED) return null;
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     for (const item of [value].flat()) if (item !== undefined) params.append(key, item);

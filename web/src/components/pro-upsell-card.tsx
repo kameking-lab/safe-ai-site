@@ -1,4 +1,5 @@
 "use client";
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import { createContext, useContext } from "react";
 import { PRO_MONTHLY_PRICE_YEN, proStartHref } from "@/lib/pro-start";
@@ -19,6 +20,7 @@ export function ProUpsellCard({
   className?: string;
 }) {
   const native = useContext(ProPurchasePresentationContext);
+  if (PUBLIC_COMMERCE_PAUSED) return <p role="alert" className={className}>{message}</p>;
   return (
     <div
       role="alert"

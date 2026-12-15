@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import { Printer } from "lucide-react";
 import { FEATURES, FEATURE_CATEGORIES, getFeaturesByCategory, type FeatureCategoryId } from "@/data/features-catalog";
@@ -165,7 +166,7 @@ export function PrintFeaturesClient() {
               <li>
                 Webフォーム: https://www.anzen-ai-portal.jp/contact
               </li>
-              <li>料金プラン: https://www.anzen-ai-portal.jp/pricing</li>
+              {!PUBLIC_COMMERCE_PAUSED && <li>料金プラン: https://www.anzen-ai-portal.jp/pricing</li>}
               <li>5分ツアー: https://www.anzen-ai-portal.jp/features/quick-tour</li>
             </ul>
             <p className="mt-2 text-[10px] text-slate-600">

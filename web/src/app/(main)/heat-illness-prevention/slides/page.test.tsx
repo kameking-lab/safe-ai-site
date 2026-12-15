@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HEAT_ILLNESS_FIELD_BRIEFING } from "@/data/heat-illness-learning/slides";
@@ -110,8 +111,8 @@ describe("HeatIllnessSlidesPage", () => {
     );
     expect(
       screen
-        .getByRole("link", { name: "このテーマで相談" })
-        .getAttribute("href"),
-    ).toBe("/contact?category=training&theme=heat-illness-training");
+        .queryByRole("link", { name: "このテーマで相談" })
+        ?.getAttribute("href"),
+    ).toBe(PUBLIC_COMMERCE_PAUSED ? undefined : "/contact?category=training&theme=heat-illness-training");
   });
 });

@@ -1,3 +1,4 @@
+import { isCommercePausedPath } from "@/config/commerce-visibility";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -107,7 +108,7 @@ export function HomePersonaEntry() {
         </div>
       </div>
       <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {PERSONAS.map(({ href, icon: Icon, label, description, accent, surface }, index) => (
+        {PERSONAS.filter(({ href }) => !isCommercePausedPath(href)).map(({ href, icon: Icon, label, description, accent, surface }, index) => (
           <li key={label}>
             <Link
               href={href}

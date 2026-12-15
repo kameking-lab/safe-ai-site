@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import HeatIllnessPreventionPage, { metadata } from "./page";
@@ -18,7 +19,7 @@ describe("HeatIllnessPreventionPage", () => {
       "KY・教育",
       "緊急時",
       "詳細",
-      "講習・資料作成",
+      ...(PUBLIC_COMMERCE_PAUSED ? [] : ["講習・資料作成"]),
     ]) {
       expect(
         screen.getByRole("heading", { level: 2, name: heading }),
@@ -63,6 +64,11 @@ describe("HeatIllnessPreventionPage", () => {
       screen.getByRole("link", { name: "現場の掲示画面を開く" }).getAttribute("href"),
     ).toBe("/signage");
 
+    if (PUBLIC_COMMERCE_PAUSED) {
+      expect(screen.queryByText("講習・資料作成")).toBeNull();
+      expect(document.querySelector('a[href^="/services/"]')).toBeNull();
+      return;
+    }
     expect(screen.getByRole("link", { name: "熱中症講習の料金を見る" }).getAttribute("href")).toBe("/services/training#pricing");
     expect(screen.getByRole("link", { name: "WBGT・気象通知の自動化支援を見る" }).getAttribute("href")).toBe("/services/automation");
 

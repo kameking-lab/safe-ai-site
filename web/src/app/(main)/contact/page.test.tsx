@@ -1,4 +1,5 @@
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getInquiryPrefill, inquiryTopicHref } from "@/lib/inquiry/topics";
@@ -9,6 +10,17 @@ afterEach(() => vi.unstubAllEnvs());
 describe("/contact page", () => {
   it("hands off allowed query IDs without copying arbitrary text or duplicates", () => {
     expect(inquiryTopicHref("heat-illness-training")).toBe("/contact?category=training&theme=heat-illness-training");
+    if (PUBLIC_COMMERCE_PAUSED) {
+      for (const query of [
+        { category: "training", theme: "heat-illness-training" },
+        { category: "automation", theme: ["csv-reporting", "manuals"] },
+        { category: "training", theme: "visitor@example.invalid" },
+        { course: "fullharness", topic: "edu-pack" },
+        { category: "training", theme: "hazard-fall" },
+        { tab: "business" },
+      ]) expect(getInquiryPrefill(query)).toEqual({ category: "", theme: "" });
+      return;
+    }
     expect(getInquiryPrefill({ category: "training", theme: "heat-illness-training" })).toMatchObject({
       category: "training", theme: "熱中症予防",
     });
@@ -25,6 +37,7 @@ describe("/contact page", () => {
     expect(metadata.alternates?.canonical).toBe("/contact");
     expect(html).toContain("mailto:public@example.invalid");
     expect(html).not.toContain("private@example.invalid");
-    expect(html).toContain("出張講習のご案内");
+    expect(html.includes("出張講習のご案内")).toBe(!PUBLIC_COMMERCE_PAUSED);
+    expect(html.includes("業務自動化・業務委託のご案内")).toBe(!PUBLIC_COMMERCE_PAUSED);
   });
 });

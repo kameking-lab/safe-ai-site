@@ -1,3 +1,4 @@
+import { isCommercePausedPath } from "../src/config/commerce-visibility";
 import { expect, test, type Page } from "@playwright/test";
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 } as const;
@@ -182,7 +183,9 @@ test.describe("現場の道具を案内するホームの圧縮予算", () => {
       ["業務自動化の外注・業務委託", "/services/automation"],
       ["お問い合わせ", "/contact"],
     ]) {
-      await expect(footer.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+      const link = footer.getByRole("link", { name, exact: true });
+      if (isCommercePausedPath(href)) await expect(link).toHaveCount(0);
+      else await expect(link).toHaveAttribute("href", href);
       await expect(main.getByRole("link", { name, exact: true })).toHaveCount(0);
     }
   });

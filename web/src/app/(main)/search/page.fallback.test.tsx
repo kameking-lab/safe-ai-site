@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SearchFallback, SearchPageHeader } from "./search-page-components";
@@ -23,6 +24,7 @@ describe("SearchFallback", () => {
       }),
     ).toBeTruthy();
 
+    expect(screen.queryByRole("link", { name: "自動化サンプル" }) !== null).toBe(!PUBLIC_COMMERCE_PAUSED);
     for (const name of [
       "法令",
       "事故",
@@ -31,7 +33,7 @@ describe("SearchFallback", () => {
       "教育",
       "KYT",
       "ツール",
-      "自動化サンプル",
+      ...(PUBLIC_COMMERCE_PAUSED ? [] : ["自動化サンプル"]),
     ]) {
       expect(screen.getByRole("link", { name })).toBeTruthy();
     }

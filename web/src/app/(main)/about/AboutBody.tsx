@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import { Mail, Sparkles } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
@@ -26,11 +27,13 @@ export function AboutResearchDeclaration() {
           ? "Operating costs are covered personally by the maintainer. Notices, accident cases, and chemical-substance information are published free of charge with primary sources, and we welcome feedback from field practitioners, researchers, and regulators."
           : "安全AIポータル編集部が、通達・事故事例・化学物質情報を一次ソース付きで無料公開し、現場担当者・研究者・行政の皆さまから広くフィードバックを募っています。"}
       </p>
-      <p className="mt-2 text-sm leading-6 text-slate-700">
-        <Link href="/pricing" className="underline">
-          {isEn ? "See Anzen AI Pro pricing" : "安全AI Pro の料金を見る"}
-        </Link>
-      </p>
+      {!PUBLIC_COMMERCE_PAUSED && (
+        <p className="mt-2 text-sm leading-6 text-slate-700">
+          <Link href="/pricing" className="underline">
+            {isEn ? "See Anzen AI Pro pricing" : "安全AI Pro の料金を見る"}
+          </Link>
+        </p>
+      )}
     </section>
   );
 }
@@ -44,9 +47,11 @@ export function AboutContactBlock() {
         {isEn ? "Questions or feedback are welcome" : "ご質問・ご要望はお気軽に"}
       </p>
       <p className="text-xs text-slate-600 mb-4">
-        {isEn
-          ? "Implementation consulting, feature requests, bug reports — feel free to reach out."
-          : "システムの導入相談・機能リクエスト・不具合報告など何でもお問い合わせください。"}
+        {PUBLIC_COMMERCE_PAUSED
+          ? (isEn ? "Feature requests and bug reports are welcome." : "機能リクエスト・不具合報告などをお寄せください。")
+          : isEn
+            ? "Implementation consulting, feature requests, bug reports — feel free to reach out."
+            : "システムの導入相談・機能リクエスト・不具合報告など何でもお問い合わせください。"}
       </p>
       <Link
         href="/contact"

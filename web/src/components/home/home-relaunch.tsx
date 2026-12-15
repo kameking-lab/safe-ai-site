@@ -1,5 +1,6 @@
 "use client";
 
+import { isCommercePausedPath } from "@/config/commerce-visibility";
 import { ServiceRegistrations } from "@/components/service-registrations";
 import Image from "next/image";
 import Link from "next/link";
@@ -20,7 +21,7 @@ import {
   Sparkles,
   Workflow,
 } from "lucide-react";
-const MAIN_SERVICES = [
+const ALL_SERVICES = [
   {
     href: "/chatbot",
     title: "安衛法AI",
@@ -142,6 +143,8 @@ const MAIN_SERVICES = [
     softAccent: "#dac29e",
   },
 ] as const;
+
+const MAIN_SERVICES = ALL_SERVICES.filter(({ href }) => !isCommercePausedPath(href));
 
 const SERVICE_STYLES = `
 .hs-section{background:#091f1a;padding:1.75rem 1rem}
@@ -269,7 +272,7 @@ export function HomeRelaunch({
                 いつもの仕事を、相棒と
               </p>
               <h2 id="main-services-title" className="hs-title">
-                仕事から選ぶ、9つの主機能
+                仕事から選ぶ、{MAIN_SERVICES.length}つの主機能
               </h2>
               <p className="hs-lead">
                 入口を厳選しました。その他の機能はページ下部の一覧から探せます。
@@ -281,7 +284,7 @@ export function HomeRelaunch({
             </Link>
           </div>
 
-          <nav aria-label="9つの主機能へすぐ移動" className="hs-quick">
+          <nav aria-label={`${MAIN_SERVICES.length}つの主機能へすぐ移動`} className="hs-quick">
             {MAIN_SERVICES.map((service) => {
               const Icon = service.icon;
               return (

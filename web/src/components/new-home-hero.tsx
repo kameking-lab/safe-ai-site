@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -112,17 +113,19 @@ export function NewHomeHero() {
               <span className="font-bold">AIの役割:</span>{" "}
               検索・整理・下書きの補助です。法的判断、作業開始、帳票確定は公式資料と責任者による確認が必要です。
             </p>
-            <p className="mt-1">
-              安全衛生の帳票・研修資料・定型作業を見直す
-              <Link
-                href="/services/automation"
-                prefetch={false}
-                className="ml-1 inline-flex min-h-11 items-center font-bold text-sky-900 underline underline-offset-4 dark:text-sky-200"
-              >
-                業務自動化相談
-              </Link>
-              にも対応しています。
-            </p>
+            {!PUBLIC_COMMERCE_PAUSED && (
+              <p className="mt-1">
+                安全衛生の帳票・研修資料・定型作業を見直す
+                <Link
+                  href="/services/automation"
+                  prefetch={false}
+                  className="ml-1 inline-flex min-h-11 items-center font-bold text-sky-900 underline underline-offset-4 dark:text-sky-200"
+                >
+                  業務自動化相談
+                </Link>
+                にも対応しています。
+              </p>
+            )}
           </div>
           <Link
             href="/safety-ai"
@@ -203,20 +206,22 @@ export function NewHomeHero() {
               <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
               現場の掲示画面を開く
             </Link>
-            <AutomationConsultCta
-              position="home_hero"
-              href={
-                automationAvailability.contactMode === "mail_client"
-                  ? "/contact/automation-email"
-                  : "/services/automation"
-              }
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-sky-300 bg-white px-3.5 py-2 text-xs font-semibold text-sky-900 shadow-sm transition hover:bg-sky-50 dark:border-sky-500/40 dark:bg-slate-900 dark:text-sky-200 dark:hover:bg-slate-800"
-            >
-              <Workflow className="h-3.5 w-3.5" aria-hidden="true" />
-              {automationAvailability.contactMode === "mail_client"
-                ? "メールで相談する"
-                : "業務自動化の料金を見る"}
-            </AutomationConsultCta>
+            {!PUBLIC_COMMERCE_PAUSED && (
+              <AutomationConsultCta
+                position="home_hero"
+                href={
+                  automationAvailability.contactMode === "mail_client"
+                    ? "/contact/automation-email"
+                    : "/services/automation"
+                }
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-sky-300 bg-white px-3.5 py-2 text-xs font-semibold text-sky-900 shadow-sm transition hover:bg-sky-50 dark:border-sky-500/40 dark:bg-slate-900 dark:text-sky-200 dark:hover:bg-slate-800"
+              >
+                <Workflow className="h-3.5 w-3.5" aria-hidden="true" />
+                {automationAvailability.contactMode === "mail_client"
+                  ? "メールで相談する"
+                  : "業務自動化の料金を見る"}
+              </AutomationConsultCta>
+            )}
           </div>
         </div>
 

@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
@@ -38,7 +39,7 @@ describe("/safety-ai simple landing page", () => {
     const { container } = render(<SafetyAiLandingPage />);
     const heroLinks = [...container.querySelectorAll('[data-lp-section="hero"] nav a')];
     expect(heroLinks.map((link) => link.getAttribute("href"))).toEqual(["/risk", "/chatbot", "/chemical-ra"]);
-    expect(container.querySelector('#customize a[href="/services/automation"]')).not.toBeNull();
+    expect(container.querySelector('#customize a[href="/services/automation"]') !== null).toBe(!PUBLIC_COMMERCE_PAUSED);
   });
 
   it("shows six available capabilities with verb-led destinations", () => {
@@ -71,6 +72,11 @@ describe("/safety-ai simple landing page", () => {
   it("distinguishes standard features from company and site customization", () => {
     const { container } = render(<SafetyAiLandingPage />);
     const text = container.textContent ?? "";
+    if (PUBLIC_COMMERCE_PAUSED) {
+      expect(text).toContain("標準で使えること");
+      expect(text).not.toContain("会社・現場に合わせてつくること");
+      return;
+    }
     expect(text).toContain("そのまま使う。合わない部分は、現場に合わせてつくる。");
     expect(text).toContain("標準で使えること");
     expect(text).toContain("法令・事故・化学物質・気象の確認");
@@ -90,8 +96,8 @@ describe("/safety-ai simple landing page", () => {
 
   it("links automation details and the centralized usage notes without repeating the closing actions", () => {
     render(<SafetyAiLandingPage />);
-    expect(screen.getAllByRole("link", { name: "自動化・業務委託の案内" })[0]?.getAttribute("href")).toBe("/services/automation");
-    expect(screen.getAllByRole("link", { name: "自動化・業務委託の案内" })).toHaveLength(1);
+    expect(screen.queryAllByRole("link", { name: "自動化・業務委託の案内" })[0]?.getAttribute("href")).toBe(PUBLIC_COMMERCE_PAUSED ? undefined : "/services/automation");
+    expect(screen.queryAllByRole("link", { name: "自動化・業務委託の案内" })).toHaveLength(PUBLIC_COMMERCE_PAUSED ? 0 : 1);
     expect(screen.queryByRole("link", { name: "このプロジェクトをつくった理由" })).toBeNull();
     expect(screen.getByRole("link", { name: "注意事項" }).getAttribute("href")).toBe("/about/usage-notes");
     expect(screen.queryByRole("heading", { name: "安全な使い方" })).toBeNull();

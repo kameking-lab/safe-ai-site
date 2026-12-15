@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { beforeEach, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { projectEntitlement } from '@/lib/mobile/entitlement';
@@ -20,5 +21,9 @@ it.each(['free','pending','failed'] as const)('keeps Stripe management for %s ri
 });
 it('does not offer Stripe management without a customer',async()=>{
  state.customer=false;
- expect(renderToStaticMarkup(await ProMembership({userId:'member'}))).not.toContain('契約を管理');
+ const html=renderToStaticMarkup(await ProMembership({userId:'member'}));
+ expect(html).not.toContain('契約を管理');
+ expect(html).toContain('無料会員');
+ expect(html.includes('/pricing/start')).toBe(!PUBLIC_COMMERCE_PAUSED);
+ expect(html.includes('/pricing/terms')).toBe(!PUBLIC_COMMERCE_PAUSED);
 });

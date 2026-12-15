@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -45,7 +46,7 @@ describe("目的別の補助金ガイド", () => {
   });
   it("相談受付に応じて正規導線へつなぎ、有償申請書作成と準備支援を分ける", () => {
     const { container } = render(<BusinessFundingGuide availability={MAIL} />);
-    expect(screen.getByRole("link", { name: "補助金も含めて相談する" }).getAttribute("href")).toBe(
+    expect(screen.queryByRole("link", { name: "補助金も含めて相談する" })?.getAttribute("href")).toBe(PUBLIC_COMMERCE_PAUSED ? undefined :
       "/contact/automation-email",
     );
     expect(container.textContent).toContain("有償の申請書作成・提出代行");
@@ -67,7 +68,7 @@ describe("目的別の補助金ガイド", () => {
         availability={{ ...MAIL, contactMode: "web_form", webFormEnabled: true }}
       />,
     );
-    expect(screen.getByRole("link", { name: "補助金も含めて相談する" }).getAttribute("href")).toBe(
+    expect(screen.queryByRole("link", { name: "補助金も含めて相談する" })?.getAttribute("href")).toBe(PUBLIC_COMMERCE_PAUSED ? undefined :
       "#consult-form",
     );
     rerender(
@@ -76,7 +77,7 @@ describe("目的別の補助金ガイド", () => {
         standalone
       />,
     );
-    expect(screen.getByRole("link", { name: "補助金も含めて相談する" }).getAttribute("href")).toBe(
+    expect(screen.queryByRole("link", { name: "補助金も含めて相談する" })?.getAttribute("href")).toBe(PUBLIC_COMMERCE_PAUSED ? undefined :
       "/services/automation#consult-form",
     );
   });

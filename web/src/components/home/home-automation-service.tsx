@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { ArrowRight, Workflow } from "lucide-react";
 import { AutomationConsultCta } from "@/components/automation/automation-consult-cta";
 import type { AutomationConsultAvailability } from "@/lib/automation-consult/availability";
@@ -16,6 +17,7 @@ export function HomeAutomationService({
 }: {
   availability: AutomationConsultAvailability;
 }) {
+  if (PUBLIC_COMMERCE_PAUSED) return null;
   return (
     <section
       id="home-automation"

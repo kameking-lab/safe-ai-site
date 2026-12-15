@@ -1,8 +1,10 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import { ArrowRight, FlaskConical, Settings2 } from "lucide-react";
 import { getAutomationSamples } from "@/config/feature-portfolio";
 
 export function HomeAutomationSamples() {
+  if (PUBLIC_COMMERCE_PAUSED) return null;
   const samples = getAutomationSamples().slice(0, 3);
   return (
     <section

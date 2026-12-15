@@ -1,4 +1,5 @@
 // Next.js 16 Proxy: request-scoped CSP nonce and Preview deny-by-default.
+import { isCommercePausedPath } from "@/config/commerce-visibility";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   isPreviewSafetyMode,
@@ -137,6 +138,16 @@ export function proxy(request: NextRequest) {
     secureTransport,
   });
   const noScriptChatbot = request.nextUrl.pathname === "/api/chatbot/no-script";
+  if (isCommercePausedPath(request.nextUrl.pathname)) {
+    return addCspResponseHeaders(
+      NextResponse.redirect(new URL("/", request.url), 307),
+      strictPolicy,
+      preview,
+      development,
+      secureTransport,
+      noScriptChatbot,
+    );
+  }
   const legacyMatch = SAFETY_IMAGE_DETAIL_PATH.exec(request.nextUrl.pathname);
   if (legacyMatch && LEGACY_SAFETY_IMAGE_SLUGS.has(legacyMatch[1])) {
     const replacement = LEGACY_SAFETY_IMAGE_REDIRECTS.get(legacyMatch[1]);

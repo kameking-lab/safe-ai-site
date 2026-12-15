@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { describe, expect, it } from "vitest";
 import {
   FEATURE_PORTFOLIO,
@@ -134,9 +135,9 @@ describe("feature portfolio", () => {
     expect(feature).toBeDefined();
     expect(getFeaturePortfolioLabels(feature!)).toEqual({
       tier: "Tier 3 自動化サンプル",
-      role: "自動化サンプル",
+      role: PUBLIC_COMMERCE_PAUSED ? "サンプル" : "自動化サンプル",
       status: "制限付き",
-      searchGroup: "自動化サンプル",
+      searchGroup: PUBLIC_COMMERCE_PAUSED ? "サンプル" : "自動化サンプル",
     });
   });
 

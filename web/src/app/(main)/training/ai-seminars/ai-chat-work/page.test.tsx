@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import courseJson from "@/data/ai-seminars/ai-chat-work.json";
@@ -22,7 +23,7 @@ describe("/training/ai-seminars/ai-chat-work", () => {
     expect(screen.getByRole("link", { name: "5問クイズ・解答解説" })).toBeTruthy();
     expect(container.querySelectorAll('a[download][href^="/training/ai-seminars/ai-chat-work/downloads/"]')).toHaveLength(7);
     const custom = container.querySelector("#ai-customize-title")?.closest("section");
-    expect(custom?.querySelector("a")?.getAttribute("href")).toBe("/contact?category=training&theme=ai-chat-work");
+    expect(custom?.querySelector("a")?.getAttribute("href")).toBe(PUBLIC_COMMERCE_PAUSED ? undefined : "/contact?category=training&theme=ai-chat-work");
     expect(courseJson.slides).toHaveLength(20);
     expect(courseJson.exercises).toHaveLength(3);
   });

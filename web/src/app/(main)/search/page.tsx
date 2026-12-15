@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageJsonLd } from "@/components/page-json-ld";
@@ -5,8 +6,9 @@ import { SearchResults } from "./SearchResults";
 import { SearchFallback, SearchPageHeader } from "./search-page-components";
 
 const _title = "安全情報を横断検索";
-const _desc =
-  "法令、事故、化学物質、資格、教育、KYT、実務ツール、自動化サンプルを横断検索。主力機能・公式情報・サンプルを区別して表示します。";
+const _desc = PUBLIC_COMMERCE_PAUSED
+  ? "法令、事故、化学物質、資格、教育、KYT、実務ツールを横断検索。"
+  : "法令、事故、化学物質、資格、教育、KYT、実務ツール、自動化サンプルを横断検索。主力機能・公式情報・サンプルを区別して表示します。";
 
 export const metadata: Metadata = {
   title: _title,

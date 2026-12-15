@@ -1,3 +1,4 @@
+import { COMMERCE_PATHS, PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { proxy } from "./proxy";
@@ -376,5 +377,18 @@ describe("Proxy CSP boundary", () => {
     expect(response.headers.get("cache-control")).toBeNull();
     expect(response.headers.get("x-safe-ai-public-offline")).toBeNull();
     expect(response.headers.get("x-safe-ai-preview-mode")).toBe("dry-run");
+  });
+});
+
+describe("販売・受託ページの一時停止", () => {
+  it.each([...COMMERCE_PATHS, "/pricing/start", "/pricing/terms", "/pricing/success"])("%s は停止中だけトップへ一時転送する", (path) => {
+    const response = proxy(new NextRequest("https://example.test" + path + "/?returnTo=private"));
+    expect(response.status).toBe(PUBLIC_COMMERCE_PAUSED ? 307 : 200);
+    expect(response.headers.get("location")).toBe(PUBLIC_COMMERCE_PAUSED ? "https://example.test/" : null);
+  });
+
+  it.each(["/api/stripe/webhook", "/api/mobile/v1/billing/config", "/account", "/contact?category=training"])("%s を転送しない", (path) => {
+    const response = proxy(new NextRequest("https://example.test" + path));
+    expect(response.headers.get("location")).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import { isCommercePausedPath } from "@/config/commerce-visibility";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -79,7 +80,7 @@ export function HomeCoreFeatures() {
           <span className="mr-1 text-xs font-black text-slate-600 dark:text-slate-300">
             役割別
           </span>
-          {ROLE_LINKS.map((role) => (
+          {ROLE_LINKS.filter(({ href }) => !isCommercePausedPath(href)).map((role) => (
             <Link
               key={role.label}
               href={role.href}

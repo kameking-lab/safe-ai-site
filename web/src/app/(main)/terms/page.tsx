@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PRO_TERMS_COPY } from "@/lib/pro-terms-copy";
@@ -119,33 +120,41 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-base font-bold text-slate-900">第7条（有料プラン・個別の業務委託）</h2>
+          <h2 className="text-base font-bold text-slate-900">{PUBLIC_COMMERCE_PAUSED ? "第7条（解約・返金）" : "第7条（有料プラン・個別の業務委託）"}</h2>
           <section className="space-y-2">
             <h3 className="text-sm font-bold text-slate-900">有料プラン（Pro）</h3>
-            <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.price}</p>
-            <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.payment}</p>
+            {!PUBLIC_COMMERCE_PAUSED && (
+              <>
+                <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.price}</p>
+                <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.payment}</p>
+              </>
+            )}
             <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.cancellation}</p>
             <p className="text-sm leading-7 text-slate-600">{PRO_TERMS_COPY.refund}</p>
-            <p className="text-sm leading-7 text-slate-600">
-              詳しい条件は
-              <Link href="/pricing/terms" className="underline">安全AI Pro の条件・特定商取引法に基づく表示</Link>
-              をご確認ください。
-            </p>
+            {!PUBLIC_COMMERCE_PAUSED && (
+              <p className="text-sm leading-7 text-slate-600">
+                詳しい条件は
+                <Link href="/pricing/terms" className="underline">安全AI Pro の条件・特定商取引法に基づく表示</Link>
+                をご確認ください。
+              </p>
+            )}
           </section>
-          <section className="space-y-2">
-            <h3 className="text-sm font-bold text-slate-900">個別の業務委託（業務自動化・研修・資料作成など）</h3>
-            <p className="text-sm leading-7 text-slate-600">
-              本サイトでは、業務自動化、AI活用、講習・研修、資料・手順書作成等の料金目安を掲載しています。掲載額だけで契約、注文または決済が成立するものではありません。相談受付が利用可能な場合も、作業範囲、納期、金額、支払条件、キャンセル、成果物の権利、外部サービス費、データ取扱いを記載した個別の見積・契約を双方で確認した後に受託します。
-            </p>
-            <p className="text-sm leading-7 text-slate-600">
-              個別の業務委託の相談受付状況は、
-              <Link href="/services/automation" className="underline">業務自動化相談ページ</Link>
-              で個人情報の入力前にご確認いただけます。
-            </p>
-            <p className="text-sm leading-7 text-slate-600">
-              具体的な解約・変更・返金条件は、契約成立前に個別の見積・契約へ明記します。
-            </p>
-          </section>
+          {!PUBLIC_COMMERCE_PAUSED && (
+            <section className="space-y-2">
+              <h3 className="text-sm font-bold text-slate-900">個別の業務委託（業務自動化・研修・資料作成など）</h3>
+              <p className="text-sm leading-7 text-slate-600">
+                本サイトでは、業務自動化、AI活用、講習・研修、資料・手順書作成等の料金目安を掲載しています。掲載額だけで契約、注文または決済が成立するものではありません。相談受付が利用可能な場合も、作業範囲、納期、金額、支払条件、キャンセル、成果物の権利、外部サービス費、データ取扱いを記載した個別の見積・契約を双方で確認した後に受託します。
+              </p>
+              <p className="text-sm leading-7 text-slate-600">
+                個別の業務委託の相談受付状況は、
+                <Link href="/services/automation" className="underline">業務自動化相談ページ</Link>
+                で個人情報の入力前にご確認いただけます。
+              </p>
+              <p className="text-sm leading-7 text-slate-600">
+                具体的な解約・変更・返金条件は、契約成立前に個別の見積・契約へ明記します。
+              </p>
+            </section>
+          )}
         </section>
 
         <section className="space-y-3">

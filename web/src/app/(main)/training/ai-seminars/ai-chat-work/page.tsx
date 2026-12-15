@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -253,13 +254,15 @@ export default function AiChatWorkSeminarPage() {
         </ul>
       </section>
 
-      <section aria-labelledby="ai-customize-title" className="mt-12 rounded-[2rem] border-2 border-sky-300 bg-sky-50 p-5 dark:border-sky-800 dark:bg-sky-950/30 sm:p-8">
-        <h2 id="ai-customize-title" className="text-3xl font-black">御社の業務に合わせてAI研修を作り直します</h2>
-        <p className="mt-3 max-w-4xl leading-7 text-slate-700 dark:text-slate-200">使用中のAIサービス、業務例、社内ルールを反映し、60・90・120分、オンライン・出張講習、バイブコーディング、AI利用規程、業務自動化、社内ツール試作へ調整します。</p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <InquiryTopicLink topic="ai-chat-work" />
-        </div>
-      </section>
+      {!PUBLIC_COMMERCE_PAUSED && (
+        <section aria-labelledby="ai-customize-title" className="mt-12 rounded-[2rem] border-2 border-sky-300 bg-sky-50 p-5 dark:border-sky-800 dark:bg-sky-950/30 sm:p-8">
+          <h2 id="ai-customize-title" className="text-3xl font-black">御社の業務に合わせてAI研修を作り直します</h2>
+          <p className="mt-3 max-w-4xl leading-7 text-slate-700 dark:text-slate-200">使用中のAIサービス、業務例、社内ルールを反映し、60・90・120分、オンライン・出張講習、バイブコーディング、AI利用規程、業務自動化、社内ツール試作へ調整します。</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <InquiryTopicLink topic="ai-chat-work" />
+          </div>
+        </section>
+      )}
     </PageContainer>
   );
 }

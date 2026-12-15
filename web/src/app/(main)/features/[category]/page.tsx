@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -170,12 +171,14 @@ export default async function CategoryDetailPage({
         >
           機能一覧へ戻る
         </Link>
-        <Link
-          href="/services/automation"
-          className="inline-flex min-h-11 items-center rounded-lg border border-sky-300 bg-sky-50 px-4 py-2 text-sm font-bold text-sky-950"
-        >
-          料金・受付状況を見る
-        </Link>
+        {!PUBLIC_COMMERCE_PAUSED && (
+          <Link
+            href="/services/automation"
+            className="inline-flex min-h-11 items-center rounded-lg border border-sky-300 bg-sky-50 px-4 py-2 text-sm font-bold text-sky-950"
+          >
+            料金・受付状況を見る
+          </Link>
+        )}
       </nav>
     </div>
   );

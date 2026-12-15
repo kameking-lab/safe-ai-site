@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "../src/config/commerce-visibility";
 import { expect, test, type Page } from "@playwright/test";
 import {
   PUBLIC_VISUAL_KY_SCENARIOS,
@@ -17,7 +18,7 @@ const TARGET_ROUTES = [
   "/accident-news",
   "/laws",
   "/training/visual-ky",
-  "/services/automation",
+  ...(PUBLIC_COMMERCE_PAUSED ? [] : ["/services/automation"]),
   "/safety-ai",
 ] as const;
 

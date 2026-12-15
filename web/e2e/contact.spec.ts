@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "../src/config/commerce-visibility";
 import { test, expect } from "@playwright/test";
 
 test.describe("お問い合わせ", () => {
@@ -14,7 +15,8 @@ test.describe("お問い合わせ", () => {
 
   test("必須入力フィールドが存在する", async ({ page }) => {
     await page.goto("/contact");
-    const category = page.getByRole("radio", { name: "出張講習", exact: true });
+    await expect(page.locator('input[value="training"], input[value="automation"]')).toHaveCount(PUBLIC_COMMERCE_PAUSED ? 0 : 2);
+    const category = page.getByRole("radio", { name: PUBLIC_COMMERCE_PAUSED ? "AI導入の相談" : "出張講習", exact: true });
     await expect(category).not.toBeChecked();
     await expect(page.getByLabel("お名前")).toHaveCount(0);
     await category.check();

@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { render } from "@testing-library/react";
@@ -17,7 +18,7 @@ describe("HomeCoreFeatures ownership boundary", () => {
     const { container } = render(<HomeCoreFeatures />);
 
     expect(container.querySelectorAll("section > div > ul > li")).toHaveLength(7);
-    expect(container.querySelectorAll('nav[aria-label="役割別の入口"] a')).toHaveLength(6);
+    expect(container.querySelectorAll('nav[aria-label="役割別の入口"] a')).toHaveLength(PUBLIC_COMMERCE_PAUSED ? 5 : 6);
     const hrefs = [...container.querySelectorAll("a")].map((link) =>
       link.getAttribute("href"),
     );
@@ -33,7 +34,7 @@ describe("HomeCoreFeatures ownership boundary", () => {
       "/for/construction",
       "/for/solo",
       "/for/manager",
-      "/pricing",
+      ...(PUBLIC_COMMERCE_PAUSED ? [] : ["/pricing"]),
       "/for/consultant",
       "/training/visual-ky",
     ]);

@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { describe, it, expect } from "vitest";
 import {
   searchItems,
@@ -388,7 +389,7 @@ describe("buildSearchIndex — 機能ページ（feature）の収載", () => {
     ["AI講習・研修の料金を見る", "/services/training#pricing"],
   ])("「%s」の検索でナビの目的地が保持される", async (query, url) => {
     const results = searchItems(await buildSearchIndex(), query, "feature");
-    expect(results.find((item) => item.title === query)?.url).toBe(url);
+    expect(results.find((item) => item.title === query)?.url).toBe(PUBLIC_COMMERCE_PAUSED && url !== "/contact" ? undefined : url);
   });
 
   it("機能名クエリは公開機能だけへ到達する", async () => {

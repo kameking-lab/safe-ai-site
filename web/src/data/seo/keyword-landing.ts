@@ -15,6 +15,7 @@
  *   2. Update `dateModified` whenever you touch the copy meaningfully.
  *   3. Long-tail variants live in `longTail` and feed both H2 and FAQPage.
  */
+import { isCommercePausedPath, PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { SITE_URL } from "@/lib/seo-metadata";
 
 export type LongTailSeed = {
@@ -810,7 +811,7 @@ export const KEYWORD_LANDINGS: KeywordLanding[] = [
     primaryKeyword: "安全サイネージ",
     title: "安全サイネージとは｜工事現場・朝礼での使い方と表示設計",
     description:
-      "工事現場の安全サイネージでWBGT、気象警報、現場リスク、事故要点、法改正を表示する方法を解説。取得日時、対象日時、出典、offline・stale時の安全側運用と導入相談も案内します。",
+      "工事現場の安全サイネージでWBGT、気象警報、現場リスク、事故要点、法改正を表示する方法を解説。取得日時、対象日時、出典、offline・stale時の安全側運用" + (PUBLIC_COMMERCE_PAUSED ? "も案内します。" : "と導入相談も案内します。"),
     h1: "安全サイネージとは：工事現場・朝礼で使うデジタル安全掲示板",
     lead: "安全サイネージは、朝礼や休憩所のディスプレイで、その日の現場リスクと確認事項を共有するデジタル安全掲示板です。安全AIポータルは気象・警報、現場記録、事故要点、法改正を16:9画面へ整理します。データを取得できないときは「安全」「警報なし」と置き換えず、offline・stale・部分失敗として表示します。",
     toolHref: "/signage",
@@ -933,7 +934,7 @@ export const KEYWORD_LANDINGS: KeywordLanding[] = [
         description:
           "既存ディスプレイ、表示内容、更新頻度、現場ルールに合わせた導入条件と料金を確認",
       },
-    ],
+    ].filter(({ href }) => !isCommercePausedPath(href)),
   },
 ];
 

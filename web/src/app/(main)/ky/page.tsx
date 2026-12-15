@@ -1,3 +1,4 @@
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { auth } from "@/auth";
@@ -66,10 +67,12 @@ export default async function KyPage({
           <p>該当しない候補を外し、実際の危険と対策を組にして書き直します。未確認の作業条件は責任者に確かめてから参加者と読み合わせます。</p>
         </details>
       </section>
-      <nav aria-label="KYの関連サービス" className="mx-auto flex max-w-6xl flex-wrap gap-x-5 px-4 py-3 text-sm font-bold print:hidden">
-        <Link href="/services/training" prefetch={false} className="inline-flex min-h-11 items-center underline underline-offset-4">KY・朝礼の出張講習</Link>
-        <Link href="/services/automation" prefetch={false} className="inline-flex min-h-11 items-center underline underline-offset-4">KY・点検帳票の自動化支援</Link>
-      </nav>
+      {!PUBLIC_COMMERCE_PAUSED && (
+        <nav aria-label="KYの関連サービス" className="mx-auto flex max-w-6xl flex-wrap gap-x-5 px-4 py-3 text-sm font-bold print:hidden">
+          <Link href="/services/training" prefetch={false} className="inline-flex min-h-11 items-center underline underline-offset-4">KY・朝礼の出張講習</Link>
+          <Link href="/services/automation" prefetch={false} className="inline-flex min-h-11 items-center underline underline-offset-4">KY・点検帳票の自動化支援</Link>
+        </nav>
+      )}
       <noscript>
         <style>{`[data-ky-creator] { display: none !important; }`}</style>
         <Link href="/ky/drafts">印刷用のKY用紙を開く</Link>

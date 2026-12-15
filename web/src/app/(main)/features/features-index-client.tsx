@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -19,7 +20,7 @@ const TIER_FILTERS = [
   ["all", "すべて"],
   [1, "主な機能"],
   [2, "実務ツール"],
-  [3, "自動化の例"],
+  [3, PUBLIC_COMMERCE_PAUSED ? "サンプル" : "自動化の例"],
 ] as const;
 
 const VISIBLE_FEATURES = getSearchablePortfolioFeatures();
@@ -164,9 +165,11 @@ export function FeaturesIndexClient() {
           <Search className="h-4 w-4" aria-hidden="true" />
           サイト内検索
         </Link>
-        <Link href="/automation-examples" className="ui-press portal-button-secondary">
-          自動化の例
-        </Link>
+        {!PUBLIC_COMMERCE_PAUSED && (
+          <Link href="/automation-examples" className="ui-press portal-button-secondary">
+            自動化の例
+          </Link>
+        )}
       </div>
     </div>
   );
