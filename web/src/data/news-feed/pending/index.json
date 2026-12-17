@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T09:27:07.718Z",
+  "updatedAt": "2026-12-17T01:43:47.881Z",
   "entries": [
     {
       "id": "b02353d74cdda5c4",
@@ -555,14 +555,14 @@
         "url": "https://www.mhlw.go.jp/stf/newpage_77752.html",
         "publisher": "厚生労働省",
         "publishedAt": "2026-12-16T14:00:00+09:00",
-        "fetchedAt": "2026-12-16T09:27:06.967Z"
+        "fetchedAt": "2026-12-17T01:43:46.825Z"
       },
       "score": {
         "relevance": 0,
         "copyrightRisk": 100,
         "misinformationRisk": 100,
         "duplication": 0,
-        "judgedAt": "2026-12-16T09:27:07.718Z",
+        "judgedAt": "2026-12-17T01:43:47.881Z",
         "model": "human-review-required",
         "rejectionReasons": [
           "human_review_required"
@@ -582,14 +582,14 @@
         "url": "https://www.mhlw.go.jp/stf/newpage_77884.html",
         "publisher": "厚生労働省",
         "publishedAt": "2026-12-16T14:00:00+09:00",
-        "fetchedAt": "2026-12-16T09:27:06.967Z"
+        "fetchedAt": "2026-12-17T01:43:46.825Z"
       },
       "score": {
         "relevance": 0,
         "copyrightRisk": 100,
         "misinformationRisk": 100,
         "duplication": 0,
-        "judgedAt": "2026-12-16T09:27:07.718Z",
+        "judgedAt": "2026-12-17T01:43:47.880Z",
         "model": "human-review-required",
         "rejectionReasons": [
           "human_review_required"
@@ -609,14 +609,14 @@
         "url": "https://www.mhlw.go.jp/stf/newpage_77975.html",
         "publisher": "厚生労働省",
         "publishedAt": "2026-12-16T00:00:00+09:00",
-        "fetchedAt": "2026-12-16T09:27:06.967Z"
+        "fetchedAt": "2026-12-17T01:43:46.825Z"
       },
       "score": {
         "relevance": 0,
         "copyrightRisk": 100,
         "misinformationRisk": 100,
         "duplication": 0,
-        "judgedAt": "2026-12-16T09:27:07.718Z",
+        "judgedAt": "2026-12-17T01:43:47.881Z",
         "model": "human-review-required",
         "rejectionReasons": [
           "human_review_required"
@@ -636,14 +636,14 @@
         "url": "https://www.mhlw.go.jp/stf/newpage_77981.html",
         "publisher": "厚生労働省",
         "publishedAt": "2026-12-16T00:00:00+09:00",
-        "fetchedAt": "2026-12-16T09:27:06.967Z"
+        "fetchedAt": "2026-12-17T01:43:46.825Z"
       },
       "score": {
         "relevance": 0,
         "copyrightRisk": 100,
         "misinformationRisk": 100,
         "duplication": 0,
-        "judgedAt": "2026-12-16T09:27:07.718Z",
+        "judgedAt": "2026-12-17T01:43:47.881Z",
         "model": "human-review-required",
         "rejectionReasons": [
           "human_review_required"
@@ -663,14 +663,14 @@
         "url": "https://www.mhlw.go.jp/stf/newpage_76114.html",
         "publisher": "厚生労働省",
         "publishedAt": "2026-12-15T14:00:00+09:00",
-        "fetchedAt": "2026-12-16T09:27:06.967Z"
+        "fetchedAt": "2026-12-17T01:43:46.825Z"
       },
       "score": {
         "relevance": 0,
         "copyrightRisk": 100,
         "misinformationRisk": 100,
         "duplication": 0,
-        "judgedAt": "2026-12-16T09:27:07.718Z",
+        "judgedAt": "2026-12-17T01:43:47.881Z",
         "model": "human-review-required",
         "rejectionReasons": [
           "human_review_required"
