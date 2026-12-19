@@ -3,9 +3,10 @@ import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
 import { afterEach, expect, it, vi } from 'vitest';
 import { effectiveLimits } from '@/lib/mobile/product-policy';
 const limits=effectiveLimits('free');
+const appLimits=effectiveLimits('free','app');
 const calls=vi.hoisted(()=>({rights:vi.fn(),quota:vi.fn()}));
 vi.mock('@/lib/mobile/billing-service',()=>({getEntitlement:calls.rights}));
-vi.mock('@/lib/mobile/usage',()=>({memberQuotas:calls.quota,anonymousQuota:async(_:Request,feature:'law_chat'|'chemical_ra'|'ky_photo'|'voice_fix')=>({limit:limits[feature],used:1,reserved:0,remaining:limits[feature]-1,resetAt:new Date().toISOString()}),upgradeAvailable:async()=>!PUBLIC_COMMERCE_PAUSED}));
+vi.mock('@/lib/mobile/usage',()=>({memberQuotas:calls.quota,anonymousQuota:async(request:Request,feature:'law_chat'|'chemical_ra'|'ky_photo'|'voice_fix')=>{const l=request.headers.has('x-anzen-native')?appLimits:limits;return {limit:l[feature],used:1,reserved:0,remaining:l[feature]-1,resetAt:new Date().toISOString()};},upgradeAvailable:async(request:Request)=>!PUBLIC_COMMERCE_PAUSED || request.headers.has('x-anzen-native')}));
 vi.mock('@/lib/mobile/http',async importOriginal=>({...await importOriginal<typeof import('@/lib/mobile/http')>(),member:async()=> 'fixture-member',json:(v:unknown)=>Response.json(v),failure:()=>Response.json({error:'failed'},{status:503})}));
 import { GET } from './route';
 afterEach(()=>{vi.unstubAllEnvs();vi.clearAllMocks();});
@@ -24,7 +25,8 @@ it('uses one entitlement read for both quotas and permits only the ordinary free
 it('shows a native guest the server allowance without resolving member entitlements',async()=>{
  vi.stubEnv('MOBILE_LEDGER_ENABLED','true');
  const response=await GET(new Request('https://example.test/api/mobile/v1/capabilities',{headers:{'X-Anzen-Native':'1'}}));
- expect(response.status).toBe(200);expect(await response.json()).toMatchObject({session:'anonymous',plan:'free',upgrade:!PUBLIC_COMMERCE_PAUSED,features:{law_chat:{quota:{remaining:limits.law_chat-1}},ky_photo:{available:PUBLIC_COMMERCE_PAUSED,quota:{limit:PUBLIC_COMMERCE_PAUSED?10:0}},voice_fix:{available:PUBLIC_COMMERCE_PAUSED,quota:{limit:PUBLIC_COMMERCE_PAUSED?300:0}}}});
+ // ウェブの販売停止はアプリに効かない: 無料枠（1日3回）、Pro の案内、写真KY・音声補正は会員のみ。
+ expect(response.status).toBe(200);expect(await response.json()).toMatchObject({session:'anonymous',plan:'free',upgrade:true,features:{law_chat:{quota:{limit:3,remaining:2}},ky_photo:{available:false,quota:{limit:0}},voice_fix:{available:false,quota:{limit:0}}}});
  expect(calls.rights).not.toHaveBeenCalled();expect(calls.quota).not.toHaveBeenCalled();
  vi.stubEnv('MOBILE_LEDGER_ENABLED','false');expect((await GET(new Request('https://example.test/api/mobile/v1/capabilities',{headers:{'X-Anzen-Native':'1'}}))).status).toBe(503);
 });
@@ -37,8 +39,16 @@ it('selects the app projection only for an authenticated Bearer client',async()=
  const url='https://example.test/api/mobile/v1/capabilities';
  const browser=await GET(new Request(url));
  const app=await GET(new Request(url,{headers:{Authorization:'Bearer fixture'}}));
- expect(await browser.json()).toMatchObject({plan:'free',session:'member'});
- expect(await app.json()).toMatchObject({plan:'pro',session:'member'});
+ expect(await browser.json()).toMatchObject({plan:'free',session:'member',features:{voice_fix:{available:PUBLIC_COMMERCE_PAUSED}}});
+ expect(await app.json()).toMatchObject({plan:'pro',session:'member',features:{voice_fix:{available:true}}});
  expect(calls.rights).toHaveBeenNthCalledWith(1,'fixture-member',{surface:'web',snapshot:true});
  expect(calls.rights).toHaveBeenNthCalledWith(2,'fixture-member',{surface:'app',snapshot:true});
+});
+
+it('gates voice correction by plan for an app member even while web commerce is paused',async()=>{
+ vi.stubEnv('AUTH_SECRET','synthetic-test-only');
+ calls.rights.mockResolvedValue({plan:'free',syncState:'verified'});
+ calls.quota.mockResolvedValue({law_chat:{limit:appLimits.law_chat},chemical_ra:{},ky_photo:{limit:appLimits.ky_photo},voice_fix:{limit:appLimits.voice_fix}});
+ const app=await GET(new Request('https://example.test/api/mobile/v1/capabilities',{headers:{Authorization:'Bearer fixture'}}));
+ expect(await app.json()).toMatchObject({plan:'free',features:{ky_photo:{available:true,quota:{limit:1}},voice_fix:{available:false,quota:{limit:0}}}});
 });

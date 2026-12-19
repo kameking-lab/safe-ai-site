@@ -1,4 +1,5 @@
 import { PUBLIC_COMMERCE_PAUSED } from "@/config/commerce-visibility";
+import type { EntitlementSurface } from "./entitlement";
 // Kept as TypeScript (not JSON) so it does not count toward the deployment
 // storage guard's non-runtime JSON budget.
 const productPolicy = {
@@ -14,9 +15,17 @@ const productPolicy = {
   monthlyBudgetYen: 50000,
 };
 
+/**
+ * 販売停止（PUBLIC_COMMERCE_PAUSED）はウェブだけ。アプリは App Store で Pro を売っているため、
+ * 停止していないときと同じ無料/Proの区別にする（買っても何も変わらない状態を作らない）。
+ */
+export function commercePausedOn(surface: EntitlementSurface) {
+  return PUBLIC_COMMERCE_PAUSED && surface !== "app";
+}
+
 /** Feature access only. Never use this to infer a subscription or purchase status. */
-export function effectiveLimits(plan: keyof typeof productPolicy.limits) {
-  return productPolicy.limits[PUBLIC_COMMERCE_PAUSED ? "pro" : plan];
+export function effectiveLimits(plan: keyof typeof productPolicy.limits, surface: EntitlementSurface = "web") {
+  return productPolicy.limits[commercePausedOn(surface) ? "pro" : plan];
 }
 
 export default productPolicy;

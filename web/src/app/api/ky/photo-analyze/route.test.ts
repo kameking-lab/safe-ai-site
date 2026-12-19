@@ -63,6 +63,13 @@ it("allows same-origin guest photos only during the pause, with input checks", a
   expect((await POST(photo)).status).toBe(PUBLIC_COMMERCE_PAUSED ? 428 : 401);
   expect(m.generate).not.toHaveBeenCalled();
 });
+it("never lets an app guest skip membership: the web pause does not apply to the app", async () => {
+  m.member.mockRejectedValue(new Error("UNAUTHORIZED"));
+  const photo = await request({ consent: false });
+  photo.headers.set("x-anzen-native", "1");
+  expect((await POST(photo)).status).toBe(401);
+  expect(m.generate).not.toHaveBeenCalled();
+});
 it("requires membership before inspecting a photograph without a trusted origin", async () => {
   m.member.mockRejectedValue(new Error("UNAUTHORIZED"));
   expect((await POST(await request())).status).toBe(401);

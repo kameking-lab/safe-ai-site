@@ -68,16 +68,16 @@ function projectMemberEntitlement(
   const ambiguous=productionStripe && sandboxStripe;
   const productionLegacy=(!sandboxStripe && productionStripe) ||
     (member.billingEnvironment!=='SANDBOX' && !stripeGrants.some(g=>g.environment==='SANDBOX')) ? legacy : null;
-  let production=projectEntitlement(member.appUserId,productionLegacy,grants,now);
+  let production=projectEntitlement(member.appUserId,productionLegacy,grants,now,'PRODUCTION',surface);
   if(production.source==='stripe' && !productionStripe){
-    const independentApple=projectEntitlement(member.appUserId,null,grants,now);
+    const independentApple=projectEntitlement(member.appUserId,null,grants,now,'PRODUCTION',surface);
     production={...independentApple,canManageStripe:production.canManageStripe,
       syncState:independentApple.plan==='pro'?'verified':'pending'};
   }
   if(ambiguous && production.plan==='free')production.syncState='pending';
   if(surface==='web' || production.plan==='pro' && production.syncState==='verified')return production;
   const sandboxLegacy=sandboxStripe && !ambiguous ? legacy : null;
-  const sandbox=projectEntitlement(member.appUserId,sandboxLegacy,grants,now,'SANDBOX');
+  const sandbox=projectEntitlement(member.appUserId,sandboxLegacy,grants,now,'SANDBOX',surface);
   if(sandbox.plan==='pro')return {...sandbox,sandbox:true};
   if(sandbox.syncState==='pending')return {...production,syncState:'pending',sandbox:true};
   return production;
