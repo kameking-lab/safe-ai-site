@@ -587,3 +587,55 @@ describe('price before any session (App Store 3.1.2)',()=>{
     await s.controller.forget();expect(s.sdk.logOut).toHaveBeenCalledTimes(1);
   });
 });
+describe('サイト側の変更で購入画面を止めない（App Review 2.1(b) 12/19 の再発防止）',()=>{
+  it('サーバーが無料プランに Pro の上限や未知の項目を返しても、購入画面まで進む',async()=>{
+    const s=setup({atomic:true});
+    const base=s.send.getMockImplementation()!;
+    s.send.mockImplementation(async(path,...rest)=>{
+      const value=await base(path,...rest);
+      if(path==='/api/me/entitlements')return {...(value as object),limits:{...product.limits.pro,ky_photo:5,voice_fix:3},source:'google_play',newField:true};
+      return value;
+    });
+    await s.controller.purchase(config);
+    expect(s.sdk.purchasePackage).toHaveBeenCalledTimes(1);
+    expect((await s.controller.entitlement()).limits).toEqual(product.limits.free);
+  });
+  it('サーバーが上限を返さなくても、購入画面まで進む',async()=>{
+    const s=setup({atomic:true});
+    const base=s.send.getMockImplementation()!;
+    s.send.mockImplementation(async(path,...rest)=>{
+      const value=await base(path,...rest) as Record<string,unknown>;
+      if(path==='/api/me/entitlements'){const {limits:_omit,...rest2}=value;return rest2;}
+      return value;
+    });
+    await s.controller.purchase(config);
+    expect(s.sdk.purchasePackage).toHaveBeenCalledTimes(1);
+  });
+  it('設定の表示用項目が欠けたり方針の値がずれていても、購入画面まで進む',async()=>{
+    const s=setup({atomic:true});
+    const {login:_l,terms:_t,...partial}=config;
+    const base=s.send.getMockImplementation()!;
+    s.send.mockImplementation(async(path,...rest)=>path==='/api/mobile/v1/billing/config'?{...partial,manage:'not a url',policy:{...config.policy,monthlyPrice:1200}}:base(path,...rest));
+    const loaded=await s.controller.config();
+    expect(loaded).toMatchObject({ready:true,login:{apple:true,google:true},terms:'https://www.anzen-ai-portal.jp/terms',manage:'https://apps.apple.com/account/subscriptions'});
+    await s.controller.purchase(loaded);
+    expect(s.sdk.purchasePackage).toHaveBeenCalledTimes(1);
+  });
+  it('商品が0件なら止まらずにエラーを返し、次の操作で商品を取り直して買える',async()=>{
+    const s=setup({atomic:true});
+    s.sdk.getOfferings.mockResolvedValueOnce({all:{},current:null} as never).mockResolvedValueOnce({all:{},current:null} as never);
+    await expect(s.controller.purchase(config)).rejects.toThrow('NO_PACKAGES');
+    expect(s.sdk.purchasePackage).not.toHaveBeenCalled();
+    await s.controller.purchase(config);
+    expect(s.sdk.purchasePackage).toHaveBeenCalledTimes(1);
+  });
+  it('購入準備の通信が切れても止まらずにエラーを返し、次の操作で買える',async()=>{
+    const s=setup({atomic:true});
+    const base=s.send.getMockImplementation()!;let failed=false;
+    s.send.mockImplementation(async(path,...rest)=>{if(path==='/api/billing/purchase-intents'&&!failed){failed=true;throw new Error('offline');}return base(path,...rest);});
+    await expect(s.controller.purchase(config)).rejects.toThrow('STORE_NOT_OPENED');
+    expect(s.sdk.purchasePackage).not.toHaveBeenCalled();
+    await vi.waitFor(async()=>{await s.controller.purchase(config);});
+    expect(s.sdk.purchasePackage).toHaveBeenCalledTimes(1);
+  });
+});

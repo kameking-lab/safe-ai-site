@@ -29,11 +29,22 @@ async function clearReportedOutcome(appUserId:string,report:StoreOutcome){
 }
 const anonymousId=z.string().regex(/^\$RCAnonymousID:[a-f0-9]{32}$/);
 const storeReceipt=registerPlugin<{currentPurchase(options:{productId:string}):Promise<{signedTransaction?:string}|undefined>}>('NativeStoreReceipt');
-const snapshotSchema=z.object({plan:z.enum(['free','pro']),source:z.enum(['stripe','app_store']).nullable(),syncState:z.enum(['verified','pending','unavailable']),expiresAt:z.string().nullable(),appUserId:z.string().min(16),appleGuestAppUserId:anonymousId.optional(),verifiedAt:z.string().datetime(),canManageStripe:z.boolean().default(false),purchasePending:z.boolean().default(false),purchaseIntentId:z.string().nullable().default(null),purchaseSource:z.string().nullable().default(null),purchaseStage:z.string().nullable().default(null),limits:z.object({law_chat:z.number(),chemical_ra:z.number(),weatherLocations:z.number(),notifications:z.boolean()})})
-  .refine(s=>JSON.stringify(s.limits)===JSON.stringify(product.limits[s.plan]))
+const limitsSchema=z.object({law_chat:z.number(),chemical_ra:z.number(),weatherLocations:z.number(),notifications:z.boolean()});
+// 上限の数字は表示にも購入の判断にも使わない（サーバーが毎回強制する）。サイト側の設定変更で
+// 値が食い違っても購入を止めないよう、アプリの方針の値に置き換えて記録だけ残す。
+const snapshotSchema=z.object({plan:z.enum(['free','pro']),source:z.string().nullable(),syncState:z.enum(['verified','pending','unavailable']),expiresAt:z.string().nullable(),appUserId:z.string().min(16),appleGuestAppUserId:anonymousId.optional(),verifiedAt:z.string().datetime(),canManageStripe:z.boolean().default(false),purchasePending:z.boolean().default(false),purchaseIntentId:z.string().nullable().default(null),purchaseSource:z.string().nullable().default(null),purchaseStage:z.string().nullable().default(null),limits:z.unknown().optional()})
+  .transform(s=>{
+    const expected=product.limits[s.plan];
+    const reported=limitsSchema.safeParse(s.limits);
+    if(!reported.success||JSON.stringify(reported.data)!==JSON.stringify(expected))console.warn('[billing] server limits differ from the app policy',{plan:s.plan});
+    return {...s,limits:expected};
+  })
   .refine(s=>s.plan!=='pro' || (!!s.expiresAt && Number.isFinite(Date.parse(s.expiresAt))));
 export type MemberEntitlement=z.infer<typeof snapshotSchema>;
-export const billingConfigSchema=z.object({ready:z.boolean(),salesPaused:z.boolean().optional(),salesMessage:z.string().nullable().optional(),publicKey:z.string().nullable(),productId:z.string().nullable(),offeringId:z.string().nullable(),policy:z.object({monthlyPrice:z.number(),currency:z.string(),period:z.string(),entitlement:z.string()}),login:z.object({apple:z.boolean(),google:z.boolean()}),terms:z.string().url(),privacy:z.string().url(),manage:z.string().url()});
+// 購入に要るのは ready・publicKey・productId だけ。表示用の項目が欠けたり形が変わっても、
+// アプリ内の既定値で続けて購入画面までは開く。
+const SITE_URL='https://www.anzen-ai-portal.jp';
+export const billingConfigSchema=z.object({ready:z.boolean(),salesPaused:z.boolean().optional().catch(undefined),salesMessage:z.string().nullable().optional().catch(null),publicKey:z.string().nullable(),productId:z.string().nullable(),offeringId:z.string().nullable().catch(null),policy:z.object({monthlyPrice:z.number(),currency:z.string(),period:z.string(),entitlement:z.string()}).catch({monthlyPrice:product.monthlyPrice,currency:product.currency,period:product.period,entitlement:product.entitlement}),login:z.object({apple:z.boolean(),google:z.boolean()}).catch({apple:true,google:true}),terms:z.string().url().catch(`${SITE_URL}/terms`),privacy:z.string().url().catch(`${SITE_URL}/privacy`),manage:z.string().url().catch('https://apps.apple.com/account/subscriptions')});
 export type BillingConfig=z.infer<typeof billingConfigSchema>;
 export function canResumeApplePurchase(member:MemberEntitlement){
   return !member.purchasePending || member.purchaseSource==='app_store'&&['prepared','store_cancelled_reported','store_unknown','store_not_opened_reported'].includes(member.purchaseStage??'');
@@ -324,11 +335,14 @@ export class BillingController {
     try{return await value;}catch(error){if(this.packages.get(key)===entry)this.packages.delete(key);throw error;}
   }
   private async loadOffering(config:BillingConfig):Promise<PurchasesPackage>{
-    if (config.productId !== monthlyProductId || config.policy.monthlyPrice !== product.monthlyPrice ||
-        config.policy.entitlement !== product.entitlement || config.policy.period !== product.period ||
-        config.policy.currency !== product.currency) {
-      console.warn('[billing] catalog configuration mismatch', {productMatches:config.productId === monthlyProductId});
+    if (config.productId !== monthlyProductId) {
+      console.warn('[billing] catalog configuration mismatch', {productMatches:false});
       throw new StoreError('PRODUCT_MISMATCH');
+    }
+    // 表示用の方針がサーバーとずれても購入は止めない。値段は App Store の商品情報で確かめる。
+    if (config.policy.monthlyPrice !== product.monthlyPrice || config.policy.entitlement !== product.entitlement ||
+        config.policy.period !== product.period || config.policy.currency !== product.currency) {
+      console.warn('[billing] server policy differs from the app policy');
     }
     for (let attempt = 1; ; attempt++) {
       try {
