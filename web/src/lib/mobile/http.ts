@@ -1,4 +1,5 @@
 import type { EntitlementSurface } from './entitlement';
+import { commercePausedOn } from './product-policy';
 
 export const SITE_ORIGIN='https://www.anzen-ai-portal.jp';
 export async function mobileRateRejection(response:Response,stage:'auth_guest'|'auth_start'|'auth_exchange'){
@@ -23,6 +24,10 @@ export async function member(request:Request) {
 }
 /** A native marker identifies the client, not a signed-in member. */
 export function isNativeRequest(request:Request){return !!request.headers.get('authorization')?.startsWith('Bearer ') || request.headers.get('x-anzen-native')==='1';}
+/** Which store the client buys from (native guests included). Selects commerce rules only, never rights. */
+export function commerceSurface(request:Request):EntitlementSurface{return isNativeRequest(request)?'app':'web';}
+/** ウェブの販売停止はアプリの要求には効かせない。 */
+export function commercePausedFor(request:Request){return commercePausedOn(commerceSurface(request));}
 /** Only use after member authentication. The native marker alone grants no app rights. */
 export function entitlementSurface(request:Request):EntitlementSurface {
   return request.headers.get('authorization')?.startsWith('Bearer ') ? 'app' : 'web';

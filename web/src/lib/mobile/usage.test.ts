@@ -51,8 +51,11 @@ import { canUseMemberQuota,product } from './entitlement';
 import * as entitlementPolicy from './entitlement';
 import * as proSales from '../pro-sales';
 import * as billingService from './billing-service';
+// ウェブの販売停止中、ウェブは全員 Pro 相当。アプリ（Bearer・X-Anzen-Native）は停止前と同じ無料/Pro。
 const limits=PUBLIC_COMMERCE_PAUSED ? product.limits.pro : product.limits.free;
 const chatLimit=limits.law_chat;
+const appLimits=product.limits.free;
+const appChatLimit=appLimits.law_chat;
 // Space out daily-limit fixtures so they also exercise the real burst guard.
 function nextMinute(){
   if(!vi.isFakeTimers()){
@@ -101,19 +104,19 @@ describe('shared daily AI accounting',()=>{
     const photo=(n:number)=>withUsage(request(),'ky_photo',async()=>Response.json({hazards:Array(n).fill({})}));
     expect((await photo(2)).status).toBe(200);
     expect((await quota('mock_member','ky_photo')).used).toBe(0);
-    for(let i=0;i<limits.ky_photo;i++){
+    for(let i=0;i<appLimits.ky_photo;i++){
       nextMinute();
       expect((await photo(3)).status).toBe(200);
     }
-    expect((await quota('mock_member','ky_photo')).remaining).toBe(0);
+    expect((await quota('mock_member','ky_photo',{surface:'app'})).remaining).toBe(0);
     expect((await photo(6)).status).toBe(429);
   });
   it('permits voice correction only within the plan and counts nonblank text',async()=>{
     const correct=(text:string)=>withUsage(request(),'voice_fix',async()=>Response.json({text}));
-    expect((await correct('文')).status).toBe(PUBLIC_COMMERCE_PAUSED?200:429);
+    expect((await correct('文')).status).toBe(429);
     state.paid=true;
     await correct('  ');await correct('文');
-    expect(await quota('mock_member','voice_fix')).toMatchObject({used:PUBLIC_COMMERCE_PAUSED?2:1,limit:300});
+    expect(await quota('mock_member','voice_fix')).toMatchObject({used:1,limit:300});
     expect(await quota('mock_member','ky_photo')).toMatchObject({used:0,limit:10});
   });
   it.each([false,true])('keeps Sandbox app requests off the production provider and budget (stale: %s)',async stale=>{
@@ -173,31 +176,31 @@ describe('shared daily AI accounting',()=>{
     const pending=vi.spyOn(entitlementPolicy,'projectEntitlement').mockImplementation((...args)=>({...project(...args),syncState:'pending'}));
     try{
       const run=vi.fn(async()=>answer());
-      for(let i=0;i<chatLimit;i++){nextMinute();expect((await withUsage(request(),'law_chat',run)).status).toBe(200);}
+      for(let i=0;i<appChatLimit;i++){nextMinute();expect((await withUsage(request(),'law_chat',run)).status).toBe(200);}
       const overLimit=await withUsage(request(),'law_chat',run);
-      expect(overLimit.status).toBe(429);expect(await overLimit.json()).toMatchObject({error:{code:'DAILY_LIMIT_REACHED',plan:'free'}});expect(run).toHaveBeenCalledTimes(chatLimit);
-      state.paid=true;expect((await withUsage(request(),'law_chat',run)).status).toBe(503);expect(run).toHaveBeenCalledTimes(chatLimit);
+      expect(overLimit.status).toBe(429);expect(await overLimit.json()).toMatchObject({error:{code:'DAILY_LIMIT_REACHED',plan:'free'}});expect(run).toHaveBeenCalledTimes(appChatLimit);
+      state.paid=true;expect((await withUsage(request(),'law_chat',run)).status).toBe(503);expect(run).toHaveBeenCalledTimes(appChatLimit);
     }finally{pending.mockRestore();}
   });
   it('distinguishes reserved last slots from daily completed consumption',async()=>{
-    for(let i=0;i<chatLimit;i++)state.operations.push({id:crypto.randomUUID(),userId:'mock_member',feature:'law_chat',day:jstKeys().day,status:'reserved',createdAt:new Date(Date.now()-120000),requestHash:'prior'});
+    for(let i=0;i<appChatLimit;i++)state.operations.push({id:crypto.randomUUID(),userId:'mock_member',feature:'law_chat',day:jstKeys().day,status:'reserved',createdAt:new Date(Date.now()-120000),requestHash:'prior'});
     const run=vi.fn(async()=>answer());const response=await withUsage(request(),'law_chat',run);expect(await response.json()).toMatchObject({error:{code:'OPERATION_PENDING'}});expect(run).not.toHaveBeenCalled();
   });
   it('allows only one of 20 competing requests for the last free slot',async()=>{
-    for(let i=0;i<chatLimit-1;i++)state.operations.push({id:crypto.randomUUID(),userId:'mock_member',feature:'law_chat',day:jstKeys().day,status:'completed',createdAt:new Date(Date.now()-120000),requestHash:'prior'});
+    for(let i=0;i<appChatLimit-1;i++)state.operations.push({id:crypto.randomUUID(),userId:'mock_member',feature:'law_chat',day:jstKeys().day,status:'completed',createdAt:new Date(Date.now()-120000),requestHash:'prior'});
     const run=vi.fn(async()=>answer());const responses=await Promise.all(Array.from({length:20},()=>withUsage(request(),'law_chat',run)));
-    expect(responses.filter(r=>r.status===200)).toHaveLength(1);expect(run).toHaveBeenCalledTimes(1);expect(state.operations.filter(o=>o.status==='completed')).toHaveLength(chatLimit);
+    expect(responses.filter(r=>r.status===200)).toHaveLength(1);expect(run).toHaveBeenCalledTimes(1);expect(state.operations.filter(o=>o.status==='completed')).toHaveLength(appChatLimit);
   });
   it('replays the same operation without executing or charging it twice',async()=>{const id=crypto.randomUUID();const run=vi.fn(async()=>answer());expect((await withUsage(request(id),'law_chat',run)).status).toBe(200);expect((await withUsage(request(id),'law_chat',run)).status).toBe(200);expect(run).toHaveBeenCalledTimes(1);});
   it('counts every answered law chat send (no-evidence answers and follow-ups too) and stops at the effective daily limit',async()=>{
     const noEvidence=()=>Response.json({answer:'一般的な安全上の目安です。\n\nこの回答は条文の根拠を確認できていません。',source_type:'safety',sources:[]});
     const run=vi.fn(async()=>noEvidence());
-    for(let i=0;i<chatLimit;i++){nextMinute();expect((await withUsage(request(),'law_chat',run)).status).toBe(200);}
-    expect(state.operations.filter(o=>o.status==='completed')).toHaveLength(chatLimit);
+    for(let i=0;i<appChatLimit;i++){nextMinute();expect((await withUsage(request(),'law_chat',run)).status).toBe(200);}
+    expect(state.operations.filter(o=>o.status==='completed')).toHaveLength(appChatLimit);
     const overLimit=await withUsage(request(),'law_chat',run);
     expect(overLimit.status).toBe(429);
     expect(await overLimit.json()).toMatchObject({error:{code:'DAILY_LIMIT_REACHED',plan:'free'}});
-    expect(run).toHaveBeenCalledTimes(chatLimit);
+    expect(run).toHaveBeenCalledTimes(appChatLimit);
   });
   it('does not count a send that returned no answer (server-side failure)',async()=>{
     const run=vi.fn(async()=>Response.json({error:'回答を完了できませんでした。'},{status:503}));
@@ -206,8 +209,8 @@ describe('shared daily AI accounting',()=>{
   });
   it('does not charge unavailable RA, validation failure or safety-only results',async()=>{const run=vi.fn(async()=>Response.json({assessmentStatus:'unavailable',source_type:'safety'}));for(let i=0;i<3;i++)expect((await withUsage(request(),'chemical_ra',run)).status).toBe(200);expect(state.operations.every(o=>o.status==='released')).toBe(true);});
   it('uses a sliding 60-second Pro burst limit including unsuccessful attempts',async()=>{state.paid=true;const run=vi.fn(async()=>Response.json({source_type:'safety'}));for(let i=0;i<10;i++)await withUsage(request(),'law_chat',run);const blocked=await withUsage(request(),'law_chat',run);expect(blocked.status).toBe(429);expect(blocked.headers.get('Retry-After')).toBe('60');expect(run).toHaveBeenCalledTimes(10);});
-  it('caps free failed attempts so released calls cannot pile up provider cost',async()=>{const run=vi.fn(async()=>Response.json({source_type:'safety'}));const statuses:number[]=[];const attempts=limits.chemical_ra*3+2;for(let i=0;i<attempts+3;i++){nextMinute();statuses.push((await withUsage(request(),'chemical_ra',run)).status);}expect(run).toHaveBeenCalledTimes(attempts);expect(statuses.slice(attempts).every(s=>s===429)).toBe(true);});
-  it('uses JST midnight and never reserves above the shared cost ceiling',()=>{expect(jstKeys(new Date('2026-11-03T14:59:59Z')).day).toBe('2026-11-03');expect(jstKeys(new Date('2026-11-03T15:00:00Z')).day).toBe('2026-11-04');expect(()=>checkBudget(49950,0,50,'pro')).not.toThrow();expect(()=>checkBudget(49950,50,1,'pro')).toThrow('AI_BUDGET_STOPPED');const nearStop=()=>checkBudget(44000,950,50,'free');if(PUBLIC_COMMERCE_PAUSED)expect(nearStop).not.toThrow();else expect(nearStop).toThrow('AI_BUDGET_FREE_PAUSED');expect(()=>checkBudget(0,0,NaN,'pro')).toThrow('AI_BUDGET_STOPPED');});
+  it('caps free failed attempts so released calls cannot pile up provider cost',async()=>{const run=vi.fn(async()=>Response.json({source_type:'safety'}));const statuses:number[]=[];const attempts=appLimits.chemical_ra*3+2;for(let i=0;i<attempts+3;i++){nextMinute();statuses.push((await withUsage(request(),'chemical_ra',run)).status);}expect(run).toHaveBeenCalledTimes(attempts);expect(statuses.slice(attempts).every(s=>s===429)).toBe(true);});
+  it('uses JST midnight and never reserves above the shared cost ceiling',()=>{expect(jstKeys(new Date('2026-11-03T14:59:59Z')).day).toBe('2026-11-03');expect(jstKeys(new Date('2026-11-03T15:00:00Z')).day).toBe('2026-11-04');expect(()=>checkBudget(49950,0,50,'pro')).not.toThrow();expect(()=>checkBudget(49950,50,1,'pro')).toThrow('AI_BUDGET_STOPPED');const nearStop=()=>checkBudget(44000,950,50,'free');if(PUBLIC_COMMERCE_PAUSED)expect(nearStop).not.toThrow();else expect(nearStop).toThrow('AI_BUDGET_FREE_PAUSED');expect(()=>checkBudget(44000,950,50,'free','app')).toThrow('AI_BUDGET_FREE_PAUSED');expect(()=>checkBudget(44000,950,50,'pro','app')).not.toThrow();expect(()=>checkBudget(0,0,NaN,'pro')).toThrow('AI_BUDGET_STOPPED');});
   it('refuses unpriced model changes and unbounded inference before reserving money',()=>{const bound={model:'mock_model',inputBytes:2000,maxOutputTokens:2048};const prices={model:'mock_model',inputJpyPerMillion:100,outputJpyPerMillion:500,margin:1.25};expect(maximumProviderCost(bound,prices)).toBeGreaterThan(0);expect(()=>maximumProviderCost({...bound,model:'unpriced_model'},prices)).toThrow();expect(()=>maximumProviderCost({...bound,maxOutputTokens:2049},prices)).toThrow();expect(()=>maximumProviderCost(bound,{...prices,inputJpyPerMillion:NaN})).toThrow();});
 });
 describe('anonymous website visitors with the shared ledger on',()=>{
@@ -229,6 +232,10 @@ describe('anonymous website visitors with the shared ledger on',()=>{
     expect((await withUsage(web(),feature,run)).status).toBe(PUBLIC_COMMERCE_PAUSED?200:401);
     expect(await anonymousQuota(web(),feature)).toMatchObject({limit:limits[feature],used:PUBLIC_COMMERCE_PAUSED?1:0});
     expect((await withUsage(web({Origin:'https://other.test'}),feature,run)).status).toBe(PUBLIC_COMMERCE_PAUSED?403:401);
+    // アプリの匿名利用は停止前と同じく会員のみ（ウェブの停止は効かない）。
+    run.mockClear();
+    expect((await withUsage(web({'X-Anzen-Native':'1'}),feature,run)).status).toBe(401);
+    expect(run).not.toHaveBeenCalled();
   });
   it('enforces the minute guard for guests while sharing the higher daily allowance',async()=>{
     state.signedIn=false;
@@ -250,11 +257,13 @@ describe('anonymous website visitors with the shared ledger on',()=>{
     const ip={'X-Forwarded-For':'198.51.100.30'};const native={...ip,'X-Anzen-Native':'1'};
     const run=vi.fn(async()=>feature==='law_chat'?answer():Response.json({assessmentStatus:'completed'}));
     // First answer on the website, subsequent answers from the signed-out app.
-    for(let i=0;i<limits[feature];i++){nextMinute();expect((await withUsage(web(i===0?ip:native),feature,run)).status).toBe(200);}
+    // The app keeps the free allowance and offers App Store Pro even while web commerce is paused.
+    for(let i=0;i<appLimits[feature];i++){nextMinute();expect((await withUsage(web(i===0?ip:native),feature,run)).status).toBe(200);}
     const blocked=await withUsage(web(native),feature,run);
-    expect(blocked.status).toBe(429);expect(await blocked.json()).toMatchObject({error:{code:'DAILY_LIMIT_REACHED',plan:'free',upgrade:!PUBLIC_COMMERCE_PAUSED}});
-    expect((await withUsage(web(ip),feature,run)).status).toBe(429);
-    expect(run).toHaveBeenCalledTimes(limits[feature]);expect(state.operations).toHaveLength(0);
+    expect(blocked.status).toBe(429);expect(await blocked.json()).toMatchObject({error:{code:'DAILY_LIMIT_REACHED',plan:'free',upgrade:true,message:expect.stringContaining(`無料${appLimits[feature]}回`)}});
+    // The website keeps its own (paused: Pro-equivalent) ceiling on the same visitor count.
+    expect((await withUsage(web(ip),feature,run)).status).toBe(PUBLIC_COMMERCE_PAUSED?200:429);
+    expect(run).toHaveBeenCalledTimes(appLimits[feature]+(PUBLIC_COMMERCE_PAUSED?1:0));expect(state.operations).toHaveLength(0);
     }finally{appSales.mockRestore();}
   });
   it('counts native SSE answers, leaves failures uncounted, and resets on the next JST day',async()=>{
@@ -265,7 +274,7 @@ describe('anonymous website visitors with the shared ledger on',()=>{
       const refused=vi.fn(async()=>Response.json({error:'invalid'},{status:400}));
       expect((await withUsage(web(headers),'law_chat',refused)).status).toBe(400);
       const run=vi.fn(async()=>new Response(`event: meta\ndata: ${JSON.stringify({answer:'fixture answer'})}\n\n`,{headers:{'Content-Type':'text/event-stream'}}));
-      for(let i=0;i<chatLimit;i++){nextMinute();await (await withUsage(web(headers),'law_chat',run)).text();}
+      for(let i=0;i<appChatLimit;i++){nextMinute();await (await withUsage(web(headers),'law_chat',run)).text();}
       expect((await withUsage(web(headers),'law_chat',run)).status).toBe(429);
       vi.setSystemTime(new Date('2026-11-13T15:00:00Z'));
       const next=await withUsage(web(headers),'law_chat',run);expect(next.status).toBe(200);await next.text();
@@ -302,7 +311,7 @@ describe('anonymous website visitors with the shared ledger on',()=>{
   });
   it('keeps a free app guest (bought/restored without registering) on the visitor allowance, so new guests do not reset it',async()=>{
     salesOpen();const run=vi.fn(async()=>answer());const ip={'X-Forwarded-For':'198.51.100.9'};
-    state.signedIn=false;for(let i=0;i<chatLimit;i++){nextMinute();expect((await withUsage(web({...ip,'X-Anzen-Native':'1'}),'law_chat',run)).status).toBe(200);}
+    state.signedIn=false;for(let i=0;i<appChatLimit;i++){nextMinute();expect((await withUsage(web({...ip,'X-Anzen-Native':'1'}),'law_chat',run)).status).toBe(200);}
     state.signedIn=true;state.guest=true;
     const blocked=await withUsage(web({...ip,Authorization:'Bearer mock_session','X-Operation-ID':crypto.randomUUID()}),'law_chat',run);
     expect(blocked.status).toBe(429);expect(await blocked.json()).toMatchObject({error:{code:'DAILY_LIMIT_REACHED',plan:'free'}});
@@ -310,7 +319,7 @@ describe('anonymous website visitors with the shared ledger on',()=>{
     // A signed-in member keeps the per-member allowance, and a guest elsewhere still has its own.
     state.guest=false;expect((await withUsage(web({...ip,Authorization:'Bearer mock_session','X-Operation-ID':crypto.randomUUID()}),'law_chat',run)).status).toBe(200);
     state.guest=true;expect((await withUsage(web({'X-Forwarded-For':'198.51.100.10',Authorization:'Bearer mock_session','X-Operation-ID':crypto.randomUUID()}),'law_chat',run)).status).toBe(200);
-    expect(run).toHaveBeenCalledTimes(chatLimit+2);
+    expect(run).toHaveBeenCalledTimes(appChatLimit+2);
   });
   it('does not count anonymous sends that were refused (bad encoding, no consent) and counts only answers',async()=>{
     salesOpen();state.signedIn=false;
@@ -361,6 +370,52 @@ describe('anonymous website visitors with the shared ledger on',()=>{
     if(PUBLIC_COMMERCE_PAUSED)await expect(withProviderBudget(provider,bound)).resolves.toBe('ok');
     else await expect(withProviderBudget(provider,bound)).rejects.toThrow('AI_BUDGET_FREE_PAUSED');
     expect(provider).toHaveBeenCalledTimes(PUBLIC_COMMERCE_PAUSED?2:1);
+  });
+  // ウェブの販売停止（PUBLIC_COMMERCE_PAUSED）はアプリ（App Store の Pro）には効かない。
+  it('gives app members free or Pro limits by plan while the website keeps its own',async()=>{
+    expect(await quota('mock_member','law_chat',{surface:'app'})).toMatchObject({limit:product.limits.free.law_chat});
+    expect(await quota('mock_member','voice_fix',{surface:'app'})).toMatchObject({limit:0});
+    expect(await quota('mock_member','law_chat')).toMatchObject({limit:chatLimit});
+    state.paid=true;
+    expect(await quota('mock_member','law_chat',{surface:'app'})).toMatchObject({limit:product.limits.pro.law_chat});
+    expect(await quota('mock_member','voice_fix',{surface:'app'})).toMatchObject({limit:product.limits.pro.voice_fix});
+    state.signedIn=false;
+    expect(await anonymousQuota(web({'X-Anzen-Native':'1'}),'law_chat')).toMatchObject({limit:appChatLimit});
+    expect(await anonymousQuota(web(),'law_chat')).toMatchObject({limit:chatLimit});
+  });
+  it('offers App Store Pro to a free app member at the free limit, but not when the store is not ready',async()=>{
+    for(let i=0;i<appChatLimit;i++)state.operations.push({id:crypto.randomUUID(),userId:'mock_member',feature:'law_chat',day:jstKeys().day,status:'completed',createdAt:new Date(Date.now()-120000),requestHash:'prior'});
+    const appSales=vi.spyOn(proSales,'appStoreSalesReady').mockReturnValue(true);
+    try{
+      const run=vi.fn(async()=>answer());
+      const blocked=await withUsage(request(),'law_chat',run);
+      expect(blocked.status).toBe(429);
+      expect(await blocked.json()).toMatchObject({error:{code:'DAILY_LIMIT_REACHED',plan:'free',upgrade:true,message:expect.stringContaining(`無料${appChatLimit}回`)}});
+      appSales.mockReturnValue(false);
+      expect(await (await withUsage(request(),'law_chat',run)).json()).toMatchObject({error:{code:'DAILY_LIMIT_REACHED',plan:'free',upgrade:false}});
+      expect(run).not.toHaveBeenCalled();
+      // 同じ会員でもウェブからは従来どおり（停止中は Pro 相当の上限）。
+      expect((await withUsage(web(),'law_chat',run)).status).toBe(PUBLIC_COMMERCE_PAUSED?200:429);
+    }finally{appSales.mockRestore();}
+  });
+  it('keeps photo KY member-only for an app guest account',async()=>{
+    state.guest=true;const run=vi.fn(async()=>Response.json({hazards:[{},{},{}]}));
+    const response=await withUsage(request(),'ky_photo',run);
+    expect(response.status).toBe(401);expect(run).not.toHaveBeenCalled();
+  });
+  it('keeps the free-tier budget stop and its messages for app members while web commerce is paused',async()=>{
+    vi.stubEnv('MOBILE_AI_PRICED_MODEL','gemini-3.8-flash');vi.stubEnv('MOBILE_AI_INPUT_JPY_PER_MILLION','160');vi.stubEnv('MOBILE_AI_OUTPUT_JPY_PER_MILLION','960');vi.stubEnv('MOBILE_AI_COST_MARGIN','1.5');
+    const bound={model:'gemini-3.8-flash',inputBytes:20000,maxOutputTokens:2048};const provider=vi.fn(async()=>'ok');
+    const run=async()=>{await withProviderBudget(provider,bound);return answer();};
+    state.budget={committedYen:44999,reservedYen:0};
+    const app=await withUsage(request(),'law_chat',run);
+    expect(app.status).toBe(503);expect(await app.json()).toMatchObject({error:{code:'AI_BUDGET_FREE_PAUSED'}});
+    expect((await withUsage(web(),'law_chat',run)).status).toBe(PUBLIC_COMMERCE_PAUSED?200:503);
+    expect(provider).toHaveBeenCalledTimes(PUBLIC_COMMERCE_PAUSED?1:0);
+    state.budget={committedYen:product.monthlyBudgetYen,reservedYen:0};
+    const generic='サーバーの安全な実行条件を確認できません。権利の再確認をお試しください。';
+    expect(await (await withUsage(request(),'law_chat',run)).json()).toMatchObject({error:{code:'AI_BUDGET_STOPPED',message:generic}});
+    expect(await (await withUsage(web(),'law_chat',run)).json()).toMatchObject({error:{code:'AI_BUDGET_STOPPED',message:PUBLIC_COMMERCE_PAUSED?'現在の利用上限に達しました。':generic}});
   });
   it('commits a monthly sales pause before rejecting an over-budget provider call',async()=>{
     pause.mockClear();expireStopped.mockClear();

@@ -19,7 +19,7 @@ export type EntitlementSnapshot = {
 export type Grant = { provider: string; expiresAt: Date; revoked: boolean; environment: string;checkedAt?:Date;originalTransactionId?:string };
 export type LegacySubscription = { planName: string; status: string; currentPeriodEnd: Date | null; stripeSubscriptionId: string | null;stripeCustomerId?:string|null;updatedAt?:Date;billingHold?:boolean };
 /** Pure shared projection. Paid website membership wins; client SDK flags are never inputs. */
-export function projectEntitlement(appUserId: string, legacy: LegacySubscription | null, grants: Grant[], now = new Date(),environment:'PRODUCTION'|'SANDBOX'='PRODUCTION'): EntitlementSnapshot {
+export function projectEntitlement(appUserId: string, legacy: LegacySubscription | null, grants: Grant[], now = new Date(),environment:'PRODUCTION'|'SANDBOX'='PRODUCTION',surface:EntitlementSurface='web'): EntitlementSnapshot {
   const staleStripe=!!legacy?.updatedAt && now.getTime()-legacy.updatedAt.getTime()>86400000;
   const stripe = !staleStripe && legacy && !legacy.billingHold && legacy.stripeSubscriptionId && ['standard','pro','business','custom'].includes(legacy.planName) &&
     ['active','canceled','canceling'].includes(legacy.status) && legacy.currentPeriodEnd && legacy.currentPeriodEnd > now;
@@ -29,7 +29,7 @@ export function projectEntitlement(appUserId: string, legacy: LegacySubscription
   const plan = stripe || apple ? 'pro' : 'free';
   return { plan, source:stripe ? 'stripe' : apple ? 'app_store' : null, syncState:(uncertainLegacy || activeApple.length>0) && !stripe && !apple ? 'pending' : 'verified',
     expiresAt:stripe ? legacy.currentPeriodEnd!.toISOString() : apple?.expiresAt.toISOString() ?? null,
-    appUserId, verifiedAt:now.toISOString(), limits:effectiveLimits(plan),canManageStripe:!!legacy?.stripeCustomerId };
+    appUserId, verifiedAt:now.toISOString(), limits:effectiveLimits(plan,surface),canManageStripe:!!legacy?.stripeCustomerId };
 }
 export function assertPurchasable(snapshot: EntitlementSnapshot) {
   if (snapshot.syncState !== 'verified') throw new Error('ENTITLEMENT_SYNC_PENDING');

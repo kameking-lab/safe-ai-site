@@ -14,6 +14,16 @@ describe('shared entitlement projection',()=>{
       : {law_chat:3,chemical_ra:1,ky_photo:1,voice_fix:0,weatherLocations:1,notifications:false});
     expect(()=>assertPurchasable(rights)).not.toThrow();
   });
+  it('keeps free and Pro limits apart for the app even while web commerce is paused',()=>{
+    const free=projectEntitlement('member',null,[],now,'PRODUCTION','app');
+    expect(free.plan).toBe('free');
+    expect(free.limits).toEqual({law_chat:3,chemical_ra:1,ky_photo:1,voice_fix:0,weatherLocations:1,notifications:false});
+    const pro=projectEntitlement('member',null,[apple],now,'PRODUCTION','app');
+    expect(pro.plan).toBe('pro');
+    expect(pro.limits).toEqual({law_chat:50,chemical_ra:10,ky_photo:10,voice_fix:300,weatherLocations:10,notifications:true});
+    // ウェブの会員は従来どおり（停止中は全員 Pro 相当）。
+    expect(projectEntitlement('member',null,[],now,'PRODUCTION','web').limits.law_chat).toBe(PUBLIC_COMMERCE_PAUSED?50:3);
+  });
   it('prioritizes a paid legacy Stripe member and keeps one shared allowance',()=>{const s=projectEntitlement('member',{planName:'standard',status:'active',stripeSubscriptionId:'mock_subscription',currentPeriodEnd:future},[apple],now);expect(s.plan).toBe('pro');expect(s.source).toBe('stripe');expect(s.limits.law_chat).toBe(50);expect(()=>assertPurchasable(s)).toThrow('ALREADY_SUBSCRIBED');});
   it('keeps another valid provider when one expires or is refunded',()=>{expect(projectEntitlement('member',null,[{...apple,revoked:true},apple],now).plan).toBe('pro');expect(projectEntitlement('member',null,[{...apple,environment:'SANDBOX'}],now).plan).toBe('free');expect(projectEntitlement('member',null,[{...apple,expiresAt:now}],now).plan).toBe('free');});
   it('stops stale rights after 24 hours and separates owner-designated sandbox accounts',()=>{const stale=projectEntitlement('member',null,[{...apple,checkedAt:new Date(now.getTime()-86400001)}],now);expect(stale.syncState).toBe('pending');expect(()=>assertPurchasable(stale)).toThrow('ENTITLEMENT_SYNC_PENDING');expect(projectEntitlement('review-member',null,[{...apple,environment:'SANDBOX'}],now,'SANDBOX').plan).toBe('pro');});
