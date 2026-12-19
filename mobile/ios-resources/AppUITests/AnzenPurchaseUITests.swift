@@ -162,9 +162,41 @@ final class AnzenPurchaseUITests: XCTestCase {
         return (opened, seconds, marker)
     }
 
+
+    /// Apple's sheet lives in another process; re-resolving the element at tap time can fail.
+    /// Find it once in a snapshot (which throws instead of failing the test) and tap its center on screen.
+    private func findSystemButton(_ names: [String], in root: XCUIApplication) -> (String, CGRect)? {
+        guard let tree = try? root.snapshot() else { return nil }
+        var stack: [XCUIElementSnapshot] = [tree]
+        while let node = stack.popLast() {
+            if node.elementType == .button, names.contains(node.label), node.frame.width > 1 { return (node.label, node.frame) }
+            stack.append(contentsOf: node.children)
+        }
+        return nil
+    }
+
+    private func tapSystemButton(_ names: [String], timeout: TimeInterval) -> String? {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            for root in [springboard, storeUI] {
+                if let (label, frame) = findSystemButton(names, in: root) {
+                    springboard.coordinate(withNormalizedOffset: .zero)
+                        .withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+                    print("ANZEN_TAP \(label) at \(Int(frame.midX)),\(Int(frame.midY))")
+                    return label
+                }
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        } while Date() < deadline
+        return nil
+    }
+
+    private let buyNames = ["Subscribe","購読","購読する","Confirm","確認","Purchase","購入","購入する","Buy","続ける","Continue"]
+    private let cancelNames = ["Cancel","キャンセル","Close","閉じる"]
+    private let doneNames = ["OK","了解","完了","Done"]
+
     private func dismissDone(timeout: TimeInterval) {
-        let done = NSPredicate(format: "elementType == %d AND label IN {'OK','了解','完了','Done'}", XCUIElement.ElementType.button.rawValue)
-        if let ok = wait(for: done, in: [storeUI, springboard], timeout: timeout) { ok.tap() }
+        _ = tapSystemButton(doneNames, timeout: timeout)
     }
 
     /// Cancel in Apple's sheet must leave the app running and allow another attempt.
@@ -174,10 +206,7 @@ final class AnzenPurchaseUITests: XCTestCase {
         let (opened, seconds, marker) = tapBuyAndWaitForSheet("t1")
         stage("t1-sheet", opened, String(format: "%.1fs %@", seconds, marker))
         guard opened else { return }
-        let cancel = NSPredicate(format: "elementType == %d AND label IN \(cancelLabels)", XCUIElement.ElementType.button.rawValue)
-        if let button = wait(for: cancel, in: [storeUI, springboard], timeout: 10) {
-            button.tap()
-        } else {
+        if tapSystemButton(cancelNames, timeout: 10) == nil {
             print("ANZEN_MISSING sheet cancel button; swiping the sheet down")
             storeUI.swipeDown()
         }
@@ -191,7 +220,7 @@ final class AnzenPurchaseUITests: XCTestCase {
         stage("t1-cancel-returns", app.state == .runningForeground && back != nil, "state=\(app.state.rawValue) button=\(back?.label ?? "<none>") notice=\(notice)")
         let (again, seconds2, marker2) = tapBuyAndWaitForSheet("t1-retry", button: back?.label ?? "Proにする")
         stage("t1-retry-sheet", again, String(format: "%.1fs %@", seconds2, marker2))
-        if again, let button = wait(for: cancel, in: [storeUI, springboard], timeout: 10) { button.tap() }
+        if again { _ = tapSystemButton(cancelNames, timeout: 10) }
         RunLoop.current.run(until: Date().addingTimeInterval(2))
         dismissDone(timeout: 3)
     }
@@ -204,11 +233,8 @@ final class AnzenPurchaseUITests: XCTestCase {
         stage("t2-sheet", opened, String(format: "%.1fs %@", seconds, marker))
         guard opened else { return }
 
-        let buy = NSPredicate(format: "elementType == %d AND label IN \(buyLabels)", XCUIElement.ElementType.button.rawValue)
-        if let button = wait(for: buy, in: [storeUI, springboard], timeout: 15) {
-            button.tap()
-            print("ANZEN_STEP confirmed \(button.label)")
-            stage("t2-confirm", true, button.label)
+        if let label = tapSystemButton(buyNames, timeout: 15) {
+            stage("t2-confirm", true, label)
         } else {
             stage("t2-confirm", false, "sheet confirm button missing")
         }
