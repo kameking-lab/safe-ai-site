@@ -21,7 +21,7 @@ for runtime,devices in json.load(sys.stdin)["devices"].items():
   return 1
 }
 status=0
-for kind in ipad iphone; do
+for kind in ${SIM_KINDS:-ipad iphone}; do
   if [ "$kind" = ipad ]; then entry=$(pick 'iPad Air 11-inch \(M3\)' 'iPad Air 11-inch.*' 'iPad Air.*' 'iPad.*'); else entry=$(pick 'iPhone 17 Pro Max' 'iPhone 17.*' 'iPhone 1[0-9].*'); fi
   udid=${entry%%|*}; echo "ANZEN_DEVICE $kind $entry" | tee -a "$out/summary.txt"
   xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
@@ -51,5 +51,5 @@ PY
   [ "$code" -eq 0 ] || status=1
 done
 echo "===== ANZEN SUMMARY (both devices) ====="
-grep -E '^ANZEN_(DEVICE|SEEN|ALERT|BUTTON|MISSING|RESULT|SHEET|SPRINGBOARD|EXIT)' "$out/summary.txt" | cut -c1-1600
+grep -E '^ANZEN_(DEVICE|STAGE|SEEN|ALERT|BUTTON|MISSING|RESULT|SHEET|SPRINGBOARD|EXIT)|Test Case .*(passed|failed)' "$out/summary.txt" | cut -c1-1600
 exit $status

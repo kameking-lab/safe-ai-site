@@ -1,18 +1,30 @@
 import XCTest
 
-/// Reproduces App Review's path on a fresh install, signed out:
-/// Pro (top bar) -> 「Proにする」 -> Apple's purchase sheet -> buy -> Pro -> 「購入を復元」.
+/// Reproduces App Review's path on a fresh install, signed out (iPad Air 11-inch first):
+///   test1: Pro -> 「Proにする」 -> Apple's sheet -> Cancel -> app keeps running -> retry opens the sheet again.
+///   test2: Pro -> 「Proにする」 -> sheet -> buy -> 「Pro 利用中」 -> 「購入を復元」 -> relaunch -> still Pro.
 /// Runs the real app build against the production API and RevenueCat. Only StoreKit is
 /// served by Anzen.storekit (the scheme's StoreKit configuration). Nothing is mocked in JS.
+/// XCTest runs methods in name order, so test1 runs first on the freshly erased simulator.
+/// Each step prints `ANZEN_STAGE <name> PASS|FAIL <detail>` for the CI summary.
 final class AnzenPurchaseUITests: XCTestCase {
     private let app = XCUIApplication()
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     /// StoreKit's purchase sheet runs out of process; on recent iOS it is hosted here.
     private let storeUI = XCUIApplication(bundleIdentifier: "com.apple.ios.StoreKitUIService")
     private var shot = 0
+    private let buyLabels = "{'Subscribe','購読','購読する','Confirm','確認','Purchase','購入','購入する','Buy','続ける','Continue'}"
+    private let cancelLabels = "{'Cancel','キャンセル','Close','閉じる'}"
+    private let proActive = NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Pro 利用中", "Pro になりました")
 
     override func setUp() {
         continueAfterFailure = true
+        app.launchArguments += ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
+    }
+
+    private func stage(_ name: String, _ ok: Bool, _ detail: String = "") {
+        print("ANZEN_STAGE \(name) \(ok ? "PASS" : "FAIL") \(detail)")
+        XCTAssertTrue(ok, "stage \(name) failed \(detail)")
     }
 
     private func capture(_ name: String) {
@@ -38,7 +50,7 @@ final class AnzenPurchaseUITests: XCTestCase {
 
     /// One line per screen so the CI log tail shows what the test could see.
     private func describe(_ tag: String) {
-        print("ANZEN_SEEN \(tag) webViews=\(app.webViews.count) alerts=\(springboard.alerts.count) \(labels(app, limit: 120))")
+        print("ANZEN_SEEN \(tag) state=\(app.state.rawValue) webViews=\(app.webViews.count) alerts=\(springboard.alerts.count) \(labels(app, limit: 120))")
     }
 
     /// System permission prompts (notifications, location) sit above the app. Decline them.
@@ -67,11 +79,14 @@ final class AnzenPurchaseUITests: XCTestCase {
         return nil
     }
 
-    private func tapWebControl(_ label: String, prefix: Bool = false, timeout: TimeInterval = 30) -> Bool {
-        let predicate = prefix
+    private func control(_ label: String, prefix: Bool) -> NSPredicate {
+        prefix
             ? NSPredicate(format: "(elementType == %d OR elementType == %d) AND label BEGINSWITH %@", XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.link.rawValue, label)
             : NSPredicate(format: "(elementType == %d OR elementType == %d) AND label == %@", XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.link.rawValue, label)
-        guard let target = wait(for: predicate, in: [app], timeout: timeout) else {
+    }
+
+    private func tapWebControl(_ label: String, prefix: Bool = false, timeout: TimeInterval = 30) -> Bool {
+        guard let target = wait(for: control(label, prefix: prefix), in: [app], timeout: timeout) else {
             print("ANZEN_MISSING \(label)")
             return false
         }
@@ -80,30 +95,32 @@ final class AnzenPurchaseUITests: XCTestCase {
         return true
     }
 
-    func testSignedOutFreshInstallOpensApplePurchaseSheetBuysAndRestores() {
-        app.launchArguments += ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
+    /// Launch (fresh or relaunch) and wait for the web view.
+    private func start(_ tag: String) -> Bool {
         app.launch()
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 60), "web view did not load")
+        let loaded = app.webViews.firstMatch.waitForExistence(timeout: 60)
         RunLoop.current.run(until: Date().addingTimeInterval(6))
         declineSystemAlerts()
-        capture("launched")
-        describe("launched")
+        capture("\(tag)-launched")
+        describe("\(tag)-launched")
+        return loaded
+    }
 
-        XCTAssertTrue(tapWebControl("Pro"), "Pro link in the top bar not found")
-        // The price appears once StoreKit answers; the button works before that as well.
-        let priced = wait(for: NSPredicate(format: "label BEGINSWITH %@", "Proにする（月額"), in: [app], timeout: 30)
-        print("ANZEN_BUTTON \(priced?.label ?? "<none>")")
+    /// Top bar 「Pro」 -> Pro screen with the purchase button.
+    private func openProScreen(_ tag: String) -> Bool {
+        guard tapWebControl("Pro") else { return false }
+        let priced = wait(for: NSPredicate(format: "label BEGINSWITH %@ OR label == %@", "Proにする（月額", "Pro 利用中"), in: [app], timeout: 30)
+        print("ANZEN_BUTTON \(tag) \(priced?.label ?? "<none>")")
         declineSystemAlerts()
-        capture("pro-screen")
-        describe("pro-screen")
+        capture("\(tag)-pro-screen")
+        describe("\(tag)-pro-screen")
+        return wait(for: control("Proにする", prefix: true), in: [app], timeout: 5) != nil || priced != nil
+    }
 
-        XCTAssertTrue(tapWebControl("Proにする", prefix: true), "「Proにする」 button not found")
+    /// Tap 「Proにする」 and wait for Apple's out-of-process sheet. Only system UI counts.
+    private func tapBuyAndWaitForSheet(_ tag: String) -> (Bool, Double, String) {
+        guard tapWebControl("Proにする", prefix: true) else { return (false, 0, "button missing") }
         let started = Date()
-        capture("tapped-purchase")
-
-        // Apple's sheet is rendered out of process (SpringBoard or StoreKitUIService). Only system UI
-        // counts here: the app's own Pro screen also mentions "Apple Account", so it is never searched.
-        let buyLabels = "{'Subscribe','購読','購読する','Confirm','確認','Purchase','購入','購入する','Buy','続ける','Continue'}"
         let sheetMarker = NSPredicate(format: "(elementType == %d AND label IN \(buyLabels)) OR label CONTAINS[c] 'Environment: Xcode' OR label CONTAINS[c] 'Environment: Sandbox'", XCUIElement.ElementType.button.rawValue)
         var sheet: XCUIElement?
         var systemAlert = false
@@ -116,40 +133,88 @@ final class AnzenPurchaseUITests: XCTestCase {
         } while Date() < deadline
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
         let seconds = Date().timeIntervalSince(started)
-        capture(sheet == nil && !systemAlert ? "NO-PURCHASE-SHEET" : "purchase-sheet")
-        print("ANZEN_STOREUI \(storeUI.state.rawValue) \(labels(storeUI, limit: 60))")
-        print("ANZEN_SPRINGBOARD \(labels(springboard, limit: 60))")
-        describe("after-tap")
         let opened = sheet != nil || systemAlert
-        print("ANZEN_RESULT sheet=\(opened) seconds=\(String(format: "%.1f", seconds)) marker=\(sheet?.label ?? (systemAlert ? "system alert: " + springboard.alerts.firstMatch.label : "<none>"))")
-        XCTAssertTrue(opened, "Apple's purchase sheet did not open after tapping 「Proにする」")
+        capture(opened ? "\(tag)-purchase-sheet" : "\(tag)-NO-PURCHASE-SHEET")
+        print("ANZEN_STOREUI \(tag) \(storeUI.state.rawValue) \(labels(storeUI, limit: 60))")
+        print("ANZEN_SPRINGBOARD \(tag) \(labels(springboard, limit: 60))")
+        if !opened { describe("\(tag)-after-tap") }
+        let marker = sheet?.label ?? (systemAlert ? "system alert: " + springboard.alerts.firstMatch.label : "<none>")
+        print("ANZEN_RESULT \(tag) sheet=\(opened) seconds=\(String(format: "%.1f", seconds)) marker=\(marker)")
+        return (opened, seconds, marker)
+    }
+
+    private func dismissDone(timeout: TimeInterval) {
+        let done = NSPredicate(format: "elementType == %d AND label IN {'OK','了解','完了','Done'}", XCUIElement.ElementType.button.rawValue)
+        if let ok = wait(for: done, in: [storeUI, springboard], timeout: timeout) { ok.tap() }
+    }
+
+    /// Cancel in Apple's sheet must leave the app running and allow another attempt.
+    func test1CancelThenRetry() {
+        stage("t1-launch", start("t1"))
+        stage("t1-pro-screen", openProScreen("t1"))
+        let (opened, seconds, marker) = tapBuyAndWaitForSheet("t1")
+        stage("t1-sheet", opened, String(format: "%.1fs %@", seconds, marker))
+        guard opened else { return }
+        let cancel = NSPredicate(format: "elementType == %d AND label IN \(cancelLabels)", XCUIElement.ElementType.button.rawValue)
+        if let button = wait(for: cancel, in: [storeUI, springboard], timeout: 10) {
+            button.tap()
+        } else {
+            print("ANZEN_MISSING sheet cancel button; swiping the sheet down")
+            storeUI.swipeDown()
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(3))
+        dismissDone(timeout: 3)
+        capture("t1-after-cancel")
+        describe("t1-after-cancel")
+        let back = wait(for: control("Proにする", prefix: true), in: [app], timeout: 20)
+        stage("t1-cancel-returns", app.state == .runningForeground && back != nil, "state=\(app.state.rawValue) button=\(back?.label ?? "<none>")")
+        let (again, seconds2, marker2) = tapBuyAndWaitForSheet("t1-retry")
+        stage("t1-retry-sheet", again, String(format: "%.1fs %@", seconds2, marker2))
+        if again, let button = wait(for: cancel, in: [storeUI, springboard], timeout: 10) { button.tap() }
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        dismissDone(timeout: 3)
+    }
+
+    /// Buy, see Pro, restore, relaunch and still see Pro.
+    func test2PurchaseRestoreRelaunch() {
+        stage("t2-launch", start("t2"))
+        stage("t2-pro-screen", openProScreen("t2"))
+        let (opened, seconds, marker) = tapBuyAndWaitForSheet("t2")
+        stage("t2-sheet", opened, String(format: "%.1fs %@", seconds, marker))
         guard opened else { return }
 
-        // Confirm in the sheet, then dismiss the confirmation alert.
         let buy = NSPredicate(format: "elementType == %d AND label IN \(buyLabels)", XCUIElement.ElementType.button.rawValue)
         if let button = wait(for: buy, in: [storeUI, springboard], timeout: 15) {
             button.tap()
             print("ANZEN_STEP confirmed \(button.label)")
+            stage("t2-confirm", true, button.label)
         } else {
-            print("ANZEN_MISSING sheet confirm button")
+            stage("t2-confirm", false, "sheet confirm button missing")
         }
         RunLoop.current.run(until: Date().addingTimeInterval(2))
-        capture("after-confirm")
-        let done = NSPredicate(format: "elementType == %d AND label IN {'OK','了解','完了','Done'}", XCUIElement.ElementType.button.rawValue)
-        if let ok = wait(for: done, in: [storeUI, springboard], timeout: 20) { ok.tap() }
+        capture("t2-after-confirm")
+        dismissDone(timeout: 20)
 
-        let pro = wait(for: NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Pro 利用中", "Pro になりました"), in: [app], timeout: 45)
-        print("ANZEN_RESULT pro=\(pro != nil)")
-        capture(pro == nil ? "after-purchase-not-pro" : "pro-active")
-        if pro == nil {
-            describe("after-purchase-not-pro")
-        }
+        let pro = wait(for: proActive, in: [app], timeout: 60)
+        capture(pro == nil ? "t2-after-purchase-not-pro" : "t2-pro-active")
+        if pro == nil { describe("t2-after-purchase-not-pro") }
+        stage("t2-pro-active", pro != nil, pro?.label ?? "")
 
-        XCTAssertTrue(tapWebControl("購入を復元"), "「購入を復元」 not found")
+        let restoreTapped = tapWebControl("購入を復元")
         RunLoop.current.run(until: Date().addingTimeInterval(1))
-        if let ok = wait(for: done, in: [storeUI, springboard], timeout: 8) { ok.tap() }
+        dismissDone(timeout: 8)
         let restored = wait(for: NSPredicate(format: "label == %@ OR label CONTAINS %@ OR label CONTAINS %@", "Pro 利用中", "復元できる有効な購読はありません", "購入を復元できませんでした"), in: [app], timeout: 45)
-        print("ANZEN_RESULT restore=\(restored?.label ?? "<none>")")
-        capture("after-restore")
+        capture("t2-after-restore")
+        if restored?.label != "Pro 利用中" { describe("t2-after-restore") }
+        stage("t2-restore", restoreTapped && restored?.label == "Pro 利用中", restored?.label ?? "<none>")
+
+        app.terminate()
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        stage("t2-relaunch", start("t2-relaunch"))
+        _ = tapWebControl("Pro")
+        let still = wait(for: proActive, in: [app], timeout: 45)
+        capture(still == nil ? "t2-relaunch-not-pro" : "t2-relaunch-pro")
+        if still == nil { describe("t2-relaunch-not-pro") }
+        stage("t2-relaunch-pro", still != nil, still?.label ?? "")
     }
 }
