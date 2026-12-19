@@ -27,6 +27,11 @@ group.set_source_tree('<group>')
 group.set_path('AppUITests')
 source = group.files.find { |file| file.path == 'AnzenPurchaseUITests.swift' } || group.new_reference('AnzenPurchaseUITests.swift')
 ui.add_file_references([source]) unless ui.source_build_phase.files_references.include?(source)
+# SKTestSession(configurationFileNamed: "Anzen") reads the file from the UI test bundle.
+FileUtils.cp('ios-resources/Anzen.storekit', 'ios/App/AppUITests/Anzen.storekit')
+storekit_ref = group.files.find { |file| file.path == 'Anzen.storekit' } || group.new_reference('Anzen.storekit')
+ui.resources_build_phase.add_file_reference(storekit_ref, true)
+ui.add_system_framework('StoreKitTest')
 ui.build_configurations.each do |configuration|
   configuration.build_settings.merge!({
     'PRODUCT_BUNDLE_IDENTIFIER' => 'jp.anzen-ai-portal.app.uitests', 'PRODUCT_NAME' => '$(TARGET_NAME)',

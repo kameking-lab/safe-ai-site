@@ -1,3 +1,4 @@
+import StoreKitTest
 import XCTest
 
 /// Reproduces App Review's path on a fresh install, signed out (iPad Air 11-inch first):
@@ -17,9 +18,24 @@ final class AnzenPurchaseUITests: XCTestCase {
     private let cancelLabels = "{'Cancel','キャンセル','Close','閉じる'}"
     private let proActive = NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Pro 利用中", "Pro になりました")
 
+    /// Local StoreKit test session for the simulator (Anzen.storekit is bundled with this test target).
+    /// The scheme also names the file, but xcodebuild does not always apply it to UI tests.
+    private var storeKit: SKTestSession?
+
     override func setUp() {
         continueAfterFailure = true
         app.launchArguments += ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
+        do {
+            let session = try SKTestSession(configurationFileNamed: "Anzen")
+            session.resetToDefaultState()
+            session.disableDialogs = false
+            session.askToBuyEnabled = false
+            session.storefront = "JPN"
+            storeKit = session
+            print("ANZEN_SKTEST ready transactions=\(session.allTransactions().count)")
+        } catch {
+            print("ANZEN_SKTEST unavailable \(error)")
+        }
     }
 
     private func stage(_ name: String, _ ok: Bool, _ detail: String = "") {
@@ -118,8 +134,8 @@ final class AnzenPurchaseUITests: XCTestCase {
     }
 
     /// Tap 「Proにする」 and wait for Apple's out-of-process sheet. Only system UI counts.
-    private func tapBuyAndWaitForSheet(_ tag: String) -> (Bool, Double, String) {
-        guard tapWebControl("Proにする", prefix: true) else { return (false, 0, "button missing") }
+    private func tapBuyAndWaitForSheet(_ tag: String, button: String = "Proにする") -> (Bool, Double, String) {
+        guard tapWebControl(button, prefix: true) else { return (false, 0, "button missing") }
         let started = Date()
         let sheetMarker = NSPredicate(format: "(elementType == %d AND label IN \(buyLabels)) OR label CONTAINS[c] 'Environment: Xcode' OR label CONTAINS[c] 'Environment: Sandbox'", XCUIElement.ElementType.button.rawValue)
         var sheet: XCUIElement?
@@ -139,6 +155,9 @@ final class AnzenPurchaseUITests: XCTestCase {
         print("ANZEN_SPRINGBOARD \(tag) \(labels(springboard, limit: 60))")
         if !opened { describe("\(tag)-after-tap") }
         let marker = sheet?.label ?? (systemAlert ? "system alert: " + springboard.alerts.firstMatch.label : "<none>")
+        if marker.contains("Sign in to Apple Account") {
+            print("ANZEN_ENV \(tag) StoreKit asked for a real Apple Account: the local StoreKit configuration was not applied")
+        }
         print("ANZEN_RESULT \(tag) sheet=\(opened) seconds=\(String(format: "%.1f", seconds)) marker=\(marker)")
         return (opened, seconds, marker)
     }
@@ -166,9 +185,11 @@ final class AnzenPurchaseUITests: XCTestCase {
         dismissDone(timeout: 3)
         capture("t1-after-cancel")
         describe("t1-after-cancel")
-        let back = wait(for: control("Proにする", prefix: true), in: [app], timeout: 20)
-        stage("t1-cancel-returns", app.state == .runningForeground && back != nil, "state=\(app.state.rawValue) button=\(back?.label ?? "<none>")")
-        let (again, seconds2, marker2) = tapBuyAndWaitForSheet("t1-retry")
+        let retryLabel = NSPredicate(format: "(elementType == %d OR elementType == %d) AND (label BEGINSWITH %@ OR label == %@)", XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.link.rawValue, "Proにする", "再試行")
+        let back = wait(for: retryLabel, in: [app], timeout: 20)
+        let notice = element(NSPredicate(format: "label CONTAINS %@", "キャンセル"), in: app)?.label ?? ""
+        stage("t1-cancel-returns", app.state == .runningForeground && back != nil, "state=\(app.state.rawValue) button=\(back?.label ?? "<none>") notice=\(notice)")
+        let (again, seconds2, marker2) = tapBuyAndWaitForSheet("t1-retry", button: back?.label ?? "Proにする")
         stage("t1-retry-sheet", again, String(format: "%.1fs %@", seconds2, marker2))
         if again, let button = wait(for: cancel, in: [storeUI, springboard], timeout: 10) { button.tap() }
         RunLoop.current.run(until: Date().addingTimeInterval(2))
