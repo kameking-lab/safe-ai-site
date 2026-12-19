@@ -178,7 +178,7 @@ final class AnzenPurchaseUITests: XCTestCase {
     private func tapSystemButton(_ names: [String], timeout: TimeInterval) -> String? {
         let deadline = Date().addingTimeInterval(timeout)
         repeat {
-            for root in [springboard, storeUI] {
+            for root in [springboard, storeUI] where root.state != .notRunning && root.state != .unknown {
                 if let (label, frame) = findSystemButton(names, in: root) {
                     springboard.coordinate(withNormalizedOffset: .zero)
                         .withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
