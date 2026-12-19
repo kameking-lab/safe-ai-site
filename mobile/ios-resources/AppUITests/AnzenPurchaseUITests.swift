@@ -245,7 +245,16 @@ final class AnzenPurchaseUITests: XCTestCase {
         stage("t2-pro-screen", openProScreen("t2"))
         let (opened, seconds, marker) = tapBuyAndWaitForSheet("t2")
         stage("t2-sheet", opened, String(format: "%.1fs %@", seconds, marker))
-        guard opened else { return }
+        guard opened else {
+            // Record what the app says and whether waiting and 「再試行」 recovers.
+            let notice = element(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "保留中", "できませんでした"), in: app)?.label ?? "<none>"
+            print("ANZEN_NOTICE t2 \(notice)")
+            RunLoop.current.run(until: Date().addingTimeInterval(20))
+            let (later, s3, m3) = tapBuyAndWaitForSheet("t2-later", button: "再試行")
+            stage("t2-retry-after-20s", later, String(format: "%.1fs %@", s3, m3))
+            if later { _ = tapSystemButton(cancelNames, timeout: 10, fallback: closePoint) }
+            return
+        }
 
         if let label = tapSystemButton(buyNames, timeout: 15, fallback: subscribePoint) {
             stage("t2-confirm", true, label)

@@ -26,6 +26,12 @@ for kind in ${SIM_KINDS:-ipad iphone}; do
   udid=${entry%%|*}; echo "ANZEN_DEVICE $kind $entry" | tee -a "$out/summary.txt"
   xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
   xcrun simctl erase "$udid"
+  xcrun simctl boot "$udid" >/dev/null 2>&1 || true
+  # The web layer's console (Capacitor Debug builds forward it) explains any purchase message.
+  xcrun simctl spawn "$udid" log stream --level debug --style compact \
+    --predicate 'process == "App" AND (eventMessage CONTAINS "billing" OR eventMessage CONTAINS "[warn]" OR eventMessage CONTAINS "[error]" OR eventMessage CONTAINS "Purchases" OR eventMessage CONTAINS "StoreKit")' \
+    > "$out/$kind-app-console.log" 2>&1 &
+  logpid=$!
   xcodebuild test \
     -project ios/App/App.xcodeproj -scheme App -configuration Debug \
     -destination "platform=iOS Simulator,id=$udid" \
@@ -33,6 +39,8 @@ for kind in ${SIM_KINDS:-ipad iphone}; do
     CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES DEVELOPMENT_TEAM= \
     > "$out/$kind-xcodebuild.log" 2>&1
   code=$?
+  kill "$logpid" >/dev/null 2>&1 || true
+  grep -nE "billing|PURCHASE|purchase" "$out/$kind-app-console.log" | tail -80 | sed 's/^/ANZEN_CONSOLE /' >> "$out/summary.txt" || true
   grep -E 'ANZEN_|error:|Test Case|\*\* TEST' "$out/$kind-xcodebuild.log" | tee -a "$out/summary.txt"
   echo "ANZEN_EXIT $kind $code" | tee -a "$out/summary.txt"
   mkdir -p "$out/$kind-shots"
