@@ -1,0 +1,71 @@
+name: anzen-ios-sim
+
+# 審査と同じ条件（iPad・新規インストール・サインインなし）で、アプリの購入を最後まで通す。
+# 署名なしのシミュレーター用ビルド。アップロードも提出もしない。秘密情報は使わない。
+# StoreKit は Anzen.storekit（ローカル）で応答し、サーバーは本番 API を使う。
+on:
+  push:
+    branches:
+      - "simtest/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anzen-ios-sim-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      BUILD_NUMBER: "1"
+      ANZEN_APNS_ENVIRONMENT: development
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      CAPACITOR_TELEMETRY_DISABLED: "1"
+      SIM_KINDS: ${{ vars.ANZEN_SIM_KINDS || 'ipad iphone' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Xcode and simulators
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes | grep -E "iOS" || true
+      - name: Install locked app and canonical web dependencies
+        run: |
+          set -euo pipefail
+          (cd ../web && npm ci --ignore-scripts --no-audit --no-fund && npx --no-install prisma generate --no-hints)
+          npm ci --no-audit --no-fund
+          sudo gem install xcodeproj -v 1.27.0 --no-document
+      - name: Typecheck, test and bundle local screens
+        run: |
+          set -euo pipefail
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Generate native project with UI test target and StoreKit configuration
+        run: |
+          set -euo pipefail
+          npm run ios:prepare
+          ruby scripts/configure-uitests.rb
+      - name: Fresh signed-out install on iPad, cancel and retry, buy, Pro, restore, relaunch
+        run: bash scripts/sim-purchase-test.sh
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-results
+          path: |
+            mobile/build/sim/summary.txt
+            mobile/build/sim/devices.txt
+            mobile/build/sim/*-xcodebuild.log
+            mobile/build/sim/*-shots/*.png
+          retention-days: 14
