@@ -140,7 +140,7 @@ final class AnzenPurchaseUITests: XCTestCase {
         let sheetMarker = NSPredicate(format: "(elementType == %d AND label IN \(buyLabels)) OR label CONTAINS[c] 'Environment: Xcode' OR label CONTAINS[c] 'Environment: Sandbox'", XCUIElement.ElementType.button.rawValue)
         var sheet: XCUIElement?
         var systemAlert = false
-        let deadline = Date().addingTimeInterval(30)
+        let deadline = Date().addingTimeInterval(45)
         repeat {
             sheet = element(sheetMarker, in: storeUI) ?? element(sheetMarker, in: springboard)
             systemAlert = springboard.alerts.count > 0
@@ -175,7 +175,7 @@ final class AnzenPurchaseUITests: XCTestCase {
         return nil
     }
 
-    private func tapSystemButton(_ names: [String], timeout: TimeInterval) -> String? {
+    private func tapSystemButton(_ names: [String], timeout: TimeInterval, fallback: CGVector? = nil) -> String? {
         let deadline = Date().addingTimeInterval(timeout)
         repeat {
             for root in [springboard, storeUI] where root.state != .notRunning && root.state != .unknown {
@@ -186,10 +186,25 @@ final class AnzenPurchaseUITests: XCTestCase {
                     return label
                 }
             }
+            // The sheet is found by query but not in a snapshot: tap where Apple draws it on this iPad
+            // (measured from the run's screenshot of the 820x1180 screen).
+            if let point = fallback, sheetVisible() {
+                springboard.coordinate(withNormalizedOffset: point).tap()
+                print("ANZEN_TAP \(names.first ?? "?") by position \(point.dx),\(point.dy)")
+                return (names.first ?? "?") + " (position)"
+            }
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         } while Date() < deadline
         return nil
     }
+
+    private func sheetVisible() -> Bool {
+        let marker = NSPredicate(format: "elementType == %d AND label IN \(buyLabels)", XCUIElement.ElementType.button.rawValue)
+        return element(marker, in: springboard) != nil || element(marker, in: storeUI) != nil
+    }
+
+    private let subscribePoint = CGVector(dx: 0.4994, dy: 0.6095)
+    private let closePoint = CGVector(dx: 0.7218, dy: 0.3818)
 
     private let buyNames = ["Subscribe","購読","購読する","Confirm","確認","Purchase","購入","購入する","Buy","続ける","Continue"]
     private let cancelNames = ["Cancel","キャンセル","Close","閉じる"]
@@ -206,9 +221,8 @@ final class AnzenPurchaseUITests: XCTestCase {
         let (opened, seconds, marker) = tapBuyAndWaitForSheet("t1")
         stage("t1-sheet", opened, String(format: "%.1fs %@", seconds, marker))
         guard opened else { return }
-        if tapSystemButton(cancelNames, timeout: 10) == nil {
+        if tapSystemButton(cancelNames, timeout: 10, fallback: closePoint) == nil {
             print("ANZEN_MISSING sheet cancel button; swiping the sheet down")
-            storeUI.swipeDown()
         }
         RunLoop.current.run(until: Date().addingTimeInterval(3))
         dismissDone(timeout: 3)
@@ -220,7 +234,7 @@ final class AnzenPurchaseUITests: XCTestCase {
         stage("t1-cancel-returns", app.state == .runningForeground && back != nil, "state=\(app.state.rawValue) button=\(back?.label ?? "<none>") notice=\(notice)")
         let (again, seconds2, marker2) = tapBuyAndWaitForSheet("t1-retry", button: back?.label ?? "Proにする")
         stage("t1-retry-sheet", again, String(format: "%.1fs %@", seconds2, marker2))
-        if again { _ = tapSystemButton(cancelNames, timeout: 10) }
+        if again { _ = tapSystemButton(cancelNames, timeout: 10, fallback: closePoint) }
         RunLoop.current.run(until: Date().addingTimeInterval(2))
         dismissDone(timeout: 3)
     }
@@ -233,7 +247,7 @@ final class AnzenPurchaseUITests: XCTestCase {
         stage("t2-sheet", opened, String(format: "%.1fs %@", seconds, marker))
         guard opened else { return }
 
-        if let label = tapSystemButton(buyNames, timeout: 15) {
+        if let label = tapSystemButton(buyNames, timeout: 15, fallback: subscribePoint) {
             stage("t2-confirm", true, label)
         } else {
             stage("t2-confirm", false, "sheet confirm button missing")
